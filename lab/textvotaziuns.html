@@ -325,6 +325,7 @@ var FV = (function () {
     var n = norm(name).toLowerCase();
     for (var i = 0; i < REF.length; i++) if (REF[i].name.toLowerCase() === n) return REF[i];
     for (var j = 0; j < REF.length; j++) { var r = REF[j].name.toLowerCase(); if (r.indexOf(n + ' ') === 0 || n.indexOf(r + ' ') === 0) return REF[j]; }
+    if (/-$/.test(n)) for (var k = 0; k < REF.length; k++) if (REF[k].name.toLowerCase().indexOf(n) === 0) return REF[k];
     return null;
   }
   function zeroVote() { return { cast: 0, blank: 0, invalid: 0, valid: 0, yes: 0, no: 0, yesPct: 0, noPct: 0, turnout: 0 }; }
@@ -381,7 +382,7 @@ var FV = (function () {
         if (/^total$/i.test(tx)) { d.total = { name: 'Total', eligible: a[0], abroad: null, v: [vewVote(a[0], a[1], a[2], a[3], a[4], a[5])] }; return; }
         if (!tx) return;
         var rf = refFind(tx);
-        if (rf && rf.name.length > tx.length && rf.name.toLowerCase().indexOf(tx.toLowerCase() + ' ') === 0) tx = rf.name;
+        if (rf && rf.name.length > tx.length && (rf.name.toLowerCase().indexOf(tx.toLowerCase() + ' ') === 0 || /-$/.test(tx))) tx = rf.name;
         d.rows.push({ name: tx, region: rf ? rf.region : '?', eligible: a[0], abroad: null, v: [vewVote(a[0], a[1], a[2], a[3], a[4], a[5])] });
         return;
       }
@@ -586,7 +587,7 @@ var RM = (function () {
   /* ---------- Hilfsfunktiuns ---------- */
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function fm(x, d) { var s = x.toFixed(d).replace('.', ','); if (d > 0) s = s.replace(/,0+$/, ''); return s; }
-  function pT(x) { return fm(x, 1) + '%'; }
+  function pT(x) { return x.toFixed(1).replace('.', ',') + '%'; }
   function pM(x) { return (Math.abs(x - 50) < 10 ? fm(x, 1) : fm(x, 0)) + '%'; }
   function pPart(x) {
     var f = Math.floor(x), fr = x - f;
@@ -706,6 +707,44 @@ var RM = (function () {
     return out.join(' ');
   }
 
+  function rname(C, r) { return C.reg(r).replace(/^en (la regiun |la |il |l')/, ''); }
+  function withPct(C, a, key) { return a.map(function (x) { return C.nm(x.name) + ' (' + pT(x[key]) + (key === 'noPct' ? ' Na' : ' Gea') + ')'; }); }
+
+  function communes(an, s, o, C) {
+    var sh = s.short, act = an.final ? '' : 'actualmain ', k = an.rows.length, m = an.yesMaj.length, out = [];
+    if (!an.byYes.length) return '';
+    if (m === 0) {
+      out.push('Nagina vischnanca sustegna ' + sh + '.');
+      var ts = [90, 85, 80, 75, 70, 65, 60];
+      for (var i = 0; i < ts.length; i++) {
+        var c = an.rows.filter(function (r) { return r.noPct >= ts[i]; }).length;
+        if (c >= 5) { out.push('En ' + c + ' vischnancas èn passa ' + ts[i] + '% cunter ' + sh + '.'); break; }
+      }
+    } else if (m === 1) out.push('Be ina vischnanca sustegna ' + sh + '.');
+    else out.push(m + ' da ' + k + ' vischnancas sustegnan ' + sh + '.');
+    var topN = an.byYes.slice(0, 3);
+    out.push('Il pli grond sustegn ' + (m === 0 ? 'han ' : 'han ') + act + list(withPct(C, topN, 'yesPct')) + '.');
+    var lowN = an.byYes.slice(-3).reverse().filter(function (x) { return topN.indexOf(x) < 0; });
+    if (lowN.length) out.push('Il pli ferm cuntravent ' + (lowN.length > 1 ? 'èn ' : 'è ') + list(withPct(C, lowN, 'noPct')) + '.');
+    var chur = an.rows.filter(function (r) { return r.name === 'Chur'; })[0];
+    if (chur) out.push('En la chapitala ' + C.nm('Chur') + ' èn ' + pT(chur.yesPct) + ' Gea e ' + pT(chur.noPct) + ' Na.');
+    return out.join(' ');
+  }
+
+  function regions(an, s, o, C) {
+    var sh = s.short, rl = an.regList, out = [];
+    if (rl.length < 2) return '';
+    var r1 = rl[0], r2 = rl[rl.length - 1];
+    out.push('Tranter las regiuns ha ' + rname(C, r1.name) + ' il pli grond sustegn (' + pT(r1.yesPct) + ' Gea) e ' + rname(C, r2.name) + ' il pli pitschen (' + pT(r2.yesPct) + ').');
+    out.push('Part da Gea tenor regiun: ' + rl.map(function (r) { return rname(C, r.name) + ' ' + pT(r.yesPct); }).join(', ') + '.');
+    var yr = rl.filter(function (r) { return r.yesPct > 50; }), nr = rl.filter(function (r) { return r.yesPct <= 50; });
+    if (!yr.length) out.push('En nagina regiun n\'ha ' + sh + ' ina maioritad.');
+    else if (!nr.length) out.push('En tut las regiuns datti ina maioritad per ' + sh + '.');
+    else if (yr.length > 4 && nr.length <= 3) out.push('Ina maioritad per ' + sh + ' datti en tut las regiuns cun excepziun da ' + list(nr.map(function (r) { return rname(C, r.name) + ' (' + pT(r.yesPct) + ')'; })) + '.');
+    else out.push('Ina maioritad per ' + sh + ' datti ' + list(yr.map(function (r) { return C.reg(r.name) + ' (' + pT(r.yesPct) + ')'; })) + '.');
+    return out.join(' ');
+  }
+
   function majority(an, s, o) {
     var out = [];
     var tp = TYPES[s.type] || TYPES.iniziativa;
@@ -747,13 +786,6 @@ var RM = (function () {
       var nms = an.yesMaj.slice().sort(function (a, b) { return b.yesPct - a.yesPct; }).slice(0, 6).map(function (x) { return C.nm(x.name); });
       P.push({ id: 'maj', label: 'Vischnancas cun Gea', text: m === 1 ? 'Be ina vischnanca sustegna ' + sh + ': ' + nms[0] + '.' : (m <= 6 ? 'Be ' + m + ' vischnancas sustegnan ' + sh + ': ' + list(nms) + '.' : m + ' da ' + k + ' vischnancas sustegnan ' + sh + '.') });
     } else if (k) P.push({ id: 'maj0', label: 'Nagina vischnanca', text: 'Nagina da las ' + k + ' vischnancas ha ina maioritad per ' + sh + '.' });
-    var rl = an.regList;
-    if (rl.length > 1) {
-      var r1 = rl[0], r2 = rl[rl.length - 1];
-      P.push({ id: 'reg', label: 'Regiuns', text: 'Tranter las regiuns è il sustegn il pli grond ' + C.reg(r1.name) + ' (' + pT(r1.yesPct) + ' Gea) e il pli pitschen ' + C.reg(r2.name) + ' (' + pT(r2.yesPct) + ').' });
-      var yr = rl.filter(function (r) { return r.yesPct > 50; });
-      P.push({ id: 'regmaj', label: 'Maioritads regiunalas', text: yr.length ? 'Ina maioritad per ' + sh + ' datti ' + list(yr.map(function (r) { return C.reg(r.name); })) + '.' : 'En nagina regiun n\'ha ' + sh + ' ina maioritad.' });
-    }
     var th = an.byTurn[0], tl = an.byTurn[an.byTurn.length - 1];
     if (th && tl && th !== tl) {
       P.push({ id: 'turnH', label: 'Participaziun auta', text: 'La pli auta participaziun ha ' + C.nm(th.name) + ' cun ' + pT(th.turnout) + '.' });
@@ -798,7 +830,8 @@ var RM = (function () {
     return {
       blocks: [
         { id: 'lead', label: 'Introducziun', text: lead(an, s, o, C) },
-        { id: 'reg', label: 'Vischnancas e regiuns', text: regional(an, s, o, C) },
+        { id: 'com', label: 'Vischnancas', text: communes(an, s, o, C) },
+        { id: 'reg', label: 'Regiuns', text: regions(an, s, o, C) },
         { id: 'maj', label: 'Maioritad dals chantuns', text: majority(an, s, o) }
       ].filter(function (b) { return b.text; }),
       pool: pool(an, s, o, C),
