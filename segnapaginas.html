@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Ils segnapaginas (bookmarklets) da dombuzz Tools en ina survista – trair en la trav da segnapaginas.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark light">
+<title>Segnapaginas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.9 -4.9 105.9 105.9'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M26 10h48a4 4 0 0 1 4 4v76L50 70 22 90V14a4 4 0 0 1 4-4z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Layout wie Persunal/Plan (Karten, Koralle als Akzent) */
+:root{
+  --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+  --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+  --ok:#4caf6f; --err:#ff6b7d; --mono:#26262a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px;padding-block:40px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1 .acc{color:var(--accent)}
+.lead{color:var(--muted);margin:0;font-size:.9rem;line-height:1.5;max-width:65ch}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+.hint{border:1px dashed var(--border);border-radius:12px;padding:12px 16px;color:var(--muted);font-size:.85rem;line-height:1.5}
+.hint b{color:var(--text)}
+kbd{background:var(--mono);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:.8rem;font-family:inherit}
+.mobile{display:none}
+@media (pointer:coarse){.mobile{display:block;margin-top:6px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:1rem}
+.card p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.5}
+.card .where{font-size:.8rem}
+.card .where b{color:var(--text);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:auto;padding-top:6px}
+.bmbtn{display:inline-block;background:var(--accent);color:var(--on-accent)!important;text-decoration:none;font-weight:700;border-radius:8px;padding:8px 14px;cursor:grab}
+.bmbtn:active{cursor:grabbing}
+.bmbtn[aria-disabled=true]{opacity:.45;cursor:progress}
+.mini{font:inherit;font-size:.8rem;font-weight:600;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 11px;cursor:pointer}
+.mini:hover{color:var(--text);border-color:var(--accent)}
+.mini.ok{color:var(--ok);border-color:var(--ok)}
+.src{font-size:.8rem;color:var(--muted);text-decoration:none}
+.src:hover,.src:focus-visible{color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="homelink" href="/">← Tools</a>
+    <h1><span class="acc">Segnapaginas</span></h1>
+    <p class="lead">Ils bookmarklets da dombuzz Tools en ina survista. Trair il buttun giavischà en la trav da segnapaginas dal browser – lura basta in clic.</p>
+  </header>
+
+  <div class="hint">
+    <b>Uschia funcziuna:</b> mussar la trav da segnapaginas (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>) e trair il buttun cotschen là. Il clic fai ti lura sin la pagina correspundenta (SharePoint, VeWork …).
+    <div class="mobile"><b>Sin il telefonin:</b> trair na funcziuna betg. Cliccar sin «Copiar il code», crear in segnapagina nov e trametter il code en la lingia da l'adressa.</div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script src="/plan-core.js?v=20261118"></script>
+<script>
+(function () {
+'use strict';
+/* Plans da teams e Persunal: il code vegn da plan-core.js (listessa funcziun sco en /Plan e /persunal).
+   Chartas GR: il code dependa da las opziuns en /votgr e vegn legì da là (iframe nunvesibel, listessa domena).
+   Pipetta: code d'in collega, nunchamià. */
+var PICKER_CODE = `(async()=>{if(!window.EyeDropper){alert('Dein Browser unterstützt die Pipette nicht (Edge/Chrome ab Version 95 nötig).');return}const copy=t=>{try{navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}};try{const{sRGBHex:h}=await new EyeDropper().open();const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16),rgb=\`rgb(\${r}, \${g}, \${b})\`;copy(h);document.getElementById('__cp_toast')?.remove();const d=document.createElement('div');d.id='__cp_toast';d.style.cssText='position:fixed;bottom:20px;right:20px;z-index:2147483647;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#1e1e1e;color:#fff;font:14px/1.4 Segoe UI,sans-serif;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4);cursor:pointer';d.innerHTML=\`<div style="width:40px;height:40px;border-radius:6px;border:1px solid #fff4;background:\${h}"></div><div><b>\${h.toUpperCase()}</b> <small>(kopiert)</small><br><span style="opacity:.8">\${rgb}</span><br><small style="opacity:.6">Klick = RGB kopieren</small></div>\`;d.onclick=()=>{copy(rgb);d.querySelector('small').textContent='(RGB kopiert)'};document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}catch(e){}})();`;
+
+var ITEMS = [
+  { name: '⇣ Plans lavur', title: 'Plans da teams', href: function () { return bookmarkletHref('/Plan'); },
+    desc: 'Chargia ils plans da lavur directamain da SharePoint e avra «Plans da teams».',
+    where: '<b>Duvrar sin:</b> SharePoint (emprima giada avra el il plan, la segunda giada chargia el)', src: '/Plan' },
+  { name: '⇣ Persunal', title: 'Persunal', href: function () { return bookmarkletHref('/persunal'); },
+    desc: 'Chargia ils plans da lavur da SharePoint e mussa ils servetschs d\'ina persuna.',
+    where: '<b>Duvrar sin:</b> SharePoint (emprima giada avra el il plan, la segunda giada chargia el)', src: '/persunal' },
+  { name: '⬇ Chartas GR 16:9', title: 'Chartas GR 16:9', live: true,
+    desc: 'Telechargia las chartas dals resultats dal Grischun sco PNG 16:9. Ils parameters (4K, ur, lingua) vegnan or da «Graficas dumengias da votaziuns».',
+    where: '<b>Duvrar sin:</b> vework-public.gr.ch', src: '/votaziuns#GR' },
+  { name: '⌖ Pipetta', title: 'Pipetta da colurs', href: function () { return 'javascript:' + encodeURIComponent(PICKER_CODE); },
+    desc: 'Tscherner ina colur sin la pagina: il code HEX vegn copià, in clic sin l\'avis copia era RGB.',
+    where: '<b>Duvrar sin:</b> mintga pagina (Chrome u Edge dapi la versiun 95)' }
+];
+
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+  return new Promise(function (ok, no) {
+    var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    var r = false; try { r = document.execCommand('copy'); } catch (e) {} a.remove(); r ? ok() : no();
+  });
+}
+
+var grid = document.getElementById('grid'), live = [];
+ITEMS.forEach(function (it) {
+  var c = document.createElement('div'); c.className = 'card';
+  c.innerHTML = '<h2></h2><p class="d"></p><p class="where"></p><div class="row"></div>';
+  c.querySelector('h2').textContent = it.title;
+  c.querySelector('.d').textContent = it.desc;
+  c.querySelector('.where').innerHTML = it.where || '';
+  var row = c.querySelector('.row');
+  var a = document.createElement('a'); a.className = 'bmbtn'; a.textContent = it.name;
+  a.title = 'Trair en la trav da segnapaginas'; a.draggable = true;
+  a.addEventListener('click', function (e) { e.preventDefault(); });
+  if (it.href) a.href = it.href();
+  else { a.href = '#'; a.setAttribute('aria-disabled', 'true'); a.title = 'Vegn chargià …'; live.push(a); }
+  row.appendChild(a);
+  var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'mini'; cp.textContent = 'Copiar il code';
+  cp.addEventListener('click', function () {
+    if (a.getAttribute('aria-disabled') === 'true') return;
+    copyText(a.getAttribute('href')).then(function () {
+      cp.textContent = 'Copià ✓'; cp.classList.add('ok');
+      document.dispatchEvent(new Event('dbz-success'));
+      setTimeout(function () { cp.textContent = 'Copiar il code'; cp.classList.remove('ok'); }, 1800);
+    }, function () {});
+  });
+  row.appendChild(cp);
+  if (it.src) { var s = document.createElement('a'); s.className = 'src'; s.href = it.src; s.textContent = 'Pagina dal tool →'; row.appendChild(s); }
+  grid.appendChild(c);
+});
+
+/* Chartas GR: code or da /votgr?embed=1 (là vegn il code construì tenor ils parameters) */
+live.forEach(function (a) {
+  var f = document.createElement('iframe');
+  f.src = '/votgr?embed=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px';
+  var n = 0, t = setInterval(function () {
+    n++;
+    try {
+      var l = f.contentDocument && f.contentDocument.getElementById('bm'), h = l && l.getAttribute('href');
+      if (h && h.indexOf('javascript:') === 0) {
+        clearInterval(t); a.href = h; a.removeAttribute('aria-disabled'); a.title = 'Trair en la trav da segnapaginas';
+        setTimeout(function () { f.remove(); }, 300); return;
+      }
+    } catch (e) {}
+    if (n > 80) { clearInterval(t); a.title = 'Betg pudì chargiar – avrir «Pagina dal tool» e trair il buttun là'; }
+  }, 250);
+  document.body.appendChild(f);
+});
+})();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>

@@ -159,7 +159,7 @@
   .ver a:hover, .ver a:focus-visible { text-decoration: underline; outline: none; }
   .ver a#vgame { color: #5aa6ff; }
   :root[data-theme="light"] .ver a#vgame { color: #1f6fd1; }
-  .ver a#vnum { color: inherit; }
+  .ver a#vnum, .ver a#vsegn { color: inherit; }
   #vnum:not(:empty)::after { content: "\00a0·\00a0"; display: inline-block; text-decoration: none; }
   /* Stil wie in den Tools (theme.js): Rotverlauf für rote Texte, Milchglas für Kacheln und Menü */
   h1 span, .favh, .mg { background-image: var(--rgrad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
@@ -190,7 +190,7 @@
   </div>
   <a class="ticker" id="ticker" href="/cifras" hidden aria-label="Cifras – tut las cifras"><span id="tickt"></span></a>
 </main>
-<footer class="ver" aria-label="Versiun"><a href="/info">Infus &amp; datas</a> · <a href="/versiuns" id="vnum" title="Versiuns &amp; novitads"></a><a href="/game" id="vgame">game</a></footer>
+<footer class="ver" aria-label="Versiun"><a href="/info">Infus &amp; datas</a> · <a href="/versiuns" id="vnum" title="Versiuns &amp; novitads"></a><a href="/game" id="vgame">game</a> · <a href="/segnapaginas" id="vsegn">segnapaginas</a></footer>
 
 <script>
   // Anzeigenamen im Dropdown (Dateiname -> Name).
