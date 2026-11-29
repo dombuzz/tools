@@ -23,6 +23,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 
 ## Gestaltung
 - Neue Boxen müssen zum Milchglas passen: Klasse in der Glas-Liste von `theme.js` ergänzen statt auf der Seite eine volle Farbe (`background:var(--card)`) zu setzen.
+- Kompakte Ansicht: Knopf «Visualisaziun cumpacta» steht als dritter Knopf in der Spalte unter dem Zahnrad (Modus, Farbstärke, dann Kompakt; `html[data-hask]` schiebt den Hintergrund-Knopf samt Fächer eine Stelle nach unten). Regeln in `kompakt.js`, Wahl in `localStorage` `dbz-kompakt`.
 - Mit aktivem Shader trägt `<html>` die Klasse `dbz-sh`. Felder und grau hinterlegte Schaltflächen sind dann halbdurchsichtig (Regeln in `theme.js`).
 - Farben nur über die CSS-Variablen (`--card`, `--mono`, `--accent` …), damit Hell und Dunkel funktionieren.
 - Akzentfarbe ist das Rot/Koralle der Seite, rote Schalter nie mit Transparenz überschreiben.
