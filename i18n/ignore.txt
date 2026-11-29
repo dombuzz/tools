@@ -287,3 +287,4 @@ Full\ HD\ 1920×1080
 Cmd
 Ctrl
 Shift
+Full\ HD
