@@ -704,6 +704,32 @@ var RM = (function () {
   function rname(C, r) { return C.reg(r).replace(/^en (la regiun |la |il |l')/, ''); }
   function withPct(C, a, key) { return a.map(function (x) { return C.nm(x.name) + ' (' + pT(x[key]) + (key === 'noPct' ? ' Na' : ' Gea') + ')'; }); }
 
+  function clip(t) { t = t.replace(/\s+/g, ' ').trim(); if (t.length <= 120) return t; var c = t.slice(0, 119); return c.slice(0, c.lastIndexOf(' ')).replace(/[,;:–-]\s*$/, '') + '…'; }
+  function shortlead(an, s, C) {
+    var T = an.total, y = T.yesPct, n = T.noPct, sh = s.short, tp = TYPES[s.type] || TYPES.iniziativa;
+    var yesWins = y > n, X = pT(yesWins ? y : n), pro = yesWins ? 'per' : 'cunter', a, b;
+    var both = pT(y) + ' Gea, ' + pT(n) + ' Na';
+    if (y === n) {
+      a = 'Resultat exact en Grischun: ' + pT(y) + ' Gea e ' + pT(n) + ' Na.';
+      b = cap(sh) + ': ' + pT(y) + ' Gea, ' + pT(n) + ' Na – ina situaziun fitg rara.';
+    } else if (an.final) {
+      var vb = tp.fem ? (yesWins ? 'è vegnida acceptada' : 'è vegnida refusada') : (yesWins ? 'è vegnì acceptà' : 'è vegnì refusà');
+      a = cap(sh) + ' ' + vb + ' en Grischun – ' + X + ' ' + (yesWins ? 'Gea' : 'Na') + '.';
+      b = 'Grischun ' + pro + ' ' + sh + ': ' + both + '.';
+    } else {
+      var cnt = an.closed + ' da ' + an.of + ' vischnancas';
+      a = 'Suenter ' + cnt + ': ' + X + ' ' + pro + ' ' + sh + '.';
+      if (y < 30) b = cap(sh) + ' n\'ha nagina schanza en Grischun – ' + X + ' Na.';
+      else if (y < 40) b = cap(sh) + ' na para betg da giudair grond sustegn – ' + X + ' Na.';
+      else if (y < 47.5) b = 'Resultat stretg en Grischun, cun ina pitschna tendenza cunter ' + sh + ' (' + pT(y) + ' Gea).';
+      else if (y <= 52.5) b = 'Resultat fitg stretg en Grischun: ' + both + ' (' + an.closed + '/' + an.of + ').';
+      else if (y < 60) b = cap(sh) + ' para da giudair sustegn en Grischun – ' + pT(y) + ' Gea.';
+      else if (y < 70) b = cap(sh) + ' para da giudair bun sustegn en Grischun – ' + pT(y) + ' Gea.';
+      else b = cap(sh) + ' giauda grond sustegn en Grischun – ' + pT(y) + ' Gea.';
+    }
+    return clip(a) + '\n' + clip(b);
+  }
+
   function communes(an, s, o, C) {
     var sh = s.short, act = an.final ? '' : 'actualmain ', k = an.rows.length, m = an.yesMaj.length, out = [];
     if (!an.byYes.length) return '';
@@ -824,6 +850,7 @@ var RM = (function () {
     return {
       blocks: [
         { id: 'lead', label: 'Introducziun', text: lead(an, s, o, C) },
+        { id: 'short', label: 'Shortlead (2 propostas, max. 120 segns)', text: shortlead(an, s, C) },
         { id: 'com', label: 'Vischnancas', text: communes(an, s, o, C) },
         { id: 'reg', label: 'Regiuns', text: regions(an, s, o, C) },
         { id: 'maj', label: 'Maioritad dals chantuns', text: majority(an, s, o) }
