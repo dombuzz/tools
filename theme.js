@@ -413,3 +413,12 @@ window.dbzCid = function () {
   }
   if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
 })();
+
+// Prototyp «Kompakte Ansicht»: lädt kompakt.js nur mit ?kompakt=1|2|3 oder wenn im Tab schon gewählt (sessionStorage dbz-kompakt)
+(function () {
+  if (window.top !== window) return;
+  var q = new URLSearchParams(location.search).get('kompakt'), s = ''; try { s = sessionStorage.getItem('dbz-kompakt') || ''; } catch (e) {}
+  if (q === null && (!s || s === '0')) return;
+  if (q !== null) { try { sessionStorage.setItem('dbz-kompakt', q); } catch (e) {} } // manche Seiten entfernen die Adresszeile vor dem Nachladen
+  var sc = document.createElement('script'); sc.src = '/kompakt.js'; (document.head || document.documentElement).appendChild(sc);
+})();
