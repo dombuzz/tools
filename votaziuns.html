@@ -171,6 +171,11 @@ header.top>div:first-child{flex:1 1 0;min-width:min(100%,320px)}
 .xtrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center}
 .xtrow .c{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:6px}
 .g text.tx{white-space:pre}
+.sizeseg{display:inline-flex;gap:3px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px}
+.sizeseg button{background:transparent;color:var(--muted);padding:6px 10px;font-size:.82rem;border-radius:7px;line-height:1.25;font-weight:600}
+.sizeseg button:hover{background:transparent;color:var(--text)}
+.sizeseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#121214)}
+.sizeseg small{display:block;font-weight:400;font-size:.72rem;opacity:.85}
 </style>
 </head>
 <body>
@@ -199,7 +204,9 @@ header.top>div:first-child{flex:1 1 0;min-width:min(100%,320px)}
       <svg class="g" id="g" viewBox="0 0 1920 1080" preserveAspectRatio="none"></svg>
     </div></div>
     <div class="row">
-      <button class="btn primary" id="png">Memorisar PNG (1920×1080)</button>
+      <span style="line-height:1.25;color:var(--muted);font-size:.88rem">Grondezza<br>export</span>
+      <div class="sizeseg" role="group" aria-label="Grondezza export" id="sizeGroup"><button type="button" data-k="2" aria-pressed="true">4K<small>3840 × 2160</small></button><button type="button" data-k="1" aria-pressed="false">Full HD<small>1920 × 1080</small></button></div>
+      <button class="btn primary" id="png">Memorisar PNG</button>
       <label class="chk"><input type="checkbox" id="transp"> PNG senza funs</label>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
@@ -785,6 +792,14 @@ $('#fontFile').onchange=async e=>{
 };
 
 /* ---------- PNG-Export ---------- */
+let expK = 2; try { expK = localStorage.getItem('dbz-expk') === '1' ? 1 : 2; } catch (e) {}
+function setExpK(k) {
+  expK = k; try { localStorage.setItem('dbz-expk', String(k)); } catch (e) {}
+  document.querySelectorAll('#sizeGroup button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+  $('#png').textContent = 'Memorisar PNG (' + 1920 * expK + '×' + 1080 * expK + ')';
+}
+document.querySelectorAll('#sizeGroup button').forEach(b => b.onclick = () => setExpK(+b.dataset.k));
+
 const imgCache=new Map();
 function loadImg(src){if(!imgCache.has(src))imgCache.set(src,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src}));return imgCache.get(src)}
 function fileName(){
@@ -792,8 +807,8 @@ function fileName(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   return 'resultat_'+(t?t+'_':'')+(mode.m.grad?(mode.id==='sgr'?'Grischun_':'Svizra_'):'')+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+(mode.m.grad?'_simpel':'')+'.png';
 }
-function drawText(g,it){
-  const SS=4,pad=12,fw=it.fs,tmp=document.createElement('canvas'),t=tmp.getContext('2d');
+function drawText(g,it,K){
+  K=K||1;const SS=4*K,pad=12,fw=it.fs,tmp=document.createElement('canvas'),t=tmp.getContext('2d');
   t.font=fontCss(it.font,fw*SS);const w=t.measureText(it.s).width/SS;
   tmp.width=Math.ceil((w+2*pad)*SS);tmp.height=Math.ceil((fw*1.6+2*pad)*SS);
   t.font=fontCss(it.font,fw*SS);t.textBaseline='alphabetic';t.lineJoin='round';t.textAlign='left';
@@ -804,16 +819,16 @@ function drawText(g,it){
 }
 async function exportPNG(){
   try{await document.fonts.load('700 40px "'+FB+'"');await document.fonts.load('40px "'+FL+'"')}catch(e){}
-  const W=VW,H=VH,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const K=expK,W=VW,H=VH,cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;const g=cv.getContext('2d');g.scale(K,K);
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   const noBg=$('#transp').checked;
   if(!noBg&&bg.src){const im=await loadImg(bg.src),R=bgRect();g.drawImage(im,R.x,R.y,R.w,R.h)}
   else if(!noBg&&mode.m.grad){const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#ECECE5');gr.addColorStop(.55,'#F3F3EE');gr.addColorStop(1,'#E3E2D8');g.fillStyle=gr;g.fillRect(0,0,W,H)}
   else if(!noBg){g.fillStyle='#333';g.fillRect(0,0,W,H)}
-  const pc=document.createElement('canvas');pc.width=pc.height=8;const p=pc.getContext('2d');
+  const pc=document.createElement('canvas');pc.width=pc.height=8*K;const p=pc.getContext('2d');p.scale(K,K);
   p.fillStyle='#F2F2ED';p.fillRect(0,0,8,8);p.strokeStyle='#94CADD';p.lineWidth=2.1;p.beginPath();
   p.moveTo(-2,2);p.lineTo(2,-2);p.moveTo(0,8);p.lineTo(8,0);p.moveTo(6,10);p.lineTo(10,6);p.stroke();
-  const hatch=g.createPattern(pc,'repeat');
+  const hatch=g.createPattern(pc,'repeat');if(hatch.setTransform)hatch.setTransform(new DOMMatrix().scale(1/K));
   for(const it of mode.m.scene()){
     if(it.t==='rect'){g.fillStyle=it.fill;g.fillRect(it.x,it.y,it.w,it.h)}
     else if(it.t==='path'){const P=new Path2D(it.d);g.fillStyle=it.hatch?hatch:it.fill;g.fill(P);if(it.stroke){g.lineWidth=it.sw||1;g.strokeStyle=it.stroke;g.lineJoin='round';g.stroke(P)}}
@@ -821,7 +836,7 @@ async function exportPNG(){
       try{const im=await loadImg(it.src),s=Math.min(it.w/im.width,it.h/im.height),w=im.width*s,h=im.height*s;
         g.drawImage(im,it.fit==='tl'?it.x:it.x+(it.w-w)/2,it.fit==='tl'?it.y:it.y+(it.h-h)/2,w,h)}catch(e){}
     }
-    else if(it.t==='text')drawText(g,it);
+    else if(it.t==='text')drawText(g,it,K);
   }
   const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=fileName();
   document.body.appendChild(a);a.click();a.remove();
@@ -831,7 +846,7 @@ $('#png').onclick=()=>{
   exportPNG().then(()=>{st.textContent='PNG memorisà.'}).catch(()=>{st.textContent='Exportar n’ha betg funcziunà.'});
 };
 
-buildParcadi();fontState();
+setExpK(expK);buildParcadi();fontState();
 setMode((location.hash||'').slice(1));
 initParcadi();initFont();
 </script>

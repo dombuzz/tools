@@ -7,11 +7,11 @@
 <script src="/motion.js" defer></script>
 <script src="/shader.js" defer></script>
 <meta name="robots" content="noindex">
-<meta name="description" content="Charta da la regiun da sanadad Surselva sco PNG (1920 × 1080, funs transparent) – colurar vischnancas, midar texts ed exportar.">
+<meta name="description" content="Charta da la regiun da sanadad Surselva sco PNG (4K u Full HD, funs transparent) – colurar vischnancas, midar texts ed exportar.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dombuzz Tools">
 <meta property="og:title" content="Surselvavotings">
-<meta property="og:description" content="Charta da la regiun da sanadad Surselva sco PNG (1920 × 1080, funs transparent) – colurar vischnancas, midar texts ed exportar.">
+<meta property="og:description" content="Charta da la regiun da sanadad Surselva sco PNG (4K u Full HD, funs transparent) – colurar vischnancas, midar texts ed exportar.">
 <meta property="og:url" content="https://tools.dombuzz.ch/lab/surselvavotings">
 <meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
 <meta property="og:image:width" content="1200">
@@ -108,6 +108,11 @@ body[data-mode="pct"] .m-col{display:none!important}
   .preview{order:1;top:0;z-index:5;margin:0 -12px;padding:8px 12px;background:var(--bg)}
   .side{order:2}
 }
+.sizeseg{display:inline-flex;gap:3px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px}
+.sizeseg button{background:transparent;color:var(--muted);padding:6px 10px;font-size:.82rem;border-radius:7px;line-height:1.25;font-weight:600}
+.sizeseg button:hover{background:transparent;color:var(--text)}
+.sizeseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#121214)}
+.sizeseg small{display:block;font-weight:400;font-size:.72rem;opacity:.85}
 </style>
 </head>
 <body>
@@ -115,7 +120,7 @@ body[data-mode="pct"] .m-col{display:none!important}
   <header>
     <a class="homelink" href="/lab/">← Lab</a>
     <h1><span id="ttl" class="ttl"><span>Surselva</span><span class="acc">votings</span></span><span class="labbadge">Labor</span></h1>
-    <p class="lead">Charta da la regiun da sanadad Surselva sco PNG (1920 × 1080) cun funs transparent. Colurar las vischnancas, midar ils texts ed exportar. Ins na sto installar nagut – tut vegn elavurà en il browser.</p>
+    <p class="lead">Charta da la regiun da sanadad Surselva sco PNG (4K 3840 × 2160 u Full HD) cun funs transparent. Colurar las vischnancas, midar ils texts ed exportar. Ins na sto installar nagut – tut vegn elavurà en il browser.</p>
   </header>
 
   <div class="layout">
@@ -228,7 +233,8 @@ body[data-mode="pct"] .m-col{display:none!important}
         <div class="row" style="align-items:flex-end">
           <label class="sl" style="margin:0;flex:1"><span class="l" style="width:auto">Num dal file</span><input type="text" id="fileName" value="surselvavotings" spellcheck="false" style="flex:1"></label>
         </div>
-        <div class="row"><button class="wide" id="download" data-dbz-glint>Telechargiar PNG (1920 × 1080)</button></div>
+        <div class="row" style="align-items:center"><span style="line-height:1.25;color:var(--muted);font-size:.88rem">Grondezza<br>export</span><div class="sizeseg" role="group" aria-label="Grondezza export" id="sizeGroup"><button type="button" data-k="2" aria-pressed="true">4K<small>3840 × 2160</small></button><button type="button" data-k="1" aria-pressed="false">Full HD<small>1920 × 1080</small></button></div></div>
+        <div class="row"><button class="wide" id="download" data-dbz-glint>Telechargiar PNG</button></div>
         <p class="info">Il file vegn numnà <b>num_JJJJMMDD.png</b>.</p>
       </section>
     </div>
@@ -672,19 +678,27 @@ $('resetValues').onclick = () => { state.munis.forEach(m => { m.pmode = 'none'; 
 $('resetLabels2').onclick = $('resetLabels').onclick = () => { state.munis.forEach(m => { const d = DEFAULTS[m.key]; m.x = d.x; m.y = d.y; m.rot = d.rot || 0; }); render(); };
 
 /* ---------- PNG-Export ---------- */
+let expK = 2; try { expK = localStorage.getItem('dbz-expk') === '1' ? 1 : 2; } catch (e) {}
+function setExpK(k) {
+  expK = k; try { localStorage.setItem('dbz-expk', String(k)); } catch (e) {}
+  document.querySelectorAll('#sizeGroup button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+  $('download').textContent = 'Telechargiar PNG (' + 1920 * expK + ' × ' + 1080 * expK + ')';
+}
+document.querySelectorAll('#sizeGroup button').forEach(b => b.onclick = () => setExpK(+b.dataset.k));
+setExpK(expK);
 $('download').onclick = () => {
   const clone = stage.cloneNode(true);
   clone.removeAttribute('id');
-  clone.setAttribute('width', 1920); clone.setAttribute('height', 1080);
+  clone.setAttribute('width', 1920 * expK); clone.setAttribute('height', 1080 * expK);
   if (fontData) { const st = document.createElementNS(SVGNS, 'style'); st.textContent = fontFaceCss(); clone.insertBefore(st, clone.firstChild); }
   const xml = new XMLSerializer().serializeToString(clone);
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
   const img = new Image();
   img.onload = () => {
-    const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080;
+    const cv = document.createElement('canvas'); cv.width = 1920 * expK; cv.height = 1080 * expK;
     const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, 1920, 1080);
-    ctx.drawImage(img, 0, 0, 1920, 1080);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
     cv.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);

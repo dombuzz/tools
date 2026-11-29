@@ -553,6 +553,8 @@
 "Medem text": "Gleicher Text",
 "Memorisar": "Speichern",
 "Memorisar PNG (1920×1080)": "PNG speichern (1920×1080)",
+"Memorisar PNG": "PNG speichern",
+"Memorisar PNG ({n}×{k})": "PNG speichern ({n}×{k})",
 "Memorisar grafica Datawrapper": "Datawrapper-Grafik speichern",
 "Memorisar maletgs da rtr.ch en la meglra qualitad.": "Bilder von rtr.ch in bester Qualität speichern.",
 "Memorisescha in diagram u ina charta da Datawrapper sco PNG 16:9, senza titel e funtauna.": "Speichert ein Diagramm oder eine Karte von Datawrapper als 16:9-PNG, ohne Titel und Quelle.",
