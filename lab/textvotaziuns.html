@@ -155,7 +155,7 @@ details.manual textarea{min-height:200px}
   </div>
   <details class="manual" id="vewbox" open><summary>Directamain da VeWork <span class="hint">sche anc nagina tabella PDF exista</span></summary>
     <div class="manual-body">
-      <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Avrir <b>vework-public.gr.ch</b> (publicaziun da la votaziun) e cliccar sin il segnapagina.<br>3. Ina nova fanestra s'avra qua e charga tut las votaziuns – lubir eventualmain pop-ups. Las datas van be tranter tes navigatur e quest tool.</p>
+      <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Avrir <b>vework-public.gr.ch</b> (publicaziun da la votaziun) e cliccar sin il segnapagina.<br>3. Il tool s'avra en ina nova tab cun tut las votaziuns (sche nagut na s'avra, cliccar sin il buttun cotschen che cumpara sin la pagina da VeWork). Las datas van be tranter tes navigatur e quest tool.</p>
       <div class="row"><a class="btn primary" id="bm" href="#" draggable="true" onclick="return false">Text votaziuns ← VeWork</a><button class="btn sm" id="bmcopy" type="button">Copiar il code</button></div>
       <p class="hint">Alternativa: integrar qua sut la tabella da VeWork (PDF «Publication») u in file JSON.</p>
     </div>
@@ -1095,11 +1095,8 @@ if (typeof module !== 'undefined') module.exports = RM;
   function vewBookmarklet() {
     var T = 'https://tools.dombuzz.ch';
     if (location.hostname !== 'vework-public.gr.ch') { alert('Duvrar sin vework-public.gr.ch'); return; }
-    var w = window.open(T + '/lab/textvotaziuns#vework', 'tvw');
-    if (!w) { alert('Pop-up bloccà – lubir pop-ups per vework-public.gr.ch.'); return; }
-    var m = location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\//), acked = false;
+    var m = location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\//);
     var g = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
-    window.addEventListener('message', function (e) { if (e.origin === T && e.data === 'tv-ack') acked = true; });
     g('/data/publication/polling_days/lookup.json').then(function (lk) {
       lk = lk.data; var date = m ? m[1] : Object.keys(lk).sort().pop();
       if (!lk[date]) throw new Error('Nagina votaziun ' + date);
@@ -1120,11 +1117,17 @@ if (typeof module !== 'undefined') module.exports = RM;
               }) };
           });
         })).then(function (issues) {
-          var bundle = { v: 1, date: date, issues: issues }, n = 0;
-          var tick = setInterval(function () {
-            if (acked || ++n > 60) { clearInterval(tick); return; }
-            w.postMessage({ type: 'tv-vework', bundle: bundle }, T);
-          }, 500);
+          var json = JSON.stringify({ v: 1, date: date, issues: issues });
+          var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          var url = T + '/lab/textvotaziuns#vw=' + b64;
+          var w = window.open(url, '_blank');
+          if (!w) {
+            var a = document.createElement('a');
+            a.href = url; a.target = '_blank'; a.textContent = 'Avrir Text votaziuns (' + issues.length + ' votaziuns) →';
+            a.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;padding:14px 18px;background:#ff4d64;color:#fff;font:600 15px sans-serif;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4);text-decoration:none';
+            a.onclick = function () { setTimeout(function () { a.remove(); }, 300); };
+            document.body.appendChild(a);
+          }
         });
       });
     }).catch(function (e) { alert('VeWork: ' + e.message); });
@@ -1137,7 +1140,14 @@ if (typeof module !== 'undefined') module.exports = RM;
     try { addBundle(e.data.bundle); note(''); refresh(); } catch (err) { note('VeWork: ' + err.message); }
     try { e.source.postMessage('tv-ack', e.origin); } catch (err) {}
   });
-  if (location.hash === '#vework') note('Spetg sin las datas da VeWork …');
+  var hm = location.hash.match(/^#vw=([\w-]+)/);
+  if (hm) {
+    try {
+      var b64 = hm[1].replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '=';
+      addBundle(JSON.parse(decodeURIComponent(escape(atob(b64)))));
+    } catch (err) { note('VeWork: ' + err.message); }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (err) {}
+  }
 
   window.__fv = { addBundle: function (b) { addBundle(b); refresh(); }, docs: function () { return docs; }, addText: function (L) { var d = FV.parseLines(L); addDoc(d, 'test'); refresh(); return d; } };
   refresh();
