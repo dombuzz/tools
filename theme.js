@@ -78,7 +78,7 @@
     '.themebtn.opening{animation:dbz-split .5s cubic-bezier(.3,.7,.3,1) backwards}.themebtn.tonebtn.opening{animation-delay:.07s}' +
     '.themebtn.closing{animation:dbz-split .45s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.optbtn.closing{animation-delay:.05s}' +
     '@keyframes dbz-splitx{0%{transform:translateX(var(--dx,40px)) scale(.9);opacity:0}25%{transform:translateX(calc(var(--dx,40px)*.675)) scale(1.32,.82);opacity:.7}68%{transform:translateX(-5px) scale(.9,1.12)}}' +
-    '.themebtn.langbtn{right:var(--lr,52px);text-decoration:none;font:600 11px/1 system-ui,sans-serif;letter-spacing:.03em}.themebtn.langbtn.opening{animation-name:dbz-splitx;animation-delay:.03s}.themebtn.langbtn.closing{animation-name:dbz-splitx}' +
+    '.themebtn.langbtn{right:var(--lr,52px);text-decoration:none;font:600 11px/1 system-ui,sans-serif;letter-spacing:.03em}.themebtn.langbtn.opening{animation-name:dbz-splitx;animation-delay:.03s}.themebtn.langbtn.closing{animation-name:dbz-splitx}.themebtn.kompaktbtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}' +
     '.themebtn.subbtn.opening{animation:dbz-fan .5s cubic-bezier(.3,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*.06s)}.themebtn.subbtn.closing{animation:dbz-fan .38s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.dividing{transform-origin:50% 0;animation:dbz-parent .5s ease-in-out}.themebtn.dividing-rev{transform-origin:50% 0;animation:dbz-parent .45s ease-in-out reverse}' +
     /* Zufalls-Knopf im Shader-Fächer: Regenbogenring mit «?», Linie als Regenbogenverlauf */
     '.fanline.rnd{background:linear-gradient(90deg,#ff3b3b,#ffa629,#ffe14d,#4cd964,#2ec4ff,#6a5cff,#c04bff)}.fanline.rnd.hov{opacity:1}' +
@@ -414,11 +414,30 @@ window.dbzCid = function () {
   if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
 })();
 
-// Prototyp «Kompakte Ansicht»: lädt kompakt.js nur mit ?kompakt=1|2|3 oder wenn im Tab schon gewählt (sessionStorage dbz-kompakt)
+// Kompakte Ansicht: Knopf in der oberen Reihe (links vom Sprachknopf), klappt mit den übrigen Knöpfen aus. Wahl in localStorage dbz-kompakt (1 = an).
+// Die Regeln selbst stehen in kompakt.js und werden nur geladen, wenn die Ansicht an ist.
 (function () {
-  if (window.top !== window) return;
-  var q = new URLSearchParams(location.search).get('kompakt'), s = ''; try { s = sessionStorage.getItem('dbz-kompakt') || ''; } catch (e) {}
-  if (q === null && (!s || s === '0')) return;
-  if (q !== null) { try { sessionStorage.setItem('dbz-kompakt', q); } catch (e) {} } // manche Seiten entfernen die Adresszeile vor dem Nachladen
-  var sc = document.createElement('script'); sc.src = '/kompakt.js'; (document.head || document.documentElement).appendChild(sc);
+  if (window.top !== window || new URLSearchParams(location.search).has('embed')) return;
+  var d = document, on = false, loading = false;
+  try { on = localStorage.getItem('dbz-kompakt') === '1'; } catch (e) {}
+  function apply() {
+    if (window.dbzKompakt) { window.dbzKompakt(on); return; }
+    if (!on || loading) return; loading = true;
+    var sc = d.createElement('script'); sc.src = '/kompakt.js'; sc.onload = function () { loading = false; window.dbzKompakt && window.dbzKompakt(on); };
+    (d.head || d.documentElement).appendChild(sc);
+  }
+  if (on) apply(); // früh laden, damit die Seite nicht erst gross und dann klein erscheint
+  var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14M5 13.5h14M9 5l3 3 3-3M9 19l3-3 3 3"/></svg>';
+  function mount() {
+    if (d.getElementById('dbz-kompakt') || !window.dbzMenuAdd) return;
+    var b = d.createElement('button'); b.type = 'button'; b.id = 'dbz-kompakt'; b.className = 'themebtn langbtn kompaktbtn'; b.hidden = true; b.innerHTML = ICON;
+    b.setAttribute('translate', 'no'); b.title = window.DBZ_LANG === 'de' ? 'Kompakte Ansicht' : 'Vista cumpacta'; b.setAttribute('aria-label', b.title);
+    // Reihe von rechts: Zahnrad, (Statistik auf der Startseite), (Sprache auf gespiegelten Seiten), dann dieser Knopf
+    var right = 52 + (d.getElementById('toplink') ? 40 : 0) + (d.getElementById('dbz-lang') ? 40 : 0);
+    b.style.setProperty('--lr', right + 'px'); b.style.setProperty('--dx', (right - 12) + 'px');
+    function paint() { b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    b.addEventListener('click', function () { on = !on; try { if (on) localStorage.setItem('dbz-kompakt', '1'); else localStorage.removeItem('dbz-kompakt'); } catch (e) {} paint(); apply(); });
+    paint(); d.body.appendChild(b); window.dbzMenuAdd(b);
+  }
+  if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
 })();
