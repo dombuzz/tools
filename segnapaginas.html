@@ -85,9 +85,12 @@ var ITEMS = [
   { name: '⇣ Persunal', title: 'Persunal', href: function () { return bookmarkletHref('/persunal'); },
     desc: 'Chargia ils plans da lavur da SharePoint e mussa ils servetschs d\'ina persuna.',
     where: '<b>Duvrar sin:</b> SharePoint (emprima giada avra el il plan, la segunda giada chargia el)', src: '/persunal' },
-  { name: '⬇ Chartas GR 16:9', title: 'Chartas GR 16:9', live: true,
+  { name: '⬇ Chartas GR 16:9', title: 'Chartas GR 16:9', live: '/votgr?embed=1',
     desc: 'Telechargia las chartas dals resultats dal Grischun sco PNG 16:9. Ils parameters (4K, ur, lingua) vegnan or da «Graficas dumengias da votaziuns».',
     where: '<b>Duvrar sin:</b> vework-public.gr.ch', src: '/votaziuns#GR' },
+  { name: '✎ Text votaziuns', title: 'Text votaziuns', live: '/lab/textvotaziuns?test',
+    desc: 'Chargia ils resultats da tut las votaziuns directamain da VeWork e avra «Text votaziuns» cun ils fatgs en rumantsch.',
+    where: '<b>Duvrar sin:</b> vework-public.gr.ch (lubir pop-ups)', src: '/lab/textvotaziuns' },
   { name: '⌖ Pipetta', title: 'Pipetta da colurs', href: function () { return 'javascript:' + encodeURIComponent(PICKER_CODE); },
     desc: 'Tscherner ina colur sin la pagina: il code HEX vegn copià, in clic sin l\'avis copia era RGB.',
     where: '<b>Duvrar sin:</b> mintga pagina (Chrome u Edge dapi la versiun 95)' }
@@ -113,7 +116,7 @@ ITEMS.forEach(function (it) {
   a.title = 'Trair en la trav da segnapaginas'; a.draggable = true;
   a.addEventListener('click', function (e) { e.preventDefault(); });
   if (it.href) a.href = it.href();
-  else { a.href = '#'; a.setAttribute('aria-disabled', 'true'); a.title = 'Vegn chargià …'; live.push(a); }
+  else { a.href = '#'; a.setAttribute('aria-disabled', 'true'); a.title = 'Vegn chargià …'; live.push([a, it.live]); }
   row.appendChild(a);
   var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'mini'; cp.textContent = 'Copiar il code';
   cp.addEventListener('click', function () {
@@ -129,10 +132,10 @@ ITEMS.forEach(function (it) {
   grid.appendChild(c);
 });
 
-/* Chartas GR: code or da /votgr?embed=1 (là vegn il code construì tenor ils parameters) */
-live.forEach(function (a) {
-  var f = document.createElement('iframe');
-  f.src = '/votgr?embed=1'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+/* Chartas GR / Text votaziuns: code or da la pagina dal tool (iframe nunvesibel; là vegn il code construì) */
+live.forEach(function (x) {
+  var a = x[0], f = document.createElement('iframe');
+  f.src = x[1]; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
   f.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px';
   var n = 0, t = setInterval(function () {
     n++;
