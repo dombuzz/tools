@@ -157,18 +157,12 @@ details.manual textarea{min-height:200px}
     <div class="manual-body">
       <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Cliccar sin il segnapagina – VeWork s'avra automaticamain en ina nova tab (sche betg anc avert). Là cliccar anc ina giada.<br>3. Il tool s'avra en ina nova tab cun tut las votaziuns (sche nagut na s'avra, cliccar sin il buttun cotschen che cumpara sin la pagina da VeWork). Las datas van be tranter tes navigatur e quest tool.</p>
       <div class="row"><a class="btn primary" id="bm" href="#" draggable="true" onclick="return false">Text votaziuns ← VeWork</a><button class="btn sm" id="bmcopy" type="button">Copiar il code</button></div>
-      <p class="hint">Alternativa: integrar qua sut la tabella da VeWork (PDF «Publication») u in file JSON.</p>
+      <p class="hint">Alternativa: trair qua survart il PDF «Publication» da VeWork u in file JSON.</p>
     </div>
   </details>
   <p class="warn" id="note" hidden></p>
   <div id="files"></div>
   <div class="row"><button class="btn sm" id="clear" type="button" hidden>Svidar tut</button></div>
-  <details class="manual"><summary>Integrar text da la tabella <span class="hint">empè dal PDF</span></summary>
-    <div class="manual-body">
-      <textarea id="txt" rows="6" placeholder="Copiar la tabella dal PDF e l'integrar qua …"></textarea>
-      <div class="row"><button class="btn sm" id="readtxt" type="button">Leger text</button></div>
-    </div>
-  </details>
   <p class="hint" id="intro-empty">Anc nagins datas chargiads.</p>
 </section>
 
@@ -1108,14 +1102,6 @@ if (typeof module !== 'undefined') module.exports = RM;
   window.addEventListener('drop', function (e) { if (!e.target.closest('#drop')) { e.preventDefault(); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); } });
   $('#clear').addEventListener('click', function () { docs = []; refresh(); });
 
-  $('#readtxt').addEventListener('click', function () {
-    var t = $('#txt').value; if (!t.trim()) return;
-    if (/^\s*\{/.test(t)) { try { addBundle(JSON.parse(t)); note(''); } catch (e) { note('JSON na pudè betg vegnir legì: ' + e.message); } refresh(); return; }
-    FV.setRef(window.__REF);
-    var L = t.split(/\r?\n/).map(function (l) { return l.replace(/\t/g, '  ').replace(/[   ]/g, ' ').trim(); }).filter(Boolean);
-    var d = FV.parseLines(L); addDoc(d, 'Text integrà');
-    refresh();
-  });
 
   /* ---------- Opziuns ---------- */
   $('#names').value = S.names;
