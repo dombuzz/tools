@@ -148,11 +148,18 @@ details.manual textarea{min-height:200px}
 <section class="panel">
   <h2 class="ph"><span class="num">1</span>Chargiar ils resultats</h2>
   <div class="drop" id="drop">
-    <p><b>Trair qua ils PDFs dal chantun</b></p>
-    <p class="hint">«Statistikdaten Abstimmungen» e/u «E-Voting Ergebnisse» – er plirs files ensemen</p>
+    <p><b>Trair qua ils PDFs dal chantun (u JSON da VeWork)</b></p>
+    <p class="hint">«Statistikdaten Abstimmungen», «E-Voting Ergebnisse» u PDF da VeWork – er plirs files ensemen</p>
     <button class="btn" id="pick" type="button">Tscherner files</button>
-    <input type="file" id="fileinput" accept="application/pdf,.pdf" multiple hidden>
+    <input type="file" id="fileinput" accept="application/pdf,.pdf,application/json,.json" multiple hidden>
   </div>
+  <details class="manual" id="vewbox" open><summary>Directamain da VeWork <span class="hint">sche anc nagina tabella PDF exista</span></summary>
+    <div class="manual-body">
+      <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Avrir <b>vework-public.gr.ch</b> (publicaziun da la votaziun) e cliccar sin il segnapagina.<br>3. Ina nova fanestra s'avra qua e charga tut las votaziuns – lubir eventualmain pop-ups. Las datas van be tranter tes navigatur e quest tool.</p>
+      <div class="row"><a class="btn primary" id="bm" href="#" draggable="true" onclick="return false">Text votaziuns ← VeWork</a><button class="btn sm" id="bmcopy" type="button">Copiar il code</button></div>
+      <p class="hint">Alternativa: integrar qua sut la tabella da VeWork (PDF «Publication») u in file JSON.</p>
+    </div>
+  </details>
   <p class="warn" id="note" hidden></p>
   <div id="files"></div>
   <div class="row"><button class="btn sm" id="clear" type="button" hidden>Svidar tut</button></div>
@@ -178,8 +185,7 @@ details.manual textarea{min-height:200px}
 </div>
 <script src="/vendor/pdfjs/pdf.min.js"></script>
 <script>window.__REF=[["Albula/Alvra","Albula",962],["Bergün Filisur","Albula",664],["Lantsch/Lenz","Albula",400],["Schmitten (GR)","Albula",156],["Surses","Albula",1818],["Vaz/Obervaz","Albula",1858],["Brusio","Bernina",892],["Poschiavo","Bernina",2861],["Samnaun","Engiadina Bassa / Val Müstair",482],["Scuol","Engiadina Bassa / Val Müstair",3203],["Val Müstair","Engiadina Bassa / Val Müstair",1227],["Valsot","Engiadina Bassa / Val Müstair",707],["Zernez","Engiadina Bassa / Val Müstair",1109],["Bonaduz","Imboden",2543],["Domat/Ems","Imboden",5299],["Felsberg","Imboden",1970],["Flims","Imboden",2023],["Rhäzüns","Imboden",1053],["Tamins","Imboden",888],["Trin","Imboden",1124],["Fläsch","Landquart",666],["Jenins","Landquart",741],["Landquart","Landquart",5877],["Maienfeld","Landquart",2581],["Malans","Landquart",1939],["Trimmis","Landquart",2521],["Untervaz","Landquart",1976],["Zizers","Landquart",2724],["Bever","Maloja",475],["Bregaglia","Maloja",1273],["Celerina/Schlarigna","Maloja",931],["La Punt Chamues-ch","Maloja",535],["Madulain","Maloja",152],["Pontresina","Maloja",1257],["S-chanf","Maloja",516],["Samedan","Maloja",1963],["Sils im Engadin/Segl","Maloja",429],["Silvaplana","Maloja",676],["St. Moritz","Maloja",2555],["Zuoz","Maloja",731],["Buseno","Moesa",95],["Calanca","Moesa",221],["Cama","Moesa",456],["Castaneda","Moesa",234],["Grono","Moesa",974],["Lostallo","Moesa",615],["Mesocco","Moesa",1054],["Rossa","Moesa",204],["Roveredo (GR)","Moesa",1681],["San Vittore","Moesa",629],["Santa Maria in Calanca","Moesa",102],["Soazza","Moesa",253],["Arosa","Plessur",2123],["Chur","Plessur",26524],["Churwalden","Plessur",1350],["Conters im Prättigau","Prättigau / Davos",192],["Davos","Prättigau / Davos",6676],["Fideris","Prättigau / Davos",479],["Furna","Prättigau / Davos",158],["Grüsch","Prättigau / Davos",1714],["Jenaz","Prättigau / Davos",893],["Klosters","Prättigau / Davos",3267],["Küblis","Prättigau / Davos",612],["Luzein","Prättigau / Davos",1345],["Schiers","Prättigau / Davos",1964],["Seewis im Prättigau","Prättigau / Davos",1095],["Breil/Brigels","Surselva",1401],["Disentis/Mustér","Surselva",1565],["Falera","Surselva",507],["Ilanz/Glion","Surselva",3570],["Laax","Surselva",1478],["Lumnezia","Surselva",1728],["Medel (Lucmagn)","Surselva",299],["Obersaxen Mundaun","Surselva",957],["Safiental","Surselva",810],["Sagogn","Surselva",587],["Schluein","Surselva",404],["Sumvitg","Surselva",914],["Trun","Surselva",872],["Tujetsch","Surselva",986],["Vals","Surselva",686],["Andeer","Viamala",666],["Avers","Viamala",128],["Cazis","Viamala",1817],["Domleschg","Viamala",1723],["Ferrera","Viamala",54],["Flerden","Viamala",204],["Fürstenau","Viamala",272],["Masein","Viamala",418],["Muntogna da Schons","Viamala",310],["Rheinwald","Viamala",473],["Rongellen","Viamala",42],["Rothenbrunnen","Viamala",247],["Scharans","Viamala",673],["Sils im Domleschg","Viamala",672],["Sufers","Viamala",105],["Thusis","Viamala",1994],["Tschappina","Viamala",124],["Urmein","Viamala",131],["Zillis-Reischen","Viamala",299]];</script>
-<script>
-/* ===== Fatgs da votaziun – core (sin DOM) ===== */
+<script>/* ===== Fatgs da votaziun – core (sin DOM) ===== */
 var FV = (function () {
   'use strict';
 
@@ -313,10 +319,125 @@ var FV = (function () {
     return doc;
   }
 
+
+  /* ---------- VeWork (vework-public.gr.ch) ---------- */
+  function refFind(name) {
+    var n = norm(name).toLowerCase();
+    for (var i = 0; i < REF.length; i++) if (REF[i].name.toLowerCase() === n) return REF[i];
+    for (var j = 0; j < REF.length; j++) { var r = REF[j].name.toLowerCase(); if (r.indexOf(n + ' ') === 0 || n.indexOf(r + ' ') === 0) return REF[j]; }
+    return null;
+  }
+  function zeroVote() { return { cast: 0, blank: 0, invalid: 0, valid: 0, yes: 0, no: 0, yesPct: 0, noPct: 0, turnout: 0 }; }
+  function vewVote(elig, empty, invalid, valid, yes, no) {
+    var cast = valid + empty + invalid, t = yes + no;
+    return { cast: cast, blank: empty, invalid: invalid, valid: valid, yes: yes, no: no,
+      yesPct: t ? 100 * yes / t : 0, noPct: t ? 100 * no / t : 0, turnout: elig ? 100 * cast / elig : 0 };
+  }
+  function isoStand(ts) {
+    var m = String(ts || '').match(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    return m ? m[3] + '.' + m[2] + '.' + m[1] + ', ' + m[4] + ':' + m[5] : '';
+  }
+  // Bundle vom Bookmarklet (kompakt) -> Liste von Einzel-Dokumenten (kind 'vew')
+  function fromVework(b) {
+    var out = [];
+    (b.issues || []).forEach(function (is) {
+      var d = { kind: 'vew', vor: [{ nr: is.fid, name: is.tDe || is.tRm, titleRm: is.tRm, closed: is.k, of: is.of, final: !!is.fin, sub: is.sub }],
+        rows: [], total: null, warnings: [], stand: isoStand(is.ts), date: b.date, label: 'VeWork ' + is.fid };
+      (is.rec || []).forEach(function (r) {
+        var fin = r[2];
+        var o = { name: r[0], region: r[1], eligible: fin ? r[3] : null, abroad: fin ? r[4] : null,
+          v: [fin ? vewVote(r[3], r[6], r[7], r[5], r[8], r[9]) : zeroVote()] };
+        d.rows.push(o);
+      });
+      var t = is.tot;
+      if (t) d.total = { name: 'Total', eligible: t[0], abroad: t[1], v: [vewVote(t[0], t[3], t[4], t[2], t[5], t[6])] };
+      out.push(d);
+    });
+    return out;
+  }
+  // Text eines VeWork-Ausdrucks (Seite «Vischnancas») -> Einzel-Dokument
+  function parseVework(lines) {
+    var txt = lines.join('\n');
+    var d = { kind: 'vew', vor: [], rows: [], total: null, warnings: [], lines: lines.length };
+    var m;
+    if ((m = txt.match(/Stadi da las datas:\s*(\d{2}\.\d{2}\.\d{4}),?\s*(\d{1,2}:\d{2})/))) d.stand = m[1] + ', ' + m[2];
+    var k = 0, of = 100;
+    if ((m = txt.match(/dumbradas ora èn\s+(\d+)\s+da\s+(\d+)/i))) { k = +m[1]; of = +m[2]; }
+    var nr = '';
+    if ((m = txt.match(/\/(\d{4}-\d{2}-\d{2})\/(e\d+|k\d+\w*)\//))) { d.date = m[1]; nr = m[2]; }
+    var title = [], on = false;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      if (/^Projects$/i.test(l)) { on = true; continue; }
+      if (on) { if (/^Resultat\b/i.test(l)) break; title.push(l); }
+    }
+    var tRm = norm(title.join(' '));
+    var heads = [], unf = [];
+    lines.forEach(function (ln) {
+      ln = ln.replace(/(\d)\s+%/g, '$1%');
+      var t = splitTail(ln);
+      if (t.count === 9) {
+        var tx = norm(t.text); var a = t.nums;
+        if (/^total$/i.test(tx)) { d.total = { name: 'Total', eligible: a[0], abroad: null, v: [vewVote(a[0], a[1], a[2], a[3], a[4], a[5])] }; return; }
+        if (!tx) return;
+        var rf = refFind(tx);
+        if (rf && rf.name.length > tx.length && rf.name.toLowerCase().indexOf(tx.toLowerCase() + ' ') === 0) tx = rf.name;
+        d.rows.push({ name: tx, region: rf ? rf.region : '?', eligible: a[0], abroad: null, v: [vewVote(a[0], a[1], a[2], a[3], a[4], a[5])] });
+        return;
+      }
+      var mm = ln.match(/^(.+?)\s+(?:-\s+){5,}-\s*$/) || ln.match(/^(.+?)\s+-(?:\s+-){6,}\s*$/);
+      if (mm) unf.push(norm(mm[1]));
+    });
+    unf.forEach(function (n) {
+      var rf = refFind(n);
+      if (rf && rf.name.length > n.length && rf.name.toLowerCase().indexOf(n.toLowerCase() + ' ') === 0) n = rf.name;
+      d.rows.push({ name: n, region: rf ? rf.region : '?', eligible: rf ? rf.eligible : null, abroad: null, v: [zeroVote()] });
+    });
+    d.vor.push({ nr: nr || '', name: tRm, titleRm: tRm, closed: k || d.rows.filter(function (r) { return r.v[0].cast > 0; }).length, of: of, final: k >= of });
+    d.label = 'VeWork ' + (nr || '') + ' (PDF)';
+    if (!d.total) d.warnings.push('Total na chattà');
+    return d;
+  }
+  // Mehrere Einzel-Dokumente (neueste je Vorlage) -> ein Dokument im Format «stat»
+  function mergeVew(list) {
+    var by = {};
+    list.forEach(function (d) {
+      var key = d.vor[0].name;
+      if (!by[key] || String(d.stand || '').localeCompare(by[key].stand || '') >= 0) by[key] = d;
+    });
+    var ds = Object.keys(by).map(function (k) { return by[k]; });
+    ds.sort(function (a, b) { return String(a.vor[0].nr).localeCompare(String(b.vor[0].nr), 'de', { numeric: true }); });
+    var rows = {}, order = [];
+    ds.forEach(function (d, j) {
+      d.rows.forEach(function (r) {
+        var o = rows[r.name];
+        if (!o) { o = rows[r.name] = { name: r.name, region: r.region, eligible: r.eligible, abroad: r.abroad, v: [] }; order.push(r.name); }
+        if (o.eligible == null && r.eligible != null) o.eligible = r.eligible;
+        if ((!o.region || o.region === '?') && r.region) o.region = r.region;
+        o.v[j] = r.v[0];
+      });
+    });
+    var res = { kind: 'stat', vew: true, vor: ds.map(function (d) { return d.vor[0]; }), rows: [], total: { name: 'Total', v: [] }, warnings: [], stand: ds.map(function (d) { return d.stand || ''; }).sort().pop() };
+    order.forEach(function (n) {
+      var o = rows[n];
+      for (var j = 0; j < ds.length; j++) if (!o.v[j]) o.v[j] = zeroVote();
+      if (o.eligible == null) { var rf = refFind(n); o.eligible = rf ? rf.eligible : 0; if (rf && (!o.region || o.region === '?')) o.region = rf.region; }
+      res.rows.push(o);
+    });
+    ds.forEach(function (d, j) {
+      res.total.v[j] = d.total ? d.total.v[0] : null;
+      if (d.total && d.total.eligible != null) res.total.eligible = d.total.eligible;
+    });
+    var missTot = res.total.v.some(function (x) { return !x; });
+    if (missTot) res.total = null;
+    return res;
+  }
+
   function parseLines(lines, hint) {
     var txt = lines.join('\n');
     var d;
-    if (/E-Voting/i.test(txt) || hint === 'evote') d = parseEvote(lines);
+    if (/VeWork/i.test(txt) || /Persunas cun\s*dretg/i.test(txt) || /Stadi da las datas/i.test(txt)) d = parseVework(lines);
+    else if (/E-Voting/i.test(txt) || hint === 'evote') d = parseEvote(lines);
     else d = parseStat(lines);
     return d;
   }
@@ -334,7 +455,7 @@ var FV = (function () {
     var closedSet = {};
     rows.forEach(function (r) { closedSet[r.name] = 1; });
     var all = doc.rows.map(function (r) { return { name: r.name, eligible: r.eligible, region: r.region }; });
-    var refList = REF.length ? REF : all;
+    var refList = (REF.length && !doc.vew) ? REF : all;
     var missing = refList.filter(function (r) { return !closedSet[r.name]; })
       .sort(function (a, b) { return b.eligible - a.eligible; });
     var tot = doc.total ? doc.total.v[vi] : null;
@@ -385,13 +506,11 @@ var FV = (function () {
       check: { ok: !tot || (sy === tot.yes && sn === tot.no), sumYes: sy, sumNo: sn } };
   }
 
-  return { REGIONS: REGIONS, num: num, norm: norm, itemsToLines: itemsToLines, splitTail: splitTail, parseLines: parseLines, parseStat: parseStat, parseEvote: parseEvote, analyse: analyse, analyseEvote: analyseEvote, setRef: setRef };
+  return { REGIONS: REGIONS, num: num, norm: norm, itemsToLines: itemsToLines, splitTail: splitTail, parseLines: parseLines, parseStat: parseStat, parseEvote: parseEvote, analyse: analyse, analyseEvote: analyseEvote, setRef: setRef, fromVework: fromVework, mergeVew: mergeVew, parseVework: parseVework, isoStand: isoStand };
 })();
 if (typeof module !== 'undefined') module.exports = FV;
-
 </script>
-<script>
-/* ===== Fatgs da votaziun – textgs rumantschs (Rumantsch Grischun) ===== */
+<script>/* ===== Fatgs da votaziun – textgs rumantschs (Rumantsch Grischun) ===== */
 var RM = (function () {
   'use strict';
 
@@ -440,12 +559,23 @@ var RM = (function () {
     'ernährungsinitiative': { type: 'iniziativa', long: "l'iniziativa d'alimentaziun" }
   };
   var TYPES = {
-    iniziativa: { label: 'Iniziativa populara', fem: true, short: "l'iniziativa" },
-    referendum: { label: 'Referendum', fem: false, short: 'il referendum' },
-    proposta: { label: 'Proposta', fem: true, short: 'la proposta' }
+    iniziativa: { label: 'Iniziativa populara', fem: true, short: "l'iniziativa", dbl: true },
+    conclus: { label: 'Conclus federal (midada da la constituziun)', fem: false, short: 'il conclus', dbl: true },
+    lescha: { label: 'Midada da lescha (referendum)', fem: true, short: 'la midada', dbl: false },
+    proposta: { label: 'Auter', fem: true, short: 'la proposta', dbl: false }
   };
 
-  function guessVorlage(nameDe) {
+  function lowerFirst(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  function guessRm(t) {
+    t = String(t).trim();
+    var q = t.match(/«(.+)»/);
+    if (/^Iniziativa/i.test(t)) { var nm = q ? q[1].split(/\s+[–-]\s+/)[0].replace(/[!?.\s]+$/, '') : t; return { type: 'iniziativa', long: "l'iniziativa «" + nm + '»', short: "l'iniziativa" }; }
+    if (/^Conclus federal/i.test(t)) return { type: 'conclus', long: 'il ' + lowerFirst(t), short: 'il conclus' };
+    if (/^(Midada|Lescha|Revisiun)/i.test(t)) return { type: 'lescha', long: 'la ' + lowerFirst(t), short: 'la midada' };
+    return { type: 'proposta', long: 'la proposta «' + t + '»', short: 'la proposta' };
+  }
+  function guessVorlage(nameDe, titleRm) {
+    if (titleRm) { var g0 = guessRm(titleRm); g0.known = true; return g0; }
     var k = String(nameDe).trim().toLowerCase();
     if (VORLAGEN[k]) return { type: VORLAGEN[k].type, long: VORLAGEN[k].long, short: TYPES[VORLAGEN[k].type].short, known: true };
     if (/initiative$/i.test(k)) return { type: 'iniziativa', long: "l'iniziativa «" + nameDe.replace(/initiative$/i, '') + "»", short: "l'iniziativa", known: false };
@@ -585,7 +715,12 @@ var RM = (function () {
       if (o.other === 'pauc') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost pauc sustegn per ' + s.short + '.');
       else if (o.other === 'bler') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost bler sustegn per ' + s.short + '.');
       else if (o.other === 'stretg') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'il resultat vegn plitost stretg.');
-    } else if (s.type === 'referendum') {
+    } else if (s.type === 'conclus') {
+      out.push('Cun quai ch\'i sa tracta d\'ina midada da la constituziun federala dovri tant la maioritad da las vuschs, sco er dals chantuns.');
+      if (o.other === 'pauc') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost pauc sustegn.');
+      else if (o.other === 'bler') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost bler sustegn.');
+      else if (o.other === 'stretg') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'il resultat vegn plitost stretg.');
+    } else if (s.type === 'lescha') {
       out.push('Tar in referendum basta la maioritad da las vuschs.');
     }
     return out.join(' ');
@@ -632,6 +767,13 @@ var RM = (function () {
     return 'Il sustegn per ' + a[1].long + ' (' + pT(a[0].total.yesPct) + ' Gea) è pli grond che per ' + a[3].long + ' (' + pT(a[2].total.yesPct) + ').';
   }
 
+  function overview(items) {
+    return items.map(function (it) {
+      var T = it.an.total;
+      return it.label + ': ' + pT(T.yesPct) + ' Gea, ' + pT(T.noPct) + ' Na' + (it.an.final ? '' : ' (' + it.an.closed + ' da ' + it.an.of + ' vischnancas)');
+    }).join('\n');
+  }
+
   function evote(ev, s) {
     var T = ev.total; if (!T) return '';
     var yesWins = T.yesPct > T.noPct;
@@ -664,13 +806,11 @@ var RM = (function () {
     };
   }
 
-  return { DEFAULT_NAMES: DEFAULT_NAMES, TYPES: TYPES, guessVorlage: guessVorlage, generate: generate, compare: compare, evote: evote, ctx: ctx };
+  return { DEFAULT_NAMES: DEFAULT_NAMES, TYPES: TYPES, guessVorlage: guessVorlage, guessRm: guessRm, generate: generate, compare: compare, overview: overview, evote: evote, ctx: ctx };
 })();
 if (typeof module !== 'undefined') module.exports = RM;
-
 </script>
-<script>
-/* ===== Fatgs da votaziun – UI ===== */
+<script>/* ===== Fatgs da votaziun – UI ===== */
 (function () {
   'use strict';
   var LS = 'dbz-textvotaziuns';
@@ -709,24 +849,49 @@ if (typeof module !== 'undefined') module.exports = RM;
     return m ? m[3] + m[2] + m[1] + ('0' + m[4]).slice(-2) + m[5] : '0';
   }
   function addDoc(d, label) {
-    d.label = label;
-    var same = docs.filter(function (x) { return x.kind === d.kind && standKey(x) === standKey(d); })[0];
-    if (same) { d.dup = true; }
+    d.label = d.label || label;
+    if (d.kind === 'vew') {
+      var key = d.vor[0].name;
+      docs.forEach(function (x) { if (x.kind === 'vew' && !x.dup && x.vor[0].name === key) { if (standKey(x) <= standKey(d)) x.dup = true; else d.dup = true; } });
+    } else {
+      var same = docs.filter(function (x) { return x.kind === d.kind && standKey(x) === standKey(d); })[0];
+      if (same) { d.dup = true; }
+    }
     docs.push(d);
   }
+  function addBundle(b) {
+    if (!b || !b.issues) throw new Error('Format betg enconuschent');
+    FV.setRef(window.__REF);
+    FV.fromVework(b).forEach(function (d) { addDoc(d, 'VeWork ' + d.vor[0].nr); });
+  }
   function active(kind) {
+    if (kind === 'stat') {
+      FV.setRef(window.__REF);
+      var vs = docs.filter(function (d) { return d.kind === 'vew' && !d.dup && d.rows.length; });
+      var st = docs.filter(function (d) { return d.kind === 'stat' && !d.dup && d.rows.length; }).sort(function (a, b) { return standKey(b).localeCompare(standKey(a)); })[0] || null;
+      var vm = vs.length ? FV.mergeVew(vs) : null;
+      if (st && vm) return standKey(vm) > standKey(st) ? vm : st;
+      return st || vm;
+    }
     var c = docs.filter(function (d) { return d.kind === kind && !d.dup && (kind === 'evote' ? d.vor.length : d.rows.length); });
     c.sort(function (a, b) { return standKey(b).localeCompare(standKey(a)); });
     return c[0] || null;
   }
 
   function handleFiles(files) {
-    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
-    if (!list.length) { note('Be PDF-files èn pussaivels.'); return; }
-    if (!initPdf()) { note('pdf.js n\'è betg cargà – integrescha il text da la tabella.'); return; }
+    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.(pdf|json)$/i.test(f.name) || f.type === 'application/pdf'; });
+    if (!list.length) { note('Be PDF- u JSON-files èn pussaivels.'); return; }
+    note('');
     var p = Promise.resolve();
     list.forEach(function (f) {
+      if (/\.json$/i.test(f.name)) {
+        p = p.then(function () { return f.text(); }).then(function (t) { addBundle(JSON.parse(t)); })
+          .catch(function (e) { note('Na pudè leger «' + f.name + '»: ' + e.message); });
+        return;
+      }
+      if (!initPdf()) { note('pdf.js n\'è betg cargà – integrescha il text da la tabella.'); return; }
       p = p.then(function () { return f.arrayBuffer(); }).then(pdfLines).then(function (L) {
+        FV.setRef(window.__REF);
         var d = FV.parseLines(L);
         addDoc(d, f.name.replace(/^[0-9a-f]{8}-/, ''));
       }).catch(function (e) { note('Na pudè leger «' + f.name + '»: ' + e.message); });
@@ -745,17 +910,18 @@ if (typeof module !== 'undefined') module.exports = RM;
     var el = $('#files');
     el.innerHTML = docs.map(function (d, i) {
       var info;
-      if (d.kind === 'stat') info = 'Statistica · ' + (d.stand || '?') + ' · ' + d.vor.map(function (v) { return v.closed + '/' + v.of; }).join(' · ') + ' vischnancas';
+      if (d.kind === 'vew') info = 'VeWork · ' + (d.stand || '?') + ' · ' + d.vor[0].closed + '/' + d.vor[0].of + ' vischnancas';
+      else if (d.kind === 'stat') info = 'Statistica · ' + (d.stand || '?') + ' · ' + d.vor.map(function (v) { return v.closed + '/' + v.of; }).join(' · ') + ' vischnancas';
       else info = 'E-Voting · ' + (d.stand || '?') + ' · ' + (d.vor[0] ? d.vor[0].rows.length : 0) + ' vischnancas';
-      var bad = (d.kind === 'stat' && !d.rows.length) || (d.kind === 'evote' && !d.vor.length);
+      var bad = ((d.kind === 'stat' || d.kind === 'vew') && !d.rows.length) || (d.kind === 'evote' && !d.vor.length);
       return '<div class="fchip' + (bad ? ' bad' : '') + (d.dup ? ' dup' : '') + '"><b>' + esc(d.label) + '</b><span>' + esc(bad ? 'Nagina tabella chattada' : info) + (d.dup ? ' · dublet, vegn ignorà' : '') + '</span><button class="btn sm" data-rm="' + i + '" title="Allontanar">×</button></div>';
     }).join('');
     $('#clear').hidden = !docs.length;
   }
 
   function vkey(name) { return String(name).trim().toLowerCase(); }
-  function getVS(name) {
-    var k = vkey(name), g = RM.guessVorlage(name);
+  function getVS(name, titleRm) {
+    var k = vkey(name), g = RM.guessVorlage(name, titleRm);
     var s = S.vs[k] || {};
     return {
       key: k, known: g.known,
@@ -781,9 +947,9 @@ if (typeof module !== 'undefined') module.exports = RM;
   function makeCard(doc, vi) {
     var v = doc.vor[vi], key = vkey(v.name);
     var root = document.createElement('section'); root.className = 'panel';
-    var vs = getVS(v.name);
+    var vs = getVS(v.name, v.titleRm);
     root.innerHTML =
-      '<h2 class="ph"><span class="num">2</span><span>Votaziun ' + v.nr + ' · ' + esc(v.name) + '</span><span class="badges"><span class="badge" data-b="state"></span><span class="badge" data-b="check"></span></span></h2>' +
+      '<h2 class="ph"><span class="num">' + v.nr + '</span><span>' + esc(v.titleRm || v.name) + '</span><span class="badges"><span class="badge" data-b="state"></span><span class="badge" data-b="check"></span></span></h2>' +
       '<div class="grid">' +
       '<label class="f"><span class="cap">Tip</span><select data-f="type">' + Object.keys(RM.TYPES).map(function (k) { return '<option value="' + k + '">' + RM.TYPES[k].label + '</option>'; }).join('') + '</select></label>' +
       '<label class="f w2"><span class="cap">Num cumplet</span><input data-f="long" type="text"></label>' +
@@ -836,13 +1002,13 @@ if (typeof module !== 'undefined') module.exports = RM;
     card.pool = g.pool;
     r.querySelector('.basis').innerHTML = g.basis.map(function (b) { return '<dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('');
     var sb = r.querySelector('[data-b=state]');
-    sb.textContent = an.final ? 'Resultat final · ' + an.of + '/' + an.of : 'Interim · ' + an.closed + '/' + an.of;
+    sb.textContent = (an.final ? 'Resultat final · ' + an.of + '/' + an.of : 'Interim · ' + an.closed + '/' + an.of) + (card.doc.stand ? ' · ' + card.doc.stand.replace(/^.*,\s*/, '') : '');
     sb.className = 'badge ' + (an.final ? 'ok' : 'live');
     var cb = r.querySelector('[data-b=check]');
     var mism = an.parsedCount !== an.closed;
     if (an.check.ok && !mism) { cb.textContent = 'Summas OK'; cb.className = 'badge ok'; }
     else { cb.textContent = mism ? 'Controlla: ' + an.parsedCount + ' lingias ≠ ' + an.closed : 'Controlla summas'; cb.className = 'badge bad'; }
-    r.querySelector('[data-b=warn]').hidden = getVS(doc_name(card)).known || (S.vs[card.key] && S.vs[card.key].long != null);
+    r.querySelector('[data-b=warn]').hidden = getVS(doc_name(card), card.doc.vor[card.vi].titleRm).known || (S.vs[card.key] && S.vs[card.key].long != null);
     card.blocks = g.blocks;
   }
   function doc_name(card) { return card.doc.vor[card.vi].name; }
@@ -855,8 +1021,9 @@ if (typeof module !== 'undefined') module.exports = RM;
     });
     if (a.length < 2) return;
     var root = document.createElement('section'); root.className = 'panel';
-    var txt = RM.compare(a[0].an, a[0].s, a[1].an, a[1].s);
-    root.innerHTML = '<h2 class="ph"><span class="num">3</span><span>Cumparegliaziun</span></h2><div class="blk"><div class="bl"><span class="cap">Votaziun 1 ed 2</span><button class="btn sm" data-act="copy1">Copiar</button></div><textarea class="txt" rows="2">' + esc(txt) + '</textarea></div>';
+    var txt = a.length === 2 ? RM.compare(a[0].an, a[0].s, a[1].an, a[1].s)
+      : RM.overview(a.map(function (x, i) { return { an: x.an, label: 'Votaziun ' + doc.vor[i].nr }; }));
+    root.innerHTML = '<h2 class="ph"><span class="num">≷</span><span>Cumparegliaziun</span></h2><div class="blk"><div class="bl"><span class="cap">' + (a.length === 2 ? 'Votaziun ' + doc.vor[0].nr + ' ed ' + doc.vor[1].nr : 'Survista') + '</span><button class="btn sm" data-act="copy1">Copiar</button></div><textarea class="txt" rows="' + Math.max(2, a.length) + '">' + esc(txt) + '</textarea></div>';
     $('#out').appendChild(root);
     grow(root.querySelector('textarea'));
   }
@@ -867,7 +1034,7 @@ if (typeof module !== 'undefined') module.exports = RM;
     var s = { short: vs.short, long: vs.long, type: vs.type };
     var root = document.createElement('section'); root.className = 'panel ev';
     var txt = RM.evote(an, s);
-    root.innerHTML = '<h2 class="ph"><span class="num">4</span><span>E-Voting · ' + esc(v.name) + '</span><span class="badges"><span class="badge live">Be vuschs electronicas</span><span class="badge ' + (an.check.ok ? 'ok' : 'bad') + '">' + (an.check.ok ? 'Summas OK' : 'Controlla summas') + '</span></span></h2>' +
+    root.innerHTML = '<h2 class="ph"><span class="num">E</span><span>E-Voting · ' + esc(v.name) + '</span><span class="badges"><span class="badge live">Be vuschs electronicas</span><span class="badge ' + (an.check.ok ? 'ok' : 'bad') + '">' + (an.check.ok ? 'Summas OK' : 'Controlla summas') + '</span></span></h2>' +
       '<div class="blk"><div class="bl"><span class="cap">Introducziun (E-Voting)</span><button class="btn sm" data-act="copy1">Copiar</button></div><textarea class="txt" rows="3">' + esc(txt) + '</textarea></div>' +
       '<p class="hint">' + (an.total ? 'Gea ' + an.total.yes + ' · Na ' + an.total.no + ' · ' + an.muni + ' vischnancas cun E-Voting. ' : '') + 'Betg represchentativ per il chantun – perquai nagins fatgs da vischnancas u regiuns.</p>';
     $('#out').appendChild(root);
@@ -910,6 +1077,8 @@ if (typeof module !== 'undefined') module.exports = RM;
 
   $('#readtxt').addEventListener('click', function () {
     var t = $('#txt').value; if (!t.trim()) return;
+    if (/^\s*\{/.test(t)) { try { addBundle(JSON.parse(t)); note(''); } catch (e) { note('JSON na pudè betg vegnir legì: ' + e.message); } refresh(); return; }
+    FV.setRef(window.__REF);
     var L = t.split(/\r?\n/).map(function (l) { return l.replace(/\t/g, '  ').replace(/[   ]/g, ' ').trim(); }).filter(Boolean);
     var d = FV.parseLines(L); addDoc(d, 'Text integrà');
     refresh();
@@ -922,10 +1091,57 @@ if (typeof module !== 'undefined') module.exports = RM;
   $('#minvalid').addEventListener('input', function () { S.minValid = +this.value || 0; save(); cards.forEach(update); });
   $('#resetnames').addEventListener('click', function () { S.names = RM.DEFAULT_NAMES; $('#names').value = S.names; save(); cards.forEach(update); });
 
-  window.__fv = { docs: function () { return docs; }, addText: function (L) { var d = FV.parseLines(L); addDoc(d, 'test'); refresh(); return d; } };
+  /* ---------- Bookmarklet fuer vework-public.gr.ch ---------- */
+  function vewBookmarklet() {
+    var T = 'https://tools.dombuzz.ch';
+    if (location.hostname !== 'vework-public.gr.ch') { alert('Duvrar sin vework-public.gr.ch'); return; }
+    var w = window.open(T + '/lab/textvotaziuns#vework', 'tvw');
+    if (!w) { alert('Pop-up bloccà – lubir pop-ups per vework-public.gr.ch.'); return; }
+    var m = location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\//), acked = false;
+    var g = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
+    window.addEventListener('message', function (e) { if (e.origin === T && e.data === 'tv-ack') acked = true; });
+    g('/data/publication/polling_days/lookup.json').then(function (lk) {
+      lk = lk.data; var date = m ? m[1] : Object.keys(lk).sort().pop();
+      if (!lk[date]) throw new Error('Nagina votaziun ' + date);
+      return g('/data/publication/polling_days/' + lk[date].id + '.json').then(function (pd) {
+        var list = pd.data.issues.filter(function (i) { return i.info.type === 'poll_simple' && i.info.resources && i.info.resources.counting_circles; });
+        return Promise.all(list.map(function (i) {
+          var id = i.info.id;
+          return Promise.all([g('/data/publication/issues/' + id + '/counting_circles.json'), g('/data/publication/issues/' + id + '/aggregating_domains.json')]).then(function (x) {
+            var cc = x[0].data, ad = x[1].data, reg = {};
+            ad.records.forEach(function (r) { reg[r.id] = r.name.de; });
+            var t = cc.totals && cc.totals.results, p = cc.totals && cc.totals.progress, pp = t && t.poll_data, pr = i.info.progress || {};
+            return { fid: i.info.frontend_id, id: id, tDe: i.info.title.de, tRm: i.info.title.rm, sub: i.info.poll_info && i.info.poll_info.subtype, ts: pr.timestamp,
+              k: p ? p.number_of_finished_counting_circles : 0, of: p ? p.total_number_of_counting_circles : 0, fin: !!pr.final,
+              tot: pp ? [t.eligible_voters, t.eligible_voters_living_abroad, t.valid_ballots, t.empty_ballots, t.invalid_ballots, pp.yes_votes, pp.no_votes] : null,
+              rec: cc.records.map(function (r) {
+                var q = r.results, d = q && q.poll_data;
+                return [r.name.de, reg[r.aggregating_domain_id] || '?', r.finished && d ? 1 : 0].concat(d ? [q.eligible_voters, q.eligible_voters_living_abroad, q.valid_ballots, q.empty_ballots, q.invalid_ballots, d.yes_votes, d.no_votes] : [0, 0, 0, 0, 0, 0, 0]);
+              }) };
+          });
+        })).then(function (issues) {
+          var bundle = { v: 1, date: date, issues: issues }, n = 0;
+          var tick = setInterval(function () {
+            if (acked || ++n > 60) { clearInterval(tick); return; }
+            w.postMessage({ type: 'tv-vework', bundle: bundle }, T);
+          }, 500);
+        });
+      });
+    }).catch(function (e) { alert('VeWork: ' + e.message); });
+  }
+  var BM = 'javascript:' + encodeURIComponent('(' + vewBookmarklet.toString() + ')()');
+  $('#bm').href = BM;
+  $('#bmcopy').addEventListener('click', function () { copyText(BM, this); });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://vework-public.gr.ch' || !e.data || e.data.type !== 'tv-vework') return;
+    try { addBundle(e.data.bundle); note(''); refresh(); } catch (err) { note('VeWork: ' + err.message); }
+    try { e.source.postMessage('tv-ack', e.origin); } catch (err) {}
+  });
+  if (location.hash === '#vework') note('Spetg sin las datas da VeWork …');
+
+  window.__fv = { addBundle: function (b) { addBundle(b); refresh(); }, docs: function () { return docs; }, addText: function (L) { var d = FV.parseLines(L); addDoc(d, 'test'); refresh(); return d; } };
   refresh();
 })();
-
 </script>
 <script src="/like.js" defer></script>
 </body>
