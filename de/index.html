@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus index.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=1f9ce27a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -189,7 +189,7 @@
     <button type="button" class="sel-btn" id="selbtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu">Tscherner in tool …</button>
     <div class="menu" id="menu" role="menu"></div>
   </div>
-  <a class="ticker" id="ticker" href="/cifras" hidden aria-label="Cifras – tut las cifras"><span id="tickt"></span></a>
+  <a class="ticker" id="ticker" href="/cifras" hidden aria-label="Cifras – tut las cifras"><span id="tickt" translate="no"></span></a>
 </main>
 <footer class="ver" aria-label="Versiun"><a href="/info">Infus &amp; datas</a> · <a href="/versiuns" id="vnum" title="Versiuns &amp; novitads"></a><a href="/game" id="vgame">game</a> · <a href="/segnapaginas" id="vsegn">segnapaginas</a></footer>
 
@@ -435,13 +435,15 @@
     const items = [];
     if (d && d.uses) {
       const top = d.uses.filter(x => !x.tool.startsWith('lab-'))[0];
-      if (top) items.push('★ ' + (PN[top.tool] || top.name || top.tool) + ' sin plaz 1 quest mais');
-      if (d.usesTotal) items.push(fmt(d.usesTotal) + (d.usesTotal === 1 ? ' giada duvrà' : ' giadas duvrà') + ' ils tools quest mais');
-      if (d.viewsTotal) items.push(fmt(d.viewsTotal) + (d.viewsTotal === 1 ? ' visita' : ' visitas') + ' quest mais');
-      if (d.total) items.push('♥ ' + fmt(d.total) + (d.total === 1 ? ' cor' : ' cors') + ' quest mais');
+      // Deutsche Fassung (/de/): Lauftext wird hier direkt deutsch zusammengesetzt, weil er als Ganzes nicht übersetzbar ist
+      const DE = window.DBZ_LANG === 'de', mt = DE ? 'diesen Monat' : 'quest mais';
+      if (top) items.push('★ ' + (PN[top.tool] || top.name || top.tool) + (DE ? ' auf Platz 1 ' : ' sin plaz 1 ') + mt);
+      if (d.usesTotal) items.push(fmt(d.usesTotal) + (DE ? (d.usesTotal === 1 ? ' Nutzung der Tools ' : ' Nutzungen der Tools ') + mt : (d.usesTotal === 1 ? ' giada duvrà' : ' giadas duvrà') + ' ils tools ' + mt));
+      if (d.viewsTotal) items.push(fmt(d.viewsTotal) + (DE ? (d.viewsTotal === 1 ? ' Besuch ' : ' Besuche ') : (d.viewsTotal === 1 ? ' visita ' : ' visitas ')) + mt);
+      if (d.total) items.push('♥ ' + fmt(d.total) + (DE ? (d.total === 1 ? ' Herz ' : ' Herzen ') : (d.total === 1 ? ' cor ' : ' cors ')) + mt);
     }
-    if (a && a.counts) { const t = k => ['novitads', 'sport', 'cultura'].reduce((n, s) => n + (a.counts[s][k] || 0), 0);
-      items.push(fmt(t('week')) + " artitgels sin rtr.ch quest'emna", fmt(t('month')) + ' artitgels sin rtr.ch quest mais', fmt(t('year')) + ' artitgels sin rtr.ch quest onn'); }
+    if (a && a.counts) { const t = k => ['novitads', 'sport', 'cultura'].reduce((n, s) => n + (a.counts[s][k] || 0), 0), DE = window.DBZ_LANG === 'de';
+      items.push(fmt(t('week')) + (DE ? ' Artikel auf rtr.ch diese Woche' : " artitgels sin rtr.ch quest'emna"), fmt(t('month')) + (DE ? ' Artikel auf rtr.ch diesen Monat' : ' artitgels sin rtr.ch quest mais'), fmt(t('year')) + (DE ? ' Artikel auf rtr.ch dieses Jahr' : ' artitgels sin rtr.ch quest onn')); }
     if (!items.length) return;
     const el = document.getElementById('ticker'), txt = items.join('   ·   ');
     document.getElementById('tickt').textContent = txt; el.style.setProperty('--dur', Math.max(25, txt.length / 5) + 's'); el.hidden = false;

@@ -77,6 +77,8 @@
     '@keyframes dbz-parent{0%{transform:none}30%{transform:scale(.93,1.16)}62%{transform:scale(1.05,.95)}100%{transform:none}}' +
     '.themebtn.opening{animation:dbz-split .5s cubic-bezier(.3,.7,.3,1) backwards}.themebtn.tonebtn.opening{animation-delay:.07s}' +
     '.themebtn.closing{animation:dbz-split .45s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.optbtn.closing{animation-delay:.05s}' +
+    '@keyframes dbz-splitx{0%{transform:translateX(var(--dx,40px)) scale(.9);opacity:0}25%{transform:translateX(calc(var(--dx,40px)*.675)) scale(1.32,.82);opacity:.7}68%{transform:translateX(-5px) scale(.9,1.12)}}' +
+    '.themebtn.langbtn{right:var(--lr,52px);text-decoration:none;font:600 11px/1 system-ui,sans-serif;letter-spacing:.03em}.themebtn.langbtn.opening{animation-name:dbz-splitx;animation-delay:.03s}.themebtn.langbtn.closing{animation-name:dbz-splitx}' +
     '.themebtn.subbtn.opening{animation:dbz-fan .5s cubic-bezier(.3,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*.06s)}.themebtn.subbtn.closing{animation:dbz-fan .38s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.dividing{transform-origin:50% 0;animation:dbz-parent .5s ease-in-out}.themebtn.dividing-rev{transform-origin:50% 0;animation:dbz-parent .45s ease-in-out reverse}' +
     /* Zufalls-Knopf im Shader-Fächer: Regenbogenring mit «?», Linie als Regenbogenverlauf */
     '.fanline.rnd{background:linear-gradient(90deg,#ff3b3b,#ffa629,#ffe14d,#4cd964,#2ec4ff,#6a5cff,#c04bff)}.fanline.rnd.hov{opacity:1}' +
@@ -224,7 +226,8 @@
     sbtns.concat(lines).forEach(function (b) { b.classList.remove('opening'); b.classList.add('closing'); });
     setTimeout(function () { if (!bgOpen) sbtns.concat(lines).forEach(function (b) { b.hidden = true; b.classList.remove('closing'); }); }, 420);
   }
-  function btns() { return [btn, tbtn, bbtn].filter(Boolean); }
+  var extraBtns = []; window.dbzMenuAdd = function (el) { extraBtns.push(el); };
+  function btns() { return [btn, tbtn, bbtn].concat(extraBtns).filter(Boolean); }
   function bgInit() { if (bbtn && window.dbzShader && window.dbzShader.current() !== 'off') openBg(); }
   var gbtn, tTimer = 0, tOpen = false, GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function paintGear() { if (gbtn) { gbtn.setAttribute('aria-expanded', tOpen ? 'true' : 'false'); gbtn.title = 'Parameters'; gbtn.setAttribute('aria-label', 'Parameters'); } }
@@ -383,8 +386,8 @@ window.dbzCid = function () {
   return c;
 };
 
-// Sprachwahl Rumantsch ⇄ Deutsch: kleiner Knopf unten links, nur auf Seiten mit deutscher Fassung (/de/…).
-// Die Liste muss mit i18n/pages.py übereinstimmen (build_de.py prüft das).
+// Sprachwahl Rumantsch ⇄ Deutsch: runder Knopf in der oberen Reihe neben dem Zahnrad (klappt mit den übrigen Knöpfen aus),
+// nur auf Seiten mit deutscher Fassung (/de/…). Die Liste muss mit i18n/pages.py übereinstimmen (build_de.py prüft das).
 (function () {
   var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
   var d = document, p = location.pathname, isDe = /^\/de(\/|$)/.test(p);
@@ -392,17 +395,17 @@ window.dbzCid = function () {
   if (DE_PAGES.indexOf(page) < 0) return;
   if (new URLSearchParams(location.search).has('embed') || window.top !== window) return; // eingebettete Ansichten ohne Knopf
   function mount() {
-    if (d.getElementById('dbz-lang')) return;
-    var a = d.createElement('a'); a.id = 'dbz-lang'; a.className = 'dbz-lang'; a.textContent = isDe ? 'RM' : 'DE'; a.translate = false;
+    if (d.getElementById('dbz-lang') || !window.dbzMenuAdd) return;
+    var a = d.createElement('a'); a.id = 'dbz-lang'; a.className = 'themebtn langbtn'; a.hidden = true; a.textContent = isDe ? 'RM' : 'DE'; a.translate = false;
     a.setAttribute('translate', 'no'); a.hreflang = isDe ? 'rm' : 'de';
     a.title = isDe ? 'Rumantsch Grischun' : 'Deutsch'; a.setAttribute('aria-label', a.title);
     a.href = isDe ? (rest === '/' ? '/' : rest) : (page === 'index' ? '/de/' : '/de' + rest);
+    // Auf der Startseite sitzt der Statistik-Knopf (rechts 52 px) schon neben dem Zahnrad: Sprachknopf links davon
+    var hasTop = !!d.getElementById('toplink');
+    a.style.setProperty('--lr', hasTop ? '92px' : '52px'); a.style.setProperty('--dx', hasTop ? '80px' : '40px');
     // Ziel erst beim Klick berechnen (Suche und # bleiben erhalten)
-    a.addEventListener('click', function (e) { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search.replace(/^\?test$/, '?test') + location.hash; });
-    var st = d.createElement('style');
-    st.textContent = '.dbz-lang{position:fixed;left:12px;bottom:12px;z-index:50;min-width:32px;height:28px;padding:0 9px;display:grid;place-items:center;border-radius:14px;border:1px solid var(--line,#2f2f34);background:var(--card,#1c1c1f);color:var(--muted,#9a9aa2);font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;opacity:.7;transition:opacity .15s,border-color .15s,color .15s}' +
-      '.dbz-lang:hover,.dbz-lang:focus-visible{opacity:1;color:var(--text,#ececef);border-color:var(--accent,#ff4d64)}@media print{.dbz-lang{display:none}}';
-    (d.head || d.documentElement).appendChild(st); d.body.appendChild(a);
+    a.addEventListener('click', function () { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search + location.hash; });
+    d.body.appendChild(a); window.dbzMenuAdd(a);
   }
   if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
 })();
