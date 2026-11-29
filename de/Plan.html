@@ -1,0 +1,564 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus Plan.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Mussa a maun dal plan da lavur tgi ch&#x27;ha tge servetsch.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Plans da teams">
+<meta property="og:description" content="Mussa a maun dal plan da lavur tgi ch&#x27;ha tge servetsch.">
+<meta property="og:url" content="https://tools.dombuzz.ch/de/Plan">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark light">
+<title>Plans da teams</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.9 -4.9 105.9 105.9'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='18' y='24' width='64' height='56' rx='7'/%3E%3Cpath d='M18 40h64M36 16v14M64 16v14'/%3E%3C/g%3E%3Cg fill='%23ff4d64'%3E%3Crect x='28' y='50' width='10' height='9' rx='2'/%3E%3Crect x='45' y='50' width='10' height='9' rx='2'/%3E%3Crect x='62' y='50' width='10' height='9' rx='2' opacity='.45'/%3E%3Crect x='28' y='64' width='10' height='9' rx='2' opacity='.45'/%3E%3Crect x='45' y='64' width='10' height='9' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Layout: wie die übrigen Tools auf tools.dombuzz.ch – dunkle Karten, Systemschrift, Akzent Koralle; nummerierte Schritte, dann eine Tabelle pro Woche */
+:root{
+  --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+  --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+  --ok:#4caf6f; --err:#ff6b7d; --mono:#26262a;
+  --hi:#ff4d64; --hi-fg:#121214; --gap:#3a1a20; --we:var(--surface2); --today:#2a1d21;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px;padding-block:40px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1 .acc{color:var(--accent)}
+.lead{color:var(--muted);margin:0;font-size:.9rem;line-height:1.5;max-width:65ch}
+.step{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.step h2{margin:0;font-size:.95rem;display:flex;gap:10px;align-items:center}
+.step h2.fold{cursor:pointer;user-select:none}
+.step h2.fold .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.step.s1closed h2.fold .chev{transform:rotate(-90deg)}
+.step.s1closed .drop{display:none}
+.num{font-size:.8rem;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:30px 16px;text-align:center;background:var(--mono);cursor:pointer;transition:border-color .15s;color:var(--muted);font-size:.85rem}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop b{display:block;font-size:1rem;margin-bottom:4px;color:var(--text)}
+.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-size:.85rem;color:var(--muted);min-height:1.2em}
+.status.ok b{color:var(--ok);font-weight:600}
+.status.err{color:var(--err)}
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+input[type=date],select{font:inherit;font-size:.95rem;font-weight:400;text-transform:none;letter-spacing:0;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--mono);color:var(--text)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:.88rem;font-weight:600;text-transform:none;letter-spacing:0;background:transparent;color:var(--muted);border:none;padding:8px 14px;border-radius:7px;cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.link{font:inherit;font-size:.88rem;font-weight:600;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:9px 14px;cursor:pointer}
+.link:hover{color:var(--text)}
+.step.ctl{position:relative;z-index:30}
+.wkpick{position:relative}
+.wkbtn{display:inline-flex;align-items:center;gap:8px;font-size:.95rem;font-weight:500;text-transform:none;letter-spacing:0;white-space:nowrap}
+.wkbtn.set{border-color:var(--accent);color:var(--text)}
+.wkpop{position:absolute;top:100%;left:0;margin-top:6px;z-index:20;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.28);text-transform:none;letter-spacing:0;font-weight:400;color:var(--text)}
+.wkpop[hidden]{display:none}
+.wkl{font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.wkd{display:flex;flex-wrap:wrap;gap:4px}
+.wkd button,.wko button{font:inherit;font-size:.85rem;cursor:pointer;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:8px}
+.wkd button{padding:6px 10px;color:var(--muted);font-weight:600}
+.wkd button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wko{display:flex;flex-direction:column;gap:4px}
+.wko button{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;text-align:left}
+.wko button:hover{background:var(--mono)}
+.wko button[aria-pressed="true"]{border-color:var(--accent)}
+.wko small{color:var(--muted);font-size:.78rem}
+.wkpop input[type=date]{width:100%;box-sizing:border-box}
+.whopop{width:260px}
+.wholist{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow-y:auto}
+.wholist label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}
+.wholist label:hover{background:var(--mono)}
+.wholist input{accent-color:var(--accent)}
+.wholist label[hidden]{display:none}
+.whosel{max-height:150px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.whosel[hidden]{display:none}
+.whosearch{width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-size:.9rem;text-transform:none;letter-spacing:0;font-weight:400}
+.whosearch:focus{outline:none;border-color:var(--accent)}
+.whonone{padding:8px;font-size:.85rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
+section h3{font-size:1rem;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.kw{color:var(--accent);font-weight:700}
+.rng{font-weight:400;color:var(--muted);font-size:.88rem}
+.wrap>*{min-width:0}
+#out{margin:0}
+/* ina emna: tut ils blocs scrollan ensemen sin il telefonin */
+.wk{overflow-x:auto}
+.wk>.tw{min-width:620px;overflow:visible}
+@media (max-width:640px){table tr>:first-child{width:104px}}
+.tw{max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+table{table-layout:fixed;border-collapse:collapse;width:100%;min-width:620px;font-size:.85rem}
+th,td{border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:7px 8px;text-align:left;vertical-align:top}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th:last-child,td:last-child{border-right:0}
+thead th{font-weight:600;font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th small{display:block;color:var(--muted);font-weight:400}
+tbody th{font-size:.8rem;white-space:nowrap;width:48px;color:var(--text)}
+.we{background:var(--we)}
+tr>:first-child{width:150px}
+tbody th{white-space:normal!important;line-height:1.3}
+td.off,td.off.we{background:var(--bg)}
+.tw.nd{border-color:#5aa6ff}
+.tw.graf{margin-top:8px}
+.today{background:var(--today)}
+thead th.today{box-shadow:inset 0 3px 0 var(--accent)}
+.past{opacity:.4}
+.p{display:block;line-height:1.4}
+.p.hi{background:var(--hi);color:var(--hi-fg);border-radius:4px;padding:0 4px;margin:0 -4px;font-weight:700}
+td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
+.none,.out{color:var(--muted);opacity:.5}
+.note{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:65ch;margin:0}
+.empty{color:var(--muted);font-size:.9rem;padding:8px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-start}
+.hd{flex:1 1 300px;min-width:0}
+.btns{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+@media (max-width:640px){.btns{align-items:flex-start}}
+.btn-sm{flex:none;font-size:.8rem;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--card);white-space:nowrap}
+.btn-sm:hover{color:var(--text);border-color:var(--accent)}
+.quiet{font-size:.8rem;color:var(--muted);opacity:.7;text-decoration:none;padding:2px 4px}
+.quiet:hover,.quiet:focus-visible{color:var(--accent);opacity:1;text-decoration:underline}
+.btn-sm:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+.bm{border-top:1px solid var(--border);padding-top:14px}
+.bm[open] summary{margin-bottom:14px}
+.bm .note{margin-top:14px}
+.sparte-note{text-transform:none;letter-spacing:0;font-weight:400;font-size:.8rem;width:0;min-width:100%}
+.notes{text-align:center;margin:28px auto 0}
+.notes .note{max-width:none;margin:0 auto}
+.bm summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted);list-style:none;display:flex;gap:10px;align-items:center}
+.bm summary::-webkit-details-marker{display:none}
+.bm summary::after{content:"▸";margin-left:auto;color:var(--muted)}
+.bm[open] summary::after{content:"▾"}
+.bm .arr{color:var(--accent);font-weight:700;font-size:1.7rem;line-height:1}
+.bmsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:.9rem;line-height:1.5}
+.bmsteps a{color:var(--accent)}
+.bmbtn{display:inline-block;margin-top:6px;background:var(--accent);color:var(--on-accent)!important;text-decoration:none;font-weight:700;border-radius:8px;padding:8px 14px;cursor:grab}
+</style>
+<style id="light-extra">
+:root[data-theme="light"]{--hi:#d02843;--hi-fg:#fff;--gap:#fadde1;--today:#fbe9ec}
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/Plan"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/Plan"></head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="hd">
+    <a class="homelink" href="/">← Tools</a>
+    <h1>Plans da <span class="acc">teams</span></h1>
+    <p class="lead">Mussa a maun dal plan da lavur tgi ch'ha tge servetsch.</p>
+    </div>
+    <div class="btns">
+      <a class="btn-sm" href="https://srgssr.sharepoint.com/:b:/r/sites/intranet-rtr-content-docs/DL003/1_radio_online.pdf?d=w5571474005224f84be64292d66631c8c&amp;csf=1&amp;web=1&amp;e=9z2lKX" target="_blank" rel="noopener">Plan da lavur actual - radio/online</a>
+      <a class="btn-sm" href="https://srgssr.sharepoint.com/:b:/r/sites/intranet-rtr-content-docs/DL003/2_televisiun_ondemand.pdf?d=wad4cfb28bf9343db86fe8ab039ef7b17&amp;csf=1&amp;web=1&amp;e=aQtI74" target="_blank" rel="noopener">Plan da lavur actual - televisiun/ondemand</a>
+      <a class="btn-sm" href="https://srgssr.sharepoint.com/sites/intranet-rtr-content-docs/DL003/Forms/AllItems.aspx?id=%2Fsites%2Fintranet%2Drtr%2Dcontent%2Ddocs%2FDL003%2F3%5Ftecnica%2Epdf&amp;parent=%2Fsites%2Fintranet%2Drtr%2Dcontent%2Ddocs%2FDL003" target="_blank" rel="noopener">Plan da lavur actual - tecnica</a>
+      <a class="quiet" href="/persunal">Plan persunal →</a>
+      <button class="btn-sm" id="aliasbtn" type="button" hidden title="Aliase laden">Aliase</button>
+    </div>
+  </header>
+
+  <div class="step">
+    <h2 id="s1h" class="fold" role="button" tabindex="0" aria-expanded="true" aria-controls="drop"><span class="num">1</span>Chargiar il plan da lavur<span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Tscherner ils PDFs u als trair qua"><b>Trair qua ils PDFs</b><small>u cliccar per tscherner · radio/online, televisiun/ondemand e/u tecnica</small></div>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    <div class="status" id="status"></div>
+    <details class="bm" id="bmcard">
+      <summary><span class="arr" aria-hidden="true">→</span>Chargiar directamain da SharePoint</summary>
+      <ol class="bmsteps">
+        <li>Trair quest buttun en la trav da segnapaginas dal browser:<br><a class="bmbtn" id="bmlink" href="#" onclick="return false">⇣ Plans lavur</a></li>
+        <li>Cliccar sin il segnapagina «Plans lavur». Sche ti n'es betg sin SharePoint, s'avra l'emprim il plan da lavur sin SharePoint (s'annunziar sche necessari).</li>
+        <li>Cliccar anc ina giada sin il segnapagina. Questa pagina s'avra sin SharePoint (sche quai n'è betg pussaivel, en ina nova fanestra) e chargia ils plans actuals (radio/online, televisiun/ondemand e tecnica).</li>
+      </ol>
+      <p class="note">Sin il telefonin: copiar il code e crear manualmain in segnapagina cun quest code sco adressa. <button type="button" class="link" id="bmcopy">Copiar il code</button></p>
+    </details>
+  </div>
+
+
+  <div class="step ctl">
+    <h2><span class="num">2</span>Tscherner redacziun e perioda</h2>
+    <div class="controls">
+      <div class="field">Redacziun
+        <div class="seg" id="sparte" role="group" aria-label="Redacziun">
+          <button type="button" data-s="newsdesk">Newsdesk</button>
+          <button type="button" data-s="radio">Radio</button>
+          <button type="button" data-s="televisiun">Televisiun</button>
+          <button type="button" data-s="ondemand">On demand</button>
+          <button type="button" data-s="producers">Producers</button>
+        </div>
+        <p class="note sparte-note">Anc èsi da far il fine-tunen ils servetschs per redacziun.</p>
+      </div>
+      <label class="field" for="from">A partir da
+        <input type="date" id="from">
+      </label>
+      <div class="field wkpick" id="wkpick">Entschatta da l'emna
+        <button type="button" class="link wkbtn" id="wkbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="wkpop"><span id="wklbl">Glindesdi</span><span aria-hidden="true">▾</span></button>
+        <div class="wkpop" id="wkpop" role="dialog" aria-label="Entschatta da l'emna" hidden>
+          <div class="wkl">Di da start</div>
+          <div class="wkd" id="wkd" role="group" aria-label="Di da start"></div>
+          <div class="wko" id="wko"></div>
+          <label class="wkl" for="wkdate">Auter data</label>
+          <input type="date" id="wkdate">
+        </div>
+      </div>
+      <div class="field">Durada
+        <div class="seg" id="len" role="group" aria-label="Durada">
+          <button type="button" data-w="1">Quest'emna</button>
+          <button type="button" data-w="2">+ 1 emna</button>
+          <button type="button" data-w="3">+ 2 emnas</button>
+          <button type="button" data-w="4">+ 3 emnas</button>
+          <button type="button" data-w="0">Plan entir</button>
+        </div>
+      </div>
+      <div class="field wkpick" id="whopick">Marcar persunas
+        <button type="button" class="link wkbtn" id="whobtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="whopop"><span id="wholbl">nagina</span><span aria-hidden="true">▾</span></button>
+        <div class="wkpop whopop" id="whopop" role="dialog" aria-label="Marcar persunas" hidden>
+          <input type="search" class="whosearch" id="whosearch" placeholder="Tschertgar persuna …" aria-label="Tschertgar persuna" autocomplete="off" spellcheck="false">
+          <div id="whobox"><div class="wholist whosel" id="whosel" role="group" aria-label="Persunas tschernidas" hidden></div>
+          <div class="wholist" id="wholist" role="group" aria-label="Persunas"></div></div>
+          <div class="whonone" id="whonone" hidden>Nagina persuna chattada.</div>
+          <button type="button" class="link" id="whoclear">Nagina</button>
+        </div>
+      </div>
+      <button type="button" class="link" id="reset">Enavos ad oz</button>
+    </div>
+  </div>
+
+  <div id="out" class="wrap" style="gap:24px;max-width:none"></div>
+  <div class="notes">
+    <p class="note" id="note-nd">Cotschen vul dir: in servetsch online manca en il plan.</p>
+    <p class="note">Newsdesk: Dus nums en ina cella vul probabel dir ch'i dat in'introducziun en il servetsch.</p>
+    <p class="note">Ils dis avant la data tschernida èn pli clers.</p>
+  </div>
+</div>
+
+<script src="/vendor/pdfjs/pdf.min.js"></script>
+<script src="/plan-core.js?v=20261118"></script>
+<script>
+
+let sparte="newsdesk";
+document.documentElement.lang="rm";
+const $=id=>document.getElementById(id);
+
+let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
+let plan=null, weeks=1; const sources={}, others={};
+
+async function refreshAliases(){ // beim Start automatisch laden (mit gespeichertem Code, falls der Worker einen verlangt)
+  try{await loadAliases(store.get("plan-alias-code")||""); if(plan) setPlan(plan,false); $("aliasbtn").hidden=true}
+  catch(e){if(e.message==="Code falsch") $("aliasbtn").hidden=false}
+}
+async function askAliases(){
+  const c=prompt("Zugangscode für Aliase (bei Dominik erfragen):"); if(!c) return;
+  try{await loadAliases(c.trim()); if(plan) setPlan(plan,false); $("status").textContent="Aliase geladen."}catch(e){$("status").textContent=e.message}
+}
+function setPlan(p,save){
+  const months=new Set(), names=new Set(), dates=new Set();
+  const maps={}, rows={}, people={};
+  for(const [k,sp] of Object.entries(SPARTEN)){
+    const c2r={}; sp.blocks.flat().forEach(([lab,cs])=>cs.forEach(c=>c2r[c.toLowerCase()]=lab));
+    const map={}, used=new Set(), ppl=new Set();
+    for(const [date,svc,name] of p.entries){
+      const row=c2r[svc.toLowerCase()]; if(!row) continue;
+      ((map[date]??={})[row]??=[]); if(!map[date][row].includes(name)) map[date][row].push(name);
+      used.add(row); ppl.add(name);
+    }
+    people[k]=ppl;
+    maps[k]=map; rows[k]=sp.blocks.map(b=>b.map(r=>r[0]).filter(l=>used.has(l))).filter(b=>b.length);
+  }
+  for(const [date,,name] of p.entries){months.add(date.slice(0,7)); names.add(name); dates.add(date)}
+  const ds=[...dates].sort();
+  autoCollapseS1(p.label||"");
+  plan={...p,maps,rows,people,months,short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
+  $("wholist").dataset.k="";
+  const mlist=[...months].sort().map(m=>{const [y,mo]=m.split("-");return MONTHS[mo-1]+" "+y});
+  $("status").className="status ok";
+  $("status").innerHTML=`<b>${plan.names.length} persunas, ${p.entries.length} servetschs</b> · ${mlist.join(", ")} · ${p.label.replace(/</g,"&lt;")}`;
+  render();
+}
+async function readPdfs(files,extraErrs){
+  files=[...files].filter(Boolean); const errs=[...(extraErrs||[])];
+  if(!files.length&&!errs.length) return;
+  $("status").className="status"; $("status").textContent=files.length>1?"Ils PDFs vegnan legids …":"Il PDF vegn legì …";
+  for(const f of files){
+    try{
+      const en=await pdfEntries(f);
+      if(!en.length) errs.push(`En «${f.name}» na sa chattan nagins servetschs. È quai l'export da VimBiz «Team Published Shifts by Month»?`);
+      else {sources[f.name]=en.map(e=>[e.date,e.svc,e.name]); others[f.name]=en.other||[]}
+    }catch(e){errs.push(`«${f.name}»: `+(e.message||"Il PDF n'ha betg pudì vegnir legì."))}
+  }
+  const names=Object.keys(sources);
+  if(names.length){
+    try{saveHandoff(sources,others)}catch(_){}
+    const entries=names.flatMap(n=>sources[n]).sort((a,b)=>a[0].localeCompare(b[0]));
+    setPlan({label:`${names.join(", ")} · chargià ils ${iso(new Date()).split("-").reverse().join("-")}`,entries},true);
+  }
+  if(errs.length){
+    const p=document.createElement("div"); p.className="status err"; p.textContent=errs.join(" · ");
+    if(names.length) $("status").appendChild(Object.assign(document.createElement("br"))),$("status").appendChild(p);
+    else {$("status").className="status err"; $("status").textContent=errs.join(" · ")}
+  }
+}
+const readPdf=f=>readPdfs([f]);
+// Entschatta da l'emna: sco standard cumenza l'emna il glindesdi; cun «customStart» cumenza ella
+// exactamain il di tschernà (pervia da servetschs che cumenzan en dis different)
+let customStart=false, pickDay=1;
+// Marcar persunas: pliras persunas pussiblas (Set da nums)
+const whoSet=new Set();
+{ const s=store.get("who")||""; try{const a=JSON.parse(s); if(Array.isArray(a)) a.forEach(n=>whoSet.add(n)); else if(s) whoSet.add(s)}catch(e){ if(s) whoSet.add(s) } }
+const nz=n=>n+" servetsch"+(n===1?"":"s");
+function whoInfo(cnt){
+  const sel=[...whoSet].filter(n=>plan.short[n]&&plan.people[sparte].has(n));
+  if(!sel.length) return "";
+  if(sel.length===1) return ` · ${plan.short[sel[0]]}: ${nz(cnt[sel[0]]||0)}`;
+  return " · "+sel.map(n=>`${plan.short[n]}: ${cnt[n]||0}`).join(", ");
+}
+const fmtFull=d=>`${WD[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+function syncWk(){
+  const f=$("from").value, btn=$("wkbtn");
+  btn.classList.toggle("set",customStart);
+  $("wklbl").textContent=customStart&&f?fmtFull(parseIso(f)):WD[1];
+}
+function render(){
+  syncWk();
+  const sp=SPARTEN[sparte];
+  document.querySelectorAll("#sparte button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===sparte)));
+  $("note-nd").hidden=sparte!=="newsdesk";
+  const out=$("out"); out.innerHTML="";
+  if(!plan){out.innerHTML='<p class="empty">Chargia l\'actual plan da lavur (PDF) per vesair ils servetschs.</p>';return}
+  if(!render.liked){render.liked=true; setTimeout(()=>dispatchEvent(new Event('dbz-success')),20000)}
+  fillWho();
+  const map=plan.maps[sparte], ROWS=plan.rows[sparte];
+  if(!ROWS.length){out.innerHTML=`<p class="empty">En il plan chargià na sa chattan nagins servetschs da la redacziun ${sp.name}.</p>`;return}
+  const cnt={};
+  const from=$("from").value?parseIso($("from").value):new Date();
+  let start, end;
+  if(weeks===0){start=monday(parseIso(plan.first)); end=parseIso(plan.last)}
+  else {start=customStart?addDays(from,0):monday(from); end=addDays(start,weeks*7-1)}
+  const todayIso=iso(new Date()), fromIso=weeks===0?"":iso(from);
+  for(let s=start; s<=end; s=addDays(s,7)){
+    const days=[...Array(7)].map((_,i)=>addDays(s,i));
+    const head='<thead><tr><th>Servetsch</th>'+days.map(d=>{const c=[d.getDay()%6===0?'we':'',iso(d)===todayIso?'today':'',fromIso&&iso(d)<fromIso?'past':''].join(' ');return `<th class="${c}">${DAYS[(d.getDay()+6)%7]}<small>${fmt(d)}</small></th>`}).join('')+'</tr></thead>';
+    const rowHtml=sv=>{
+      const rule=sp.need&&sp.need[sv];
+      let r=`<tr><th translate="no">${sv.replace(/</g,'&lt;')}</th>`;
+      days.forEach((d,i)=>{
+        const k=iso(d), we=d.getDay()%6===0;
+        const c=[we?'we':'',k===todayIso?'today':'',fromIso&&k<fromIso?'past':''].join(' ');
+        if(!plan.months.has(k.slice(0,7))){r+=`<td class="${c} out">·</td>`;return}
+        const ps=(map[k]||{})[sv]||[];
+        if(!ps.length){
+          if(sp.frei&&sp.frei[sv]&&sp.frei[sv].includes(d.getDay())) r+=`<td class="${c} off"></td>`;
+          else if(rule==="wd"&&we) r+=`<td class="${c} off"></td>`;
+          else if(rule==="all"||rule==="wd") r+=`<td class="gapc ${c}">manca</td>`;
+          else r+=`<td class="${c} none">–</td>`;
+          return;
+        }
+        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.short[p]}</span>`}).join('')+'</td>';
+      });
+      return r+'</tr>';
+    };
+    // Zeilen aus sp.opt (z. B. «Introducziun») nur in Wochen zeigen, in denen sie im Plan vorkommen
+    const inWeek=sv=>days.some(d=>((map[iso(d)]||{})[sv]||[]).length>0);
+    const h=ROWS.map((blk,bi)=>({blk:blk.filter(sv=>!(sp.opt&&sp.opt.includes(sv))||inWeek(sv)),bi})).filter(x=>x.blk.length).map(({blk,bi})=>`<div class="tw${bi?' graf':''}${sparte==='newsdesk'&&blk.includes('Online 1')?' nd':''}"><table>${bi?'':head}<tbody>`+blk.map(rowHtml).join('')+'</tbody></table></div>').join('');
+    const sec=document.createElement('section');
+    sec.innerHTML=`<h3><span class="kw">Emna ${isoWeek(s)===isoWeek(days[6])?isoWeek(s):isoWeek(s)+"/"+isoWeek(days[6])}</span><span class="rng">${fmt(days[0])} – ${fmt(days[6])}${days[6].getFullYear()}${whoInfo(cnt)}</span></h3><div class="wk">${h}</div>`;
+    out.appendChild(sec);
+  }
+  const anyInPlan=iso(end)>=plan.first&&iso(start)<=plan.last;
+  if(!anyInPlan){const p=document.createElement('p');p.className='empty';p.textContent=`Il plan chargià na cuntegna betg questa perioda (dals ${fmt(parseIso(plan.first))} fin ils ${fmt(parseIso(plan.last))}${plan.last.slice(0,4)}). Chargia in plan pli nov.`;out.prepend(p)}
+}
+// «Marcar persunas»: mo persunas da la redacziun tschernida, tschernida multipla cun checkboxes
+function syncWho(){
+  const on=[...$("whopop").querySelectorAll("input:checked")];
+  $("whobtn").classList.toggle("set",on.length>0);
+  $("wholbl").textContent=on.length===0?"nagina":on.length===1?on[0].nextElementSibling.textContent:on.length+" persunas";
+}
+let whoNames=[];
+function whoLabel(n){return `<label><input type="checkbox" value="${n.replace(/"/g,"&quot;")}"${whoSet.has(n)?" checked":""}><span translate="no">${DISP[n].replace(/</g,"&lt;")}</span></label>`}
+// Gewaehlte Personen stehen fix zuoberst (eigene Liste), die uebrigen darunter
+function renderWhoLists(focusVal){
+  $("whosel").innerHTML=whoNames.filter(n=>whoSet.has(n)).map(whoLabel).join("");
+  $("wholist").innerHTML=whoNames.filter(n=>!whoSet.has(n)).map(whoLabel).join("");
+  $("whosel").hidden=!$("whosel").children.length;
+  filterWho(); syncWho();
+  if(focusVal){const i=[...$("whopop").querySelectorAll("input")].find(x=>x.value===focusVal); if(i) i.focus()}
+}
+function fillWho(){
+  const box=$("wholist"); if(box.dataset.k===sparte){syncWho();return}
+  box.dataset.k=sparte;
+  whoNames=plan.names.filter(n=>plan.people[sparte].has(n));
+  renderWhoLists();
+}
+// Tschertgar + chatt cun tastatura (litera = siglir a la proxima persuna cun questa litera)
+const nrm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function filterWho(){
+  const w=s=>" "+nrm(s).replace(/[,\-]+/g," ").replace(/\s+/g," ").trim(); // nur Wortanfaenge (Nachname oder Vorname)
+  const q=w($("whosearch").value).trimEnd(); let n=0;
+  $("wholist").querySelectorAll("label").forEach(l=>{const ok=q.trim()===""||w(l.textContent).includes(q); l.hidden=!ok; if(ok) n++});
+  $("whonone").hidden=n>0||q.trim()==="";
+}
+function visWho(){return [...$("whosel").querySelectorAll("input"),...$("wholist").querySelectorAll("label:not([hidden]) input")]}
+let taBuf="",taT=0;
+function whoTypeahead(e){
+  if(e.key.length!==1||e.key===" "||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=nrm(e.key); clearTimeout(taT); taT=setTimeout(()=>taBuf="",800);
+  taBuf+=k; const all=visWho(), cur=all.indexOf(document.activeElement);
+  const hit=i=>nrm(i.nextElementSibling.textContent).startsWith(taBuf);
+  let m=null;
+  if(taBuf.length>1||cur<0){ m=all.find(hit) }
+  else { m=all.slice(cur+1).find(hit)||all.find(hit) }
+  if(!m&&taBuf.length>1){ taBuf=k; m=all.find(hit) }
+  if(m){ e.preventDefault(); m.focus(); m.scrollIntoView({block:"nearest"}) }
+}
+function setSparte(s,save){
+  if(!SPARTEN[s]) return;
+  sparte=s; if(save!==false) store.set("sparte",s);
+  try{history.replaceState(null,"",location.pathname+"#"+s)}catch(e){}
+  render();
+}
+document.querySelectorAll("#sparte button").forEach(b=>b.addEventListener("click",()=>setSparte(b.dataset.s)));
+// «.html» en l'adressa zuppentar (/Plan.html -> /Plan), senza chargiar danovamain
+if(/\.html$/i.test(location.pathname)){try{history.replaceState(null,"",location.pathname.replace(/\.html$/i,"")+location.hash)}catch(e){}}
+{ const h=location.hash.slice(1), st=store.get("sparte");
+  sparte=SPARTEN[h]?h:SPARTEN[st]?st:"newsdesk"; }
+// events
+const drop=$("drop"), file=$("file");
+drop.addEventListener("click",()=>file.click());
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}});
+file.addEventListener("change",()=>{readPdfs(file.files);file.value=""});
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{readPdfs(e.dataTransfer.files)});
+function setWeeks(w){weeks=w;document.querySelectorAll("#len button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.w===w)));store.set("weeks",String(w));render()}
+document.querySelectorAll("#len button").forEach(b=>b.addEventListener("click",()=>setWeeks(+b.dataset.w)));
+$("from").addEventListener("change",()=>{customStart=false;render()});
+
+$("reset").addEventListener("click",()=>{customStart=false;$("from").value=iso(new Date());closeWk();closeWho();render()});
+
+// ---- Entschatta da l'emna (di + data libra)
+const wkpop=$("wkpop"), wkbtn=$("wkbtn");
+function buildWk(){
+  $("wkd").innerHTML=[1,2,3,4,5,6,0].map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===pickDay}" title="${WD[k]}">${DAYS[(k+6)%7]}</button>`).join("");
+  const t=parseIso(iso(new Date())); let d=t; while(d.getDay()!==pickDay) d=addDays(d,1);
+  const cur=customStart?$("from").value:"";
+  $("wko").innerHTML=[...Array(6)].map((_,j)=>{const x=addDays(d,7*j), n=Math.round((x-t)/864e5/7);
+    return `<button type="button" data-d="${iso(x)}" aria-pressed="${iso(x)===cur}">${fmtFull(x)}<small>${n===0?(iso(x)===iso(t)?"oz":"questa emna"):"+ "+n+" emna"+(n>1?"s":"")}</small></button>`}).join("");
+  $("wkdate").value=cur;
+}
+function openWk(){ closeWho(); if(customStart&&$("from").value) pickDay=parseIso($("from").value).getDay(); buildWk(); wkpop.hidden=false; wkbtn.setAttribute("aria-expanded","true") }
+function closeWk(){ wkpop.hidden=true; wkbtn.setAttribute("aria-expanded","false") }
+function pickStart(s){ if(!s) return; $("from").value=s; customStart=true; pickDay=parseIso(s).getDay(); closeWk(); render() }
+wkbtn.addEventListener("click",()=>wkpop.hidden?openWk():closeWk());
+$("wkd").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; pickDay=+b.dataset.k; buildWk()});
+$("wko").addEventListener("click",e=>{const b=e.target.closest("button"); if(b) pickStart(b.dataset.d)});
+$("wkdate").addEventListener("change",e=>pickStart(e.target.value));
+
+// ---- Marcar persunas (popover)
+const whopop=$("whopop"), whobtn=$("whobtn");
+function openWho(){ closeWk(); whopop.hidden=false; whobtn.setAttribute("aria-expanded","true");
+  $("whosearch").value=""; filterWho();
+  if(window.matchMedia&&matchMedia("(hover:hover)").matches) $("whosearch").focus() }
+function closeWho(){ whopop.hidden=true; whobtn.setAttribute("aria-expanded","false") }
+$("whosearch").addEventListener("input",filterWho);
+$("whosearch").addEventListener("keydown",e=>{
+  const v=visWho();
+  if(e.key==="ArrowDown"&&v.length){e.preventDefault();v[0].focus()}
+  else if(e.key==="Enter"){e.preventDefault(); if(v.length===1) v[0].click()}
+});
+$("whobox").addEventListener("keydown",e=>{
+  const v=visWho(), i=v.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"&&i>=0&&i<v.length-1){e.preventDefault();v[i+1].focus()}
+  else if(e.key==="ArrowUp"&&i>=0){e.preventDefault(); i>0?v[i-1].focus():$("whosearch").focus()}
+  else whoTypeahead(e);
+});
+whobtn.addEventListener("click",()=>whopop.hidden?openWho():closeWho());
+$("whobox").addEventListener("change",e=>{
+  const c=e.target; if(!c.matches("input")) return;
+  c.checked?whoSet.add(c.value):whoSet.delete(c.value);
+  store.set("who",JSON.stringify([...whoSet])); renderWhoLists(c.value); render();
+});
+$("whoclear").addEventListener("click",()=>{
+  whoSet.clear(); renderWhoLists();
+  store.set("who","[]"); render();
+});
+// zavrar cun clic ordaifer / Escape (composedPath, perquei che las listas vegnan rebuvidas)
+document.addEventListener("click",e=>{const p=e.composedPath();
+  if(!wkpop.hidden&&!p.includes($("wkpick"))) closeWk();
+  if(!whopop.hidden&&!p.includes($("whopick"))) closeWho()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape") return;
+  if(!wkpop.hidden){closeWk();wkbtn.focus()} if(!whopop.hidden){closeWho();whobtn.focus()}});
+
+// init
+$("bmlink").href=bookmarkletHref("/Plan");
+$("from").value=iso(new Date());
+const sw=parseInt(store.get("weeks"),10); weeks=[0,1,2,3,4].includes(sw)?sw:1;
+document.querySelectorAll("#len button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.w===weeks)));
+try{localStorage.removeItem("plan")}catch(e){}
+$("status").textContent="Anc nagin plan chargià.";
+render();
+{ // Plan aus Persunal (gleicher Tab) uebernehmen
+  let h=null; try{h=loadHandoff()}catch(_){}
+  if(h){ Object.assign(sources,h.sources); Object.assign(others,h.others||{});
+    const names=Object.keys(sources), entries=names.flatMap(n=>sources[n]).sort((a,b)=>a[0].localeCompare(b[0]));
+    setPlan({label:`${names.join(", ")} · gia chargià`,entries},true) }
+}
+$("aliasbtn").addEventListener("click",askAliases); refreshAliases();
+
+// SharePoint-Bookmarklet: PDF via postMessage empfangen
+const SP_ORIGIN="https://srgssr.sharepoint.com";
+window.addEventListener("message",e=>{
+  if(e.origin!==SP_ORIGIN||!e.data||typeof e.data!=="object") return;
+  if(e.data.type==="planonline-pdf"&&e.data.buf instanceof ArrayBuffer){
+    readPdf(new File([e.data.buf],e.data.name||"1_radio_online.pdf",{type:"application/pdf"}));
+    if(location.hash) history.replaceState(null,"",location.pathname);
+  } else if(e.data.type==="planonline-pdfs"&&Array.isArray(e.data.files)){
+    const fs=e.data.files.filter(x=>x&&x.buf instanceof ArrayBuffer).map(x=>new File([x.buf],x.name||"plan.pdf",{type:"application/pdf"}));
+    const errs=(e.data.errs||[]).map(m=>"SharePoint: "+m+" – es ti annunzià?");
+    readPdfs(fs,errs);
+    if(location.hash) history.replaceState(null,"",location.pathname);
+  } else if(e.data.type==="planonline-error"){
+    $("status").className="status err"; $("status").textContent="SharePoint: il PDF n'ha betg pudì vegnir chargià ("+e.data.msg+"). Es ti annunzià?";
+  }
+});
+// Das Bookmarklet oeffnet «window.open(..., 'plan')». Bliebe der Fenstername stehen, wuerde ein zweiter Klick
+// (aus einem neuen SharePoint-Tab) das bestehende Fenster nur wiederverwenden: kein Neuladen, window.opener
+// zeigt noch auf den alten Tab, der Handshake laeuft ins Leere. Name loeschen -> jeder Klick oeffnet ein frisches Fenster.
+if(window.name==="plan") window.name="";
+// Gegenstelle: bei neuem Fenster window.opener, beim Overlay im SharePoint-Tab das uebergeordnete Fenster
+const hostWin=window.opener||(window.top!==window?window.parent:null);
+if(location.hash==="#sharepoint"){
+  if(hostWin){
+    $("status").textContent="Spetg sin il plan da SharePoint …";
+    let n=0; const iv=setInterval(()=>{try{hostWin.postMessage({type:"planonline-meta",title:document.title},SP_ORIGIN);hostWin.postMessage("planonline-ready",SP_ORIGIN)}catch(_){} if(++n>40||plan) clearInterval(iv)},500);
+  } else {
+    $("status").className="status err"; $("status").textContent="La colliaziun cun SharePoint è vegnida interrutta. Chargia il PDF a maun.";
+  }
+}
+$("bmcopy").addEventListener("click",async()=>{const c=$("bmlink").getAttribute("href");try{await navigator.clipboard.writeText(c);$("bmcopy").textContent="Copià ✓"}catch(_){prompt("Code:",c)}});
+
+// Schritt 1 auf-/zuklappbar; klappt automatisch zu, sobald ein (neuer) Plan geladen ist
+{ const h=document.getElementById("s1h"), box=h.closest(".step");
+  const set=c=>{box.classList.toggle("s1closed",c);h.setAttribute("aria-expanded",String(!c))};
+  h.addEventListener("click",()=>set(!box.classList.contains("s1closed")));
+  h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();h.click()}});
+}
+function autoCollapseS1(lbl){ if(lbl===s1lbl) return; s1lbl=lbl;
+  const h=document.getElementById("s1h"); if(!h) return;
+  h.closest(".step").classList.add("s1closed"); h.setAttribute("aria-expanded","false") }
+</script>
+
+<script src="/like.js" defer></script>
+</body>
+</html>

@@ -279,7 +279,7 @@ function syncWho(){
   $("wholbl").textContent=on.length===0?"Tscherner":on.length===1?on[0].nextElementSibling.textContent:on.length+" persunas";
 }
 let whoNames=[];
-function whoLabel(n){return `<label><input type="checkbox" value="${esc(n)}"${whoSet.has(n)?" checked":""}><span>${esc(DISP[n])}</span></label>`}
+function whoLabel(n){return `<label><input type="checkbox" value="${esc(n)}"${whoSet.has(n)?" checked":""}><span translate="no">${esc(DISP[n])}</span></label>`}
 // Gewaehlte Personen stehen fix zuoberst (eigene Liste), die uebrigen darunter
 function renderWhoLists(focusVal){
   $("whosel").innerHTML=whoNames.filter(n=>whoSet.has(n)).map(whoLabel).join("");
@@ -375,8 +375,8 @@ function setPlan(entries,other,label){
 // Kurzformen nur fuer die schmalen Tagesspalten der Wochenansicht («Oz» zeigt den vollen Namen)
 const KURZ={"On demand societad e cultura":"OD societad","On demand divertiment":"OD divertiment"};
 function dayHtml(c,short){
-  const parts=c.svc.map(l=>`<span class="svc"${short&&KURZ[l]?` title="${esc(l)}"`:""}>${esc(short&&KURZ[l]||l)}</span>`)
-    .concat(c.raw.map(t=>`<span class="svc raw" title="Text dal plan (betg translat\u00e0)">${esc(t)}</span>`));
+  const parts=c.svc.map(l=>`<span translate="no" class="svc"${short&&KURZ[l]?` title="${esc(l)}"`:""}>${esc(short&&KURZ[l]||l)}</span>`)
+    .concat(c.raw.map(t=>`<span translate="no" class="svc raw" title="Text dal plan (betg translat\u00e0)">${esc(t)}</span>`));
   if(c.na) parts.push('<span class="na">Betg disponibel</span>');
   return `<span class="chips">${parts.join("")}</span>`;
 }
@@ -407,12 +407,12 @@ function render(){
   const nm=n=>esc(plan.short[n]||n);
   if(!multi){
     const who=sel[0], tl=mineOf(who)[todayIso];
-    h+=`<section><h3><span class="kw">Oz</span><span class="rng">${nm(who)}</span></h3><div class="nowc"><div class="dt">${fmtFull(today)}</div>`+
+    h+=`<section><h3><span class="kw">Oz</span><span class="rng" translate="no">${nm(who)}</span></h3><div class="nowc"><div class="dt">${fmtFull(today)}</div>`+
        (!plan.dates.has(todayIso)?`<span class="none">Oz n'\u00e8 betg en il plan chargi\u00e0.</span>`:tl?dayHtml(tl):`<span class="none">Oz nagin servetsch.</span>`)+`</div></section>`;
   } else {
     h+=`<section><h3><span class="kw">Oz</span><span class="rng">${sel.length} persunas</span></h3><div class="nowc"><div class="dt">${fmtFull(today)}</div>`+
        sel.map(n=>{const tl=mineOf(n)[todayIso];
-         return `<div class="pr"><b title="${esc(DISP[n]||n)}">${nm(n)}</b>`+(!plan.dates.has(todayIso)?`<span class="none">Oz n'\u00e8 betg en il plan chargi\u00e0.</span>`:tl?dayHtml(tl):`<span class="none">Nagin servetsch.</span>`)+`</div>`}).join("")+`</div></section>`;
+         return `<div class="pr"><b translate="no" title="${esc(DISP[n]||n)}">${nm(n)}</b>`+(!plan.dates.has(todayIso)?`<span class="none">Oz n'\u00e8 betg en il plan chargi\u00e0.</span>`:tl?dayHtml(tl):`<span class="none">Nagin servetsch.</span>`)+`</div>`}).join("")+`</div></section>`;
   }
   // Wochen ab «A partir da»: Standard ab Montag, mit «Entschatta da l'emna» exakt ab dem gewaehlten Tag; Durada = Anzahl Wochen (0 = ganzer Plan)
   const fromIso=$("from").value||todayIso, f=parseIso(fromIso), planFirst=parseIso(plan.first), planLast=parseIso(plan.last);
@@ -423,7 +423,7 @@ function render(){
     const m=addDays(start,7*k), fi=weeks===0?"":fromIso, cur=todayIso>=iso(m)&&todayIso<=iso(addDays(m,6));
     const ws=sel.map((n,i)=>({n,w:weekHtml(m,mineOf(n),todayIso,fi,i>0)}));
     const total=ws.reduce((s,x)=>s+x.w.n,0);
-    h+=`<section>${wkHead(m,total,cur?"Questa emna":"")}`+(multi?ws.map(x=>`<div class="pcap" title="${esc(DISP[x.n]||x.n)}">${nm(x.n)}</div>${x.w.html}`).join(""):ws[0].w.html)+`</section>`;
+    h+=`<section>${wkHead(m,total,cur?"Questa emna":"")}`+(multi?ws.map(x=>`<div class="pcap" translate="no" title="${esc(DISP[x.n]||x.n)}">${nm(x.n)}</div>${x.w.html}`).join(""):ws[0].w.html)+`</section>`;
   }
   out.innerHTML=h;
 }

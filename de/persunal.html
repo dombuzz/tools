@@ -1,0 +1,513 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus persunal.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Mussa tge servetsch che ina persuna ha oz, questa emna e las proximas emnas.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark light">
+<title>Persunal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.9 -4.9 105.9 105.9'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='18' y='24' width='64' height='56' rx='7'/%3E%3Cpath d='M18 40h64M36 16v14M64 16v14'/%3E%3C/g%3E%3Cg fill='%23ff4d64'%3E%3Crect x='28' y='50' width='10' height='9' rx='2'/%3E%3Crect x='45' y='50' width='10' height='9' rx='2'/%3E%3Crect x='62' y='50' width='10' height='9' rx='2' opacity='.45'/%3E%3Crect x='28' y='64' width='10' height='9' rx='2' opacity='.45'/%3E%3Crect x='45' y='64' width='10' height='9' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Layout wie Plan.html (dunkle Karten, Koralle als Akzent); Auswahl einer Person, dann Dienste fuer heute, diese Woche und alle weiteren Wochen */
+:root{
+  --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+  --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+  --ok:#4caf6f; --err:#ff6b7d; --mono:#26262a;
+  --hi:#ff4d64; --hi-fg:#121214; --gap:#3a1a20; --we:var(--surface2); --today:#2a1d21;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px;padding-block:40px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1 .acc{color:var(--accent)}
+.lead{color:var(--muted);margin:0;font-size:.9rem;line-height:1.5;max-width:65ch}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-start}
+.hd{flex:1 1 300px;min-width:0}
+.btn-sm{flex:none;font-size:.8rem;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--card);cursor:pointer}
+.btn-sm:hover{color:var(--text);border-color:var(--accent)}
+.step{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.step h2{margin:0;font-size:.95rem;display:flex;gap:10px;align-items:center}
+.step h2.fold{cursor:pointer;user-select:none}
+.step h2.fold .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.step.s1closed h2.fold .chev{transform:rotate(-90deg)}
+.step.s1closed .drop{display:none}
+.num{font-size:.8rem;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:30px 16px;text-align:center;background:var(--mono);cursor:pointer;transition:border-color .15s;color:var(--muted);font-size:.85rem}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop b{display:block;font-size:1rem;margin-bottom:4px;color:var(--text)}
+.drop:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-size:.85rem;color:var(--muted);min-height:1.2em}
+.status.ok b{color:var(--ok);font-weight:600}
+.status.err{color:var(--err)}
+.field.dur{max-width:none}
+.link{font:inherit;font-size:.88rem;font-weight:600;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:9px 14px;cursor:pointer}
+.link:hover{color:var(--text)}
+.wkpick{position:relative}
+.wkbtn{display:inline-flex;align-items:center;gap:8px;font-size:.95rem;font-weight:500;text-transform:none;letter-spacing:0;white-space:nowrap}
+.wkbtn.set{border-color:var(--accent);color:var(--text)}
+.wkpop{position:absolute;top:100%;left:0;margin-top:6px;z-index:20;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.28);text-transform:none;letter-spacing:0;font-weight:400;color:var(--text)}
+.wkpop[hidden]{display:none}
+.wkl{font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.wkd{display:flex;flex-wrap:wrap;gap:4px}
+.wkd button,.wko button{font:inherit;font-size:.85rem;cursor:pointer;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:8px}
+.wkd button{padding:6px 10px;color:var(--muted);font-weight:600}
+.wkd button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wko{display:flex;flex-direction:column;gap:4px}
+.wko button{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;text-align:left}
+.wko button:hover{background:var(--mono)}
+.wko button[aria-pressed="true"]{border-color:var(--accent)}
+.wko small{color:var(--muted);font-size:.78rem}
+.wkpop input[type=date]{width:100%;box-sizing:border-box}
+.whopop{width:260px}
+.wholist{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow-y:auto}
+.wholist label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}
+.wholist label:hover{background:var(--mono)}
+.wholist input{accent-color:var(--accent)}
+.wholist label[hidden]{display:none}
+.whosel{max-height:150px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.whosel[hidden]{display:none}
+.whosearch{width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-size:.9rem;text-transform:none;letter-spacing:0;font-weight:400}
+.whosearch:focus{outline:none;border-color:var(--accent)}
+.whonone{padding:8px;font-size:.85rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
+.wkbtn.set{border-color:var(--accent)}
+.pcap{font-size:.82rem;font-weight:700;margin:10px 0 4px}
+.pcap:first-child{margin-top:0}
+.nowc .pr{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.nowc .pr b{min-width:140px;font-size:.95rem}
+@media (min-width:641px){.wkg.nh .dh{display:none}.wkg.nh .d{min-height:60px}}
+.step.ctl{position:relative;z-index:30}
+input[type=date]{font:inherit;font-size:.95rem;font-weight:400;text-transform:none;letter-spacing:0;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--mono);color:var(--text)}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:.88rem;font-weight:600;text-transform:none;letter-spacing:0;background:transparent;color:var(--muted);border:none;padding:8px 14px;border-radius:7px;cursor:pointer}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;max-width:360px}
+select{font:inherit;font-size:1rem;font-weight:400;text-transform:none;letter-spacing:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--mono);color:var(--text)}
+.link:hover{color:var(--text)}
+.bm{border-top:1px solid var(--border);padding-top:14px}
+.bm[open] summary{margin-bottom:14px}
+.bm summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--muted);list-style:none;display:flex;gap:10px;align-items:center}
+.bm summary::-webkit-details-marker{display:none}
+.bm summary::after{content:"\25B8";margin-left:auto;color:var(--muted)}
+.bm[open] summary::after{content:"\25BE"}
+.bm .arr{color:var(--accent);font-weight:700;font-size:1.7rem;line-height:1}
+.bmsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:.9rem;line-height:1.5}
+.bmsteps a{color:var(--accent)}
+.bmbtn{display:inline-block;margin-top:6px;background:var(--accent);color:var(--on-accent)!important;text-decoration:none;font-weight:700;border-radius:8px;padding:8px 14px;cursor:grab}
+.note{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:65ch;margin:14px 0 0}
+#out{display:flex;flex-direction:column;gap:28px}
+.empty{color:var(--muted);font-size:.9rem;padding:8px 0;margin:0}
+section h3{font-size:1rem;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.kw{color:var(--accent);font-weight:700}
+.rng{font-weight:400;color:var(--muted);font-size:.88rem}
+.svc{display:inline-block;background:var(--hi);color:var(--hi-fg);border-radius:6px;padding:2px 9px;font-weight:700;font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.svc.raw{background:transparent;color:var(--text);border:1px dashed var(--muted);padding:1px 8px}
+.na{color:var(--err);font-weight:300;font-size:.88rem;line-height:1.4}
+.none,.out{color:var(--muted);opacity:.6}
+.nowc{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.nowc .dt{font-size:.9rem;color:var(--muted)}
+.nowc .svc{font-size:1.2rem;padding:4px 14px;border-radius:8px}
+.nowc .none{font-size:1.05rem;opacity:1}
+.nowc .na{font-size:1.1rem}
+.wkg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.d{padding:10px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:8px;min-height:84px}
+.d:last-child{border-right:0}
+.dh{font-size:.78rem;font-weight:600;font-variant-numeric:tabular-nums}
+.dh small{display:block;color:var(--muted);font-weight:400}
+.d.we{background:var(--we)}
+.d.today{background:var(--wash);box-shadow:inset 0 3px 0 var(--accent)}
+.d.out-plan{background:var(--bg)}
+.past{opacity:.45}
+@media (max-width:640px){
+  .wkg{grid-template-columns:1fr}
+  .d{flex-direction:row;align-items:center;gap:12px;min-height:0;border-right:0;border-bottom:1px solid var(--border)}
+  .d:last-child{border-bottom:0}
+  .dh{width:72px;flex:none}
+  .d.today{box-shadow:inset 3px 0 0 var(--accent)}
+}
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/persunal"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/persunal"></head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="hd">
+      <a class="homelink" href="/Plan">← Plans da teams</a>
+      <h1><span class="acc">Persunal</span></h1>
+      <p class="lead">Tscherna ina u pliras persunas e vesa tge servetsch ch'ellas han oz, questa emna e las proximas emnas.</p>
+    </div>
+    <button class="btn-sm" id="aliasbtn" type="button" hidden title="Aliase laden">Aliase</button>
+  </header>
+
+  <div class="step">
+    <h2 id="s1h" class="fold" role="button" tabindex="0" aria-expanded="true" aria-controls="drop"><span class="num">1</span>Chargiar il plan da lavur<span class="chev" aria-hidden="true">▾</span></h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Tscherner ils PDFs u als trair qua"><b>Trair qua ils PDFs</b><small>u cliccar per tscherner · radio/online, televisiun/ondemand e/u tecnica</small></div>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    <div class="status" id="status"></div>
+    <details class="bm" id="bmcard">
+      <summary><span class="arr" aria-hidden="true">→</span>Chargiar directamain da SharePoint</summary>
+      <ol class="bmsteps">
+        <li>Trair quest buttun en la trav da segnapaginas dal browser:<br><a class="bmbtn" id="bmlink" href="#" onclick="return false">⇣ Persunal</a></li>
+        <li>Cliccar sin il segnapagina. Sche ti n'es betg sin SharePoint, s'avra l'emprim il plan da lavur sin SharePoint (s'annunziar sche necessari).</li>
+        <li>Cliccar anc ina giada sin il segnapagina. Questa pagina s'avra sin SharePoint (sche quai n'è betg pussaivel, en ina nova fanestra) e chargia omadus plans actuals.</li>
+      </ol>
+      <p class="note">Il segnapagina da <a href="/Plan" style="color:var(--accent)">Plans da teams</a> chargia il plan là.</p>
+    </details>
+  </div>
+
+  <div class="step ctl">
+    <h2><span class="num">2</span>Tscherner persunas e perioda</h2>
+    <div class="controls">
+      <div class="field wkpick" id="whopick">Persunas
+        <button type="button" class="link wkbtn" id="whobtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="whopop" disabled><span id="wholbl">Emprim chargiar il plan</span><span aria-hidden="true">▾</span></button>
+        <div class="wkpop whopop" id="whopop" role="dialog" aria-label="Tscherner persunas" hidden>
+          <input type="search" class="whosearch" id="whosearch" placeholder="Tschertgar persuna …" aria-label="Tschertgar persuna" autocomplete="off" spellcheck="false">
+          <div id="whobox"><div class="wholist whosel" id="whosel" role="group" aria-label="Persunas tschernidas" hidden></div>
+          <div class="wholist" id="wholist" role="group" aria-label="Persunas"></div></div>
+          <div class="whonone" id="whonone" hidden>Nagina persuna chattada.</div>
+          <button type="button" class="link" id="whoclear">Nagina</button>
+        </div>
+      </div>
+      <label class="field" for="from">A partir da
+        <input type="date" id="from">
+      </label>
+      <div class="field wkpick" id="wkpick">Entschatta da l'emna
+        <button type="button" class="link wkbtn" id="wkbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="wkpop"><span id="wklbl">Glindesdi</span><span aria-hidden="true">▾</span></button>
+        <div class="wkpop" id="wkpop" role="dialog" aria-label="Entschatta da l'emna" hidden>
+          <div class="wkl">Di da start</div>
+          <div class="wkd" id="wkd" role="group" aria-label="Di da start"></div>
+          <div class="wko" id="wko"></div>
+          <label class="wkl" for="wkdate">Auter data</label>
+          <input type="date" id="wkdate">
+        </div>
+      </div>
+      <div class="field dur">Durada
+        <div class="seg" id="len" role="group" aria-label="Durada">
+          <button type="button" data-w="1">Quest'emna</button>
+          <button type="button" data-w="2">+ 1 emna</button>
+          <button type="button" data-w="3">+ 2 emnas</button>
+          <button type="button" data-w="4">+ 3 emnas</button>
+          <button type="button" data-w="0">Plan entir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="out"></div>
+  <p class="note" style="text-align:center;margin:0 auto">Las emnas van dal glindesdi fin la dumengia. Il plan vegn mo en il browser e na vegn betg memorisà (be en questa tab, fin ch'ella vegn serrada).</p>
+</div>
+
+<script src="/vendor/pdfjs/pdf.min.js"></script>
+<script src="/plan-core.js?v=20261118"></script>
+<script>
+document.documentElement.lang="rm";
+const $=id=>document.getElementById(id);
+$("bmlink").href=bookmarkletHref("/persunal");
+
+// Dienst-Code -> Zeilenname (wie in Plans da teams; «Producers» ist nur eine Doppelansicht und wird uebersprungen)
+const NA=new Set(["0130","0135","0120","?","vaca"]); // Zelltexte (Kleinschreibung), die «Betg disponibel» bedeuten; «vaca» = vacanzas
+// Glossar: Zelltexte im Plan, die kein Dienst-Code aus Plans da teams sind, aber eine feste Bedeutung haben (Kleinschreibung -> Anzeige).
+// Gilt fuer alle Personen. Neue Eintraege einfach hier ergaenzen.
+const GLOSSAR={"hock":"Hockey Livestream","futu":"Di da futur","plan":"Plan da lavur","disp":"Dispo","adve":"Advent I2DN","lesa":"Les Autres"};
+
+let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
+const LABEL={}, ORDER={}; let ord=0;
+for(const k of ["newsdesk","radio","televisiun","ondemand"]) for(const [lab,cs] of SPARTEN[k].blocks.flat()){
+  if(!(lab in ORDER)) ORDER[lab]=ord++;
+  for(const c of cs) if(!(c.toLowerCase() in LABEL)) LABEL[c.toLowerCase()]=lab;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtFull=d=>`${WD[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+const dayIdx=d=>(d.getDay()+6)%7; // Mo=0 … So=6
+
+let plan=null; const sources={}, others={};
+let weeks=parseInt(store.get("persunal-weeks"),10); if(![0,1,2,3,4].includes(weeks)) weeks=1; // Durada: Wochen ab dieser Woche, 0 = ganzer Plan
+let customStart=false, pickDay=1;
+const wkpop=$("wkpop"), wkbtn=$("wkbtn");
+function syncWk(){const f=$("from").value; wkbtn.classList.toggle("set",customStart); $("wklbl").textContent=customStart&&f?fmtFull(parseIso(f)):WD[1]}
+function buildWk(){
+  $("wkd").innerHTML=[1,2,3,4,5,6,0].map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===pickDay}" title="${WD[k]}">${DAYS[(k+6)%7]}</button>`).join("");
+  const t=parseIso(iso(new Date())); let d=t; while(d.getDay()!==pickDay) d=addDays(d,1);
+  const cur=customStart?$("from").value:"";
+  $("wko").innerHTML=[...Array(6)].map((_,j)=>{const x=addDays(d,7*j), n=Math.round((x-t)/864e5/7);
+    return `<button type="button" data-d="${iso(x)}" aria-pressed="${iso(x)===cur}">${fmtFull(x)}<small>${n===0?(iso(x)===iso(t)?"oz":"questa emna"):"+ "+n+" emna"+(n>1?"s":"")}</small></button>`}).join("");
+  $("wkdate").value=cur;
+}
+function openWk(){ if(typeof closeWho==="function") closeWho(); if(customStart&&$("from").value) pickDay=parseIso($("from").value).getDay(); buildWk(); wkpop.hidden=false; wkbtn.setAttribute("aria-expanded","true") }
+function closeWk(){ wkpop.hidden=true; wkbtn.setAttribute("aria-expanded","false") }
+function pickStart(s){ if(!s) return; $("from").value=s; customStart=true; pickDay=parseIso(s).getDay(); closeWk(); render() }
+wkbtn.addEventListener("click",()=>wkpop.hidden?openWk():closeWk());
+$("wkd").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; pickDay=+b.dataset.k; buildWk()});
+$("wko").addEventListener("click",e=>{const b=e.target.closest("button"); if(b) pickStart(b.dataset.d)});
+$("wkdate").addEventListener("change",e=>pickStart(e.target.value));
+$("from").addEventListener("change",()=>{customStart=false;render()});
+$("from").value=iso(new Date());
+document.addEventListener("click",e=>{if(!wkpop.hidden&&!e.composedPath().includes($("wkpick"))) closeWk()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!wkpop.hidden){closeWk();wkbtn.focus()}});
+function setWeeks(w){weeks=w;document.querySelectorAll("#len button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.w===w)));store.set("persunal-weeks",String(w));render()}
+
+async function refreshAliases(){
+  try{await loadAliases(store.get("plan-alias-code")||""); if(plan) setPlan(plan.raw,plan.rawOther); $("aliasbtn").hidden=true}
+  catch(e){if(e.message==="Code falsch") $("aliasbtn").hidden=false}
+}
+async function askAliases(){
+  const c=prompt("Zugangscode für Aliase (bei Dominik erfragen):"); if(!c) return;
+  try{await loadAliases(c.trim()); if(plan) setPlan(plan.raw,plan.rawOther); $("status").textContent="Aliase geladen."}catch(e){$("status").textContent=e.message}
+}
+
+
+// ---- Persunas (Mehrfachauswahl mit Suche, wie «Marcar persunas» in Plans da teams)
+const whoSet=new Set(); let whoBuilt=false;
+{ const s=store.get("servetsch-who")||""; try{const a=JSON.parse(s); if(Array.isArray(a)) a.forEach(n=>whoSet.add(n)); else if(s) whoSet.add(s)}catch(e){ if(s) whoSet.add(s) } }
+const whopop=$("whopop"), whobtn=$("whobtn");
+function syncWho(){
+  const on=[...$("whopop").querySelectorAll("input:checked")];
+  whobtn.classList.toggle("set",on.length>0);
+  $("wholbl").textContent=on.length===0?"Tscherner":on.length===1?on[0].nextElementSibling.textContent:on.length+" persunas";
+}
+let whoNames=[];
+function whoLabel(n){return `<label><input type="checkbox" value="${esc(n)}"${whoSet.has(n)?" checked":""}><span translate="no">${esc(DISP[n])}</span></label>`}
+// Gewaehlte Personen stehen fix zuoberst (eigene Liste), die uebrigen darunter
+function renderWhoLists(focusVal){
+  $("whosel").innerHTML=whoNames.filter(n=>whoSet.has(n)).map(whoLabel).join("");
+  $("wholist").innerHTML=whoNames.filter(n=>!whoSet.has(n)).map(whoLabel).join("");
+  $("whosel").hidden=!$("whosel").children.length;
+  filterWho(); syncWho();
+  if(focusVal){const i=[...$("whopop").querySelectorAll("input")].find(x=>x.value===focusVal); if(i) i.focus()}
+}
+function fillWho(){
+  if(!plan) return;
+  whoNames=plan.names.slice();
+  renderWhoLists();
+}
+const nrm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function filterWho(){
+  const w=s=>" "+nrm(s).replace(/[,\-]+/g," ").replace(/\s+/g," ").trim(); // nur Wortanfaenge (Nachname oder Vorname)
+  const q=w($("whosearch").value).trimEnd(); let n=0;
+  $("wholist").querySelectorAll("label").forEach(l=>{const ok=q.trim()===""||w(l.textContent).includes(q); l.hidden=!ok; if(ok) n++});
+  $("whonone").hidden=n>0||q.trim()==="";
+}
+function visWho(){return [...$("whosel").querySelectorAll("input"),...$("wholist").querySelectorAll("label:not([hidden]) input")]}
+let taBuf="",taT=0;
+function whoTypeahead(e){
+  if(e.key.length!==1||e.key===" "||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=nrm(e.key); clearTimeout(taT); taT=setTimeout(()=>taBuf="",800);
+  taBuf+=k; const all=visWho(), cur=all.indexOf(document.activeElement);
+  const hit=i=>nrm(i.nextElementSibling.textContent).startsWith(taBuf);
+  let m=null;
+  if(taBuf.length>1||cur<0){ m=all.find(hit) } else { m=all.slice(cur+1).find(hit)||all.find(hit) }
+  if(!m&&taBuf.length>1){ taBuf=k; m=all.find(hit) }
+  if(m){ e.preventDefault(); m.focus(); m.scrollIntoView({block:"nearest"}) }
+}
+function openWho(){ closeWk(); whopop.hidden=false; whobtn.setAttribute("aria-expanded","true");
+  $("whosearch").value=""; filterWho();
+  if(window.matchMedia&&matchMedia("(hover:hover)").matches) $("whosearch").focus() }
+function closeWho(){ whopop.hidden=true; whobtn.setAttribute("aria-expanded","false") }
+whobtn.addEventListener("click",()=>whopop.hidden?openWho():closeWho());
+$("whosearch").addEventListener("input",filterWho);
+$("whosearch").addEventListener("keydown",e=>{
+  const v=visWho();
+  if(e.key==="ArrowDown"&&v.length){e.preventDefault();v[0].focus()}
+  else if(e.key==="Enter"){e.preventDefault(); if(v.length===1) v[0].click()}
+});
+$("whobox").addEventListener("keydown",e=>{
+  const v=visWho(), i=v.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"&&i>=0&&i<v.length-1){e.preventDefault();v[i+1].focus()}
+  else if(e.key==="ArrowUp"&&i>=0){e.preventDefault(); i>0?v[i-1].focus():$("whosearch").focus()}
+  else whoTypeahead(e);
+});
+$("whobox").addEventListener("change",e=>{
+  const c=e.target; if(!c.matches("input")) return;
+  c.checked?whoSet.add(c.value):whoSet.delete(c.value);
+  renderWhoLists(c.value); render();
+});
+$("whoclear").addEventListener("click",()=>{
+  whoSet.clear(); renderWhoLists();
+  render();
+});
+document.addEventListener("click",e=>{if(!whopop.hidden&&!e.composedPath().includes($("whopick"))) closeWho()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!whopop.hidden){closeWho();whobtn.focus()}});
+
+function setPlan(entries,other,label){
+  const byName={}, dates=new Set(), names=new Set();
+  const cell=(n,d)=>{names.add(n);dates.add(d);return ((byName[n]??={})[d]??={svc:[],raw:[],na:false})};
+  for(const [date,svc,name] of entries){
+    const lab=LABEL[svc.toLowerCase()]; if(!lab) continue;
+    const c=cell(name,date); if(!c.svc.includes(lab)) c.svc.push(lab);
+  }
+  for(const o of other||[]){ // Text im Plan, der keinem Dienst zugeordnet ist: unveraendert anzeigen
+    const c=cell(o.name,o.date), rest=[];
+    for(const t of o.text.split(/\s+/)){
+      if(NA.has(t.toLowerCase())) c.na=true;
+      else if(GLOSSAR[t.toLowerCase()]){ const g=GLOSSAR[t.toLowerCase()]; if(!(g in ORDER)) ORDER[g]=ord++; if(!c.svc.includes(g)) c.svc.push(g) }
+      else rest.push(t);
+    }
+    // derselbe Text kommt aus mehreren PDFs (Person in beiden Plaenen) -> nur einmal anzeigen
+    if(rest.length){ const t=rest.join(" "); if(!c.raw.includes(t)) c.raw.push(t) }
+  }
+  for(const n in byName) for(const d in byName[n]) byName[n][d].svc.sort((a,b)=>ORDER[a]-ORDER[b]);
+  autoCollapseS1(label||(plan&&plan.label)||"");
+  const short=shortNames([...names]);
+  const sorted=[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de"));
+  const ds=[...dates].sort();
+  plan={raw:entries,rawOther:other,label:label||(plan&&plan.label)||"",byName,dates,short,names:sorted,first:ds[0],last:ds[ds.length-1]};
+  const mlist=[...new Set(ds.map(d=>d.slice(0,7)))].map(m=>{const [y,mo]=m.split("-");return MONTHS[mo-1]+" "+y});
+  $("status").className="status ok";
+  $("status").innerHTML=`<b>${sorted.length} persunas, ${entries.length+(other||[]).length} servetschs</b> \u00b7 ${mlist.join(", ")} \u00b7 ${esc(plan.label)}`;
+  $("whobtn").disabled=false; for(const n of [...whoSet]) if(!plan.names.includes(n)) whoSet.delete(n);
+  whoBuilt=false; fillWho();
+  render();
+}
+
+// Kurzformen nur fuer die schmalen Tagesspalten der Wochenansicht («Oz» zeigt den vollen Namen)
+const KURZ={"On demand societad e cultura":"OD societad","On demand divertiment":"OD divertiment"};
+function dayHtml(c,short){
+  const parts=c.svc.map(l=>`<span translate="no" class="svc"${short&&KURZ[l]?` title="${esc(l)}"`:""}>${esc(short&&KURZ[l]||l)}</span>`)
+    .concat(c.raw.map(t=>`<span translate="no" class="svc raw" title="Text dal plan (betg translat\u00e0)">${esc(t)}</span>`));
+  if(c.na) parts.push('<span class="na">Betg disponibel</span>');
+  return `<span class="chips">${parts.join("")}</span>`;
+}
+const cellN=c=>c?c.svc.length+c.raw.length:0;
+
+function weekHtml(start,mine,todayIso,fromIso,nh){
+  let cells="", n=0;
+  for(let i=0;i<7;i++){
+    const d=addDays(start,i), k=iso(d), l=mine[k], inPlan=plan.dates.has(k);
+    n+=cellN(l);
+    const cls=["d",d.getDay()%6===0?"we":"",k===todayIso?"today":"",inPlan?"":"out-plan",fromIso&&k<fromIso?"past":""].filter(Boolean).join(" ");
+    cells+=`<div class="${cls}"><div class="dh">${DAYS[dayIdx(d)]}<small>${fmt(d)}</small></div><div>${l?dayHtml(l,true):`<span class="${inPlan?"none":"out"}">\u2013</span>`}</div></div>`;
+  }
+  return {html:`<div class="wkg${nh?" nh":""}">${cells}</div>`,n};
+}
+const wkHead=(start,n,title)=>{const so=addDays(start,6), a=isoWeek(start), b=isoWeek(so), wk="Emna "+(a===b?a:a+"/"+b);return `<h3><span class="kw">${title||wk}</span><span class="rng">${title?wk+" \u00b7 ":""}${fmt(start)} \u2013 ${fmt(so)}${so.getFullYear()} \u00b7 ${n} servetsch${n===1?"":"s"}</span></h3>`};
+
+function render(){
+  syncWk();
+  const out=$("out"), sel=plan?plan.names.filter(n=>whoSet.has(n)):[];
+  if(!plan){out.innerHTML="";return}
+  store.set("servetsch-who",JSON.stringify(sel));
+  if(!sel.length){out.innerHTML='<p class="empty">Tscherna ina u pliras persunas per vesair ses servetschs.</p>';return}
+  if(!render.liked){render.liked=true; setTimeout(()=>dispatchEvent(new Event('dbz-success')),20000)} // Nutzung fuer die Statistik zaehlen (wie Plans da teams)
+  const today=new Date(), todayIso=iso(today), todayMon=monday(today), multi=sel.length>1, mineOf=n=>plan.byName[n]||{};
+  let h="";
+  // oz
+  const nm=n=>esc(plan.short[n]||n);
+  if(!multi){
+    const who=sel[0], tl=mineOf(who)[todayIso];
+    h+=`<section><h3><span class="kw">Oz</span><span class="rng" translate="no">${nm(who)}</span></h3><div class="nowc"><div class="dt">${fmtFull(today)}</div>`+
+       (!plan.dates.has(todayIso)?`<span class="none">Oz n'\u00e8 betg en il plan chargi\u00e0.</span>`:tl?dayHtml(tl):`<span class="none">Oz nagin servetsch.</span>`)+`</div></section>`;
+  } else {
+    h+=`<section><h3><span class="kw">Oz</span><span class="rng">${sel.length} persunas</span></h3><div class="nowc"><div class="dt">${fmtFull(today)}</div>`+
+       sel.map(n=>{const tl=mineOf(n)[todayIso];
+         return `<div class="pr"><b translate="no" title="${esc(DISP[n]||n)}">${nm(n)}</b>`+(!plan.dates.has(todayIso)?`<span class="none">Oz n'\u00e8 betg en il plan chargi\u00e0.</span>`:tl?dayHtml(tl):`<span class="none">Nagin servetsch.</span>`)+`</div>`}).join("")+`</div></section>`;
+  }
+  // Wochen ab «A partir da»: Standard ab Montag, mit «Entschatta da l'emna» exakt ab dem gewaehlten Tag; Durada = Anzahl Wochen (0 = ganzer Plan)
+  const fromIso=$("from").value||todayIso, f=parseIso(fromIso), planFirst=parseIso(plan.first), planLast=parseIso(plan.last);
+  const s0=(weeks===0?planFirst:f), start=customStart?s0:monday(s0);
+  const need=Math.floor(Math.round((planLast-start)/864e5)/7)+1; // Wochen bis zum Planende
+  const nW=weeks===0?Math.max(1,need):Math.max(1,Math.min(weeks,need));
+  for(let k=0;k<nW;k++){
+    const m=addDays(start,7*k), fi=weeks===0?"":fromIso, cur=todayIso>=iso(m)&&todayIso<=iso(addDays(m,6));
+    const ws=sel.map((n,i)=>({n,w:weekHtml(m,mineOf(n),todayIso,fi,i>0)}));
+    const total=ws.reduce((s,x)=>s+x.w.n,0);
+    h+=`<section>${wkHead(m,total,cur?"Questa emna":"")}`+(multi?ws.map(x=>`<div class="pcap" translate="no" title="${esc(DISP[x.n]||x.n)}">${nm(x.n)}</div>${x.w.html}`).join(""):ws[0].w.html)+`</section>`;
+  }
+  out.innerHTML=h;
+}
+
+async function readPdfs(files,extraErrs){
+  files=[...files].filter(Boolean); const errs=[...(extraErrs||[])];
+  if(!files.length&&!errs.length) return;
+  $("status").className="status"; $("status").textContent=files.length>1?"Ils PDFs vegnan legids \u2026":"Il PDF vegn leg\u00ec \u2026";
+  for(const f of files){
+    try{
+      const en=await pdfEntries(f);
+      if(!en.length) errs.push(`En \u00ab${f.name}\u00bb na sa chattan nagins servetschs. \u00c8 quai l'export da VimBiz \u00abTeam Published Shifts by Month\u00bb?`);
+      else {sources[f.name]=en.map(e=>[e.date,e.svc,e.name]); others[f.name]=en.other||[]}
+    }catch(e){errs.push(`\u00ab${f.name}\u00bb: `+(e.message||"Il PDF n'ha betg pud\u00ec vegnir leg\u00ec."))}
+  }
+  const names=Object.keys(sources);
+  if(names.length){
+    try{saveHandoff(sources,others)}catch(_){}
+    const entries=names.flatMap(n=>sources[n]).sort((a,b)=>a[0].localeCompare(b[0]));
+    setPlan(entries,names.flatMap(n=>others[n]||[]),`${names.join(", ")} \u00b7 chargi\u00e0 ils ${iso(new Date()).split("-").reverse().join("-")}`);
+  }
+  if(errs.length){
+    const p=document.createElement("div"); p.className="status err"; p.textContent=errs.join(" \u00b7 ");
+    if(names.length){$("status").appendChild(document.createElement("br"));$("status").appendChild(p)}
+    else {$("status").className="status err"; $("status").textContent=errs.join(" \u00b7 ")}
+  }
+}
+
+const drop=$("drop"), file=$("file");
+drop.addEventListener("click",()=>file.click());
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}});
+file.addEventListener("change",()=>{readPdfs(file.files);file.value=""});
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{readPdfs(e.dataTransfer.files)});
+document.querySelectorAll("#len button").forEach(b=>b.addEventListener("click",()=>setWeeks(+b.dataset.w)));
+document.querySelectorAll("#len button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.w===weeks)));
+$("aliasbtn").addEventListener("click",askAliases); refreshAliases();
+$("status").textContent="Anc nagin plan chargi\u00e0.";
+
+// SharePoint-Bookmarklet: PDFs via postMessage empfangen (wie Plans da teams)
+const SP_ORIGIN="https://srgssr.sharepoint.com";
+window.addEventListener("message",e=>{
+  if(e.origin!==SP_ORIGIN||!e.data||typeof e.data!=="object") return;
+  if(e.data.type==="planonline-pdfs"&&Array.isArray(e.data.files)){
+    const fs=e.data.files.filter(x=>x&&x.buf instanceof ArrayBuffer).map(x=>new File([x.buf],x.name||"plan.pdf",{type:"application/pdf"}));
+    readPdfs(fs,(e.data.errs||[]).map(m=>"SharePoint: "+m+" \u2013 es ti annunzi\u00e0?"));
+    if(location.hash) history.replaceState(null,"",location.pathname);
+  } else if(e.data.type==="planonline-pdf"&&e.data.buf instanceof ArrayBuffer){
+    readPdfs([new File([e.data.buf],e.data.name||"1_radio_online.pdf",{type:"application/pdf"})]);
+    if(location.hash) history.replaceState(null,"",location.pathname);
+  } else if(e.data.type==="planonline-error"){
+    $("status").className="status err"; $("status").textContent="SharePoint: il PDF n'ha betg pud\u00ec vegnir chargi\u00e0 ("+e.data.msg+"). Es ti annunzi\u00e0?";
+  }
+});
+if(window.name==="plan") window.name=""; // damit jeder Bookmarklet-Klick ein frisches Fenster oeffnet
+{ // Plan aus Plans da teams (gleicher Tab) uebernehmen
+  let h=null; try{h=loadHandoff()}catch(_){}
+  if(h){ Object.assign(sources,h.sources); Object.assign(others,h.others||{});
+    const names=Object.keys(sources), entries=names.flatMap(n=>sources[n]).sort((a,b)=>a[0].localeCompare(b[0]));
+    setPlan(entries,names.flatMap(n=>others[n]||[]),`${names.join(", ")} \u00b7 gia chargi\u00e0`) }
+}
+// Gegenstelle: bei neuem Fenster window.opener, beim Overlay im SharePoint-Tab das uebergeordnete Fenster
+const hostWin=window.opener||(window.top!==window?window.parent:null);
+if(location.hash==="#sharepoint"){
+  if(hostWin){
+    $("status").textContent="Spetg sin il plan da SharePoint \u2026";
+    let n=0; const iv=setInterval(()=>{try{hostWin.postMessage({type:"planonline-meta",title:document.title},SP_ORIGIN);hostWin.postMessage("planonline-ready",SP_ORIGIN)}catch(_){} if(++n>40||plan) clearInterval(iv)},500);
+  } else {
+    $("status").className="status err"; $("status").textContent="La colliaziun cun SharePoint \u00e8 vegnida interrutta. Chargia il PDF a maun.";
+  }
+}
+
+// Schritt 1 auf-/zuklappbar; klappt automatisch zu, sobald ein (neuer) Plan geladen ist
+{ const h=document.getElementById("s1h"), box=h.closest(".step");
+  const set=c=>{box.classList.toggle("s1closed",c);h.setAttribute("aria-expanded",String(!c))};
+  h.addEventListener("click",()=>set(!box.classList.contains("s1closed")));
+  h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();h.click()}});
+}
+function autoCollapseS1(lbl){ if(lbl===s1lbl) return; s1lbl=lbl;
+  const h=document.getElementById("s1h"); if(!h) return;
+  h.closest(".step").classList.add("s1closed"); h.setAttribute("aria-expanded","false") }
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>

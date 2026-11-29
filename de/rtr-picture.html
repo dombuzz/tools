@@ -1,0 +1,801 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus rtr-picture.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Integrar il link d&#x27;in maletg da rtr.ch per chargiar giu quel en la meglra resoluziun disponibla.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="RTR Picture-downloader">
+<meta property="og:description" content="Integrar il link d&#x27;in maletg da rtr.ch per chargiar giu quel en la meglra resoluziun disponibla.">
+<meta property="og:url" content="https://tools.dombuzz.ch/de/rtr-picture">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<title>RTR Picture-downloader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12.5 12.5 75.0 75.0'%3E%3Crect x='20' y='28' width='60' height='44' rx='6' fill='none' stroke='%23ff4d64' stroke-width='7'/%3E%3Ccircle cx='34' cy='42' r='6' fill='%23ff4d64'/%3E%3Cpath d='M24,66 L40,50 L50,60 L62,44 L76,66 Z' fill='%23ff4d64'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+    --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+    --ok:#4caf6f; --err:#ff6b7d; --mono:#26262a; color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:40px 16px; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh; display:flex; justify-content:center;
+  }
+  .container{ width:100%; max-width:640px; }
+  h1{ font-size:1.4rem; margin:0 0 4px; letter-spacing:-0.01em; }
+  h2{ font-size:1rem; margin:0 0 4px; letter-spacing:-0.01em; }
+  .subtitle{ color:var(--muted); font-size:0.9rem; margin:0 0 20px; line-height:1.5; }
+  .tabs{ display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .tab-btn{ flex:1; background:transparent; color:var(--muted); border:none; border-bottom:2px solid transparent; margin-bottom:-1px; border-radius:8px 8px 0 0; padding:10px 12px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .tab-btn:hover{ filter:none; color:var(--text); }
+  .tab-btn.active{ background:transparent; color:var(--text); border-bottom-color:var(--accent); }
+  .section-desc{ color:var(--muted); font-size:0.82rem; margin:0 0 16px; line-height:1.5; }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:24px; margin-bottom:20px;
+  }
+  label{ display:block; font-size:0.8rem; font-weight:600; margin-bottom:6px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  input[type=text], textarea{
+    width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:8px;
+    background:var(--mono); color:var(--text); font-size:0.95rem; font-family:inherit;
+  }
+  textarea{ resize:vertical; min-height:84px; line-height:1.5; }
+  input[type=text]:focus, textarea:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+  .field{ margin-bottom:16px; }
+  .row{ display:flex; gap:8px; align-items:stretch; }
+  .row input{ flex:1; }
+  button{
+    font-family:inherit; font-size:0.9rem; font-weight:600; border-radius:8px; border:none;
+    cursor:pointer; padding:11px 16px; transition:filter .15s ease;
+  }
+  button:hover{ filter:brightness(1.06); }
+  button:active{ filter:brightness(0.94); }
+  button:disabled{ opacity:0.5; cursor:default; }
+  .btn-primary{ background:var(--accent); color:var(--on-accent); width:100%; padding:13px; font-size:0.95rem; }
+  .btn-secondary{ background:var(--mono); color:var(--text); border:1px solid var(--border); white-space:nowrap; }
+  .btn-block{ width:100%; margin-top:12px; }
+  #result{ margin-top:4px; }
+  .preview-wrap{
+    display:flex; align-items:center; justify-content:center; background:var(--mono);
+    border:1px solid var(--border); border-radius:10px; min-height:140px; overflow:hidden; margin-bottom:16px;
+  }
+  .preview-wrap img{ max-width:100%; max-height:280px; display:block; }
+  .preview-wrap .placeholder{ color:var(--muted); font-size:0.85rem; padding:24px; text-align:center; }
+  .resolution{ display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--muted); margin:6px 2px 16px; min-height:1.1em; }
+  #resolution.low-res{ color:var(--err); font-weight:700; }
+  .badge-row{ text-align:right; margin:-10px 2px 12px; }
+  .badge-low{ display:inline-block; background:var(--err); color:#fff; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:4px; }
+  .note{ font-size:0.78rem; margin:-8px 2px 16px; line-height:1.5; font-weight:600; }
+  .note-sub{ font-size:0.78rem; font-weight:400; }
+  .url-display{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.78rem;
+    background:var(--mono); border:1px solid var(--border); border-radius:8px; padding:10px 12px;
+    word-break:break-all; color:var(--muted); margin-bottom:16px;
+  }
+  #status{ margin-top:14px; font-size:0.85rem; line-height:1.5; }
+  #status.ok{ color:var(--ok); }
+  #status.err{ color:var(--err); }
+  #fallback{
+    margin-top:14px; padding:14px; background:var(--mono); border-radius:8px; font-size:0.85rem; line-height:1.6;
+  }
+  #fallback a{ color:var(--accent); font-weight:600; text-decoration:none; }
+  #fallback a:hover{ text-decoration:underline; }
+  .hint{ color:var(--muted); font-size:0.78rem; margin-top:10px; }
+  [hidden]{ display:none !important; }
+
+  /* Batch-Ergebnisliste */
+  .result-list{ display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+  .result-card{
+    display:flex; gap:10px; align-items:center; background:var(--mono); border:1px solid var(--border);
+    border-radius:10px; padding:10px;
+  }
+  .rc-thumb{ width:64px; height:64px; flex:none; border-radius:6px; overflow:hidden; background:var(--card); display:flex; align-items:center; justify-content:center; }
+  .rc-thumb img{ max-width:100%; max-height:100%; object-fit:cover; }
+  .rc-info{ flex:1; min-width:0; }
+  .rc-filename{ width:100%; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--text); font-size:0.82rem; font-family:inherit; margin-bottom:4px; }
+  .rc-caption{ font-size:0.72rem; color:var(--muted); margin:0 0 4px; line-height:1.4; }
+  .rc-meta{ display:flex; gap:8px; align-items:center; font-size:0.72rem; color:var(--muted); }
+  .rc-res.low-res{ color:var(--err); font-weight:700; }
+  .rc-badge{ display:inline-block; background:var(--err); color:#fff; font-size:0.62rem; font-weight:700; padding:1px 6px; border-radius:4px; }
+  .rc-status{ font-size:0.72rem; margin-top:3px; min-height:1em; }
+  .rc-status.ok{ color:var(--ok); }
+  .rc-status.err{ color:var(--err); }
+  .rc-error{ font-size:0.82rem; color:var(--err); padding:8px 2px; }
+  .rc-download{ flex:none; font-size:0.8rem; padding:9px 12px; }
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+  .avrir{margin-top:14px;padding:12px 14px;border:0.5px dashed var(--accent);border-radius:12px}
+  .avrir b{display:block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .avrir div{display:flex;flex-wrap:wrap;gap:8px}
+  .avrir a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;color:var(--text);text-decoration:none;font-size:.88rem;font-weight:600}
+  .avrir a:hover,.avrir a:focus-visible{border-color:var(--accent);outline:none}
+  .avrir a img{width:16px;height:16px}
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/rtr-picture"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/rtr-picture"></head>
+<body>
+<div class="container">
+  <a class="homelink" href="/">← Tools</a>
+  <h1>RTR <span class="acc">Picture-downloader</span></h1>
+  <p class="subtitle">Integrar il link d'in maletg da rtr.ch per chargiar giu quel en la meglra resoluziun disponibla.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabSingleBtn" role="tab" aria-selected="true">In maletg</button>
+    <button class="tab-btn" id="tabBatchBtn" role="tab" aria-selected="false">Plirs maletgs</button>
+  </div>
+
+  <div class="card" id="singlePanel">
+    <div class="field">
+      <label for="urlInput">URL DAL MALETG U NUM DAL FILE</label>
+      <input id="urlInput" type="text" placeholder="URL u p.ex. f1a20b.webp" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div id="result" hidden>
+      <div class="preview-wrap" id="previewWrap">
+        <span class="placeholder">La prevista vegn chargiada…</span>
+      </div>
+      <div class="resolution">
+        <span id="sourceTag"></span>
+        <span id="resolution"></span>
+      </div>
+      <div class="badge-row"><span class="badge-low" id="lowResBadge" hidden>Betg optimal</span></div>
+      <p class="note" id="teaserNote" hidden>Il maletg è apparentamain mo arcunà en 1280 × 720 px (tipic per teasers d'artitgels).<br><span class="note-sub">Quai duess dentant tanscher sco fin uss per la gronda part da las applicaziuns.</span></p>
+      <p class="rc-caption" id="singleCaption" hidden></p>
+
+      <div class="field">
+        <label for="filenameInput">Num dal file per memorisar</label>
+        <input id="filenameInput" type="text" spellcheck="false">
+      </div>
+
+      <label>URL en auta resoluziun</label>
+      <div class="url-display" id="urlDisplay"></div>
+
+      <div class="row">
+        <button class="btn-primary" id="downloadBtn">Telechargiar il maletg</button>
+        <button class="btn-secondary" id="copyUrlBtn" title="Copiar la URL">Copiar la URL</button>
+      </div>
+
+      <div class="avrir" id="avrir"><b>Avrir en …</b><div><a data-to="visual" href="/visual"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.4 11.4 77.3 77.3'%3E%3Crect x='20' y='30' width='60' height='40' rx='4' stroke='%23ff4d64' stroke-width='9' fill='none'/%3E%3C/svg%3E" alt="">Magazin / Il di</a><a data-to="maletgs" href="/maletgs"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.4 11.4 77.3 77.3'%3E%3Crect x='16' y='38' width='52' height='36' rx='4' stroke='%23ff4d64' stroke-width='8' fill='none'/%3E%3Cpath d='M32 26h52v36' stroke='%23ff4d64' stroke-width='8' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E" alt="">Elavurar maletgs</a><a data-to="Resizer2000" href="/Resizer2000"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15.3 15.3 69.4 69.4'%3E%3Cpath d='M24 76V40h12M76 24v36H64M24 76l52-52' stroke='%23ff4d64' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" alt="">Resizer 2000</a><a data-to="visual" data-fmt="mument" href="/visual?fmt=mument"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.4 11.4 77.3 77.3'%3E%3Crect x='30' y='20' width='40' height='60' rx='4' stroke='%23ff4d64' stroke-width='9' fill='none'/%3E%3C/svg%3E" alt="">#mument</a></div></div>
+
+      <div id="status"></div>
+      <div id="fallback" hidden></div>
+    </div>
+  </div>
+
+  <div class="card" id="batchPanel" hidden>
+    <label for="batchInput">URL DA L'ARTITGEL, URLS DA MALETGS U NUMS DA FILES</label>
+    <div class="field">
+      <textarea id="batchInput" rows="5" placeholder="https://www.rtr.ch/... (link da l'artitgel)&#10;&#10;u plirs links da maletgs/nums da files, in per lingia:&#10;https://www.rtr.ch/static/cms/images/...&#10;f1a20b.webp"></textarea>
+    </div>
+    <button class="btn-secondary btn-block" id="batchProcessBtn">Elavurar</button>
+    <p class="hint" id="batchStatus"></p>
+
+    <div class="result-list" id="batchResults"></div>
+    <button class="btn-primary btn-block" id="batchDownloadAllBtn" hidden>Telechargiar tuts</button>
+    <p class="hint" id="batchHint" hidden>Tar blers downloads a medem temp dumonda il browser eventualmain ina giada il permiss.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- Tabs ---------- */
+  const tabSingleBtn = document.getElementById('tabSingleBtn');
+  const tabBatchBtn = document.getElementById('tabBatchBtn');
+  const singlePanel = document.getElementById('singlePanel');
+  const batchPanel = document.getElementById('batchPanel');
+
+  function showTab(name){
+    const isSingle = name === 'single';
+    singlePanel.hidden = !isSingle;
+    batchPanel.hidden = isSingle;
+    tabSingleBtn.classList.toggle('active', isSingle);
+    tabBatchBtn.classList.toggle('active', !isSingle);
+    tabSingleBtn.setAttribute('aria-selected', String(isSingle));
+    tabBatchBtn.setAttribute('aria-selected', String(!isSingle));
+  }
+
+  tabSingleBtn.addEventListener('click', function(){ showTab('single'); });
+  tabBatchBtn.addEventListener('click', function(){ showTab('batch'); });
+
+  /* ---------- Helpers ---------- */
+  const DEFAULT_BASE = 'https://www.rtr.ch/static/cms/images/dynamic/noop/';
+
+  function convertOne(rawInput){
+    const trimmed = (rawInput || '').trim();
+    if (!trimmed) return { error: 'Vid.' };
+
+    // Nur ein Dateiname eingegeben (z.B. "f1a20b.webp"), keine URL
+    if (!/^[a-z]+:\/\//i.test(trimmed) && /^[\w-]+\.\w+$/i.test(trimmed)) {
+      return { url: DEFAULT_BASE + trimmed, filename: trimmed };
+    }
+
+    // Backend-Link des CMS (z.B. https://srf-cms.rokka.io/320ws/387025.jpg, auch ohne «https://»):
+    // dasselbe Bild liegt mit gleichem Dateinamen unter www.rtr.ch/static/cms/images/dynamic/noop/
+    const rokka = trimmed.match(/^(?:https?:\/\/)?[a-z0-9.-]*rokka\.io\/([^?#]*)/i);
+    if (rokka) {
+      const name = rokka[1].split('/').pop();
+      if (!name) return { error: 'I n\'è betg reussì da leger in num da file dal link.' };
+      return { url: DEFAULT_BASE + name, filename: name, source: 'rokka' };
+    }
+
+    // Relativer Pfad ohne Domain (typisch für srcset in Bildergalerien),
+    // z.B. "/static/cms/images/1280w/o-dpr-1/685636.webp"
+    let toParse = trimmed;
+    if (/^\/.*\/cms\/images\//i.test(trimmed)) {
+      toParse = 'https://www.rtr.ch' + trimmed;
+    }
+
+    let u;
+    try {
+      u = new URL(toParse);
+    } catch(e){
+      return { error: 'Nagina URL u nagin num da file valid.' };
+    }
+
+    // SRF-Bildproxy (il.srf.ch/images/?imageUrl=...&width=...)
+    if (u.searchParams.has('imageUrl')) {
+      u.searchParams.set('width', '1920');
+      let stem = 'maletg';
+      let ext = u.searchParams.get('format') || 'webp';
+      try {
+        const inner = new URL(u.searchParams.get('imageUrl'));
+        const baseName = inner.pathname.split('/').pop();
+        if (baseName) {
+          stem = baseName.replace(/\.[^./]+$/, '') || baseName;
+        }
+      } catch(e){ /* imageUrl nicht parsbar, Fallback-Namen verwenden */ }
+      return { url: u.toString(), filename: stem + '.' + ext, source: 'srf-thumbnail' };
+    }
+
+    const marker = '/cms/images/';
+    const idx = u.pathname.indexOf(marker);
+    if (idx === -1) {
+      return { error: 'Nagin format da maletg enconuschent identifitgà.' };
+    }
+    const prefix = u.pathname.slice(0, idx + marker.length);
+    const lastSlash = u.pathname.lastIndexOf('/');
+    const filename = u.pathname.slice(lastSlash + 1);
+    if (!filename) {
+      return { error: 'I n\'è betg reussì da leger in num da file dal link.' };
+    }
+    const newPath = prefix + 'dynamic/noop/' + filename;
+    const newUrl = u.origin + newPath;
+    return { url: newUrl, filename: filename };
+  }
+
+  async function downloadImage(url, filename){
+    try {
+      const resp = await fetch(url, { mode: 'cors', cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(blobUrl), 15000);
+      return true;
+    } catch(e){
+      return false;
+    }
+  }
+
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  /* ---------- Einzelnes Bild ---------- */
+  const urlInput = document.getElementById('urlInput');
+  const result = document.getElementById('result');
+  const previewWrap = document.getElementById('previewWrap');
+  const filenameInput = document.getElementById('filenameInput');
+  const urlDisplay = document.getElementById('urlDisplay');
+  const downloadBtn = document.getElementById('downloadBtn');
+  document.querySelectorAll('#avrir a').forEach(a => a.addEventListener('click', () => window.dispatchEvent(new Event('dbz-success'))));
+  const copyUrlBtn = document.getElementById('copyUrlBtn');
+  const statusEl = document.getElementById('status');
+  const fallbackEl = document.getElementById('fallback');
+  const resolutionEl = document.getElementById('resolution');
+  const sourceTagEl = document.getElementById('sourceTag');
+  const teaserNoteEl = document.getElementById('teaserNote');
+  const lowResBadgeEl = document.getElementById('lowResBadge');
+  const singleCaptionEl = document.getElementById('singleCaption');
+
+  let currentUrl = '';
+  let singleRequestToken = 0;
+  let singleDebounceTimer = null;
+
+  function reset(){
+    result.hidden = true;
+    statusEl.textContent = '';
+    statusEl.className = '';
+    fallbackEl.hidden = true;
+    fallbackEl.innerHTML = '';
+    resolutionEl.textContent = '';
+    resolutionEl.classList.remove('low-res');
+    sourceTagEl.textContent = '';
+    teaserNoteEl.hidden = true;
+    lowResBadgeEl.hidden = true;
+    singleCaptionEl.hidden = true;
+    singleCaptionEl.textContent = '';
+  }
+
+  // Zeigt ein konvertiertes Bild an — optional mit Bildbeschreibung/Quelle,
+  // wenn diese aus einer Artikelseite mitgeliefert wurden.
+  function showSingleResult(res, meta){
+    downloadBtn.disabled = false;
+    currentUrl = res.url;
+    // «Avrir en …»: Bild direkt in einem anderen Tool öffnen
+    document.querySelectorAll('#avrir a').forEach(a => { a.href = '/' + a.dataset.to + '?' + (a.dataset.fmt ? 'fmt=' + a.dataset.fmt + '&' : '') + 'from=picture&img=' + encodeURIComponent(res.url); });
+    urlDisplay.textContent = res.url;
+    filenameInput.value = res.filename;
+    statusEl.textContent = '';
+    statusEl.className = '';
+    fallbackEl.hidden = true;
+    resolutionEl.textContent = '';
+    resolutionEl.classList.remove('low-res');
+    lowResBadgeEl.hidden = true;
+    sourceTagEl.textContent = res.source === 'srf-thumbnail' ? 'Thumbnail d\'audio/video' : '';
+    if (meta && (meta.caption || meta.credit)) {
+      singleCaptionEl.textContent = meta.caption && meta.credit
+        ? meta.caption + ' — Funtauna: ' + meta.credit
+        : meta.caption
+          ? meta.caption
+          : 'Funtauna: ' + meta.credit;
+      singleCaptionEl.hidden = false;
+    } else {
+      singleCaptionEl.textContent = '';
+      singleCaptionEl.hidden = true;
+    }
+    previewWrap.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = res.url;
+    img.alt = 'Prevista';
+    img.onload = function(){
+      const isLow = img.naturalWidth < 1280 || img.naturalHeight < 720;
+      resolutionEl.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px';
+      resolutionEl.classList.toggle('low-res', isLow);
+      lowResBadgeEl.hidden = !isLow;
+      teaserNoteEl.hidden = !(img.naturalWidth === 1280 && img.naturalHeight === 720);
+    };
+    img.onerror = function(){
+      previewWrap.innerHTML = '<span class="placeholder">Prevista betg disponibla (il maletg n\'ha betg pudì vegnir chargià)</span>';
+      resolutionEl.textContent = '';
+      resolutionEl.classList.remove('low-res');
+      lowResBadgeEl.hidden = true;
+      teaserNoteEl.hidden = true;
+    };
+    previewWrap.appendChild(img);
+    result.hidden = false;
+  }
+
+  // Falls die Eingabe wie eine ganze Artikel-URL aussieht (statt eines direkten
+  // Bildlinks): Seite im Hintergrund laden, erstes gefundenes Bild inkl.
+  // Bildbeschreibung/Quelle übernehmen — dieselbe Erkennung wie im Tab "Mehrere Bilder".
+  async function fetchArticleForSingle(url, myToken){
+    try {
+      const resp = await fetch(url, { mode: 'cors', cache: 'no-store' });
+      if (myToken !== singleRequestToken) return;
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      if (myToken !== singleRequestToken) return;
+      const candidates = extractCandidates(html);
+      if (!candidates.length) {
+        statusEl.textContent = 'Nagin maletg chattà sin questa pagina. Alternativamain integrar il code da funtauna da la pagina en il tab «Plirs maletgs».';
+        statusEl.className = 'err';
+        previewWrap.innerHTML = '<span class="placeholder">Nagin maletg chattà</span>';
+        downloadBtn.disabled = true;
+        return;
+      }
+      const metaMap = extractGalleryMeta(html);
+      const first = convertOne(candidates[0]);
+      if (first.error) {
+        statusEl.textContent = first.error;
+        statusEl.className = 'err';
+        return;
+      }
+      const stem = first.filename.replace(/\.[^.]+$/, '');
+      showSingleResult(first, metaMap[stem]);
+    } catch(e){
+      if (myToken !== singleRequestToken) return;
+      statusEl.textContent = 'Access direct a questa pagina betg pussaivel. Alternativamain integrar il code da funtauna da la pagina en il tab «Plirs maletgs».';
+      statusEl.className = 'err';
+      previewWrap.innerHTML = '<span class="placeholder">Nagin access pussaivel</span>';
+      downloadBtn.disabled = true;
+    }
+  }
+
+  function handleInput(){
+    const val = urlInput.value.trim();
+    if (singleDebounceTimer) { clearTimeout(singleDebounceTimer); singleDebounceTimer = null; }
+    singleRequestToken++;
+    if (!val) { reset(); return; }
+
+    const res = convertOne(val);
+    if (!res.error) {
+      showSingleResult(res, null);
+      return;
+    }
+
+    // Kein bekannter Bild-Link, aber eine vollständige URL — evtl. eine
+    // Artikelseite: nach kurzer Tippschreibpause automatisch laden.
+    if (/^https?:\/\//i.test(val)) {
+      reset();
+      statusEl.textContent = 'Controllel il link…';
+      statusEl.className = '';
+      result.hidden = false;
+      previewWrap.innerHTML = '<span class="placeholder">Controllel il link…</span>';
+      downloadBtn.disabled = true;
+      const myToken = singleRequestToken;
+      singleDebounceTimer = setTimeout(function(){
+        fetchArticleForSingle(val, myToken);
+      }, 600);
+      return;
+    }
+
+    reset();
+    statusEl.textContent = res.error;
+    statusEl.className = 'err';
+    result.hidden = false;
+    previewWrap.innerHTML = '<span class="placeholder">Nagin link valid d\'in maletg RTR</span>';
+    downloadBtn.disabled = true;
+  }
+
+  urlInput.addEventListener('input', handleInput);
+
+  copyUrlBtn.addEventListener('click', async function(){
+    if (!currentUrl) return;
+    try {
+      await navigator.clipboard.writeText(currentUrl);
+      copyUrlBtn.textContent = 'Copià ✓';
+      setTimeout(()=>{ copyUrlBtn.textContent = 'Copiar la URL'; }, 1500);
+    } catch(e){
+      statusEl.textContent = 'Copiar betg pussaivel — marcar la URL manualmain.';
+      statusEl.className = 'err';
+    }
+  });
+
+  downloadBtn.addEventListener('click', async function(){
+    if (!currentUrl) return;
+    const filename = (filenameInput.value || 'maletg.webp').trim();
+    statusEl.textContent = 'Chargel il maletg…';
+    statusEl.className = '';
+    fallbackEl.hidden = true;
+
+    const ok = await downloadImage(currentUrl, filename);
+    if (ok) {
+      statusEl.textContent = 'Telechargià sco «' + filename + '».';
+      statusEl.className = 'ok';
+    } else {
+      statusEl.textContent = 'Download automatic betg pussaivel (il browser blochescha l\'access).';
+      statusEl.className = 'err';
+      fallbackEl.hidden = false;
+      fallbackEl.innerHTML =
+        'Memorisar manualmain: <a href="' + currentUrl + '" target="_blank" rel="noopener">avrir il maletg en in nov tab</a>, ' +
+        'lura clic dretg &rarr; «Memorisar il maletg sco…» &rarr; num dal file <strong>' + filename + '</strong>.';
+    }
+  });
+
+  /* ---------- Mehrere Links auf einmal ---------- */
+  function buildResultCard(item){
+    if (item.error) {
+      const errWrap = document.createElement('div');
+      errWrap.className = 'rc-error';
+      errWrap.textContent = (item.raw || '') + ' — ' + item.error;
+      return { el: errWrap, valid: false };
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'result-card';
+
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'rc-thumb';
+    const img = document.createElement('img');
+    img.alt = 'Prevista';
+    thumbWrap.appendChild(img);
+
+    const info = document.createElement('div');
+    info.className = 'rc-info';
+
+    const filenameField = document.createElement('input');
+    filenameField.type = 'text';
+    filenameField.className = 'rc-filename';
+    filenameField.value = item.filename;
+    filenameField.spellcheck = false;
+
+    const meta = document.createElement('div');
+    meta.className = 'rc-meta';
+    const resSpan = document.createElement('span');
+    resSpan.className = 'rc-res';
+    resSpan.textContent = 'chargia…';
+    const badge = document.createElement('span');
+    badge.className = 'rc-badge';
+    badge.textContent = 'Betg optimal';
+    badge.hidden = true;
+    meta.appendChild(resSpan);
+    meta.appendChild(badge);
+
+    const statusLine = document.createElement('div');
+    statusLine.className = 'rc-status';
+
+    info.appendChild(filenameField);
+
+    if (item.caption || item.credit) {
+      const captionLine = document.createElement('div');
+      captionLine.className = 'rc-caption';
+      captionLine.textContent = item.caption && item.credit
+        ? item.caption + ' — Funtauna: ' + item.credit
+        : item.caption
+          ? item.caption
+          : 'Funtauna: ' + item.credit;
+      info.appendChild(captionLine);
+    }
+
+    info.appendChild(meta);
+    info.appendChild(statusLine);
+
+    const dlBtn = document.createElement('button');
+    dlBtn.className = 'btn-secondary rc-download';
+    dlBtn.textContent = 'Telechargiar';
+
+    wrap.appendChild(thumbWrap);
+    wrap.appendChild(info);
+    wrap.appendChild(dlBtn);
+
+    img.src = item.url;
+    img.onload = function(){
+      const isLow = img.naturalWidth < 1280 || img.naturalHeight < 720;
+      resSpan.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px';
+      resSpan.classList.toggle('low-res', isLow);
+      badge.hidden = !isLow;
+    };
+    img.onerror = function(){
+      resSpan.textContent = 'Prevista fallida';
+    };
+
+    const card = { el: wrap, valid: true, downloadBtn: dlBtn, url: item.url };
+
+    dlBtn.addEventListener('click', async function(){
+      const filename = filenameField.value.trim() || item.filename;
+      statusLine.textContent = 'Chargel…';
+      statusLine.className = 'rc-status';
+      const ok = await downloadImage(item.url, filename);
+      if (ok) {
+        statusLine.textContent = 'Telechargià ✓';
+        statusLine.className = 'rc-status ok';
+      } else {
+        statusLine.textContent = 'Fallì — prevista: clic dretg → Memorisar il maletg sco…';
+        statusLine.className = 'rc-status err';
+      }
+    });
+
+    return card;
+  }
+
+  function renderResultsInto(container, items){
+    container.innerHTML = '';
+    const cards = [];
+    items.forEach(function(item){
+      const card = buildResultCard(item);
+      container.appendChild(card.el);
+      if (card.valid) cards.push(card);
+    });
+    return cards;
+  }
+
+  async function downloadAllFromCards(cards){
+    for (const c of cards) {
+      c.downloadBtn.click();
+      await sleep(400);
+    }
+  }
+
+  const batchInput = document.getElementById('batchInput');
+  const batchProcessBtn = document.getElementById('batchProcessBtn');
+  const batchResultsEl = document.getElementById('batchResults');
+  const batchDownloadAllBtn = document.getElementById('batchDownloadAllBtn');
+  const batchHintEl = document.getElementById('batchHint');
+  const batchStatusEl = document.getElementById('batchStatus');
+  let currentBatchCards = [];
+
+  // Entkommt gängige Escapes, wie sie in eingebettetem JSON/JS-Quelltext vorkommen
+  // (z.B. "https:\/\/..." oder "&quot;"), damit Links und Begleittexte auch dort erkannt werden.
+  function decodeHtml(text){
+    return text
+      .replace(/&quot;/g, '"')
+      .replace(/&#0?39;|&apos;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\\u002[fF]/g, '/')
+      .replace(/\\\//g, '/');
+  }
+
+  // Entfernt HTML-Tags aus einem Textbaustein und normalisiert Whitespace.
+  function stripTags(html){
+    return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // Dekodiert auch benannte HTML-Entities (z.B. &uuml;, &ndash;) über den Browser
+  // selbst — zuverlässiger als eine manuell gepflegte Liste.
+  function decodeEntitiesFinal(str){
+    if (!str) return str;
+    const ta = document.createElement('textarea');
+    ta.innerHTML = str;
+    return ta.value;
+  }
+
+  // Liest zu jeder Bild-ID die Bildbeschreibung und die Bildquelle aus der
+  // Umgebung von "data-image-id" im Quelltext, sofern vorhanden.
+  function extractGalleryMeta(text){
+    const decoded = decodeHtml(text);
+    const meta = {};
+    const idMatches = Array.from(decoded.matchAll(/data-image-id="([a-z0-9]+)"/gi));
+    const descRe = /<span[^>]*data-app-image-description[^>]*>([\s\S]*?)<\/span>/i;
+    // Bevorzugt: dediziertes Quelle-Element (analog zur Beschreibung), sonst
+    // Rückfall auf den älteren "Bildquelle: ..."-Text in Offscreen-Spans.
+    const sourceRe = /<span[^>]*data-app-image-source[^>]*>([\s\S]*?)<\/span>/i;
+    idMatches.forEach(function(m, i){
+      const id = m[1];
+      const idPos = m.index;
+      const backStart = i > 0 ? idMatches[i-1].index : Math.max(0, idPos - 1200);
+      const fwdEnd = i < idMatches.length - 1 ? idMatches[i+1].index : Math.min(decoded.length, idPos + 1200);
+      const backText = decoded.slice(backStart, idPos);
+      const fwdText = decoded.slice(idPos, fwdEnd);
+      const descMatch = descRe.exec(fwdText) || descRe.exec(backText);
+      const altMatch = /alt="([^"]*)"/i.exec(fwdText);
+      const rawCaption = descMatch ? stripTags(descMatch[1]) : (altMatch ? altMatch[1].trim() : '');
+      const caption = decodeEntitiesFinal(rawCaption);
+      const sourceMatch = sourceRe.exec(fwdText) || sourceRe.exec(backText);
+      let rawCredit = '';
+      if (sourceMatch) {
+        rawCredit = stripTags(sourceMatch[1]);
+      } else {
+        const creditMatches = Array.from(backText.matchAll(/Bildquelle:\s*([^<]+)/gi));
+        rawCredit = creditMatches.length ? creditMatches[creditMatches.length - 1][1].trim() : '';
+      }
+      const credit = decodeEntitiesFinal(rawCredit);
+      if (caption || credit) meta[id] = { caption: caption, credit: credit };
+    });
+    return meta;
+  }
+
+  // Findet RTR-/SRF-Bildlinks auch mitten in Fliesstext oder HTML-Quelltext,
+  // plus reine Dateinamen, wenn sie allein auf einer Zeile stehen.
+  function extractCandidates(text){
+    const decoded = decodeHtml(text);
+    const patterns = [
+      /https?:\/\/[^\s"'<>\\]+\/cms\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi,
+      // il.srf.ch, il.rtr.ch, il.rsi.ch, il.rts.ch, il.swissinfo.ch — derselbe SRG-SSR-Bildproxy auf allen Portalen
+      /https?:\/\/il\.[a-z0-9-]+\.ch\/images\/\?[^\s"'<>\\]+/gi,
+      // CMS-Backend (srf-cms.rokka.io/…/387025.jpg): gleicher Dateiname unter rtr.ch …/dynamic/noop/
+      /(?:https?:\/\/)?[a-z0-9.-]*rokka\.io\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi
+    ];
+    const found = new Set();
+    patterns.forEach(function(re){
+      let m;
+      while ((m = re.exec(decoded))) {
+        found.add(m[0].replace(/[)\].,;:'"]+$/, ''));
+      }
+    });
+
+    // Relative Pfade ohne Domain, typisch im srcset von Bildergalerien,
+    // z.B. srcset="/static/cms/images/1280w/o-dpr-1/685636.webp"
+    // (nur wenn direkt nach Anführungszeichen/Whitespace, nicht Teil einer bereits gefundenen absoluten URL)
+    const relRe = /(?:^|["'\s,])(\/[a-z0-9/_-]*\/cms\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif))/gi;
+    let rm;
+    while ((rm = relRe.exec(decoded))) {
+      found.add(rm[1].replace(/[)\].,;:'"]+$/, ''));
+    }
+
+    // data-image-id="6d8f4a" — Bildergalerien vermerken die Bild-ID so, unabhängig vom Lazy-Load-Zustand
+    const idRe = /data-image-id="([a-z0-9]+)"/gi;
+    let im;
+    while ((im = idRe.exec(decoded))) {
+      found.add('https://www.rtr.ch/static/cms/images/1280w/o-dpr-1/' + im[1] + '.webp');
+    }
+
+    decoded.split('\n').forEach(function(line){
+      const trimmed = line.trim();
+      if (/^[\w-]+\.\w+$/i.test(trimmed)) found.add(trimmed);
+    });
+    return Array.from(found);
+  }
+
+  function showBatchResults(items){
+    currentBatchCards = renderResultsInto(batchResultsEl, items);
+    batchDownloadAllBtn.hidden = currentBatchCards.length === 0;
+    batchHintEl.hidden = currentBatchCards.length === 0;
+    return currentBatchCards.length;
+  }
+
+  function processCandidates(candidates, metaMap){
+    const seen = new Set();
+    const items = [];
+    candidates.forEach(function(candidate){
+      const res = convertOne(candidate);
+      if (res.error) { items.push({ raw: candidate, error: res.error }); return; }
+      if (seen.has(res.url)) return;
+      seen.add(res.url);
+      if (metaMap) {
+        const stem = res.filename.replace(/\.[^.]+$/, '');
+        const meta = metaMap[stem];
+        if (meta) {
+          res.caption = meta.caption;
+          res.credit = meta.credit;
+        }
+      }
+      items.push(res);
+    });
+    return items;
+  }
+
+  batchProcessBtn.addEventListener('click', async function(){
+    const raw = batchInput.value;
+    if (!raw.trim()) return;
+
+    const candidates = extractCandidates(raw);
+    if (candidates.length) {
+      const metaMap = extractGalleryMeta(raw);
+      const count = showBatchResults(processCandidates(candidates, metaMap));
+      batchStatusEl.textContent = count + ' maletg(s) chattà(s).';
+      batchStatusEl.className = 'hint ok';
+      return;
+    }
+
+    // Keine Bildlinks direkt erkannt — wenn es wie eine einzelne Artikel-URL aussieht,
+    // wird die Seite automatisch geladen und darin nach Bildern gesucht.
+    const trimmed = raw.trim();
+    const looksLikeSingleUrl = !trimmed.includes('\n') && /^https?:\/\//i.test(trimmed);
+    if (!looksLikeSingleUrl) {
+      batchResultsEl.innerHTML = '';
+      batchDownloadAllBtn.hidden = true;
+      batchStatusEl.textContent = 'Chattà nagins links da maletgs adattads.';
+      batchStatusEl.className = 'hint err';
+      return;
+    }
+
+    batchStatusEl.textContent = 'Chargel la pagina da l\'artitgel…';
+    batchStatusEl.className = 'hint';
+    batchResultsEl.innerHTML = '';
+    batchDownloadAllBtn.hidden = true;
+    try {
+      const resp = await fetch(trimmed, { mode: 'cors', cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const found = extractCandidates(html);
+      if (!found.length) {
+        batchStatusEl.textContent = 'Pagina chargiada, ma chattà nagins links da maletgs adattads.';
+        batchStatusEl.className = 'hint err';
+        return;
+      }
+      const metaMap = extractGalleryMeta(html);
+      const count = showBatchResults(processCandidates(found, metaMap));
+      batchStatusEl.textContent = count + ' maletg(s) chattà(s).';
+      batchStatusEl.className = 'hint ok';
+    } catch(e){
+      batchStatusEl.textContent = 'Clamar giu automaticamain questa pagina n\'è betg pussaivel. Empè: prender il code da funtauna (sin la pagina da l\'artitgel clic dretg → «Mussar il code da funtauna» resp. Ctrl/Cmd+U → copiar tut), integrar qua en il champ e cliccar anc ina giada sin «Elavurar».';
+      batchStatusEl.className = 'hint err';
+    }
+  });
+
+  batchDownloadAllBtn.addEventListener('click', function(){
+    downloadAllFromCards(currentBatchCards);
+  });
+})();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>

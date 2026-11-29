@@ -85,7 +85,7 @@ var ITEMS = [
   { name: '⇣ Persunal', title: 'Persunal', href: function () { return bookmarkletHref('/persunal'); },
     desc: 'Chargia ils plans da lavur da SharePoint e mussa ils servetschs d\'ina persuna.',
     where: '<b>Duvrar sin:</b> SharePoint (emprima giada avra el il plan, la segunda giada chargia el)', src: '/persunal' },
-  { name: '⬇ Chartas GR 16:9', title: 'Chartas GR 16:9', live: '/votgr?embed=1',
+  { name: '⬇ Chartas GR 16:9', title: 'Chartas GR 16:9', live: (location.pathname.indexOf('/de/') === 0 ? '/de' : '') + '/votgr?embed=1',
     desc: 'Telechargia las chartas dals resultats dal Grischun sco PNG 16:9. Ils parameters (4K, ur, lingua) vegnan or da «Graficas dumengias da votaziuns».',
     where: '<b>Duvrar sin:</b> vework-public.gr.ch', src: '/votaziuns#GR' },
   { name: 'Text votaziuns', title: 'Text votaziuns', live: '/lab/textvotaziuns?test',

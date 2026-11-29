@@ -611,7 +611,7 @@ const SIM=(()=>{
 /* ---------- Modi (erweiterbar: hier weitere Grafiken anhängen) ---------- */
 const MODES=[
   {id:'vis',hash:'com',label:'Communal',m:VIS},
-  {id:'cnt',hash:'GR',label:'Chantunal',frame:'/votgr?embed=1'},
+  {id:'cnt',hash:'GR',label:'Chantunal',frame:(location.pathname.indexOf('/de/')===0?'/de':'')+'/votgr?embed=1'},
   {id:'svz',hash:'CH',label:'Federal',m:SVZ},
   {id:'sgr',hash:'sGR',label:'Grischun',m:SIM.gr,grp:2},
   {id:'sch',hash:'sCH',label:'Svizra',m:SIM.ch,grp:2}

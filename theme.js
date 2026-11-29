@@ -350,7 +350,7 @@
   };
   var ALIAS = { '/mument': '/social/mument', '/layers': '/maletgs', '/collascha': '/maletgs', '/colurs': '/maletgs', '/rotar': '/maletgs', '/spustar': '/UTstudio', '/cumparegliar': '/UTstudio', '/subs': '/UTstudio', '/studio': '/UTstudio' };
   function mount() {
-    var d = document, k = location.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+    var d = document, k = location.pathname.replace(/^\/de(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/+$/, '') || '/';
     k = ALIAS[k] || k; var t = HELP[k], h1 = d.querySelector('h1');
     if (!t || !h1 || d.getElementById('help') || h1.querySelector('.dbz-help')) return;
     var b = d.createElement('button'); b.type = 'button'; b.className = 'dbz-help'; b.textContent = '?';
@@ -382,3 +382,27 @@ window.dbzCid = function () {
   } catch (e) { c = ''; }
   return c;
 };
+
+// Sprachwahl Rumantsch ⇄ Deutsch: kleiner Knopf unten links, nur auf Seiten mit deutscher Fassung (/de/…).
+// Die Liste muss mit i18n/pages.py übereinstimmen (build_de.py prüft das).
+(function () {
+  var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
+  var d = document, p = location.pathname, isDe = /^\/de(\/|$)/.test(p);
+  var rest = p.replace(/^\/de(?=\/|$)/, '') || '/', page = rest.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '') || 'index';
+  if (DE_PAGES.indexOf(page) < 0) return;
+  if (new URLSearchParams(location.search).has('embed') || window.top !== window) return; // eingebettete Ansichten ohne Knopf
+  function mount() {
+    if (d.getElementById('dbz-lang')) return;
+    var a = d.createElement('a'); a.id = 'dbz-lang'; a.className = 'dbz-lang'; a.textContent = isDe ? 'RM' : 'DE'; a.translate = false;
+    a.setAttribute('translate', 'no'); a.hreflang = isDe ? 'rm' : 'de';
+    a.title = isDe ? 'Rumantsch Grischun' : 'Deutsch'; a.setAttribute('aria-label', a.title);
+    a.href = isDe ? (rest === '/' ? '/' : rest) : (page === 'index' ? '/de/' : '/de' + rest);
+    // Ziel erst beim Klick berechnen (Suche und # bleiben erhalten)
+    a.addEventListener('click', function (e) { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search.replace(/^\?test$/, '?test') + location.hash; });
+    var st = d.createElement('style');
+    st.textContent = '.dbz-lang{position:fixed;left:12px;bottom:12px;z-index:50;min-width:32px;height:28px;padding:0 9px;display:grid;place-items:center;border-radius:14px;border:1px solid var(--line,#2f2f34);background:var(--card,#1c1c1f);color:var(--muted,#9a9aa2);font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;opacity:.7;transition:opacity .15s,border-color .15s,color .15s}' +
+      '.dbz-lang:hover,.dbz-lang:focus-visible{opacity:1;color:var(--text,#ececef);border-color:var(--accent,#ff4d64)}@media print{.dbz-lang{display:none}}';
+    (d.head || d.documentElement).appendChild(st); d.body.appendChild(a);
+  }
+  if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
+})();

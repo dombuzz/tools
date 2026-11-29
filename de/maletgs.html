@@ -1,0 +1,2565 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus maletgs.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/heic.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Fin a 5 layers cun agens maletgs ed overlays. Rotar, drizzar, curreger la perspectiva e las colurs. Collascha cun 2 fin 5 maletgs. Export sco PNG.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Elavurar maletgs">
+<meta property="og:description" content="Fin a 5 layers cun agens maletgs ed overlays. Rotar, drizzar, curreger la perspectiva e las colurs. Collascha cun 2 fin 5 maletgs. Export sco PNG.">
+<meta property="og:url" content="https://tools.dombuzz.ch/de/maletgs">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<title>Elavurar maletgs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='11.4 11.4 77.3 77.3'%3E%3Crect x='16' y='38' width='52' height='36' rx='4' stroke='%23ff4d64' stroke-width='8' fill='none'/%3E%3Cpath d='M32 26h52v36' stroke='%23ff4d64' stroke-width='8' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+    --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+    --mono:#26262a; color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  body{
+    margin:0; padding:32px 16px; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh;
+  }
+  .container{ width:100%; max-width:1100px; min-width:0; margin:0 auto; }
+  h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+  h1 .acc{color:var(--accent)}
+  .homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+  .homelink:hover,.homelink:focus-visible{color:var(--accent)}
+  .subtitle{ color:var(--muted); font-size:0.9rem; margin:0 0 20px; line-height:1.5; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:20px; }
+
+  .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  .spacer{ flex:1; }
+  button{
+    background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; padding:10px 16px;
+    font-size:0.9rem; font-weight:600; cursor:pointer; font-family:inherit;
+  }
+  button:hover{ background:var(--accent-dark); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+  button.ghost{ background:transparent; color:var(--text); border:1px solid var(--border); }
+  button.ghost:hover{ border-color:var(--muted); }
+  button:focus-visible, .stage:focus-visible, select:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .field{ display:flex; align-items:center; gap:8px; font-size:0.9rem; color:var(--muted); }
+  select{
+    padding:9px 10px; border:1px solid var(--border); border-radius:8px;
+    background:var(--mono); color:var(--text); font-size:0.9rem; font-family:inherit;
+  }
+
+  .urlrow{ display:flex; gap:8px; margin-bottom:16px; }
+  .urlrow input{
+    flex:1; min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:8px;
+    background:var(--mono); color:var(--text); font-size:0.95rem; font-family:inherit;
+  }
+  .urlrow input:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  /* Arbeitsfläche + Ebenen nebeneinander, auf dem Handy untereinander */
+  .work{ display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:16px; align-items:start; }
+  @media (max-width:860px){ .work{ grid-template-columns:minmax(0,1fr); } }
+
+  /* Bühne: Rahmen in der Mitte, Überstand der aktiven Ebene halbtransparent sichtbar */
+  .stage{
+    position:relative; overflow:hidden; background:var(--mono);
+    border-radius:12px; padding:48px 9%; touch-action:none; user-select:none;
+  }
+  .frame{ position:relative; width:100%; margin:0 auto; }
+  .frame-bg{ position:absolute; inset:0; background:#fff; }
+  .frame-bg.clear{ background-color:#fff;
+    background-image:linear-gradient(45deg,#cfcfd4 25%,transparent 25%,transparent 75%,#cfcfd4 75%),linear-gradient(45deg,#cfcfd4 25%,transparent 25%,transparent 75%,#cfcfd4 75%);
+    background-size:20px 20px; background-position:0 0,10px 10px; }
+  .frame img, .frame canvas.lay, .frame canvas.ghost-img{ position:absolute; max-width:none; pointer-events:none; }
+  .blurbg{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .ghost-img{ opacity:.3; }
+  .clip{ position:absolute; inset:0; overflow:hidden; z-index:1; }
+  .gridov{ position:absolute; inset:0; z-index:2; pointer-events:none; filter:drop-shadow(0 0 1px rgba(0,0,0,.9));
+    background-image:linear-gradient(to right, rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.6) 1px, transparent 1px); }
+  .frame-line{ position:absolute; inset:0; z-index:2; outline:1px solid rgba(255,77,100,.8); pointer-events:none; }
+  .box{ position:absolute; z-index:3; cursor:move; outline:1px dashed rgba(255,77,100,.7); }
+  .handle{
+    position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px;
+    background:#fff; border:3px solid var(--accent); border-radius:50%; touch-action:none;
+  }
+  .handle[data-c="nw"], .handle[data-c="se"]{ cursor:nwse-resize; }
+  .handle[data-c="ne"], .handle[data-c="sw"]{ cursor:nesw-resize; }
+  .empty{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; text-align:center; cursor:pointer; color:#121214; z-index:4; padding:0 12px;
+  }
+  .empty strong{ font-size:1.05rem; }
+  .empty span{ font-size:0.85rem; color:#555; }
+  .stage.over{ outline:2px dashed var(--accent); outline-offset:-2px; }
+
+  /* Ebenen-Liste */
+  .layers h2{ font-size:0.95rem; margin:0 0 2px; }
+  .layers .note{ font-size:0.8rem; color:var(--muted); margin:0 0 10px; }
+  .list{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; user-select:none; -webkit-user-select:none; position:relative; z-index:1; }
+  .row{
+    display:grid; grid-template-columns:18px 44px minmax(0,1fr); gap:6px 10px; align-items:center; position:relative;
+    padding:8px; border:1px solid var(--border); border-radius:10px; background:var(--mono); cursor:pointer;
+  }
+  .row.active{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .row.off .thumb, .row.off .name{ opacity:.45; }
+  .row.off{ background:rgba(255,77,100,.10); }
+  .row.drag{ z-index:5; background:var(--card); box-shadow:0 8px 24px rgba(0,0,0,.45); cursor:grabbing; }
+  .row.before::before, .row.after::after{
+    content:""; position:absolute; left:6px; right:6px; height:3px; border-radius:2px; background:var(--accent);
+  }
+  .row.before::before{ top:-6px; } .row.after::after{ bottom:-6px; }
+  .grip{ color:var(--muted); font-size:1.1rem; line-height:1; text-align:center; cursor:grab; touch-action:none; user-select:none; padding:10px 0; }
+  .grip:hover{ color:var(--text); }
+  .row.locked .name::after{ content:" 🔒"; }
+  .thumb{
+    width:44px; height:44px; border-radius:6px; object-fit:contain;
+    background:repeating-conic-gradient(#888 0 25%, #bbb 0 50%) 0 0/10px 10px;
+  }
+  .meta{ min-width:0; }
+  .name{ font-size:0.85rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row.active .name{ cursor:text; }
+  .row.active .name::after{ content:" ✎"; color:var(--muted); font-weight:400; }
+  .row.locked .name::after{ content:" 🔒"; }
+  .rename{ width:100%; font:inherit; font-size:0.85rem; font-weight:600; padding:3px 6px; border:1px solid var(--accent);
+    border-radius:6px; background:var(--card); color:var(--text); }
+  .info{ font-size:0.75rem; color:var(--muted); }
+  .btns{ grid-column:1 / -1; display:flex; gap:4px; flex-wrap:wrap; }
+  .btns button{
+    background:transparent; color:var(--text); border:1px solid var(--border);
+    padding:5px 8px; font-size:0.8rem; border-radius:7px; line-height:1.2;
+  }
+  .btns button:hover:not(:disabled){ border-color:var(--muted); background:transparent; }
+  .btns button[aria-pressed="true"]{ background:var(--accent); color:var(--on-sel,#fff); border-color:var(--accent); }
+  .btns .del{ margin-left:auto; }
+  .btns .btnbr{ flex-basis:100%; height:0; }
+  .btns{ align-items:flex-start; }
+  .btns .sidecol{ margin-left:auto; display:flex; flex-direction:column; gap:4px; }
+  .btns .eyeb, .btns .lockb, .btns .del{ min-width:36px; }
+  .layers .add{ width:100%; }
+  .nolayers{ font-size:0.85rem; color:var(--muted); margin:0 0 10px; }
+  h1 .acc{ color:var(--accent); white-space:nowrap; }
+  .tabrow{ display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); margin:0 0 16px; }
+  .tabs{ display:flex; gap:4px; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  .histbar{ display:flex; gap:4px; margin-left:auto; padding-bottom:6px; }
+  .histbar .hb{ padding:6px 10px; font-size:.8rem; font-weight:600; line-height:1.2; }
+  .histbar .hb[aria-pressed="true"]{ background:var(--accent); color:var(--on-sel,#fff); border-color:var(--accent); }
+  .histbar .hb:disabled{ opacity:.35; }
+  @media (max-width:600px){ .histbar .hb span{ display:none; } .histbar .hb{ padding:6px 9px; font-size:.95rem; } }
+  .beforetag{ display:none; position:absolute; top:10px; left:10px; z-index:9; background:rgba(0,0,0,.72); color:#fff;
+    font-size:.75rem; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:6px; pointer-events:none; }
+  body.before .beforetag{ display:block; }
+  body.before .box, body.before #ghost{ display:none !important; }
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .pchip{ display:inline-flex; align-items:stretch; border:1px solid var(--border); border-radius:999px; overflow:hidden; background:var(--mono); }
+  .pchip button{ background:transparent; color:var(--text); border:none; border-radius:0; padding:5px 10px; font-size:.8rem; font-weight:600; }
+  .pchip button:hover{ background:var(--accent); color:var(--on-sel,#fff); }
+  .pchip .pdel{ padding:5px 8px; color:var(--muted); font-weight:400; border-left:1px solid var(--border); }
+  .nopresets{ font-size:.8rem; color:var(--muted); margin:0 0 8px; }
+  .presetadd{ display:flex; gap:6px; }
+  .presetadd input{ flex:1; min-width:0; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--mono); color:var(--text); font:inherit; font-size:.85rem; }
+  .presetadd input:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .presetadd button{ padding:7px 12px; font-size:.82rem; }
+  .plink2{ display:block; margin-top:8px; background:none; border:none; padding:0; color:var(--accent); font-size:.8rem; font-weight:600; text-decoration:underline; cursor:pointer; text-align:left; }
+  .plink2:hover{ background:none; }
+  .tabs::-webkit-scrollbar{ display:none; }
+  .tabs button{ background:transparent; color:var(--muted); border:none; border-bottom:2px solid transparent; border-radius:8px 8px 0 0;
+    padding:10px 14px; margin-bottom:-1px; font-size:0.92rem; white-space:nowrap; }
+  .tabrow .tabs button{ margin-bottom:-1px; }
+  .tabs button:hover{ background:transparent; color:var(--text); }
+  .tabs button[aria-selected="true"]{ color:var(--text); border-bottom-color:var(--accent); }
+  /* Bearbeitung einer Collascha-Part: Clerezza/Rotar rot, Collascha blasser rot, verbunden durch eine Linie */
+  .tabrow{ position:relative; }
+  .tabs button.tedit{ background:var(--accent); color:var(--on-accent,#fff); border-radius:8px 8px 0 0; border-bottom-color:var(--accent); }
+  .tabs button.tedit:hover{ background:var(--accent); color:var(--on-accent,#fff); }
+  .tabs button.tedit em{ color:inherit; }
+  .tabs button.tcolw{ background:color-mix(in srgb, var(--accent) 20%, transparent); border-radius:8px 8px 0 0; border-bottom-color:var(--accent); }
+  .tabs button.tcolw:hover{ background:color-mix(in srgb, var(--accent) 20%, transparent); }
+  #tabLink{ position:absolute; bottom:-1px; height:3px; background:var(--accent); pointer-events:none; }
+  #tabLink[hidden]{ display:none; }
+  .tabs em{ font-style:normal; color:var(--accent); }
+  .tabs button[aria-selected="true"] em{ color:inherit; }
+  .edit .ctl label{ cursor:pointer; }
+  .edit .ctl label:hover{ color:var(--accent); }
+  .secreset{ background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:6px;
+    padding:0 7px; font-size:0.85rem; line-height:1.5; margin-left:6px; vertical-align:1px; }
+  .guiderow{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .guiderow .ghost{ padding:7px 10px; font-size:.82rem; }
+  .gstate{ font-size:.78rem; color:var(--muted); }
+  .guiderow .link{ background:none; border:none; padding:0; color:var(--accent); font-size:.8rem; font-weight:600; text-decoration:underline; cursor:pointer; }
+  .guiderow .link:hover{ background:none; }
+  .gmodal{ position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .gbox{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; width:min(1200px, 100%); max-height:100%; display:flex; flex-direction:column; gap:10px; }
+  .ghead b{ font-size:.95rem; }
+  .ghead p{ margin:4px 0 0; font-size:.82rem; color:var(--muted); line-height:1.45; }
+  .gv{ color:#ff4d64; font-weight:600; } .gh{ color:#4da3ff; font-weight:600; }
+  .gwrap{ display:flex; justify-content:center; min-height:0; }
+  #gCanvas{ display:block; max-width:100%; touch-action:none; cursor:crosshair; border-radius:6px; }
+  .gfoot{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .edit h3.resettable{ cursor:pointer; user-select:none; }
+  .edit h3.resettable:hover{ color:var(--accent); }
+  .secreset:hover{ background:transparent; color:var(--accent); border-color:var(--accent); }
+  .tabs .tcount{ font-size:0.75rem; color:inherit; opacity:.9; font-weight:400; }
+  @media (max-width:600px){ .tabs button{ padding:9px 9px; font-size:0.85rem; } }
+  .side h3:first-of-type{ margin-top:4px; }
+  .side{ background:var(--glass); border:1px solid var(--glass-line); border-radius:14px; padding:14px; -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); align-self:start; }
+  .who{ font-size:0.82rem; color:var(--muted); margin:0 0 4px; display:flex; gap:6px; align-items:baseline; min-width:0; }
+  .who b{ color:var(--text); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .who .link{ background:none; border:none; padding:0; color:var(--accent); font-size:0.8rem; font-weight:600; text-decoration:underline; cursor:pointer; margin-left:auto; }
+  .who .link:hover{ background:none; }
+  .edit{ }
+  .edit.off{ opacity:.45; pointer-events:none; }
+  .edit h2{ font-size:0.95rem; margin:0 0 2px; }
+  .edit h3{ font-size:0.85rem; margin:16px 0 8px; }
+  .rot{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+  .rot button{ padding:7px 4px; font-size:0.8rem; }
+  .rot button[aria-pressed="true"]{ background:var(--accent); color:var(--on-sel,#fff); border-color:var(--accent); }
+  .ctl{ margin-bottom:10px; }
+  .ctl .top{ display:flex; justify-content:space-between; align-items:baseline; font-size:0.82rem; margin-bottom:2px; }
+  .ctl .val{ color:var(--muted); font-variant-numeric:tabular-nums; cursor:pointer; }
+  .ctl .val:hover{ color:var(--accent); }
+  .ctl .wbhint{ margin-left:auto; margin-right:10px; font-size:0.72rem; color:var(--muted); }
+  .ctl input[type=range]{ width:100%; accent-color:var(--accent); }
+  .sizeseg{ display:inline-flex; gap:3px; background:var(--mono); border:1px solid var(--border); border-radius:10px; padding:3px; }
+  .sizeseg button{ background:transparent; color:var(--muted); padding:6px 10px; font-size:0.82rem; border-radius:7px; line-height:1.25; }
+  .sizeseg button:hover{ background:transparent; color:var(--text); }
+  .sizeseg button[aria-pressed="true"]{ background:var(--accent); color:var(--on-sel,#fff); }
+  .sizeseg small{ display:block; font-weight:400; font-size:0.72rem; opacity:.85; }
+
+  /* Collage */
+  .cstage{ padding:24px 4%; }
+  .cstage canvas{ display:block; width:100%; height:auto; margin:0 auto; cursor:grab; touch-action:none; }
+
+  .cstage canvas.drag{ cursor:grabbing; }
+  #collage .side h3{ font-size:0.85rem; margin:16px 0 8px; }
+  #collage .side h3:first-child{ margin-top:4px; }
+  .lays{ display:flex; flex-wrap:wrap; gap:6px; }
+  .lays button{ background:var(--mono); border:1px solid var(--border); color:var(--muted); padding:6px; border-radius:8px; line-height:0; }
+  .lays button:hover{ background:var(--mono); color:var(--text); border-color:var(--muted); }
+  .lays button[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .lays svg{ display:block; height:24px; width:auto; }
+  .crow{ display:flex; flex-wrap:wrap; gap:8px; }
+  #cFmt small{ white-space:nowrap; font-size:.66rem; }
+  .lrow{ margin-top:8px; }
+  .cmore{ display:block; margin-top:8px; }
+  .lrow:not(:has(button:not([hidden]))){ display:none; }
+  .ghost.sm{ padding:6px 10px; font-size:.8rem; }
+  .cpick{ position:relative; display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:.82rem; font-weight:600; color:var(--muted); border-radius:7px; cursor:pointer; line-height:1.25; }
+  .cpick:hover{ color:var(--text); }
+  .cpick.on{ background:var(--accent); color:var(--on-sel,#fff); }
+  .cpick input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:0; padding:0; }
+  .cpick i{ width:12px; height:12px; border-radius:50%; border:1px solid rgba(127,127,127,.6); background:#ff4d64; flex:none; }
+  .lwin{ display:inline-flex; align-items:center; gap:4px; padding:0 6px 0 4px; font-size:.82rem; color:var(--muted); }
+  .lwin input{ width:52px; padding:5px 6px; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--text); font:inherit; font-size:.82rem; text-align:right; }
+  .lwin input:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .cbtns{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .cbtns button{ padding:8px 6px; font-size:0.82rem; }
+  .cbtns .wide{ grid-column:1 / -1; }
+  .cbtns em{ font-style:normal; color:var(--accent); }
+  .cpool{ margin-top:12px; border:1px dashed var(--border); border-radius:12px; padding:10px 12px; transition:border-color .15s, background .15s; }
+  .cpool.over{ border-color:var(--accent); background:rgba(255,77,100,.06); }
+  .cpool-h{ display:flex; align-items:baseline; gap:8px; font-size:.85rem; margin-bottom:8px; }
+  .cpool-h .plink{ margin-left:auto; background:none; border:none; padding:0; color:var(--accent); font-size:.8rem; font-weight:600; cursor:pointer; }
+  .cpool-h .plink:hover{ background:none; text-decoration:underline; }
+  .cpool-list{ display:flex; flex-wrap:wrap; gap:8px; }
+  .cpool-empty{ margin:0; font-size:.8rem; color:var(--muted); }
+  .pthumb{ position:relative; width:104px; height:70px; border-radius:8px; overflow:hidden; border:1px solid var(--border); cursor:grab; touch-action:none; background:#000; user-select:none; -webkit-user-select:none; }
+  .pthumb:hover{ border-color:var(--muted); }
+  .pthumb canvas{ display:block; width:100%; height:100%; pointer-events:none; }
+  .pthumb .x{ position:absolute; top:3px; right:3px; width:20px; height:20px; padding:0; border-radius:50%; background:rgba(0,0,0,.6); color:#fff; font-size:12px; line-height:20px; text-align:center; }
+  .pthumb .x:hover{ background:var(--accent); }
+  .pghost{ position:fixed; z-index:60; pointer-events:none; width:104px; height:70px; border-radius:8px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.45); opacity:.9; transform:translate(-50%,-50%); }
+  .pghost canvas{ width:100%; height:100%; display:block; }
+  .rowc{ display:flex; gap:14px; align-items:center; margin:0 0 10px; font-size:.82rem; color:var(--muted); }
+  .rowc label{ display:flex; align-items:center; gap:6px; }
+  .rowc input[type=color]{ width:34px; height:26px; padding:0; border:1px solid var(--border); border-radius:6px; background:var(--mono); cursor:pointer; }
+  #expertBtn[aria-pressed="true"]{ background:var(--accent); color:var(--on-sel,#fff); border-color:var(--accent); }
+  #expertBtn.act::after{ content:' ●'; color:var(--accent); }
+  #expertBtn[aria-pressed="true"].act::after{ color:inherit; }
+
+  /* Bild beim Scrollen im Blick behalten: Desktop = Bild bleibt stehen, die Regler scrollen; Mobil = Bild bleibt oben */
+  .frame{ max-width:min(100%, calc(56vh * var(--ar, 1.7778))); }
+  @media (min-width:861px){
+    #layWork > div:first-child, #collage .work > div:first-child{ position:sticky; top:12px; }
+  }
+  @media (max-width:860px){
+    #collage .work{ display:block; }
+    /* Mobil: Bild bleibt oben, darunter Buttons, dann die Regler, der Hilfetext ganz unten */
+    #layWork{ display:flex; flex-direction:column; align-items:stretch; }
+    #layWork > div:first-child{ display:contents; }
+    #stageWrap{ position:sticky; top:0; z-index:20; background:var(--card); padding:0 0 8px; box-shadow:0 8px 8px -8px rgba(0,0,0,.4); }
+    #layActions{ order:1; margin-top:8px; }
+    #layWork .side{ order:2; }
+    #layHint{ order:3; }
+    #layWork .stage{ padding:12px 6%; }
+    #layWork .frame{ max-width:min(100%, calc(30vh * var(--ar, 1.7778))); }
+    #collage .work > div:first-child{ display:contents; }
+    #collage .cstage{ position:sticky; top:0; z-index:20; padding:10px 4%; }
+    #collage .cstage canvas{ width:auto; max-width:100%; max-height:32vh; }
+    #layWork .side, #collage .side{ margin-top:12px; }
+  }
+  .hint{ color:var(--muted); font-size:0.85rem; margin:12px 0 0; line-height:1.5; }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .msg{ font-size:0.85rem; color:var(--muted); align-self:center; }
+  .msg.err{ color:var(--err,#ff6b7d); }
+  @media (max-width:600px){
+    body{ padding:20px 12px; }
+    .card{ padding:14px; }
+    .stage{ padding:36px 6%; }
+    .empty strong{ font-size:.9rem; }
+    .empty span{ font-size:.75rem; }
+  }
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/maletgs"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/maletgs"></head>
+<body>
+<div class="container">
+  <a class="homelink" href="/">← Tools</a>
+  <h1>Elavurar <span class="acc">maletgs</span></h1>
+  <p class="subtitle">Fin a 5 layers cun agens maletgs ed overlays. Successiun adattabla, rotar, drizzar, curreger la perspectiva e las colurs per layer. Collascha cun 2 fin 5 maletgs en 16:9 u 1:1. Export sco PNG en grondezza standard u en resoluziun originala.</p>
+
+  <div class="card">
+    <div class="toolbar" id="colToolbar" hidden>
+      <div class="field">Format
+        <div class="sizeseg" role="group" aria-label="Format" id="cFmt">
+          <button type="button" data-v="16:9" aria-pressed="true">16:9<small>1920×1080</small></button>
+          <button type="button" data-v="1:1" aria-pressed="false">1:1<small>1080×1080</small></button>
+          <button type="button" data-v="4:5" aria-pressed="false">4:5<small>1080×1350</small></button>
+          <button type="button" data-v="9:16" aria-pressed="false">9:16<small>1080×1920</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar" id="layToolbar">
+      <label class="field">Format
+        <select id="fmtSel">
+          <option value="orig">Original (sco il layer giudim)</option>
+          <option value="1920x1080">16:9 · 1920 × 1080</option>
+          <option value="1440x1080">4:3 · 1440 × 1080</option>
+          <option value="1080x1350">4:5 · 1080 × 1350</option>
+          <option value="1080x1080">1:1 · 1080 × 1080</option>
+          <option value="1080x1920">9:16 · 1080 × 1920</option>
+        </select>
+      </label>
+      <div class="field"><span style="line-height:1.25">Grondezza<br>export</span>
+        <div class="sizeseg" role="group" aria-label="Grondezza export" id="sizeGroup">
+          <button type="button" data-s="std" aria-pressed="true">Standard<small id="sStd"></small></button>
+          <button type="button" data-s="orig" aria-pressed="false">Resoluziun originala<small id="sOrig"></small></button>
+        </div>
+      </div>
+      <div class="field">Funs
+        <div class="sizeseg" role="group" aria-label="Funs" id="bgGroup">
+          <button type="button" data-b="white" aria-pressed="true">Alv</button>
+          <button type="button" data-b="clear" aria-pressed="false">Transparent</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button type="button" class="ghost" id="pickBtn">Agiuntar in layer</button>
+    </div>
+
+    <div class="urlrow">
+      <input type="url" id="urlInput" placeholder="Integrar il link d'in maletg RTR u l'URL d'in artitgel" spellcheck="false" autocomplete="off">
+      <button type="button" class="ghost" id="urlBtn">Chargiar</button>
+    </div>
+
+    <div class="tabrow">
+    <div class="tabs" role="tablist" aria-label="Elavuraziun">
+      <button type="button" role="tab" data-tab="0" aria-selected="true">Clerezza <em>+</em> colurs</button>
+      <button type="button" role="tab" data-tab="1" aria-selected="false">Rotar <em>+</em> drizzar</button>
+      <button type="button" role="tab" data-tab="3" aria-selected="false">Collascha</button>
+      <button type="button" role="tab" data-tab="2" aria-selected="false">Layers <span class="tcount" id="tcount"></span></button>
+    </div>
+    <div class="histbar">
+      <button type="button" class="ghost hb" id="undoBtn" title="Pass enavos (Ctrl/Cmd+Z)" aria-label="Pass enavos" disabled>↶ <span>Pass enavos</span></button>
+      <button type="button" class="ghost hb" id="redoBtn" title="Repeter (Ctrl/Cmd+Shift+Z)" aria-label="Repeter" disabled>↷ <span>Repeter</span></button>
+      <button type="button" class="ghost hb" id="baBtn" aria-pressed="false" title="Tegnair smatgà per vesair il maletg avant l'elavuraziun (u tegnair smatgà la tasta A)" aria-label="Avant / suenter"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg> <span>Avant / suenter</span></button>
+    </div>
+    </div>
+
+    <div class="work" id="layWork">
+      <div>
+        <div id="stageWrap">
+        <div class="stage" id="stage" tabindex="0" aria-label="Surfatscha da lavur">
+          <div class="beforetag">Avant</div>
+          <div class="frame" id="frame">
+            <div class="frame-bg"></div>
+            <canvas class="ghost-img" id="ghost" hidden></canvas>
+            <div class="clip" id="clip"></div>
+            <div class="frame-line"></div>
+            <div class="gridov" id="gridov" hidden></div>
+            <div class="box" id="box" hidden>
+              <div class="handle" data-c="nw"></div><div class="handle" data-c="ne"></div>
+              <div class="handle" data-c="sw"></div><div class="handle" data-c="se"></div>
+            </div>
+            <div class="empty" id="empty">
+              <strong>Trair qua ils maletgs</strong>
+              <span>u cliccar per tscherner, integrar cun Ctrl/Cmd+V u inditgar survart in link RTR</span>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="actions" id="layActions">
+        <button type="button" id="dlBtn" disabled>Telechargiar il maletg</button>
+        <button type="button" class="ghost" id="fitBtn" disabled>Reposiziunar</button>
+        <span class="msg" id="msg"></span>
+      </div>
+        <p class="hint" id="layHint">Tscherna in layer en la glista, lura al pos ti spustar, scalar vi dals chantuns u zoomar (rodella dal mieur, dus dets). Cun 🔒 bloccas ti in layer. Cun ils simbols →|← e ↓—↑ centreschas ti il layer orizontalmain u verticalmain. «Emplenir» cuvra adina l'entira surfatscha, «Liber» lascha plazzar e scalar libramain, p.ex. per logos. «BG blur» emplenescha la surfatscha davostiers il layer cun ina versiun blur dal medem maletg – il maletg sez vegn mussà entir, p.ex. per fotos en format autezza. «Blur» mussa mo la versiun blur, senza il maletg davant. Rotar, drizzar e las colurs valan adina per il layer tschernì. Cliccar sin il num d'in regulatur al metta enavos sin 0, ↺ metta enavos l'entira gruppa. Quai che surpassa vegn taglià giu tar l'export.</p>
+      </div>
+
+      <div class="side" id="laySide">
+        <div class="pane" data-pane="0">
+          <p class="who"><span class="whoLbl">Layer:</span> <b class="whoName">–</b> <button type="button" class="link" data-goto="2">midar</button></p>
+          <div class="edit off" data-edit>
+            <h3>Clerezza <button type="button" class="secreset" data-reset="bri,con,hil,sha" title="Reset clerezza, cuntrast, clers e stgirs" aria-label="Reset clerezza, cuntrast, clers e stgirs">↺</button></h3>
+          <div class="ctl"><div class="top"><label for="c_bri">Clerezza</label><span class="val" data-for="bri" title="Reset">0</span></div><input type="range" id="c_bri" data-c="bri" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_con">Cuntrast</label><span class="val" data-for="con" title="Reset">0</span></div><input type="range" id="c_con" data-c="con" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_hil">Clers</label><span class="val" data-for="hil" title="Reset">0</span></div><input type="range" id="c_hil" data-c="hil" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_sha">Stgirs</label><span class="val" data-for="sha" title="Reset">0</span></div><input type="range" id="c_sha" data-c="sha" min="-100" max="100" step="1" value="0"></div>
+            <h3>Colurs <button type="button" class="secreset" data-reset="sat,vib,wb,hue" title="Reset saturaziun, dinamica, balantscha da l'alv e nianza" aria-label="Reset saturaziun, dinamica, balantscha da l'alv e nianza">↺</button></h3>
+          <div class="ctl"><div class="top"><label for="c_sat">Saturaziun</label><span class="val" data-for="sat" title="Reset">0</span></div><input type="range" id="c_sat" data-c="sat" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_vib">Dinamica</label><span class="wbhint">surtut colurs pallidas</span><span class="val" data-for="vib" title="Reset">0</span></div><input type="range" id="c_vib" data-c="vib" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_wb">WB Balantscha da l'alv</label><span class="wbhint">fraid ↔ chaud</span><span class="val" data-for="wb" title="Reset">0</span></div><input type="range" id="c_wb" data-c="wb" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_hue">Nianza da colur</label><span class="val" data-for="hue" title="Reset">0°</span></div><input type="range" id="c_hue" data-c="hue" min="-180" max="180" step="1" value="0"></div>
+          <div id="expertBox" hidden>
+            <h3>Detagls <button type="button" class="secreset" data-reset="shp,cla,dns,blr" title="Reset gizzar, structura, schuschuri e blur" aria-label="Reset gizzar, structura, schuschuri e blur">↺</button></h3>
+            <div class="ctl"><div class="top"><label for="c_shp">Gizzar</label><span class="val" data-for="shp" title="Reset">0</span></div><input type="range" id="c_shp" data-c="shp" min="0" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_cla">Structura</label><span class="wbhint">cuntrast local</span><span class="val" data-for="cla" title="Reset">0</span></div><input type="range" id="c_cla" data-c="cla" min="-100" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_dns">Reducir schuschuri</label><span class="val" data-for="dns" title="Reset">0</span></div><input type="range" id="c_dns" data-c="dns" min="0" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_blr">Blur</label><span class="val" data-for="blr" title="Reset">0</span></div><input type="range" id="c_blr" data-c="blr" min="0" max="100" step="1" value="0"></div>
+            <h3>Valurs da tun <button type="button" class="secreset" data-reset="blk,wht,gam" title="Reset valurs da tun" aria-label="Reset valurs da tun">↺</button></h3>
+            <div class="ctl"><div class="top"><label for="c_blk">Punct nair</label><span class="val" data-for="blk" title="Reset">0</span></div><input type="range" id="c_blk" data-c="blk" min="0" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_wht">Punct alv</label><span class="val" data-for="wht" title="Reset">0</span></div><input type="range" id="c_wht" data-c="wht" min="0" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_gam">Gamma</label><span class="wbhint">tuns medians</span><span class="val" data-for="gam" title="Reset">0</span></div><input type="range" id="c_gam" data-c="gam" min="-100" max="100" step="1" value="0"></div>
+            <h3>Nair/alv e duoton <button type="button" class="secreset" data-reset="bw,duo" title="Reset nair/alv e duoton" aria-label="Reset nair/alv e duoton">↺</button></h3>
+            <div class="ctl"><div class="top"><label for="c_bw">Nair/alv</label><span class="val" data-for="bw" title="Reset">0</span></div><input type="range" id="c_bw" data-c="bw" min="0" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_duo">Duoton</label><span class="val" data-for="duo" title="Reset">0</span></div><input type="range" id="c_duo" data-c="duo" min="0" max="100" step="1" value="0"></div>
+            <div class="rowc"><label>Stgirs <input type="color" id="dc1" value="#1b2a4a"></label><label>Clers <input type="color" id="dc2" value="#f3c98b"></label></div>
+            <h3>Stil <button type="button" class="secreset" data-reset="vig,gra" title="Reset vignetta e granulaziun" aria-label="Reset vignetta e granulaziun">↺</button></h3>
+            <div class="ctl"><div class="top"><label for="c_vig">Vignetta</label><span class="wbhint">stgir ↔ cler</span><span class="val" data-for="vig" title="Reset">0</span></div><input type="range" id="c_vig" data-c="vig" min="-100" max="100" step="1" value="0"></div>
+            <div class="ctl"><div class="top"><label for="c_gra">Granulaziun</label><span class="val" data-for="gra" title="Reset">0</span></div><input type="range" id="c_gra" data-c="gra" min="0" max="100" step="1" value="0"></div>
+          </div>
+            <button type="button" class="ghost" id="resetCol">Reset colurs</button>
+            <h3>Arcunar parameters</h3>
+            <div class="presets" id="presets"></div>
+            <p class="nopresets" id="noPresets">Anc nagins parameters arcunads. Arcunescha tut ils parameters actuals da «Clerezza + colurs» cun in num, per las applitgar pli tard cun in clic.</p>
+            <div class="presetadd">
+              <input type="text" id="presetName" maxlength="40" placeholder="Num, p.ex. Il di saira" autocomplete="off" spellcheck="false">
+              <button type="button" class="ghost" id="presetSave">Arcunar</button>
+            </div>
+            <button type="button" class="plink2" id="presetAll">Applitgar parameters sin tut ils maletgs</button>
+          </div>
+          <button type="button" class="ghost" id="expertBtn" aria-pressed="false" style="margin-top:14px">expert / experimental</button>
+        </div>
+
+        <div class="pane" data-pane="1" hidden>
+          <p class="who"><span class="whoLbl">Layer:</span> <b class="whoName">–</b> <button type="button" class="link" data-goto="2">midar</button></p>
+          <div class="edit off" data-edit>
+            <h3>Rotar e spievlar</h3>
+            <div class="rot">
+              <button type="button" class="ghost" id="rotL" title="90° a sanestra">⟲ 90°</button>
+              <button type="button" class="ghost" id="rotR" title="90° a dretga">⟳ 90°</button>
+              <button type="button" class="ghost" id="flipH" aria-pressed="false" title="Spievlar orizontal">⇋</button>
+              <button type="button" class="ghost" id="flipV" aria-pressed="false" title="Spievlar vertical">⇵</button>
+            </div>
+            <h3>Drizzar <button type="button" class="secreset" data-reset="ang" title="Reset angul" aria-label="Reset angul">↺</button></h3>
+          <div class="ctl"><div class="top"><label for="c_ang">Angul</label><span class="val" data-for="ang" title="Reset">0.0°</span></div><input type="range" id="c_ang" data-c="ang" min="-10" max="10" step="0.1" value="0"></div>
+            <h3>Perspectiva <button type="button" class="secreset" data-reset="pv,ph" title="Reset perspectiva" aria-label="Reset perspectiva">↺</button></h3>
+          <div class="ctl"><div class="top"><label for="c_pv">Vertical</label><span class="wbhint">survart pli lad ↔ sutvart pli lad</span><span class="val" data-for="pv" title="Reset">0</span></div><input type="range" id="c_pv" data-c="pv" min="-100" max="100" step="1" value="0"></div>
+          <div class="ctl"><div class="top"><label for="c_ph">Orizontal</label><span class="wbhint">sanestra ↔ dretga pli grond</span><span class="val" data-for="ph" title="Reset">0</span></div><input type="range" id="c_ph" data-c="ph" min="-100" max="100" step="1" value="0"></div>
+            <div class="guiderow">
+              <button type="button" class="ghost" id="gOpen" title="Lingias tras ils urs che duessan esser verticals u orizontals">📐 Lingias da guida</button>
+              <span class="gstate" id="gState"></span>
+              <button type="button" class="link" id="gOff" hidden>allontanar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane layers" data-pane="2" hidden>
+          <h2>Layers <span id="count" class="info"></span></h2>
+          <p class="note">Il layer survart en la glista stat davant. Successiun: ↑ ↓ u trair cun il mieur. Cliccar sin il num dal layer tschernì (✎) per al renumnar.</p>
+          <p class="nolayers" id="nolayers">Anc nagins layers.</p>
+          <div class="list" id="list"></div>
+          <button type="button" class="ghost add" id="addBtn">+ Agiuntar in layer</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="collage" hidden>
+      <div class="work">
+        <div>
+          <div class="stage cstage" id="cStage" tabindex="0" aria-label="Collascha">
+            <div class="beforetag">Avant</div>
+            <canvas id="cCanvas" width="1920" height="1080"></canvas>
+          </div>
+          <div class="cpool" id="cPool" aria-label="Parcadi">
+            <div class="cpool-h"><b>Parcadi</b> <span class="info" id="cPoolN"></span><button type="button" class="plink" id="cPoolAdd">+ Agiuntar maletgs</button></div>
+            <div class="cpool-list" id="cPoolList"></div>
+            <p class="cpool-empty" id="cPoolEmpty">Trair qua maletgs per als parcar a curt temp – dal computer u ord la collascha.</p>
+          </div>
+        </div>
+        <div class="side">
+          <div id="cSideEdit"></div>
+          <div id="cSide">
+          <h3>Disposiziun</h3>
+          <div class="lays" id="cLays"></div>
+          <button type="button" class="ghost sm cmore" id="cMore" aria-expanded="false">Dapli maletgs ▾</button>
+          <div class="crow lrow">
+            <button type="button" class="ghost sm" id="cFlip" title="Spievlar la trav" hidden>⇋ Spievlar la trav</button>
+            <button type="button" class="ghost sm" id="cSpReset" title="Lingias da separaziun puspè en il center" hidden>Resposiziunar lingia</button>
+          </div>
+          <div class="ctl" id="cAngBox" hidden><div class="top"><label for="cAng">Angul da la lingia</label><span class="val" id="cAngVal" title="Reset">15°</span></div><input type="range" id="cAng" min="-35" max="35" step="1" value="15"></div>
+          <h3>Lingia da separaziun</h3>
+          <div class="crow">
+            <div class="sizeseg" role="group" aria-label="Colur da la lingia" id="cLine">
+              <button type="button" data-v="" aria-pressed="true">Nagina</button>
+              <button type="button" data-v="#ffffff" aria-pressed="false">Alva</button>
+              <button type="button" data-v="#000000" aria-pressed="false">Naira</button>
+              <label class="cpick" id="cPick" title="Autra colur"><input type="color" id="cLineCol" value="#ff4d64" aria-label="Autra colur da la lingia"><i id="cPickDot"></i>Autra colur</label>
+            </div>
+            <div class="sizeseg" role="group" aria-label="Grossezza da la lingia" id="cLw">
+              <button type="button" data-v="5" aria-pressed="true">5 px</button>
+              <button type="button" data-v="10" aria-pressed="false">10 px</button>
+              <label class="lwin" title="Agna grossezza"><input type="number" id="cLwIn" min="1" max="80" step="1" inputmode="numeric" aria-label="Grossezza da la lingia en px"> px</label>
+            </div>
+          </div>
+          <h3 id="cPartTitle">Part</h3>
+          <div class="edit off" id="cEdit">
+            <div class="ctl"><div class="top"><label for="cZoom">Zoom</label><span class="val" id="cZoomVal" title="Reset">100 %</span></div><input type="range" id="cZoom" min="100" max="500" step="1" value="100"></div>
+            <div class="cbtns">
+              <button type="button" class="ghost" id="cRepl">Remplazzar</button>
+              <button type="button" class="ghost" id="cSwap" title="Barattar cun la proxima part">⇄ Barattar</button>
+              <button type="button" class="ghost" id="cFit" title="Puspè emplenir la part">Reposiziunar</button>
+              <button type="button" class="ghost" id="cPark" title="Metter il maletg en il parcadi">Parcar</button>
+              <button type="button" class="ghost wide" id="cDel">Allontanar</button>
+              <button type="button" class="ghost" data-etab="0">Clerezza <em>+</em> colurs</button>
+              <button type="button" class="ghost" data-etab="1">Rotar <em>+</em> drizzar</button>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Trair ils maletgs en las parts u cliccar sin ina part vida per tscherner in u plirs maletgs; «+ Agiuntar maletgs» en il parcadi chargia plirs maletgs a la giada. Cun plirs maletgs vegnan emplenidas las parts vidas ina suenter l'autra. Mintga maletg emplenescha sia part; spustar cun il mieur u il det, zoomar cun la rodella dal mieur u cun dus dets, dubel clic metta enavos. La lingia da separaziun vegn mo tranter las parts, betg a l'ur. Las lingias tranter las parts pos ti trair (p.ex. 60 / 40), dubel clic sin ina lingia la metta enavos. Ils maletgs dals layers vegnan surpigliads automaticamain. En il parcadi pos ti deponer maletgs: trair in maletg da la collascha giu là, u da là sin ina part; cliccar sin in maletg parcà al metta en la part tschernida. Las parts tschernidas pos ti era elavurar en «Clerezza + colurs» e «Rotar + drizzar».</p>
+      <div class="actions">
+        <button type="button" id="cDl" disabled>Telechargiar la collascha</button>
+        <span class="msg" id="cMsg"></span>
+      </div>
+    </section>
+  </div>
+  <div class="gmodal" id="gModal" hidden role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="gbox">
+      <div class="ghead"><b id="gTitle">Lingias da guida</b>
+        <p>Trair lingias lung ils urs che duessan esser <span class="gv">verticals</span> (p.ex. paraids u chantuns da chasa) – ideal 2. Opziunal 2 lingias <span class="gh">orizontalas</span>. Spustar ils puncts finals per adattar, dubel clic sin ina lingia per la stizzar.</p></div>
+      <div class="gwrap"><canvas id="gCanvas"></canvas></div>
+      <div class="gfoot">
+        <span class="msg" id="gMsg"></span>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" id="gClear">Stizzar tut</button>
+        <button type="button" class="ghost" id="gCancel">Interrumper</button>
+        <button type="button" id="gApply">Applitgar</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
+  <input type="file" id="cFile" accept="image/*,.heic,.heif" multiple hidden>
+</div>
+
+<script>
+const MAX = 5;
+let before = false;   // «Avant / suenter»: Original zeigen, solange gedrückt
+const $ = id => document.getElementById(id);
+const stage = $('stage'), frame = $('frame'), clip = $('clip'), ghost = $('ghost');
+const box = $('box'), empty = $('empty'), msg = $('msg'), list = $('list');
+
+let W = 1920, H = 1080;
+let layers = [];        // Reihenfolge: Index 0 = unterste Ebene
+let active = null;      // aktive Ebene (Objekt)
+let nextId = 1;
+
+function setMsg(text, err){ msg.textContent = text; msg.classList.toggle('err', !!err); }
+
+/* ---------- Farben (wie «Clerezza + colurs», pro Layer) ---------- */
+const BASEC = ['bri','con','hil','sha','sat','vib','wb','hue'];
+const XIDS = ['shp','cla','dns','blr','blk','wht','gam','bw','duo','vig','gra'];   // «expert / experimental»
+const CIDS = [...BASEC, ...XIDS];
+const PREVIEW_MAX = 1600;
+const newCol = () => { const o = {}; CIDS.forEach(k => o[k] = 0); o.dc1 = '#1b2a4a'; o.dc2 = '#f3c98b'; return o; };
+const isNeutral = col => CIDS.every(id => !col[id]);
+function mul(a, b){
+  const r = [];
+  for (let i = 0; i < 3; i++){
+    for (let j = 0; j < 3; j++) r[i*4+j] = a[i*4]*b[j] + a[i*4+1]*b[4+j] + a[i*4+2]*b[8+j];
+    r[i*4+3] = a[i*4]*b[3] + a[i*4+1]*b[7] + a[i*4+2]*b[11] + a[i*4+3];
+  }
+  return r;
+}
+// Helligkeit/Kontrast (linear) → Clers/Stgirs (Tonkurve) → Weissabgleich, Sättigung, Farbton (linear)
+function params(col){
+  const b = 1 + col.bri / 100, c = 1 + col.con / 100;
+  const A = mul([c,0,0,127.5*(1-c), 0,c,0,127.5*(1-c), 0,0,c,127.5*(1-c)], [b,0,0,0, 0,b,0,0, 0,0,b,0]);
+  const w = col.wb / 100 * 0.25;
+  let B = [1+w,0,0,0, 0,1+w*0.1,0,0, 0,0,1-w,0];
+  const s = 1 + col.sat / 100;
+  B = mul([.213+.787*s, .715-.715*s, .072-.072*s, 0, .213-.213*s, .715+.285*s, .072-.072*s, 0, .213-.213*s, .715-.715*s, .072+.928*s, 0], B);
+  const h = col.hue * Math.PI / 180, co = Math.cos(h), si = Math.sin(h);
+  B = mul([.213+co*.787-si*.213, .715-co*.715-si*.715, .072-co*.072+si*.928, 0,
+           .213-co*.213+si*.143, .715+co*.285+si*.140, .072-co*.072-si*.283, 0,
+           .213-co*.213-si*.787, .715-co*.715+si*.715, .072+co*.928+si*.072, 0], B);
+  const hl = col.hil / 100, sh = col.sha / 100;
+  let T = null;
+  if (hl || sh){
+    T = new Float32Array(256);
+    for (let i = 0; i < 256; i++){
+      const L = i / 255, wS = Math.pow(1 - L, 2), wH = Math.pow(L, 2);
+      T[i] = 110 * (sh * wS * (1 - L * 0.3) + hl * wH * (1 - (1 - L) * 0.3));
+    }
+  }
+  return { A, B, T, V: (col.vib || 0) / 100 };
+}
+function applyColor(src, dst, P){
+  const s = src.data, d = dst.data, A = P.A, B = P.B, T = P.T, V = P.V;
+  for (let i = 0; i < s.length; i += 4){
+    let r = A[0]*s[i] + A[1]*s[i+1] + A[2]*s[i+2] + A[3];
+    let g = A[4]*s[i] + A[5]*s[i+1] + A[6]*s[i+2] + A[7];
+    let b = A[8]*s[i] + A[9]*s[i+1] + A[10]*s[i+2] + A[11];
+    if (T){
+      let L = (0.2126*r + 0.7152*g + 0.0722*b) | 0;
+      L = L < 0 ? 0 : L > 255 ? 255 : L;
+      const dl = T[L]; r += dl; g += dl; b += dl;
+    }
+    let r2 = B[0]*r + B[1]*g + B[2]*b + B[3];
+    let g2 = B[4]*r + B[5]*g + B[6]*b + B[7];
+    let b2 = B[8]*r + B[9]*g + B[10]*b + B[11];
+    if (V){
+      // Dinamica: schwach gesättigte Farben stärker anheben, Hauttöne schonen
+      const mx = r2 > g2 ? (r2 > b2 ? r2 : b2) : (g2 > b2 ? g2 : b2), mn = r2 < g2 ? (r2 < b2 ? r2 : b2) : (g2 < b2 ? g2 : b2);
+      const st = mx > 0 ? (mx - mn) / mx : 0;
+      let f = V > 0 ? V * (1 - st) * (1 - st) * 1.4 : V;
+      if (V > 0 && r2 > g2 && g2 > b2) f *= 0.45;
+      const lum = 0.2126*r2 + 0.7152*g2 + 0.0722*b2;
+      r2 = lum + (r2 - lum) * (1 + f); g2 = lum + (g2 - lum) * (1 + f); b2 = lum + (b2 - lum) * (1 + f);
+    }
+    d[i] = r2; d[i+1] = g2; d[i+2] = b2;
+    d[i+3] = s[i+3];
+  }
+}
+/* ---------- Expert / experimental: Detagls, Valurs da tun, Nair/alv, Duoton, Stil ---------- */
+function blurLine(s, d, off, step, n, r, ch){
+  let sum = 0; const win = 2 * r + 1;
+  for (let i = -r; i <= r; i++){ const j = i < 0 ? 0 : i >= n ? n - 1 : i; sum += s[off + j * step + ch]; }
+  for (let i = 0; i < n; i++){
+    d[off + i * step + ch] = sum / win;
+    const a = i - r, b = i + r + 1, ja = a < 0 ? 0 : a, jb = b >= n ? n - 1 : b;
+    sum += s[off + jb * step + ch] - s[off + ja * step + ch];
+  }
+}
+// Box-Blur nur auf RGB (Alpha bleibt), `passes` Durchgänge ≈ Gauss
+function blurRGB(d, w, h, r, passes){
+  r = Math.max(1, Math.round(r)); passes = passes || 1;
+  let cur = new Uint8ClampedArray(d), tmp = new Uint8ClampedArray(d);
+  for (let p = 0; p < passes; p++){
+    for (let y = 0; y < h; y++) for (let c = 0; c < 3; c++) blurLine(cur, tmp, y * w * 4, 4, w, r, c);
+    for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) blurLine(tmp, cur, x * 4, w * 4, h, r, c);
+  }
+  return cur;
+}
+const lumAt = (a, i) => 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
+function unsharp(d, w, h, r, amt, mid){
+  const bl = blurRGB(d, w, h, r, mid ? 2 : 1);
+  for (let i = 0; i < d.length; i += 4){
+    let a = amt;
+    if (mid){ const t = lumAt(d, i) / 127.5 - 1; a *= 0.25 + 0.75 * (1 - t * t); }   // Struktur: v. a. Mitteltöne
+    d[i] += (d[i] - bl[i]) * a; d[i+1] += (d[i+1] - bl[i+1]) * a; d[i+2] += (d[i+2] - bl[i+2]) * a;
+  }
+}
+function denoise(d, w, h, amount, S){
+  const bl = blurRGB(d, w, h, Math.max(1, 1.5 * S * (1 + amount / 60)), 2);
+  const thr = 6 + amount * 0.6, st = Math.min(1, amount / 60);
+  for (let i = 0; i < d.length; i += 4){
+    const t = 1 - Math.min(1, Math.abs(lumAt(d, i) - lumAt(bl, i)) / thr), k = st * t * t;
+    d[i] += (bl[i] - d[i]) * k; d[i+1] += (bl[i+1] - d[i+1]) * k; d[i+2] += (bl[i+2] - d[i+2]) * k;
+  }
+}
+const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) || 0);
+// Nivels, Nair/alv, Duoton, Vignetta, Grana in einem Durchgang
+function pixelPass(d, w, h, c, S){
+  let lut = null;
+  if (c.blk || c.wht || c.gam){
+    lut = new Uint8ClampedArray(256);
+    const bp = c.blk / 100 * 0.4 * 255, wp = 255 - c.wht / 100 * 0.4 * 255, g = Math.pow(2, c.gam / 100 * 1.2);
+    for (let i = 0; i < 256; i++){ const t = Math.min(1, Math.max(0, (i - bp) / Math.max(1, wp - bp))); lut[i] = 255 * Math.pow(t, 1 / g); }
+  }
+  const bw = c.bw / 100, duo = c.duo / 100, vig = c.vig / 100, gra = c.gra / 100 * 38;
+  if (!lut && !bw && !duo && !vig && !gra) return;
+  const c1 = hex(c.dc1), c2 = hex(c.dc2), gs = Math.max(1, Math.round(S / 1.5));
+  const cx = w / 2, cy = h / 2;
+  for (let y = 0; y < h; y++){
+    const ny = (y - cy) / cy;
+    for (let x = 0; x < w; x++){
+      const i = (y * w + x) * 4;
+      let r = d[i], g = d[i+1], b = d[i+2];
+      if (lut){ r = lut[r < 0 ? 0 : r > 255 ? 255 : r | 0]; g = lut[g < 0 ? 0 : g > 255 ? 255 : g | 0]; b = lut[b < 0 ? 0 : b > 255 ? 255 : b | 0]; }
+      if (bw || duo){
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (bw){ r += (l - r) * bw; g += (l - g) * bw; b += (l - b) * bw; }
+        if (duo){ const t = l / 255; r += (c1[0] + (c2[0] - c1[0]) * t - r) * duo; g += (c1[1] + (c2[1] - c1[1]) * t - g) * duo; b += (c1[2] + (c2[2] - c1[2]) * t - b) * duo; }
+      }
+      if (vig){
+        const nx = (x - cx) / cx, q = (nx * nx + ny * ny) / 2, f0 = (q - 0.25) / 0.75, f = f0 <= 0 ? 0 : f0 >= 1 ? 1 : f0 * f0 * (3 - 2 * f0);
+        if (vig < 0){ const m = 1 + vig * f * 0.85; r *= m; g *= m; b *= m; }
+        else { const a = vig * f * 0.8; r += (255 - r) * a; g += (255 - g) * a; b += (255 - b) * a; }
+      }
+      if (gra){
+        let n = ((((x / gs) | 0) * 374761393) ^ (((y / gs) | 0) * 668265263)) | 0;
+        n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16;
+        const v = ((n >>> 0) % 2048 / 1024 - 1) * gra; r += v; g += v; b += v;
+      }
+      d[i] = r; d[i+1] = g; d[i+2] = b;
+    }
+  }
+}
+// Reihenfolge: Rumur/Blur → Colurs → Aguzzar/Structura → Nivels, Nair/alv, Duoton, Vignetta, Grana
+function process(base, c){
+  if (isNeutral(c)) return base;
+  const w = base.width, h = base.height, S = Math.min(w, h) / 1000;
+  let cur = new ImageData(new Uint8ClampedArray(base.data), w, h);
+  if (c.dns) denoise(cur.data, w, h, c.dns, S);
+  if (c.blr){ const r = c.blr / 100 * 0.03 * Math.min(w, h); if (r >= 1) cur.data.set(blurRGB(cur.data, w, h, r / 1.7, 3)); }
+  if (BASEC.some(k => c[k])){ const out = new ImageData(w, h); applyColor(cur, out, params(c)); cur = out; }
+  if (c.shp) unsharp(cur.data, w, h, Math.max(1, Math.round(1.2 * S)), c.shp / 100 * 1.6, false);
+  if (c.cla) unsharp(cur.data, w, h, Math.max(2, Math.round(22 * S)), c.cla / 100 * 0.9, true);
+  pixelPass(cur.data, w, h, c, S);
+  return cur;
+}
+
+const dimsOf = im => [im.naturalWidth || im.width, im.naturalHeight || im.height];
+
+/* Perspectiva: Trapez aus dem Bild auf die ganze Fläche ziehen (keine leeren Ecken, Rand wird beschnitten).
+   Vertical < 0: oben breiter (stürzende Linien von unten fotografiert), > 0: unten breiter.
+   Orizontal < 0: links grösser, > 0: rechts grösser. */
+function quadOf(w, h, pv, ph){
+  const tv = -pv / 100 * 0.3, th = -ph / 100 * 0.3;
+  const ti = Math.max(tv, 0) * w, bi = Math.max(-tv, 0) * w, li = Math.max(th, 0) * h, ri = Math.max(-th, 0) * h;
+  return [[ti, li], [w - ti, ri], [w - bi, h - ri], [bi, h - li]];
+}
+function persp(src, pv, ph, gq){
+  if (!pv && !ph && !gq) return src;
+  const [w, h] = dimsOf(src);
+  const sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const sx = sc.getContext('2d', { willReadFrequently:true }); sx.drawImage(src, 0, 0);
+  const S = sx.getImageData(0, 0, w, h).data, out = sx.createImageData(w, h), D = out.data;
+  // Einheitsquadrat → Viereck (Heckbert)
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = gq ? gq.map(([u, v]) => [u * w, v * h]) : quadOf(w, h, pv, ph);
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3, f = y0;
+  const W1 = w - 1, H1 = h - 1;
+  let o = 0;
+  for (let y = 0; y < h; y++){
+    const v = (y + 0.5) / h;
+    for (let x = 0; x < w; x++, o += 4){
+      const u = (x + 0.5) / w, q = g * u + hh * v + 1;
+      let fx = (a * u + b * v + c) / q - 0.5, fy = (d * u + e * v + f) / q - 0.5;
+      fx = fx < 0 ? 0 : fx > W1 ? W1 : fx; fy = fy < 0 ? 0 : fy > H1 ? H1 : fy;
+      const ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy;
+      const jx = ix < W1 ? 4 : 0, jy = iy < H1 ? w * 4 : 0, p = (iy * w + ix) * 4;
+      for (let k = 0; k < 4; k++){
+        const t = S[p + k] + (S[p + jx + k] - S[p + k]) * ax;
+        const btm = S[p + jy + k] + (S[p + jy + jx + k] - S[p + jy + k]) * ax;
+        D[o + k] = t + (btm - t) * ay;
+      }
+    }
+  }
+  sx.putImageData(out, 0, 0);
+  return sc;
+}
+// volle Auflösung mit Perspektive (zwischengespeichert)
+function srcFull(L){
+  if (!L.pv && !L.ph && !L.gq) return L.src;
+  const key = L.pv + ',' + L.ph + ',' + JSON.stringify(L.gq || 0);
+  if (L.wsrc && L.wkey === key && L.wfrom === L.src) return L.wsrc;
+  L.wkey = key; L.wfrom = L.src; return L.wsrc = persp(L.src, L.pv, L.ph, L.gq);
+}
+
+/* Lingias da guida (wie «Upright – Geführt» in Lightroom / ShiftN):
+   Linien, die senkrecht bzw. waagrecht sein sollten, ergeben eine projektive Korrektur.
+   Rückgabe: Viereck im Originalbild (0–1), das auf die ganze Fläche gezogen wird, oder null. */
+const isVert = g => Math.abs(g.y2 - g.y1) >= Math.abs(g.x2 - g.x1);
+function guideQuad(guides, w, h){
+  const X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const P = g => [[(g.x1 - .5) * w, (g.y1 - .5) * h, 1], [(g.x2 - .5) * w, (g.y2 - .5) * h, 1]];
+  const line = g => { const [a, b] = P(g); return X(a, b); };
+  const vp = set => {
+    if (!set.length) return null;
+    if (set.length === 1){ const [a, b] = P(set[0]); return [b[0] - a[0], b[1] - a[1], 0]; }
+    const v = X(line(set[0]), line(set[1]));
+    if (Math.abs(v[2]) < 1e-9 * Math.hypot(v[0], v[1])) v[2] = 0;   // parallel: Fluchtpunkt im Unendlichen
+    return v;
+  };
+  const vv = vp(guides.filter(isVert)), vh = vp(guides.filter(g => !isVert(g)));
+  if (!vv && !vh) return null;
+  // 1) Fluchtpunkte ins Unendliche schieben
+  let l = null;
+  if (vv && vh) l = X(vv, vh);
+  else if (vv && vv[2]) l = [0, vv[2], -vv[1]];
+  else if (vh && vh[2]) l = [vh[2], 0, -vh[0]];
+  let M = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  if (l && Math.abs(l[2]) > 1e-12 && (l[0] || l[1])) M = [1, 0, 0, 0, 1, 0, l[0] / l[2], l[1] / l[2], 1];
+  const ap = (m, p) => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2], m[3] * p[0] + m[4] * p[1] + m[5] * p[2], m[6] * p[0] + m[7] * p[1] + m[8] * p[2]];
+  const mm = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return r; };
+  // 2) Richtungen senkrecht / waagrecht stellen (affin)
+  let dv = vv && ap(M, vv), dh = vh && ap(M, vh);
+  const unit = d => { const n = Math.hypot(d[0], d[1]) || 1; return [d[0] / n, d[1] / n, 0]; };
+  if (dv){ dv = unit(dv); if (dv[1] < 0) dv = dv.map(v => -v); }
+  if (dh){ dh = unit(dh); if (dh[0] < 0) dh = dh.map(v => -v); }
+  let A;
+  if (dv && dh){
+    const det = dh[0] * dv[1] - dv[0] * dh[1]; if (Math.abs(det) < 1e-12) return null;
+    A = [dv[1] / det, -dv[0] / det, 0, -dh[1] / det, dh[0] / det, 0, 0, 0, 1];
+  } else if (dv) A = [1, -dv[0] / dv[1], 0, 0, 1, 0, 0, 0, 1];
+  else A = [1, 0, 0, -dh[1] / dh[0], 1, 0, 0, 0, 1];
+  const Hm = mm(A, M);
+  // Ecken des Bildes abbilden
+  const C = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const Q = [];
+  for (const [x, y] of C){ const r = ap(Hm, [x, y, 1]); if (r[2] <= 1e-9) return null; Q.push([r[0] / r[2], r[1] / r[2]]); }
+  // 3) grösstes Rechteck im Seitenverhältnis des Bildes innerhalb des Vierecks
+  const sgn = Math.sign((Q[1][0] - Q[0][0]) * (Q[2][1] - Q[1][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[1][0]));
+  const inside = (x, y) => Q.every((a, i) => { const b = Q[(i + 1) % 4]; return sgn * ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) >= -1e-9; });
+  const fits = (cx, cy, k) => inside(cx - k * w / 2, cy - k * h / 2) && inside(cx + k * w / 2, cy - k * h / 2) && inside(cx + k * w / 2, cy + k * h / 2) && inside(cx - k * w / 2, cy + k * h / 2);
+  const xs = Q.map(q => q[0]), ys = Q.map(q => q[1]);
+  const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  let best = null;
+  const N = 14;
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++){
+    const cx = bx0 + (bx1 - bx0) * i / N, cy = by0 + (by1 - by0) * j / N;
+    if (!inside(cx, cy)) continue;
+    let lo = 0, hi = Math.max(bx1 - bx0, by1 - by0) / Math.min(w, h) * 2;
+    for (let it = 0; it < 30; it++){ const m = (lo + hi) / 2; if (fits(cx, cy, m)) lo = m; else hi = m; }
+    if (!best || lo > best.k) best = { cx, cy, k: lo };
+  }
+  if (!best || best.k <= 1e-6) return null;
+  // Rechteckecken zurück ins Originalbild
+  const inv = m => { const [a, b, c, d, e, f, g, h2, i] = m, A0 = e * i - f * h2, B0 = -(d * i - f * g), C0 = d * h2 - e * g, det = a * A0 + b * B0 + c * C0;
+    return [A0 / det, -(b * i - c * h2) / det, (b * f - c * e) / det, B0 / det, (a * i - c * g) / det, -(a * f - c * d) / det, C0 / det, -(a * h2 - b * g) / det, (a * e - b * d) / det]; };
+  const Hi = inv(Hm), { cx, cy, k } = best;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+    const r = ap(Hi, [cx + sx * k * w / 2, cy + sy * k * h / 2, 1]);
+    return [r[0] / r[2] / w + .5, r[1] / r[2] / h + .5];
+  });
+}
+
+/* Ausrichtung: 90°-Schritte und Spiegeln ergeben eine neue Quelle (volle Auflösung) */
+function orient(L){
+  const [w0, h0] = dimsOf(L.img);
+  if (!L.q && !L.fh && !L.fv) L.src = L.img;
+  else {
+    const w = L.q % 2 ? h0 : w0, h = L.q % 2 ? w0 : h0;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d');
+    cx.translate(w / 2, h / 2);
+    cx.scale(L.fh ? -1 : 1, L.fv ? -1 : 1);
+    cx.rotate(L.q * Math.PI / 2);
+    cx.drawImage(L.img, -w0 / 2, -h0 / 2);
+    L.src = c;
+  }
+  [L.iw, L.ih] = dimsOf(L.src);
+  reprev(L);
+}
+// verkleinerte Vorschau-Daten (mit Perspektive, ohne Farben)
+function reprev(L){
+  const k = Math.min(1, PREVIEW_MAX / Math.max(L.iw, L.ih));
+  const pw = Math.max(1, Math.round(L.iw * k)), ph = Math.max(1, Math.round(L.ih * k));
+  const pc = document.createElement('canvas'); pc.width = pw; pc.height = ph;
+  const px = pc.getContext('2d', { willReadFrequently:true }); px.imageSmoothingQuality = 'high';
+  px.drawImage(scaled(L.src, pw, ph), 0, 0, pw, ph);
+  const wc = persp(pc, L.pv, L.ph, L.gq);
+  L.base = wc.getContext('2d', { willReadFrequently:true }).getImageData(0, 0, pw, ph);
+  recolor(L);
+}
+function recolor(L){
+  const el = L.el;
+  if (el.width !== L.base.width || el.height !== L.base.height){ el.width = L.base.width; el.height = L.base.height; }
+  if (isNeutral(L.col)) el.getContext('2d').putImageData(L.base, 0, 0);
+  else el.getContext('2d').putImageData(process(L.base, L.col), 0, 0);
+  L.ver = (L.ver || 0) + 1;
+  if (L.blur) makeBlur(L);
+}
+
+/* ---------- Format ---------- */
+const fmtSel = $('fmtSel');
+try { const f = localStorage.getItem('layers-fmt'); if (f && [...fmtSel.options].some(o => o.value === f)) fmtSel.value = f; } catch(e){}
+function fmtDims(){
+  if (fmtSel.value !== 'orig') return fmtSel.value.split('x').map(Number);
+  // Seitenverhältnis des untersten Layers, kurze Seite 1080 px
+  const B = layers[0]; if (!B) return [1920, 1080];
+  const r = B.iw / B.ih;
+  return r >= 1 ? [Math.round(1080 * r), 1080] : [1080, Math.round(1080 / r)];
+}
+// nur neu einpassen, wenn sich die Fläche wirklich ändert
+function refreshOrigFmt(){ if (fmtSel.value === 'orig'){ const [w, h] = fmtDims(); if (w !== W || h !== H) applyFmt(); } }
+function applyFmt(){
+  [W, H] = fmtDims();
+  frame.style.aspectRatio = W + '/' + H;
+  // Hochformate nicht höher als ca. 70 % des Fensters
+  frame.style.setProperty('--ar', W / H); frame.style.maxWidth = '';
+  layers.forEach(L => { fitLayer(L); if (L.blur) makeBlur(L); });   // bei neuem Format alle Layer neu einpassen
+  render();
+}
+fmtSel.onchange = () => { try { localStorage.setItem('layers-fmt', fmtSel.value); } catch(e){} applyFmt(); };
+
+/* ---------- Geometrie (Export-Koordinaten) ---------- */
+const rad = L => (L.ang || 0) * Math.PI / 180;
+// Emplenir: auch gedreht darf keine leere Ecke entstehen
+const coverS = L => { const a = Math.abs(rad(L)), c = Math.cos(a), s = Math.sin(a); return Math.max((W * c + H * s) / L.iw, (W * s + H * c) / L.ih); };
+const containS = L => Math.min(W / L.iw, H / L.ih);
+const minS = L => L.mode === 'cover' ? coverS(L) : containS(L) * 0.05;
+function clamp(L){
+  L.s = Math.max(L.s, minS(L));
+  if (L.mode === 'cover'){
+    // Mittelpunkt so begrenzen, dass alle vier Ecken der Fläche im (gedrehten) Bild liegen
+    const w = L.iw * L.s, h = L.ih * L.s, a = rad(L), c = Math.cos(a), s = Math.sin(a);
+    const cs = [[0,0],[W,0],[0,H],[W,H]].map(([X, Y]) => [c * X + s * Y, -s * X + c * Y]);
+    const lx = Math.max(...cs.map(p => p[0])) - w / 2, hx = Math.min(...cs.map(p => p[0])) + w / 2;
+    const ly = Math.max(...cs.map(p => p[1])) - h / 2, hy = Math.min(...cs.map(p => p[1])) + h / 2;
+    const Px = L.x + w / 2, Py = L.y + h / 2;
+    let qx = c * Px + s * Py, qy = -s * Px + c * Py;
+    qx = lx > hx ? (lx + hx) / 2 : Math.min(hx, Math.max(lx, qx));
+    qy = ly > hy ? (ly + hy) / 2 : Math.min(hy, Math.max(ly, qy));
+    L.x = c * qx - s * qy - w / 2; L.y = s * qx + c * qy - h / 2;
+  } else {
+    // frei: mindestens ein Stück der Ebene bleibt in der Fläche
+    const w = L.iw * L.s, h = L.ih * L.s, m = 20;
+    L.x = Math.min(W - m, Math.max(m - w, L.x));
+    L.y = Math.min(H - m, Math.max(m - h, L.y));
+  }
+}
+/* Unscharfer Hintergrund: Bild füllt die Fläche, stark weichgezeichnet (verkleinern + wieder vergrössern, funktioniert in allen Browsern) */
+function makeBlur(L){
+  // sehr klein zeichnen und in Zweierschritten wieder vergrössern = weicher, starker Weichzeichner
+  const sw = Math.max(6, Math.round(W / 90)), sh = Math.max(6, Math.round(H / 90));
+  const s = Math.max(sw / L.iw, sh / L.ih);
+  let src = document.createElement('canvas'); src.width = sw; src.height = sh;
+  const tx = src.getContext('2d'); tx.imageSmoothingQuality = 'high';
+  tx.drawImage(scaled(L.el, L.iw * s * 4, L.ih * s * 4), (sw - L.iw * s) / 2, (sh - L.ih * s) / 2, L.iw * s, L.ih * s);
+  let w = sw, h = sh;
+  while (w < W){
+    w = Math.min(W, w * 2); h = Math.min(H, h * 2);
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+    const x2 = c2.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.drawImage(src, 0, 0, w, h); src = c2;
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
+  cx.drawImage(src, 0, 0, W, H);
+  cx.fillStyle = 'rgba(0,0,0,.12)'; cx.fillRect(0, 0, W, H);   // leicht abgedunkelt, damit das Bild davor hervortritt
+  if (!L.bg){ L.bg = document.createElement('canvas'); L.bg.className = 'blurbg'; clip.insertBefore(L.bg, L.el); }
+  L.bg.width = W; L.bg.height = H; L.bg.getContext('2d').drawImage(c, 0, 0);
+}
+function fitLayer(L){
+  // frei: Originalgrösse, höchstens so gross, dass die Ebene ganz in die Fläche passt
+  // mit Blur: Bild ganz zeigen und so gross wie möglich
+  L.s = L.mode === 'cover' ? coverS(L) : L.blur ? containS(L) : Math.min(1, containS(L));
+  L.x = (W - L.iw * L.s) / 2; L.y = (H - L.ih * L.s) / 2;
+}
+function k(){ return frame.clientWidth / W; }
+
+function render(){
+  const f = k();
+  layers.forEach((L, i) => {
+    clamp(L);
+    const el = L.el;
+    el.style.left = L.x * f + 'px'; el.style.top = L.y * f + 'px';
+    el.style.width = L.iw * L.s * f + 'px'; el.style.height = L.ih * L.s * f + 'px';
+    el.style.zIndex = 2 * i + 2;
+    el.style.transform = L.ang && !before ? `rotate(${L.ang}deg)` : '';
+    el.style.visibility = L.visible && L.blur !== 'only' ? 'visible' : 'hidden';
+    if (L.bg){
+      L.bg.hidden = !L.blur;
+      L.bg.style.zIndex = 2 * i + 1;
+      L.bg.style.visibility = L.visible ? 'visible' : 'hidden';
+    }
+  });
+  empty.hidden = layers.length > 0;
+  const A = active;
+  syncEdit();
+  box.hidden = ghost.hidden = !A || !A.visible || !!A.locked || A.blur === 'only';
+  $('fitBtn').disabled = !A || !!A.locked;
+  $('dlBtn').disabled = !layers.some(L => L.visible);
+  if (!A || !A.visible || A.locked || A.blur === 'only') return;
+  if (ghost.dataset.v !== A.id + ':' + A.ver){
+    ghost.width = A.el.width; ghost.height = A.el.height;
+    ghost.getContext('2d').drawImage(A.el, 0, 0); ghost.dataset.v = A.id + ':' + A.ver;
+  }
+  for (const p of ['left','top','width','height','transform']) ghost.style[p] = A.el.style[p];
+  // Griffbox = Kante der aktiven Ebene, Griffe innerhalb der sichtbaren Bühne halten
+  const sr = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  const minX = sr.left - fr.left + 12, minY = sr.top - fr.top + 12;
+  const maxX = sr.right - fr.left - 12, maxY = sr.bottom - fr.top - 12;
+  const L0 = Math.max(minX, A.x * f), T0 = Math.max(minY, A.y * f);
+  const R0 = Math.min(maxX, (A.x + A.iw * A.s) * f), B0 = Math.min(maxY, (A.y + A.ih * A.s) * f);
+  box.style.left = L0 + 'px'; box.style.top = T0 + 'px';
+  box.style.width = Math.max(0, R0 - L0) + 'px'; box.style.height = Math.max(0, B0 - T0) + 'px';
+  const pos = { nw:[0,0], ne:[1,0], sw:[0,1], se:[1,1] };
+  box.querySelectorAll('.handle').forEach(h => {
+    const [a, b] = pos[h.dataset.c];
+    h.style.left = a * 100 + '%'; h.style.top = b * 100 + '%';
+  });
+}
+window.addEventListener('resize', render);
+
+/* ---------- Layer-Liste ---------- */
+/* Auge-Symbole für Layer ein-/ausblenden */
+const EYE_ON = '<svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s3-5.5 9-5.5S19 8 19 8s-3 5.5-9 5.5S1 8 1 8z"/><circle cx="10" cy="8" r="2.6"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8s3-5.5 9-5.5S19 8 19 8s-3 5.5-9 5.5S1 8 1 8z"/><circle cx="10" cy="8" r="2.6"/><path d="M3 14.5 17 1.5"/></svg>';
+function renderList(){
+  list.innerHTML = '';
+  $('nolayers').hidden = layers.length > 0;
+  $('count').textContent = layers.length ? `(${layers.length}/${MAX})` : '';
+  $('addBtn').disabled = $('pickBtn').disabled = layers.length >= MAX;
+  // oberster Layer zuerst anzeigen
+  [...layers].reverse().forEach(L => {
+    const i = layers.indexOf(L);
+    const row = document.createElement('div');
+    row.className = 'row' + (L === active ? ' active' : '') + (L.visible ? '' : ' off') + (L.locked ? ' locked' : '');
+    row.dataset.id = L.id;
+    row.innerHTML = `<div class="grip" title="Trair per midar la successiun" aria-hidden="true">⠿</div>
+      <canvas class="thumb" width="88" height="88"></canvas><div class="meta"><div class="name"></div><div class="info"></div></div>
+      <div class="btns">
+        <button type="button" data-a="up" title="Pli ensi" aria-label="Pli ensi">↑</button>
+        <button type="button" data-a="down" title="Pli engiu" aria-label="Pli engiu">↓</button>
+        <button type="button" data-a="mode" title="Emplenir u liber">${L.mode === 'cover' ? 'Emplenir' : 'Liber'}</button>
+        <button type="button" data-a="bgblur" aria-pressed="${L.blur === 'with'}" title="Fund blur davostiers il maletg (il maletg resta nitid)">BG blur</button>
+        <button type="button" data-a="blur" aria-pressed="${L.blur === 'only'}" title="Mo la versiun blur dal maletg, senza il maletg davant">Blur</button>
+        <span class="sidecol">
+        <button type="button" data-a="vis" class="eyeb" aria-pressed="${!L.visible}" title="${L.visible ? 'Zuppentar' : 'Mussar'}" aria-label="${L.visible ? 'Zuppentar il layer' : 'Mussar il layer'}">${L.visible ? EYE_ON : EYE_OFF}</button>
+        <button type="button" data-a="lock" class="lockb" aria-pressed="${!!L.locked}" title="${L.locked ? 'Debloccar il layer' : 'Bloccar il layer'}" aria-label="${L.locked ? 'Debloccar il layer' : 'Bloccar il layer'}">${L.locked ? '🔒' : '🔓'}</button>
+        </span>
+        <span class="btnbr" aria-hidden="true"></span>
+        <button type="button" data-a="cx" title="Centrar orizontalmain" aria-label="Centrar orizontalmain"><svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 1v14"/><path d="M1.5 8h5M4.5 5.5 7 8l-2.5 2.5M18.5 8h-5M15.5 5.5 13 8l2.5 2.5"/></svg></button>
+        <button type="button" data-a="cy" title="Centrar verticalmain" aria-label="Centrar verticalmain"><svg viewBox="0 0 16 20" width="14" height="18" aria-hidden="true" style="vertical-align:-4px" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 10h14"/><path d="M8 1.5v5M5.5 4.5 8 7l2.5-2.5M8 18.5v-5M5.5 15.5 8 13l2.5 2.5"/></svg></button>
+        <button type="button" data-a="dup" title="Duplitgar il layer" aria-label="Duplitgar il layer">⧉</button>
+        <button type="button" data-a="del" class="del" title="Stizzar il layer" aria-label="Stizzar il layer">✕</button>
+      </div>`;
+    // Vorschaubild zeigt den aktuellen Stand (gedreht, gespiegelt, Farben)
+    const th = row.querySelector('.thumb'), tk = Math.min(88 / L.el.width, 88 / L.el.height);
+    th.getContext('2d').drawImage(L.el, (88 - L.el.width * tk) / 2, (88 - L.el.height * tk) / 2, L.el.width * tk, L.el.height * tk);
+    row.querySelector('.name').textContent = L.name;
+    row.querySelector('.name').title = L === active ? 'Cliccar per renumnar' : '';
+    row.querySelector('.info').textContent = `${L.iw} × ${L.ih} px` + (L.locked ? ' · bloccà' : '');
+    row.querySelector('[data-a="up"]').disabled = i === layers.length - 1;
+    row.querySelector('[data-a="down"]').disabled = i === 0;
+    row.querySelector('[data-a="mode"]').disabled = !!L.locked;
+    row.querySelector('[data-a="bgblur"]').disabled = !!L.locked;
+    row.querySelector('[data-a="blur"]').disabled = !!L.locked;
+    row.querySelector('[data-a="del"]').disabled = !!L.locked;
+    row.querySelector('[data-a="dup"]').disabled = layers.length >= MAX;
+    row.onclick = e => {
+      if (suppressClick) { suppressClick = false; return; }
+      if (e.target.closest('.rename')) return;
+      // Name des bereits ausgewählten Layers antippen = umbenennen
+      if ((e.target.closest('.name') || downOnName === L.id) && L === active) { downOnName = null; startRename(L, row); return; }
+      downOnName = null;
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'up') { move(L, +1); refreshOrigFmt(); }
+      else if (a === 'down') { move(L, -1); refreshOrigFmt(); }
+      else if (a === 'vis') { L.visible = !L.visible; }
+      else if (a === 'lock') { L.locked = !L.locked; }
+      else if (a === 'mode') { if (!L.locked){ L.mode = L.mode === 'cover' ? 'free' : 'cover'; fitLayer(L); } }
+      else if (a === 'bgblur') { if (!L.locked){
+        L.blur = L.blur === 'with' ? false : 'with';   // BG blur: unscharfer Hintergrund, Bild bleibt nitid
+        // BG blur ergibt nur Sinn, wenn das Bild nicht schon alles bedeckt: dann auf «Liber» und ganz einpassen
+        if (L.blur === 'with'){ makeBlur(L); if (L.mode === 'cover') L.mode = 'free'; fitLayer(L); }
+      } }
+      else if (a === 'blur') { if (!L.locked){
+        L.blur = L.blur === 'only' ? false : 'only';   // Blur: nur die unscharfe Version, ohne Bild davor
+        if (L.blur === 'only') makeBlur(L);
+      } }
+      else if (a === 'cx') { if (!L.locked) L.x = (W - L.iw * L.s) / 2; }
+      else if (a === 'cy') { if (!L.locked) L.y = (H - L.ih * L.s) / 2; }
+      else if (a === 'del') { if (!L.locked) remove(L); return; }
+      else if (a === 'dup') { duplicate(L); return; }
+      active = L; renderList(); render();
+    };
+    row.addEventListener('pointerdown', e => startRowDrag(e, L, row));
+    row.querySelector('.name').addEventListener('dblclick', () => { active = L; startRename(L, row); });
+    list.appendChild(row);
+  });
+}
+
+/* Umsortieren durch Ziehen: mit der Maus an der ganzen Zeile, auf dem Handy am Griff ⠿ */
+let rowDrag = null, suppressClick = false, downOnName = null;
+function startRowDrag(e, L, row){
+  if (e.button > 0 || e.target.closest('button, input')) return;
+  downOnName = e.target.closest('.name') ? L.id : null;   // Klick landet wegen Zeiger-Erfassung auf der Zeile
+  const onGrip = !!e.target.closest('.grip');
+  if (e.pointerType === 'touch' && !onGrip) return;   // Touch: sonst normal scrollen
+  if (onGrip) e.preventDefault();
+  rowDrag = { L, row, id: e.pointerId, y0: e.clientY, started: false, target: null };
+  row.setPointerCapture(e.pointerId);
+}
+function dragTargets(){
+  const rows = [...list.children].filter(r => r !== rowDrag.row);
+  return rows.map(r => { const b = r.getBoundingClientRect(); return { r, mid: b.top + b.height / 2 }; });
+}
+list.addEventListener('pointermove', e => {
+  const D = rowDrag; if (!D || e.pointerId !== D.id) return;
+  const dy = e.clientY - D.y0;
+  if (!D.started){ if (Math.abs(dy) < 5) return; D.started = true; D.row.classList.add('drag'); }
+  e.preventDefault();
+  D.row.style.transform = `translateY(${dy}px)`;
+  // Einfügeposition = Anzahl übriger Zeilen, deren Mitte über dem Zeiger liegt
+  const others = dragTargets();
+  const pos = others.filter(o => o.mid < e.clientY).length;
+  others.forEach(o => o.r.classList.remove('before', 'after'));
+  if (others.length){
+    if (pos < others.length) others[pos].r.classList.add('before'); else others[others.length - 1].r.classList.add('after');
+  }
+  D.target = pos;
+});
+function endRowDrag(e){
+  const D = rowDrag; if (!D || e.pointerId !== D.id) return;
+  rowDrag = null;
+  if (!D.started) return;            // nur angeklickt: normales Auswählen über onclick
+  suppressClick = true; setTimeout(() => suppressClick = false, 0);
+  if (D.target == null) { renderList(); return; }
+  // Anzeigereihenfolge (oben = vorne) neu bilden, dann in Layer-Reihenfolge (unten zuerst) umdrehen
+  const shown = [...layers].reverse().filter(l => l !== D.L);
+  shown.splice(D.target, 0, D.L);
+  layers = shown.reverse();
+  active = D.L; refreshOrigFmt(); renderList(); render();
+}
+list.addEventListener('pointerup', endRowDrag);
+list.addEventListener('pointercancel', e => { if (rowDrag && rowDrag.id === e.pointerId){ rowDrag = null; renderList(); } });
+
+// Kopie mit gleicher Position, Grösse und gleichen Einstellungen direkt über dem Original
+function duplicate(L){
+  if (layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return; }
+  const C = { id: nextId++, name: L.name.replace(/ \(copia( \d+)?\)$/, '') + ' (copia)', url: L.url, img: L.img,
+    src: L.src, base: L.base, q: L.q, fh: L.fh, fv: L.fv, ang: L.ang, pv: L.pv, ph: L.ph, gq: L.gq, guides: L.guides, col: { ...L.col },
+    iw: L.iw, ih: L.ih, s: L.s, x: L.x, y: L.y, mode: L.mode, blur: L.blur, visible: L.visible, locked: false };
+  C.el = document.createElement('canvas'); C.el.className = 'lay';
+  clip.appendChild(C.el);
+  recolor(C);
+  layers.splice(layers.indexOf(L) + 1, 0, C);
+  active = C; renderList(); render();
+  setMsg(`Duplitgà: ${L.name}`);
+}
+function startRename(L, row){
+  const nameEl = row.querySelector('.name');
+  const inp = document.createElement('input');
+  inp.className = 'rename'; inp.value = L.name; inp.setAttribute('aria-label', 'Num dal layer');
+  nameEl.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    if (save && v) L.name = v.slice(0, 80);
+    renderList(); render();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('pointerdown', e => e.stopPropagation());
+}
+function move(L, d){
+  const i = layers.indexOf(L), j = i + d;
+  if (j < 0 || j >= layers.length) return;
+  [layers[i], layers[j]] = [layers[j], layers[i]];
+}
+function remove(L){
+  layers.splice(layers.indexOf(L), 1);
+  L.el.remove(); if (L.bg) L.bg.remove();
+  // Bilddaten nur freigeben, wenn keine Kopie sie noch braucht
+  if (!layers.some(o => o.url === L.url)) URL.revokeObjectURL(L.url);
+  if (active === L) active = layers[layers.length - 1] || null;
+  refreshOrigFmt();
+  renderList(); render();
+  setMsg('');
+}
+$('fitBtn').onclick = () => { if (active && !active.locked){ fitLayer(active); render(); } };
+
+/* ---------- Laden ---------- */
+// Prüft, ob ein Bild transparente Bereiche hat (für die Wahl Emplenir/Liber)
+function hasAlpha(im){
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const cx = c.getContext('2d', { willReadFrequently:true }); cx.drawImage(im, 0, 0, 64, 64);
+    const d = cx.getImageData(0, 0, 64, 64).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+  } catch(e){}
+  return false;
+}
+function addFile(file, label){
+  return new Promise(res => {
+    if (layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return res(false); }
+    if (!file || !file.type.startsWith('image/')) { setMsg('Quai n\'è nagin file da maletg.', true); return res(false); }
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      if (layers.length >= MAX) { URL.revokeObjectURL(url); setMsg(`Maximalmain ${MAX} layers.`, true); return res(false); }
+      const L = { id: nextId++, name: label || file.name || 'Maletg', url, img: im, iw: im.naturalWidth, ih: im.naturalHeight, visible: true,
+        q: 0, fh: false, fv: false, ang: 0, pv: 0, ph: 0, col: newCol() };
+      // Bilder mit Transparenz in anderem Seitenverhältnis (z. B. Logos) frei platzieren, sonst Fläche füllen
+      const sameRatio = Math.abs(L.iw / L.ih - W / H) < 0.01;
+      const alpha = hasAlpha(im);
+      L.mode = alpha && !sameRatio ? 'free' : 'cover';
+      // Erstes Bild mit Transparenz: Transparenz beibehalten (Fund auf «Transparent», ohne die gespeicherte Wahl zu ändern)
+      if (alpha && !layers.length) setBg('clear', true);
+      L.el = document.createElement('canvas'); L.el.className = 'lay';
+      clip.appendChild(L.el);
+      orient(L);
+      layers.push(L); active = L;
+      refreshOrigFmt();
+      fitLayer(L);
+      renderList(); render();
+      setMsg(`${L.name}: ${L.iw} × ${L.ih} px` + (L.mode === 'cover' && coverS(L) > 1 ? ', vegn engrondì' : ''));
+      res(true); hmark();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); setMsg('Il maletg n\'ha betg pudì vegnir legì.', true); res(false); };
+    im.src = url;
+  });
+}
+async function addFiles(files){
+  const imgs = [...files].filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) { setMsg('Quai n\'è nagin file da maletg.', true); return; }
+  for (const f of imgs){ if (!(await addFile(f))) break; }
+}
+const pick = () => { if (layers.length < MAX) $('file').click(); else setMsg(`Maximalmain ${MAX} layers.`, true); };
+$('pickBtn').onclick = pick; $('addBtn').onclick = pick; empty.onclick = pick;
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+stage.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); stage.classList.add('over'); } });
+stage.addEventListener('dragleave', () => stage.classList.remove('over'));
+stage.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); stage.classList.remove('over'); addFiles(e.dataTransfer.files); });
+document.addEventListener('paste', e => {
+  if (e.target === urlInput) return;          // Einfügen ins Linkfeld normal behandeln
+  const files = [...e.clipboardData.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (files.length) { if (colOn()) colAddFiles(files); else addFiles(files); return; }
+  const txt = (e.clipboardData.getData('text') || '').trim();
+  if (/^https?:\/\//i.test(txt) || /^\/.*\/cms\/images\//i.test(txt)){ urlInput.value = txt; loadFromUrl(txt); }
+});
+
+/* ---------- RTR-Bildlink (Logik wie RTR Picture-downloader) ---------- */
+const urlInput = $('urlInput');
+const DEFAULT_BASE = 'https://www.rtr.ch/static/cms/images/dynamic/noop/';
+function convertOne(raw){
+  const v = (raw || '').trim();
+  if (!v) return { error:'Vid.' };
+  if (!/^[a-z]+:\/\//i.test(v) && /^[\w-]+\.\w+$/i.test(v)) return { url: DEFAULT_BASE + v, filename: v };
+  let toParse = /^\/.*\/cms\/images\//i.test(v) ? 'https://www.rtr.ch' + v : v;
+  let u;
+  try { u = new URL(toParse); } catch(e){ return { error:'Nagina URL valida.' }; }
+  if (u.searchParams.has('imageUrl')){
+    u.searchParams.set('width', '1920');
+    // Dateiname aus der eigentlichen Bildadresse im Parameter imageUrl
+    let fn = 'maletg';
+    try { fn = new URL(u.searchParams.get('imageUrl')).pathname.split('/').pop() || fn; } catch(e){}
+    return { url: u.toString(), filename: fn };
+  }
+  const marker = '/cms/images/', idx = u.pathname.indexOf(marker);
+  if (idx === -1) return { error:'Nagin format da maletg enconuschent identifitgà.' };
+  const filename = u.pathname.slice(u.pathname.lastIndexOf('/') + 1);
+  if (!filename) return { error:'Nagin num da file en il link.' };
+  return { url: u.origin + u.pathname.slice(0, idx + marker.length) + 'dynamic/noop/' + filename, filename };
+}
+function decodeHtml(s){
+  return s.replace(/&quot;/g,'"').replace(/&#0?39;|&apos;/g,"'").replace(/&amp;/g,'&')
+          .replace(/\\u002[fF]/g,'/').replace(/\\\//g,'/');
+}
+function firstCandidate(html){
+  const d = decodeHtml(html);
+  const pats = [
+    /data-image-id="([a-z0-9]+)"/i,
+    /https?:\/\/[^\s"'<>\\]+\/cms\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/i,
+    /(?:^|["'\s,])(\/[a-z0-9/_-]*\/cms\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif))/i,
+    /https?:\/\/il\.[a-z0-9-]+\.ch\/images\/\?[^\s"'<>\\]+/i
+  ];
+  const og = /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i.exec(d);
+  for (let i = 0; i < pats.length; i++){
+    const m = pats[i].exec(d);
+    if (!m) continue;
+    if (i === 0) return DEFAULT_BASE + m[1] + '.webp';
+    return (m[1] || m[0]).replace(/[)\].,;:'"]+$/, '');
+  }
+  return og ? og[1] : null;
+}
+async function fetchOk(url){
+  const r = await fetch(url, { mode:'cors', cache:'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+let urlToken = 0;
+async function loadFromUrl(raw){
+  const my = ++urlToken;
+  const v = (raw || '').trim();
+  if (!v) return;
+  if (!colOn() && layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return; }
+  const say = colOn() ? colMsg : setMsg;
+  let res = convertOne(v);
+  say('Chargel il maletg…');
+  try {
+    if (res.error){
+      if (!/^https?:\/\//i.test(v)) { say(res.error, true); return; }
+      say('Tschertg il maletg en l\'artitgel…');
+      const html = await (await fetchOk(v)).text();
+      if (my !== urlToken) return;
+      const c = firstCandidate(html);
+      if (!c) { say('Chattà nagin maletg sin questa pagina.', true); return; }
+      res = convertOne(c);
+      if (res.error) { say(res.error, true); return; }
+    }
+    let blob = await (await fetchOk(res.url)).blob();
+    if (my !== urlToken) return;
+    if (!blob.type.startsWith('image/')) blob = new Blob([blob], { type:'image/webp' });
+    if (await (colOn() ? colAddFiles([blob]) : addFile(blob, res.filename || 'Maletg RTR'))) urlInput.value = '';
+  } catch(e){
+    if (my !== urlToken) return;
+    say('Il maletg n\'ha betg pudì vegnir chargià directamain. Al telechargiar cun «RTR Picture-downloader» e trair qua.', true);
+  }
+}
+$('urlBtn').onclick = () => loadFromUrl(urlInput.value);
+urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadFromUrl(urlInput.value); });
+urlInput.addEventListener('paste', () => setTimeout(() => loadFromUrl(urlInput.value), 0));
+
+/* ---------- Zoom um einen Punkt ---------- */
+function zoomAt(factor, px, py){
+  const A = active; if (!A || A.locked) return;
+  const ns = Math.max(minS(A), A.s * factor), r = ns / A.s;
+  A.x = px - (px - A.x) * r; A.y = py - (py - A.y) * r; A.s = ns; render();
+}
+function toCanvas(e){
+  const fr = frame.getBoundingClientRect(), f = k();
+  return [(e.clientX - fr.left) / f, (e.clientY - fr.top) / f];
+}
+stage.addEventListener('wheel', e => {
+  if (!active || !active.visible || active.locked) return; e.preventDefault();
+  const [px, py] = toCanvas(e); zoomAt(Math.exp(-e.deltaY * 0.0015), px, py);
+}, { passive:false });
+
+/* ---------- Ziehen, Ecken, Pinch (wirkt auf die aktive Ebene) ---------- */
+const pointers = new Map();
+let mode = null, start = null;
+stage.addEventListener('pointerdown', e => {
+  const A = active;
+  if (!A || !A.visible) return;
+  if (A.locked) { setMsg('Quest layer è bloccà. Debloccar cun 🔒 en la glista.'); return; }
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, toCanvas(e));
+  const h = e.target.closest('.handle');
+  if (pointers.size === 2){
+    const [a, b] = [...pointers.values()];
+    mode = 'pinch';
+    start = { d: Math.hypot(a[0]-b[0], a[1]-b[1]), s:A.s, x:A.x, y:A.y, m:[(a[0]+b[0])/2, (a[1]+b[1])/2] };
+  } else if (h){
+    const c = h.dataset.c;
+    const ax = c.includes('w') ? A.x + A.iw * A.s : A.x, ay = c.includes('n') ? A.y + A.ih * A.s : A.y;
+    const p = pointers.get(e.pointerId);
+    mode = 'corner';
+    start = { ax, ay, s:A.s, d: Math.max(1, Math.hypot(p[0]-ax, p[1]-ay)), fx: (ax - A.x) / A.s, fy: (ay - A.y) / A.s };
+  } else {
+    mode = 'move';
+    start = { p: pointers.get(e.pointerId), x:A.x, y:A.y };
+  }
+});
+stage.addEventListener('pointermove', e => {
+  const A = active;
+  if (!A || !pointers.has(e.pointerId)) return;
+  const p = toCanvas(e); pointers.set(e.pointerId, p);
+  if (mode === 'move'){
+    A.x = start.x + p[0] - start.p[0]; A.y = start.y + p[1] - start.p[1]; render();
+  } else if (mode === 'corner'){
+    A.s = Math.max(minS(A), start.s * Math.hypot(p[0]-start.ax, p[1]-start.ay) / start.d);
+    A.x = start.ax - start.fx * A.s; A.y = start.ay - start.fy * A.s; render();
+  } else if (mode === 'pinch' && pointers.size === 2){
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+    const m = [(a[0]+b[0])/2, (a[1]+b[1])/2];
+    const ns = Math.max(minS(A), start.s * d / start.d), r = ns / start.s;
+    A.s = ns;
+    A.x = m[0] - (start.m[0] - start.x) * r;
+    A.y = m[1] - (start.m[1] - start.y) * r;
+    render();
+  }
+});
+function up(e){
+  pointers.delete(e.pointerId);
+  if (pointers.size === 1 && active){
+    const p = [...pointers.values()][0]; mode = 'move'; start = { p, x:active.x, y:active.y };
+  } else if (!pointers.size) mode = null;
+}
+stage.addEventListener('pointerup', up);
+stage.addEventListener('pointercancel', up);
+
+/* Pfeiltasten verschieben, +/- zoomen */
+stage.addEventListener('keydown', e => {
+  const A = active; if (!A || A.locked) return;
+  const st = e.shiftKey ? 50 : 10;
+  const keys = { ArrowLeft:[-st,0], ArrowRight:[st,0], ArrowUp:[0,-st], ArrowDown:[0,st] };
+  if (keys[e.key]){ A.x += keys[e.key][0]; A.y += keys[e.key][1]; render(); e.preventDefault(); }
+  if (e.key === '+' || e.key === '=') zoomAt(1.05, W/2, H/2);
+  if (e.key === '-') zoomAt(1/1.05, W/2, H/2);
+});
+
+/* ---------- Export ---------- */
+function scaled(im, tw, th){
+  let src = im, [w, h] = dimsOf(im);
+  while (w / 2 > tw && h / 2 > th){
+    w = Math.round(w / 2); h = Math.round(h / 2);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
+    cx.drawImage(src, 0, 0, w, h); src = c;
+  }
+  return src;
+}
+/* Exportgrösse: Standard (Format) oder Auflösung des untersten Fotos, ohne es zu verkleinern */
+const sizeBtns = [...document.querySelectorAll('#sizeGroup button')];
+let sizeMode = 'std';
+try { const s = localStorage.getItem('layers-size'); if (s === 'std' || s === 'orig') sizeMode = s; } catch(e){}
+function setSize(m){
+  sizeMode = m;
+  sizeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.s === m));
+  try { localStorage.setItem('layers-size', m); } catch(e){}
+  updateSizes();
+}
+sizeBtns.forEach(b => b.onclick = () => setSize(b.dataset.s));
+function origFactor(){
+  const B = layers.find(L => L.visible && L.blur !== 'only');
+  if (!B) return 1;
+  clamp(B);
+  return Math.max(1, Math.min(1 / B.s, 8192 / Math.max(W, H)));
+}
+/* Fund: weiss oder transparent (PNG mit Alphakanal) */
+const bgBtns = [...document.querySelectorAll('#bgGroup button')], frameBg = document.querySelector('.frame-bg');
+let bgMode = 'white';
+try { const s = localStorage.getItem('layers-bg'); if (s === 'white' || s === 'clear') bgMode = s; } catch(e){}
+function setBg(m, keep){
+  bgMode = m;
+  bgBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.b === m));
+  frameBg.classList.toggle('clear', m === 'clear');
+  if (!keep) try { localStorage.setItem('layers-bg', m); } catch(e){}
+}
+bgBtns.forEach(b => b.onclick = () => setBg(b.dataset.b));
+setBg(bgMode, true);
+function outDims(){ const f = sizeMode === 'orig' ? origFactor() : 1; return [Math.round(W * f), Math.round(H * f), f]; }
+function updateSizes(){
+  $('sStd').textContent = `${W} × ${H}`;
+  const f = origFactor();
+  $('sOrig').textContent = layers.length ? `${Math.round(W * f)} × ${Math.round(H * f)}` : '–';
+}
+$('dlBtn').onclick = () => {
+  const [OW, OH, F] = outDims();
+  setMsg('Elavurel…');
+  setTimeout(() => { try {
+  const c = document.createElement('canvas'); c.width = OW; c.height = OH;
+  const cx = c.getContext('2d');
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+  if (bgMode !== 'clear'){ cx.fillStyle = '#fff'; cx.fillRect(0, 0, OW, OH); }   // transparent: Alphakanal bleibt erhalten
+  for (const L of layers){
+    if (!L.visible) continue;
+    clamp(L);
+    if (L.blur && L.bg) cx.drawImage(L.bg, 0, 0, OW, OH);
+    if (L.blur === 'only') continue;
+    const w = L.iw * L.s * F, h = L.ih * L.s * F;
+    let src = scaled(srcFull(L), w, h);
+    if (!isNeutral(L.col)){
+      const [sw, sh] = dimsOf(src);
+      const t2 = document.createElement('canvas'); t2.width = sw; t2.height = sh;
+      const tx = t2.getContext('2d', { willReadFrequently:true }); tx.drawImage(src, 0, 0);
+      tx.putImageData(process(tx.getImageData(0, 0, sw, sh), L.col), 0, 0);
+      src = t2;
+    }
+    cx.save();
+    cx.translate((L.x + L.iw * L.s / 2) * F, (L.y + L.ih * L.s / 2) * F);
+    cx.rotate(rad(L));
+    cx.drawImage(src, -w / 2, -h / 2, w, h);
+    cx.restore();
+  }
+  c.toBlob(b => {
+    if (!b) { setMsg('Il maletg è memia grond per quest browser.', true); return; }
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const name = `visual_${OW}x${OH}_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.png`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setMsg(`Memorisà: ${name} (${OW} × ${OH} px)`);
+  }, 'image/png');
+  } catch(e){ setMsg('Export betg reussì: il maletg è forsa memia grond.', true); } }, 30);
+};
+
+/* ---------- Bearbeitung des aktiven Layers ---------- */
+const edits = [...document.querySelectorAll('[data-edit]')];
+/* Tabs: Clerezza + colurs, Rotar + drizzar, Layers */
+const tabBtns = [...document.querySelectorAll('.tabs [data-tab]')], panes = [...document.querySelectorAll('.pane')];
+let curTab = 0;
+const colOn = () => curTab === 3;
+// Statistik: ein Export aus dem Tab Collascha zählt als «collage» (gehört zur Gruppe maletgs; dient der Zeitersparnis im Dashboard)
+window.dbzUseTool = () => colOn() ? 'collage' : null;
+// Bearbeitung («Clerezza + colurs», «Rotar + drizzar») gilt für den Layer oder – nach «Collascha» – für die gewählte Part
+let ectx = 'layers';
+const editTarget = () => ectx === 'collage' ? (typeof colSel === 'function' ? colSel() : null) : active;
+const isCell = A => !!(A && A.orig);
+function setTab(i){
+  curTab = i;
+  if (i === 3) ectx = 'collage'; else if (i === 2) ectx = 'layers';
+  const colView = i === 3 || ectx === 'collage';
+  tabBtns.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === String(i)));
+  panes.forEach(p => p.hidden = p.dataset.pane !== String(i));
+  ['layToolbar', 'layWork', 'layHint', 'layActions'].forEach(id => $(id).hidden = colView);
+  $('colToolbar').hidden = !(i === 3);
+  $('collage').hidden = !colView;
+  $('baBtn').hidden = i === 3;   // «Avant / suenter» nicht in der Collascha-Ansicht
+  $('cSide').hidden = i !== 3;
+  // Regler-Bereiche an die richtige Arbeitsfläche hängen
+  const p2 = panes.find(p => p.dataset.pane === '2');
+  panes.filter(p => p !== p2).forEach(p => {
+    if (colView){ if (p.parentNode !== $('cSideEdit')) $('cSideEdit').append(p); }
+    else if (p.parentNode !== $('laySide')) $('laySide').insertBefore(p, p2);
+  });
+  if (i === 3 && window.colFromLayers) colFromLayers();
+  if (typeof colSel === 'function') syncEdit();
+  updateTabLink();
+  try { localStorage.setItem('layers-tab', i); } catch(e){}
+}
+const tabLink = document.createElement('div'); tabLink.id = 'tabLink'; tabLink.hidden = true; document.querySelector('.tabrow').append(tabLink);
+function updateTabLink(){
+  const lk = ectx === 'collage' && (curTab === 0 || curTab === 1);
+  tabBtns.forEach(b => { b.classList.toggle('tedit', lk && b.dataset.tab === String(curTab)); b.classList.toggle('tcolw', lk && b.dataset.tab === '3'); });
+  tabLink.hidden = !lk; if (!lk) return;
+  const row = document.querySelector('.tabrow').getBoundingClientRect(), a = tabBtns.find(b => b.dataset.tab === String(curTab)).getBoundingClientRect(), c = tabBtns.find(b => b.dataset.tab === '3').getBoundingClientRect();
+  const x0 = Math.min(a.left, c.left) - row.left, x1 = Math.max(a.right, c.right) - row.left;
+  tabLink.style.left = x0 + 'px'; tabLink.style.width = (x1 - x0) + 'px';
+}
+window.addEventListener('resize', updateTabLink);
+tabBtns.forEach(b => b.onclick = () => setTab(+b.dataset.tab));
+document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => setTab(ectx === 'collage' ? 3 : +b.dataset.goto));
+document.querySelectorAll('[data-etab]').forEach(b => b.onclick = () => setTab(+b.dataset.etab));
+try { const s = localStorage.getItem('layers-tab'); if (s !== null && /^[0-3]$/.test(s)) setTab(+s); } catch(e){}
+// Direktlink auf einen Tab, z. B. /maletgs?tab=collascha (bzw. /collascha)
+{ const t = { colurs:0, rotar:1, layers:2, collascha:3 }[(new URLSearchParams(location.search).get('tab') || '').toLowerCase()]; if (t !== undefined) setTab(t); }
+const vals0 = A => ({ ...newCol(), ...A.col });
+function syncEdit(){
+  const A = editTarget(), on = !!A && !A.locked, col = ectx === 'collage';
+  edits.forEach(e => e.classList.toggle('off', !on));
+  document.querySelectorAll('.whoLbl').forEach(w => w.textContent = col ? 'Collascha:' : 'Layer:');
+  document.querySelectorAll('.whoName').forEach(w => w.textContent = col
+    ? (A ? `part ${colSelIndex() + 1} · ${A.name}` : 'nagina part cun maletg tschernida')
+    : (A ? A.name + (A.locked ? ' · bloccà' : '') : 'anc nagin layer'));
+  $('expertBtn').classList.toggle('act', !!A && XIDS.some(k => A.col[k]));
+  $('tcount').textContent = layers.length ? `(${layers.length}/${MAX})` : '';
+  if (A){
+    $('dc1').value = vals0(A).dc1; $('dc2').value = vals0(A).dc2;
+    $('flipH').setAttribute('aria-pressed', !!A.fh); $('flipV').setAttribute('aria-pressed', !!A.fv);
+    const vals = { ...newCol(), ...A.col, ang: A.ang || 0, pv: A.pv || 0, ph: A.ph || 0 };
+    for (const id of [...CIDS, 'ang', 'pv', 'ph']){
+      const el = $('c_' + id); if (+el.value !== vals[id]) el.value = vals[id];
+      document.querySelector(`.val[data-for="${id}"]`).textContent = id === 'ang' ? (vals.ang > 0 ? '+' : '') + vals.ang.toFixed(1) + '°' : vals[id] + (id === 'hue' ? '°' : '');
+    }
+  }
+  const gs = A && A.gq && A.guides ? A.guides : null;
+  $('gState').textContent = gs ? `activ: ${gs.filter(isVert).length} vert., ${gs.filter(g => !isVert(g)).length} oriz.` : '';
+  $('gOff').hidden = !gs;
+  updateSizes();
+}
+let colRaf = 0;
+/* Gitter zur Orientierung, solange «Angul» oder «Perspectiva» bewegt wird */
+let gridOn = false, gridT = 0;
+function showGrid(){
+  clearTimeout(gridT);
+  if (!gridOn){
+    gridOn = true;
+    const g = $('gridov'), cols = 12, rows = Math.max(1, Math.round(cols * H / W));
+    g.style.backgroundSize = `${100 / cols}% ${100 / rows}%`; g.hidden = false;
+    if (typeof paint === 'function' && ectx === 'collage') paint();
+  }
+  gridT = setTimeout(hideGrid, 1200);
+}
+function hideGrid(){
+  clearTimeout(gridT); if (!gridOn) return;
+  gridOn = false; $('gridov').hidden = true;
+  if (typeof paint === 'function' && ectx === 'collage') paint();
+}
+['c_ang', 'c_pv', 'c_ph'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('pointerdown', showGrid); el.addEventListener('input', showGrid); el.addEventListener('focus', showGrid);
+  el.addEventListener('pointerup', () => { clearTimeout(gridT); gridT = setTimeout(hideGrid, 700); });
+});
+document.querySelectorAll('[data-edit] input[type=range]').forEach(inp => inp.addEventListener('input', () => {
+  const A = editTarget(); if (!A || A.locked) return;
+  const id = inp.dataset.c;
+  if (id === 'ang'){ A.ang = Math.round(+inp.value * 10) / 10; if (isCell(A)){ syncEdit(); paint(); } else render(); return; }
+  if (id === 'pv' || id === 'ph'){
+    A[id] = +inp.value; A.gq = null; syncEdit();
+    cancelAnimationFrame(colRaf);
+    colRaf = requestAnimationFrame(() => { if (isCell(A)){ cellOrient(A); paint(); renderPool(); } else { reprev(A); render(); updateThumb(A); } });
+    return;
+  }
+  A.col[id] = +inp.value;
+  syncEdit();
+  cancelAnimationFrame(colRaf);
+  colRaf = requestAnimationFrame(() => { if (isCell(A)){ cellRecolor(A); paint(); renderPool(); } else { recolor(A); render(); updateThumb(A); } });
+}));
+// Klick auf den Namen eines Reglers setzt ihn zurück
+document.querySelectorAll('[data-edit] .ctl label').forEach(l => l.addEventListener('click', e => {
+  e.preventDefault();
+  const inp = $(l.htmlFor); inp.value = 0; inp.dispatchEvent(new Event('input'));
+}));
+// ↺ neben «Clerezza» bzw. «Colurs» setzt die ganze Gruppe zurück
+document.querySelectorAll('.secreset').forEach(b => b.onclick = () => {
+  const A = editTarget(); if (!A || A.locked) return;
+  const ids = b.dataset.reset.split(','), pers = ids.includes('pv');
+  if (ids[0] === 'ang'){ A.ang = 0; syncEdit(); if (isCell(A)) paint(); else render(); return; }
+  ids.forEach(id => { if (pers) A[id] = 0; else A.col[id] = 0; });
+  if (pers) A.gq = null;
+  if (isCell(A)){ if (pers) cellOrient(A); else cellRecolor(A); paint(); syncEdit(); return; }
+  if (pers) reprev(A); else recolor(A); render(); updateThumb(A); syncEdit();
+});
+// Klick auf den Titel einer Gruppe (z. B. «Drizzar») wirkt wie ↺
+document.querySelectorAll('[data-edit] h3').forEach(h => { const r = h.querySelector('.secreset'); if (!r) return;
+  h.classList.add('resettable'); h.title = r.title;
+  h.addEventListener('click', e => { if (e.target !== r) r.click(); }); });
+document.querySelectorAll('[data-edit] .val').forEach(v => v.onclick = () => {
+  const inp = $('c_' + v.dataset.for); inp.value = 0; inp.dispatchEvent(new Event('input'));
+});
+$('resetCol').onclick = () => { const A = editTarget(); if (!A || A.locked) return; A.col = newCol(); if (isCell(A)){ cellRecolor(A); paint(); syncEdit(); return; } recolor(A); render(); updateThumb(A); };
+function updateThumb(L){
+  const th = list.querySelector(`.row[data-id="${L.id}"] .thumb`); if (!th) return;
+  const cx = th.getContext('2d'), tk = Math.min(88 / L.el.width, 88 / L.el.height);
+  cx.clearRect(0, 0, 88, 88);
+  cx.drawImage(L.el, (88 - L.el.width * tk) / 2, (88 - L.el.height * tk) / 2, L.el.width * tk, L.el.height * tk);
+}
+/* Editur da lingias da guida */
+const gModal = $('gModal'), gCv = $('gCanvas'), gCx = gCv.getContext('2d');
+let gT = null, gLines = [], gImg = null, gDrag = null;
+function gSource(A){
+  if (isCell(A)) return orientCanvas(A.orig, A.q, A.fh, A.fv, 1800);
+  return scaled(A.src, 1800, 1800);
+}
+function gLayout(){
+  const [iw, ih] = dimsOf(gImg), dpr = window.devicePixelRatio || 1;
+  const maxW = Math.min(1170, window.innerWidth - 60), maxH = window.innerHeight - 230;
+  const k = Math.min(maxW / iw, maxH / ih, 1.5);
+  gCv.style.width = Math.round(iw * k) + 'px'; gCv.style.height = Math.round(ih * k) + 'px';
+  gCv.width = Math.round(iw * k * dpr); gCv.height = Math.round(ih * k * dpr);
+  gDraw();
+}
+function gDraw(){
+  const W2 = gCv.width, H2 = gCv.height, dpr = window.devicePixelRatio || 1;
+  gCx.clearRect(0, 0, W2, H2); gCx.drawImage(gImg, 0, 0, W2, H2);
+  for (const g of gLines){
+    const col = isVert(g) ? '#ff4d64' : '#4da3ff', x1 = g.x1 * W2, y1 = g.y1 * H2, x2 = g.x2 * W2, y2 = g.y2 * H2;
+    // Linie über den ganzen Bildbereich verlängert (dünn) + Strecke (dick)
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ex = dx / L * (W2 + H2), ey = dy / L * (W2 + H2);
+    gCx.lineCap = 'round';
+    gCx.strokeStyle = 'rgba(0,0,0,.5)'; gCx.lineWidth = 3 * dpr; gCx.beginPath(); gCx.moveTo(x1 - ex, y1 - ey); gCx.lineTo(x2 + ex, y2 + ey); gCx.stroke();
+    gCx.strokeStyle = col; gCx.globalAlpha = .55; gCx.lineWidth = 1.2 * dpr; gCx.stroke(); gCx.globalAlpha = 1;
+    gCx.strokeStyle = 'rgba(0,0,0,.6)'; gCx.lineWidth = 5 * dpr; gCx.beginPath(); gCx.moveTo(x1, y1); gCx.lineTo(x2, y2); gCx.stroke();
+    gCx.strokeStyle = col; gCx.lineWidth = 2.5 * dpr; gCx.stroke();
+    for (const [x, y] of [[x1, y1], [x2, y2]]){ gCx.beginPath(); gCx.arc(x, y, 7 * dpr, 0, Math.PI * 2); gCx.fillStyle = '#fff'; gCx.fill(); gCx.lineWidth = 3 * dpr; gCx.strokeStyle = col; gCx.stroke(); }
+  }
+}
+const gPt = e => { const r = gCv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
+gCv.addEventListener('pointerdown', e => {
+  const [u, v, r] = gPt(e); gCv.setPointerCapture(e.pointerId);
+  // Endpunkt in der Nähe? (16 px)
+  for (const g of gLines) for (const end of [1, 2]){
+    if (Math.hypot((g['x' + end] - u) * r.width, (g['y' + end] - v) * r.height) < 16){ gDrag = { g, end }; return; }
+  }
+  const g = { x1: u, y1: v, x2: u, y2: v }; gLines.push(g); gDrag = { g, end: 2, fresh: true }; gDraw();
+});
+gCv.addEventListener('pointermove', e => {
+  if (!gDrag) return; const [u, v] = gPt(e);
+  gDrag.g['x' + gDrag.end] = Math.max(0, Math.min(1, u)); gDrag.g['y' + gDrag.end] = Math.max(0, Math.min(1, v)); gDraw();
+});
+const gUp = () => {
+  if (!gDrag) return; const { g, fresh } = gDrag, r = gCv.getBoundingClientRect(); gDrag = null;
+  if (Math.hypot((g.x2 - g.x1) * r.width, (g.y2 - g.y1) * r.height) < 15){ gLines.splice(gLines.indexOf(g), 1); gDraw(); return; }
+  if (fresh){
+    // höchstens 2 Linien pro Richtung: die älteste derselben Richtung fällt weg
+    const same = gLines.filter(o => isVert(o) === isVert(g));
+    if (same.length > 2) gLines.splice(gLines.indexOf(same[0]), 1);
+  }
+  $('gMsg').textContent = ''; gDraw();
+};
+gCv.addEventListener('pointerup', gUp); gCv.addEventListener('pointercancel', gUp);
+gCv.addEventListener('dblclick', e => {
+  const [u, v, r] = gPt(e), px = u * r.width, py = v * r.height;
+  let bi = -1, bd = 12;
+  gLines.forEach((g, i) => {
+    const ax = g.x1 * r.width, ay = g.y1 * r.height, bx = g.x2 * r.width, by = g.y2 * r.height, L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L2)), d = Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay));
+    if (d < bd){ bd = d; bi = i; }
+  });
+  if (bi >= 0){ gLines.splice(bi, 1); gDraw(); }
+});
+function gClose(){ gModal.hidden = true; gT = null; gImg = null; window.removeEventListener('resize', gLayout); document.removeEventListener('keydown', gKey); }
+function gKey(e){ if (e.key === 'Escape') gClose(); }
+function gRefresh(A){
+  if (isCell(A)){ cellOrient(A); paint(); renderPool(); } else { reprev(A); render(); updateThumb(A); }
+  syncEdit();
+}
+$('gOpen').onclick = () => {
+  const A = editTarget(); if (!A || A.locked) return;
+  gT = A; gImg = gSource(A); gLines = (A.guides || []).map(g => ({ ...g }));
+  $('gMsg').textContent = ''; gModal.hidden = false; gLayout();
+  window.addEventListener('resize', gLayout); document.addEventListener('keydown', gKey);
+};
+$('gCancel').onclick = gClose;
+gModal.addEventListener('pointerdown', e => { if (e.target === gModal) gClose(); });
+$('gClear').onclick = () => { gLines = []; gDraw(); };
+$('gApply').onclick = () => {
+  const A = gT; if (!A) return;
+  if (!gLines.length){ A.gq = null; A.guides = []; gClose(); gRefresh(A); return; }
+  const [iw, ih] = dimsOf(gImg), q = guideQuad(gLines, iw, ih);
+  if (!q){ const m = $('gMsg'); m.textContent = 'Questas lingias na lubeschan nagina correctura – stizza ina u emprova puspè.'; m.classList.add('err'); return; }
+  A.gq = q; A.guides = gLines.map(g => ({ ...g })); A.pv = 0; A.ph = 0;
+  gClose(); gRefresh(A);
+};
+$('gOff').onclick = () => { const A = editTarget(); if (!A) return; A.gq = null; A.guides = []; gRefresh(A); };
+
+function reorient(fn){
+  const A = editTarget(); if (!A || A.locked) return;
+  A.gq = null; A.guides = [];   // Linien passen nach Drehen/Spiegeln nicht mehr
+  if (isCell(A)){ fn(A); cellOrient(A); A.fx = A.fy = 0; paint(); syncEdit(); return; }
+  fn(A); orient(A); refreshOrigFmt(); fitLayer(A); renderList(); render();
+}
+$('rotL').onclick = () => reorient(A => { A.q = (A.q + 3) % 4; });
+$('rotR').onclick = () => reorient(A => { A.q = (A.q + 1) % 4; });
+$('flipH').onclick = () => reorient(A => { A.fh = !A.fh; });
+$('flipV').onclick = () => reorient(A => { A.fv = !A.fv; });
+
+sizeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.s === sizeMode));
+applyFmt();
+renderList();
+</script>
+<script>
+/* ---------- Collage: 2 u 3 maletgs en 16:9 u 1:1 ---------- */
+// r(a, b): Rechtecke in Abhängigkeit der verschiebbaren Trennlinien a, b (0–1); d = Standardpositionen
+// r(...sp): Rechtecke (x, y, b, h) aus den Trennlinien-Positionen sp (0–1); d = Standardpositionen
+// s(...sp): Trennlinien [j, 'x', x, y1, y2] bzw. [j, 'y', y, x1, x2]; ord: Linien derselben Richtung, die geordnet bleiben müssen
+// more: erst nach «Dapli maletgs» sichtbar; f: nur in diesen Formaten (sonst in allen); sl:'h' = schräge Linien quer
+const CL = {
+  c2:  { n:2, d:[.5], r:a => [[0,0,a,1],[a,0,1-a,1]], s:a => [[0,'x',a,0,1]] },
+  r2:  { n:2, d:[.5], r:a => [[0,0,1,a],[0,a,1,1-a]], s:a => [[0,'y',a,0,1]] },
+  c3:  { n:3, f:['16:9','1:1','4:5'], d:[1/3,2/3], ord:[[0,1]], r:(a,b) => [[0,0,a,1],[a,0,b-a,1],[b,0,1-b,1]], s:(a,b) => [[0,'x',a,0,1],[1,'x',b,0,1]] },
+  r3:  { n:3, d:[1/3,2/3], ord:[[0,1]], r:(a,b) => [[0,0,1,a],[0,a,1,b-a],[0,b,1,1-b]], s:(a,b) => [[0,'y',a,0,1],[1,'y',b,0,1]] },
+  l12: { n:3, d:[.5,.5], r:(a,b) => [[0,0,a,1],[a,0,1-a,b],[a,b,1-a,1-b]], s:(a,b) => [[0,'x',a,0,1],[1,'y',b,a,1]] },
+  l21: { n:3, d:[.5,.5], r:(a,b) => [[0,0,a,b],[0,b,a,1-b],[a,0,1-a,1]], s:(a,b) => [[0,'x',a,0,1],[1,'y',b,0,a]] },
+  t12: { n:3, d:[.5,.5], r:(a,b) => [[0,0,1,a],[0,a,b,1-a],[b,a,1-b,1-a]], s:(a,b) => [[0,'y',a,0,1],[1,'x',b,a,1]] },
+  s2:  { n:2, f:['16:9','1:1','4:5'], sl:true, d:[.5] },          // sbiec: Schnittkante schräg (oben weiter rechts, gespiegelt umgekehrt)
+  s3:  { n:3, f:['16:9','1:1'], sl:true, d:[1/3,2/3], ord:[[0,1]] },
+  sr2: { n:2, f:['1:1','4:5','9:16'], sl:'h', d:[.5] },
+  sr3: { n:3, f:['4:5','9:16'], sl:'h', d:[1/3,2/3], ord:[[0,1]] },
+  // 4 maletgs
+  g22: { n:4, more:true, d:[.5,.5], r:(a,b) => [[0,0,a,b],[a,0,1-a,b],[0,b,a,1-b],[a,b,1-a,1-b]], s:(a,b) => [[0,'x',a,0,1],[1,'y',b,0,1]] },
+  c4:  { n:4, more:true, f:['16:9'], d:[.25,.5,.75], ord:[[0,1,2]], r:(a,b,c) => [[0,0,a,1],[a,0,b-a,1],[b,0,c-b,1],[c,0,1-c,1]], s:(a,b,c) => [[0,'x',a,0,1],[1,'x',b,0,1],[2,'x',c,0,1]] },
+  r4:  { n:4, more:true, f:['1:1','4:5','9:16'], d:[.25,.5,.75], ord:[[0,1,2]], r:(a,b,c) => [[0,0,1,a],[0,a,1,b-a],[0,b,1,c-b],[0,c,1,1-c]], s:(a,b,c) => [[0,'y',a,0,1],[1,'y',b,0,1],[2,'y',c,0,1]] },
+  l13: { n:4, more:true, f:['16:9','1:1','4:5'], d:[.62,1/3,2/3], ord:[[1,2]], r:(a,b,c) => [[0,0,a,1],[a,0,1-a,b],[a,b,1-a,c-b],[a,c,1-a,1-c]], s:(a,b,c) => [[0,'x',a,0,1],[1,'y',b,a,1],[2,'y',c,a,1]] },
+  t13: { n:4, more:true, d:[.62,1/3,2/3], ord:[[1,2]], r:(a,b,c) => [[0,0,1,a],[0,a,b,1-a],[b,a,c-b,1-a],[c,a,1-c,1-a]], s:(a,b,c) => [[0,'y',a,0,1],[1,'x',b,a,1],[2,'x',c,a,1]] },
+  br4: { n:4, more:true, d:[.5,.6,.4], r:(a,b,c) => [[0,0,b,a],[b,0,1-b,a],[0,a,c,1-a],[c,a,1-c,1-a]], s:(a,b,c) => [[0,'y',a,0,1],[1,'x',b,0,a],[2,'x',c,a,1]] },
+  s4:  { n:4, more:true, f:['16:9'], sl:true, d:[.25,.5,.75], ord:[[0,1,2]] },
+  sr4: { n:4, more:true, f:['4:5','9:16'], sl:'h', d:[.25,.5,.75], ord:[[0,1,2]] },
+  // 5 maletgs
+  t23: { n:5, more:true, d:[.55,.5,1/3,2/3], ord:[[2,3]], r:(a,b,c,d) => [[0,0,b,a],[b,0,1-b,a],[0,a,c,1-a],[c,a,d-c,1-a],[d,a,1-d,1-a]], s:(a,b,c,d) => [[0,'y',a,0,1],[1,'x',b,0,a],[2,'x',c,a,1],[3,'x',d,a,1]] },
+  l22: { n:5, more:true, f:['16:9','1:1','4:5'], d:[.5,.75,.5], ord:[[0,1]], r:(a,b,c) => [[0,0,a,1],[a,0,b-a,c],[b,0,1-b,c],[a,c,b-a,1-c],[b,c,1-b,1-c]], s:(a,b,c) => [[0,'x',a,0,1],[1,'x',b,0,1],[2,'y',c,a,1]] },
+  mv5: { n:5, more:true, f:['1:1','4:5','9:16'], d:[.27,.73,.5,.5], ord:[[0,1]], r:(a,b,c,d) => [[0,0,c,a],[c,0,1-c,a],[0,a,1,b-a],[0,b,d,1-b],[d,b,1-d,1-b]], s:(a,b,c,d) => [[0,'y',a,0,1],[1,'y',b,0,1],[2,'x',c,0,a],[3,'x',d,b,1]] },
+  m5:  { n:5, more:true, f:['16:9','1:1'], d:[.25,.75,.5,.5], ord:[[0,1]], r:(a,b,c,d) => [[0,0,a,c],[0,c,a,1-c],[a,0,b-a,1],[b,0,1-b,d],[b,d,1-b,1-d]], s:(a,b,c,d) => [[0,'x',a,0,1],[1,'x',b,0,1],[2,'y',c,0,a],[3,'y',d,b,1]] },
+  t14: { n:5, more:true, f:['16:9','1:1','4:5'], d:[.56,.25,.5,.75], ord:[[1,2,3]], r:(a,b,c,d) => [[0,0,1,a],[0,a,b,1-a],[b,a,c-b,1-a],[c,a,d-c,1-a],[d,a,1-d,1-a]], s:(a,b,c,d) => [[0,'y',a,0,1],[1,'x',b,a,1],[2,'x',c,a,1],[3,'x',d,a,1]] },
+  r5:  { n:5, more:true, f:['4:5','9:16'], d:[.2,.4,.6,.8], ord:[[0,1,2,3]], r:(a,b,c,d) => [[0,0,1,a],[0,a,1,b-a],[0,b,1,c-b],[0,c,1,d-c],[0,d,1,1-d]], s:(a,b,c,d) => [[0,'y',a,0,1],[1,'y',b,0,1],[2,'y',c,0,1],[3,'y',d,0,1]] },
+  c5:  { n:5, more:true, f:['16:9'], d:[.2,.4,.6,.8], ord:[[0,1,2,3]], r:(a,b,c,d) => [[0,0,a,1],[a,0,b-a,1],[b,0,c-b,1],[c,0,d-c,1],[d,0,1-d,1]], s:(a,b,c,d) => [[0,'x',a,0,1],[1,'x',b,0,1],[2,'x',c,0,1],[3,'x',d,0,1]] },
+  s5:  { n:5, more:true, f:['16:9'], sl:true, d:[.2,.4,.6,.8], ord:[[0,1,2,3]] },
+  sr5: { n:5, more:true, f:['9:16'], sl:'h', d:[.2,.4,.6,.8], ord:[[0,1,2,3]] },
+};
+const SL = 0.13;
+const SA0 = 15;             // Standardwinkel der schrägen Linie (Grad), nur 2-teilige Disposiziuns s2 / sr2 einstellbar
+const SAOK = k => k === 's2' || k === 'sr2';
+// grösster Winkel = Linie von Eck zu gegenüberliegendem Eck (mind. 45°)
+const maxA = k => { const [W, H] = dims(), r = CL[k].sl === 'h' ? H / W : W / H; return Math.max(45, Math.atan(r) * 180 / Math.PI); };
+const angOf = k => { const m = maxA(k); return Math.max(-m, Math.min(m, cs.sa && cs.sa[k] != null ? cs.sa[k] : SA0)); };
+const slOf = k => SAOK(k) && cs.sa && cs.sa[k] != null ? Math.tan(angOf(k) * Math.PI / 180) / 2 : SL;            // halbe horizontale Verschiebung der schrägen Kante, im Verhältnis zur Höhe
+const stageC = $('cStage'), cv = $('cCanvas'), cx2 = cv.getContext('2d'), cMsgEl = $('cMsg');
+const cells = [null, null, null, null, null];   // pro Part: { img, prev, iw, ih, name, z, fx, fy }
+const cs = { fmt:'16:9', lay:'c2', line:'', lw:5, sp:{}, flip:false };
+try { Object.assign(cs, JSON.parse(localStorage.getItem('collage-set') || '{}')); } catch(e){}
+if (!cs.sp || typeof cs.sp !== 'object') cs.sp = {};
+if (cs.lay === 'l12w'){ cs.lay = 'l12'; cs.sp.l12 = [1/3, .5]; }   // frühere Disposiziun «1 stretg + 2 lads» = l12 mit verschobener Linie
+if (!CL[cs.lay]) cs.lay = 'c2';
+if (!cs.sp || typeof cs.sp !== 'object') cs.sp = {};
+const okLay = k => !CL[k].f || CL[k].f.includes(cs.fmt);
+if (!okLay(cs.lay)) cs.lay = 'l12';
+let sel = 0, target = 0, hov = -1;
+const pool = [];                    // Parcadi
+const seen = new Set();             // Layers, che èn gia vegnids surpigliads (id)
+function colMsg(t, err){ cMsgEl.textContent = t; cMsgEl.classList.toggle('err', !!err); }
+const save = () => { try { localStorage.setItem('collage-set', JSON.stringify(cs)); } catch(e){} };
+const FMTS = { '16:9':[1920, 1080], '1:1':[1080, 1080], '4:5':[1080, 1350], '9:16':[1080, 1920] };
+if (!FMTS[cs.fmt]) cs.fmt = '16:9';
+const dims = () => FMTS[cs.fmt];
+const nParts = () => CL[cs.lay].n;
+
+/* Fläche einer Part als Polygon in Pixeln; an inneren Schnittkanten um die halbe Linienbreite (g) eingerückt */
+// Positionen der Trennlinien einer Disposiziun (begrenzt, damit keine Part zu schmal wird)
+function spOf(k, W, H){
+  const L = CL[k], v = (cs.sp && cs.sp[k] && cs.sp[k].length === L.d.length) ? [...cs.sp[k]] : [...L.d];
+  return clampSp(L, v, W, H);
+}
+function clampSp(L, v, W, H){
+  let lo = .1, hi = .9;
+  if (L.sl && W){ const sv = L === CL[cs.lay] ? slOf(cs.lay) : SL, m = Math.min(.5, Math.abs(L.sl === "h" ? sv * W / H : sv * H / W) + .04); lo = Math.max(lo, m); hi = Math.min(hi, 1 - m); }
+  v = v.map(x => Math.max(lo, Math.min(hi, x)));
+  // geordnete Linien: mindestens 10 % Abstand
+  for (const g of L.ord || []){
+    for (let k = 1; k < g.length; k++) v[g[k]] = Math.max(v[g[k]], v[g[k - 1]] + .1);
+    v[g[g.length - 1]] = Math.min(v[g[g.length - 1]], hi);
+    for (let k = g.length - 1; k > 0; k--) v[g[k - 1]] = Math.min(v[g[k - 1]], v[g[k]] - .1);
+  }
+  return v;
+}
+function polyOf(L, i, W, H, g, sp, flip, sv){
+  sv = sv == null ? SL : sv;
+  const e = 1e-6;
+  sp = sp || L.d;
+  if (L.sl === 'h'){
+    // schräge Linien quer: links tiefer als rechts (gespiegelt umgekehrt)
+    const d = sv * W * (flip ? -1 : 1), hs = g * Math.hypot(2 * d, W) / W, n = L.n, cut = j => sp[j - 1] * H;
+    const tl = i ? cut(i) + d + hs : 0, tr = i ? cut(i) - d + hs : 0;
+    const bl = i < n - 1 ? cut(i + 1) + d - hs : H, br = i < n - 1 ? cut(i + 1) - d - hs : H;
+    return [[0, tl], [W, tr], [W, br], [0, bl]];
+  }
+  if (L.sl){
+    const d = sv * H * (flip ? -1 : 1), hs = g * Math.hypot(2 * d, H) / H, n = L.n, cut = j => sp[j - 1] * W;
+    const lt = i ? cut(i) + d + hs : 0, lb = i ? cut(i) - d + hs : 0;
+    const rt = i < n - 1 ? cut(i + 1) + d - hs : W, rb = i < n - 1 ? cut(i + 1) - d - hs : W;
+    return [[lt, 0], [rt, 0], [rb, H], [lb, H]];
+  }
+  const [a, b, w, h] = L.r(...sp)[i];
+  let x0 = a * W, y0 = b * H, x1 = (a + w) * W, y1 = (b + h) * H;
+  if (a > e) x0 += g; if (a + w < 1 - e) x1 -= g;
+  if (b > e) y0 += g; if (b + h < 1 - e) y1 -= g;
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+const poly = (i, W, H) => polyOf(CL[cs.lay], i, W, H, cs.line ? cs.lw / 2 : 0, spOf(cs.lay, W, H), cs.flip, slOf(cs.lay));
+function bbox(P){
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+const rect = (i, W, H) => bbox(poly(i, W, H));
+function path(ctx, P){ ctx.beginPath(); P.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+function inPoly(P, x, y){
+  let inside = false;
+  for (let a = 0, b = P.length - 1; a < P.length; b = a++){
+    const [xa, ya] = P[a], [xb, yb] = P[b];
+    if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) inside = !inside;
+  }
+  return inside;
+}
+function geom(i, W, H){
+  // Mit Drehwinkel: Das Bild deckt das um den Winkel gedrehte Umfeld der Part ab (keine Lücken)
+  const R = rect(i, W, H), C = cells[i], a = (C.ang || 0) * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), Wr = R.w * Math.abs(ca) + R.h * Math.abs(sa), Hr = R.w * Math.abs(sa) + R.h * Math.abs(ca);
+  const s = Math.max(Wr / C.iw, Hr / C.ih) * C.z, dw = C.iw * s, dh = C.ih * s;
+  const sx = dw - Wr, sy = dh - Hr, ox = C.fx * sx / 2, oy = C.fy * sy / 2;
+  return { R, s, dw, dh, sx, sy, a, ca, sa, cx: R.x + R.w / 2 + ox * ca - oy * sa, cy: R.y + R.h / 2 + ox * sa + oy * ca };
+}
+const cl1 = v => Math.max(-1, Math.min(1, v));
+
+function draw(ctx, W, H, preview){
+  ctx.save();
+  ctx.fillStyle = cs.line || '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  for (let i = 0; i < nParts(); i++){
+    const P = poly(i, W, H), R = bbox(P), C = cells[i];
+    ctx.save(); path(ctx, P); ctx.clip();
+    if (C){
+      const g = geom(i, W, H);
+      const src = preview ? (before ? rawOf(C) : C.prev) : scaled(cellFull(C), g.dw, g.dh);
+      ctx.translate(g.cx, g.cy); ctx.rotate(before && preview ? 0 : g.a);
+      ctx.drawImage(src, -g.dw / 2, -g.dh / 2, g.dw, g.dh);
+    } else if (preview){
+      ctx.fillStyle = i % 2 ? '#34343a' : '#3c3c43'; ctx.fillRect(R.x, R.y, R.w, R.h);
+      // Mitte und nutzbare Breite auf halber Höhe (auch für schräge Parts)
+      const mx = P.reduce((t, p) => t + p[0], 0) / P.length, my = R.y + R.h / 2;
+      const mw = ((P[1][0] - P[0][0]) + (P[2][0] - P[3][0])) / 2;
+      const f = Math.round(Math.min(H * 0.034, mw * 0.075));
+      ctx.fillStyle = '#ececef'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `600 ${f}px system-ui, sans-serif`;
+      ctx.fillText('Trair qua maletgs', mx, my - f * 0.7);
+      ctx.fillStyle = '#9a9aa2'; ctx.font = `${Math.round(f * 0.75)}px system-ui, sans-serif`;
+      ctx.fillText('u cliccar per tscherner', mx, my + f * 0.7);
+    }
+    ctx.restore();
+  }
+  if (preview && gridOn && cells[sel]){
+    // Orientierungsgitter in der gewählten Part (beim Begradigen / Perspektive)
+    const P = poly(sel, W, H), R = bbox(P), st = H / 12;
+    ctx.save(); path(ctx, P); ctx.clip();
+    ctx.lineWidth = Math.max(1, H / 900);
+    for (const [col, off] of [['rgba(0,0,0,.55)', ctx.lineWidth], ['rgba(255,255,255,.75)', 0]]){
+      ctx.strokeStyle = col; ctx.beginPath();
+      for (let x = R.x + st; x < R.x + R.w; x += st){ ctx.moveTo(x + off, R.y); ctx.lineTo(x + off, R.y + R.h); }
+      for (let y = R.y + st; y < R.y + R.h; y += st){ ctx.moveTo(R.x, y + off); ctx.lineTo(R.x + R.w, y + off); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (preview && sepHL){
+    // gezogene / berührte Trennlinie hervorheben, Anteile anzeigen
+    const sgs = seps(W, H), S = sgs.find(o => o.j === sepHL.j); 
+    if (S){
+      const t = Math.max(3, Math.round(H / 270));
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = t * 3; ctx.beginPath(); ctx.moveTo(S.x1, S.y1); ctx.lineTo(S.x2, S.y2); ctx.stroke();
+      ctx.strokeStyle = '#ff4d64'; ctx.lineWidth = t * 1.6; ctx.stroke();
+      if (sepHL.drag){
+        const L = CL[cs.lay], sp = spOf(cs.lay, W, H), v = sp[S.j];
+        const grp = (L.ord || []).find(g => g.includes(S.j)), cuts = grp ? grp.map(j => sp[j]) : [v];
+        const parts = [...cuts, 1].map((x, k) => x - (k ? cuts[k - 1] : 0));
+        const lab = parts.map(x => Math.round(x * 100)).join(' / ');
+        const f = Math.round(H * 0.04), mx = (S.x1 + S.x2) / 2, my = (S.y1 + S.y2) / 2;
+        ctx.font = `700 ${f}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(lab).width + f;
+        ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.beginPath(); ctx.roundRect(mx - tw / 2, my - f * .8, tw, f * 1.6, f * .4); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(lab, mx, my);
+      }
+      ctx.restore();
+    }
+  }
+  if (preview && hov >= 0 && hov < nParts()){
+    const P = poly(hov, W, H), t = Math.max(3, Math.round(H / 270));
+    ctx.save(); path(ctx, P); ctx.clip();
+    ctx.fillStyle = 'rgba(255,77,100,.18)'; ctx.fill();
+    ctx.strokeStyle = '#ff4d64'; ctx.lineWidth = t * 3; path(ctx, P); ctx.stroke(); ctx.restore();
+  }
+  if (preview){
+    const P = poly(sel, W, H), t = Math.max(3, Math.round(H / 270));
+    ctx.save(); path(ctx, P); ctx.clip();
+    ctx.strokeStyle = '#ff4d64'; ctx.lineWidth = t * 2; ctx.setLineDash([t * 4, t * 2]);
+    path(ctx, P); ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+function paint(){
+  const [W, H] = dims();
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  cv.style.width = W > H ? '' : `min(100%, ${Math.round(62 * W / H)}vh)`;   // Quadrat und Hochformat nicht höher als ca. 62 % des Fensters
+  draw(cx2, W, H, true);
+  const n = nParts(), filled = cells.slice(0, n).filter(Boolean).length;
+  $('cDl').disabled = !filled;
+  const C = cells[sel];
+  $('cPartTitle').textContent = `Part ${sel + 1} da ${n}` + (C ? ' · ' + C.name : '');
+  $('cEdit').classList.toggle('off', !C);
+  const z = C ? Math.round(C.z * 100) : 100;
+  $('cZoom').value = z; $('cZoomVal').textContent = z + ' %';
+  if (ectx === 'collage' && curTab < 2) syncEdit();
+  syncLineUI();
+}
+const PRESET_LINES = ['', '#ffffff', '#000000'];
+function syncLineUI(){
+  const custom = !PRESET_LINES.includes(cs.line);
+  $('cPick').classList.toggle('on', custom);
+  if (custom) $('cPickDot').style.background = $('cLineCol').value = cs.line;
+  document.querySelectorAll('#cLine button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cs.line));
+  document.querySelectorAll('#cLw button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === +cs.lw));
+  const inp = $('cLwIn'); if (document.activeElement !== inp) inp.value = cs.lw;
+  const L = CL[cs.lay];
+  $('cAngBox').hidden = !SAOK(cs.lay);
+  { if (SAOK(cs.lay)){ const m = Math.ceil(maxA(cs.lay)), a = Math.round(angOf(cs.lay)); $('cAng').min = -m; $('cAng').max = m; $('cAng').value = a; $('cAngVal').textContent = a + '°'; } }
+  $('cFlip').hidden = !L.sl; $('cFlip').setAttribute('aria-pressed', !!cs.flip);
+  $('cSpReset').hidden = !((cs.sp && cs.sp[cs.lay] && cs.sp[cs.lay].some((v, i) => Math.abs(v - L.d[i]) > .004)) || (SAOK(cs.lay) && cs.sa && cs.sa[cs.lay] != null && cs.sa[cs.lay] !== SA0));
+}
+
+/* Steuerung: Format, Disposiziun, Lingia */
+function seg(id, key, num){
+  const bs = [...document.querySelectorAll(`#${id} button`)];
+  const sync = () => bs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v) === String(cs[key])));
+  bs.forEach(b => b.onclick = () => { cs[key] = num ? +b.dataset.v : b.dataset.v; save(); sync(); if (key === 'fmt'){ if (!okLay(cs.lay)){ cs.lay = 'l12'; save(); } buildLays(); } paint(); });
+  sync();
+}
+function icon(L){
+  const [W, H] = { '16:9':[32, 18], '1:1':[18, 18], '4:5':[18, 22.5], '9:16':[18, 32] }[cs.fmt];
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">` + Array.from({ length: L.n }, (_, i) =>
+    `<polygon points="${polyOf(L, i, W, H, 0.8, L.d, cs.flip).map(p => p.map(v => +v.toFixed(2)).join(',')).join(' ')}" fill="currentColor" stroke="currentColor" stroke-width=".6" stroke-linejoin="round"/>`).join('') + '</svg>';
+}
+let moreOpen = false;
+try { moreOpen = localStorage.getItem('collage-more') === '1'; } catch(e){}
+$('cMore').onclick = () => {
+  moreOpen = !(moreOpen || CL[cs.lay].more);
+  if (!moreOpen && CL[cs.lay].more){ cs.lay = 'c2'; sel = 0; overflowToPool(); save(); }   // zurück auf 2 Bilder, Rest ins Parcadi
+  try { localStorage.setItem('collage-more', moreOpen ? '1' : '0'); } catch(e){}
+  buildLays(); paint();
+};
+const LAYNAME = { c2:'2 colonnas', r2:'2 lingias', c3:'3 colonnas', r3:'3 lingias', l12:'1 grond a sanestra, 2 a dretga', l21:'2 a sanestra, 1 grond a dretga', t12:'1 grond survart, 2 sutvart', s2:'2 parts cun lingia sbieca', s3:'3 parts cun lingias sbiecas' , g22:'Gitter 2 × 2', c4:'4 colonnas', l13:'1 grond a sanestra, 3 a dretga', t13:'1 grond survart, 3 sutvart', br4:'Mir da quadrels', s4:'4 parts cun lingias sbiecas', t23:'2 survart, 3 sutvart', l22:'1 grond a sanestra, 2 × 2 a dretga', m5:'1 grond en il center, 2 da mintga vart', t14:'1 grond survart, 4 sutvart', c5:'5 colonnas', s5:'5 parts cun lingias sbiecas' , sr2:'2 parts cun lingia sbieca a traviers', sr3:'3 parts cun lingias sbiecas a traviers', r4:'4 lingias', sr4:'4 parts cun lingias sbiecas a traviers', mv5:'1 grond en il center, 2 survart e 2 sutvart', r5:'5 lingias', sr5:'5 parts cun lingias sbiecas a traviers' };
+function buildLays(){
+  const box = $('cLays'); box.innerHTML = '';
+  const showMore = moreOpen || CL[cs.lay].more;
+  $('cMore').setAttribute('aria-expanded', !!showMore);
+  $('cMore').textContent = showMore ? 'Damain maletgs ▴' : 'Dapli maletgs ▾';
+  for (const k of Object.keys(CL)){
+    if (!okLay(k) || (CL[k].more && !showMore)) continue;
+    const b = document.createElement('button'); b.type = 'button';
+    b.title = LAYNAME[k]; b.setAttribute('aria-label', LAYNAME[k]);
+    b.setAttribute('aria-pressed', k === cs.lay); b.innerHTML = icon(CL[k]);
+    b.onclick = () => { cs.lay = k; if (sel >= nParts()) sel = 0; overflowToPool(); save(); buildLays(); paint(); };
+    box.append(b);
+  }
+}
+seg('cFmt', 'fmt'); seg('cLine', 'line'); seg('cLw', 'lw', true);
+buildLays();
+
+/* Maletgs chargiar */
+// Jede Part hat eigene Bearbeitung wie ein Layer: 90°-Schritte, Spiegeln, Begradigen, Farben
+const CPREV = 2000;
+function mkItem(im, name){
+  const C = { orig: im, name, z: 1, fx: 0, fy: 0, q: 0, fh: false, fv: false, ang: 0, pv: 0, ph: 0, col: newCol() };
+  cellOrient(C); return C;
+}
+function orientCanvas(im, q, fh, fv, maxSide){
+  const [w0, h0] = dimsOf(im), k = Math.min(1, maxSide / Math.max(w0, h0));
+  const w1 = Math.max(1, Math.round(w0 * k)), h1 = Math.max(1, Math.round(h0 * k));
+  const w = q % 2 ? h1 : w1, h = q % 2 ? w1 : h1;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently:true }); x.imageSmoothingQuality = 'high';
+  x.translate(w / 2, h / 2); x.scale(fh ? -1 : 1, fv ? -1 : 1); x.rotate(q * Math.PI / 2);
+  x.drawImage(scaled(im, w1, h1), -w1 / 2, -h1 / 2, w1, h1);
+  return c;
+}
+function cellOrient(C){
+  const [w0, h0] = dimsOf(C.orig);
+  C.iw = C.q % 2 ? h0 : w0; C.ih = C.q % 2 ? w0 : h0;
+  const pc = persp(orientCanvas(C.orig, C.q, C.fh, C.fv, CPREV), C.pv, C.ph, C.gq);
+  C.base = pc.getContext('2d').getImageData(0, 0, pc.width, pc.height);
+  C.prev = pc; cellRecolor(C);
+}
+function cellRecolor(C){
+  const x = C.prev.getContext('2d');
+  if (isNeutral(C.col)) x.putImageData(C.base, 0, 0);
+  else x.putImageData(process(C.base, C.col), 0, 0);
+  C.full = null;
+}
+// volle Auflösung erst beim Export (zwischengespeichert, bis die Part wieder bearbeitet wird)
+function cellFull(C){
+  if (C.full) return C.full;
+  const c = persp(orientCanvas(C.orig, C.q, C.fh, C.fv, 6000), C.pv, C.ph, C.gq);
+  if (!isNeutral(C.col)){ const x = c.getContext('2d', { willReadFrequently:true }), d = x.getImageData(0, 0, c.width, c.height); x.putImageData(process(d, C.col), 0, 0); }
+  return C.full = c;
+}
+const colSel = () => cells[sel] || null;
+const colSelIndex = () => sel;
+function loadImg(file){
+  return new Promise(res => {
+    if (!file || !(file.type || '').startsWith('image/')) return res(null);
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => res(mkItem(im, file.name || 'Maletg'));
+    im.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    im.src = url;
+  });
+}
+// ab Part «start»: zuerst die angetippte Part, dann die übrigen leeren Parts
+async function colAddFiles(files, start){
+  const imgs = [...files].filter(f => f && (f.type || '').startsWith('image/'));
+  if (!imgs.length){ colMsg('Quai n\'è nagin file da maletg.', true); return false; }
+  const n = nParts();
+  let first = start ?? (cells[sel] ? -1 : sel);
+  const order = [];
+  if (first >= 0) order.push(first);
+  for (let i = 0; i < n; i++) if (!cells[i] && !order.includes(i)) order.push(i);
+  if (!order.length) order.push(sel);       // alle Parts plain: tschernida Part remplazzar
+  let k = 0, last = -1;
+  let parked = 0;
+  for (const f of imgs){
+    const C = await loadImg(f);
+    if (!C){ colMsg('Il maletg n\'ha betg pudì vegnir legì.', true); continue; }
+    if (k < order.length){ if (cells[order[k]]) pool.push(fresh(cells[order[k]])); cells[order[k]] = C; last = order[k]; k++; }
+    else { pool.push(C); parked++; }
+  }
+  if (last < 0 && !parked) return false;
+  if (last >= 0) sel = last;
+  colMsg(parked ? `${parked} ${parked === 1 ? 'maletg è vegnì parcà' : 'maletgs èn vegnids parcads'} en il parcadi.` : '');
+  renderPool();
+  paint();
+  hmark();
+  return true;
+}
+const cPick = i => { target = i; $('cFile').click(); };
+// mehrere Bilder auf einmal: zuerst die leeren Parts, der Rest kommt ins Parcadi
+$('cFile').onchange = e => { if (target === 'pool' || target === 'fill') poolAddFiles(e.target.files); else colAddFiles(e.target.files, target); e.target.value = ''; };
+
+/* Mieur / det */
+const toPx = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+function partAt(px, py){
+  const [W, H] = dims();
+  const sp = spOf(cs.lay, W, H);
+  for (let i = 0; i < nParts(); i++) if (inPoly(polyOf(CL[cs.lay], i, W, H, 0, sp, cs.flip, slOf(cs.lay)), px, py)) return i;
+  // auf der Linie: nächste Part
+  for (let i = 0; i < nParts(); i++){ const R = bbox(polyOf(CL[cs.lay], i, W, H, 0, sp, cs.flip, slOf(cs.lay))); if (px >= R.x && px <= R.x + R.w && py >= R.y && py <= R.y + R.h) return i; }
+  return -1;
+}
+function zoomPart(i, z, px, py){
+  const C = cells[i]; if (!C) return;
+  const [W, H] = dims(), g0 = geom(i, W, H);
+  const nz = Math.max(1, Math.min(5, z)); if (nz === C.z) return;
+  const r = nz / C.z, ncx = px - (px - g0.cx) * r, ncy = py - (py - g0.cy) * r;
+  C.z = nz;
+  const g = geom(i, W, H);
+  const dx = ncx - g.R.x - g.R.w / 2, dy = ncy - g.R.y - g.R.h / 2;
+  C.fx = g.sx > 0 ? cl1(2 * (dx * g.ca + dy * g.sa) / g.sx) : 0;
+  C.fy = g.sy > 0 ? cl1(2 * (-dx * g.sa + dy * g.ca) / g.sy) : 0;
+  paint();
+}
+/* Trennlinien verschieben */
+let sepHL = null;   // { j, drag }
+function seps(W, H){
+  const k = cs.lay, L = CL[k], sp = spOf(k, W, H), out = [];
+  if (L.sl === 'h'){ const d = slOf(k) * W * (cs.flip ? -1 : 1); sp.forEach((v, j) => out.push({ j, ax:'sh', x1:0, y1:v * H + d, x2:W, y2:v * H - d })); return out; }
+  if (L.sl){ const d = slOf(k) * H * (cs.flip ? -1 : 1); sp.forEach((v, j) => out.push({ j, ax:'s', x1:v * W + d, y1:0, x2:v * W - d, y2:H })); return out; }
+  for (const [j, ax, p, q1, q2] of L.s(...sp))
+    out.push(ax === 'x' ? { j, ax, x1:p * W, y1:q1 * H, x2:p * W, y2:q2 * H } : { j, ax, x1:q1 * W, y1:p * H, x2:q2 * W, y2:p * H });
+  return out;
+}
+function sepAt(px, py){
+  const [W, H] = dims(), tol = Math.max(cs.line ? cs.lw : 0, 16 * cv.width / (cv.clientWidth || cv.width));
+  let best = null, bd = tol;
+  for (const S of seps(W, H)){
+    const dx = S.x2 - S.x1, dy = S.y2 - S.y1, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - S.x1) * dx + (py - S.y1) * dy) / L2));
+    const d = Math.hypot(px - S.x1 - t * dx, py - S.y1 - t * dy);
+    if (d < bd){ bd = d; best = S; }
+  }
+  return best;
+}
+function moveSep(S, px, py){
+  const [W, H] = dims(), L = CL[cs.lay], sp = spOf(cs.lay, W, H);
+  let v = S.ax === 'x' ? px / W : S.ax === 'y' ? py / H : S.ax === 'sh' ? (py - slOf(cs.lay) * W * (cs.flip ? -1 : 1) * (1 - 2 * px / W)) / H : (px - slOf(cs.lay) * H * (cs.flip ? -1 : 1) * (1 - 2 * py / H)) / W;
+  for (const snapV of [.2, .25, 1/3, .4, .5, .6, 2/3, .75, .8]) if (Math.abs(v - snapV) < .012) v = snapV;   // einrasten
+  for (const g of L.ord || []){ const k = g.indexOf(S.j); if (k < 0) continue;
+    if (k > 0) v = Math.max(v, sp[g[k - 1]] + .1);
+    if (k < g.length - 1) v = Math.min(v, sp[g[k + 1]] - .1); }
+  sp[S.j] = v;
+  (cs.sp ||= {})[cs.lay] = clampSp(L, sp, W, H);
+}
+const sepCursor = S => !S ? '' : S.ax === 'x' ? 'col-resize' : S.ax === 'y' ? 'row-resize' : S.ax === 'sh' ? 'ns-resize' : 'ew-resize';
+let sepDrag = null;
+cv.addEventListener('pointermove', e => {
+  if (ptrs.size || sepDrag) return;
+  const S = sepAt(...toPx(e)); cv.style.cursor = sepCursor(S);
+  const nh = S ? { j: S.j, drag:false } : null;
+  if (JSON.stringify(nh) !== JSON.stringify(sepHL)){ sepHL = nh; paint(); }
+});
+cv.addEventListener('pointerleave', () => { if (!sepDrag && sepHL){ sepHL = null; cv.style.cursor = ''; paint(); } });
+cv.addEventListener('pointerdown', e => {
+  if (ptrs.size) return;
+  const [px, py] = toPx(e), S = sepAt(px, py); if (!S) return;
+  e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId);
+  sepDrag = { id: e.pointerId, S }; sepHL = { j: S.j, drag:true }; cv.style.cursor = sepCursor(S); paint();
+}, true);
+cv.addEventListener('pointermove', e => {
+  if (!sepDrag || sepDrag.id !== e.pointerId) return;
+  e.stopImmediatePropagation(); moveSep(sepDrag.S, ...toPx(e)); paint();
+}, true);
+const sepEnd = e => {
+  if (!sepDrag || sepDrag.id !== e.pointerId) return;
+  e.stopImmediatePropagation(); sepDrag = null; sepHL = null; save(); paint();
+};
+cv.addEventListener('pointerup', sepEnd, true); cv.addEventListener('pointercancel', sepEnd, true);
+cv.addEventListener('dblclick', e => {
+  const S = sepAt(...toPx(e)); if (!S) return;
+  e.stopImmediatePropagation();
+  const L = CL[cs.lay], sp = spOf(cs.lay, ...dims()); sp[S.j] = L.d[S.j]; cs.sp[cs.lay] = sp; save(); paint();
+}, true);
+$('cAng').oninput = () => { (cs.sa ||= {})[cs.lay] = +$('cAng').value; $('cAngVal').textContent = $('cAng').value + '°'; save(); paint(); };
+$('cAngVal').onclick = () => { if (cs.sa) delete cs.sa[cs.lay]; save(); paint(); };
+$('cFlip').onclick = () => { cs.flip = !cs.flip; save(); buildLays(); paint(); };
+$('cSpReset').onclick = () => { delete cs.sp[cs.lay]; if (cs.sa) delete cs.sa[cs.lay]; save(); paint(); };
+$('cLineCol').addEventListener('input', e => { cs.line = e.target.value; save(); paint(); });
+$('cLwIn').addEventListener('input', e => {
+  const v = Math.round(+e.target.value); if (!(v >= 1)) return;
+  cs.lw = Math.min(80, v); save(); paint();
+});
+$('cLwIn').addEventListener('change', e => { e.target.value = cs.lw; });
+
+const ptrs = new Map(); let dragI = -1, moved = false, pinch = null;
+cv.addEventListener('pointerdown', e => {
+  const [px, py] = toPx(e), i = partAt(px, py); if (i < 0) return;
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [px, py]);
+  if (ptrs.size === 1){ dragI = i; moved = false; if (sel !== i){ sel = i; paint(); } }
+  if (ptrs.size === 2 && cells[dragI]){
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cells[dragI].z };
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const [px, py] = toPx(e), [ox, oy] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [px, py]);
+  const C = cells[dragI]; if (!C) return;
+  if (pinch && ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    zoomPart(dragI, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    moved = true; return;
+  }
+  if (Math.abs(px - ox) + Math.abs(py - oy) > 0.5) moved = true;
+  // über dem Parcadi: nicht verschieben, sondern Ablage anzeigen
+  const overPool = !pinch && overEl(e, '#cPool');
+  poolEl.classList.toggle('over', !!overPool);
+  if (overPool) return;
+  const [W, H] = dims(), g = geom(dragI, W, H);
+  const ddx = px - ox, ddy = py - oy;
+  if (g.sx > 0) C.fx = cl1(C.fx + 2 * (ddx * g.ca + ddy * g.sa) / g.sx);
+  if (g.sy > 0) C.fy = cl1(C.fy + 2 * (-ddx * g.sa + ddy * g.ca) / g.sy);
+  cv.classList.add('drag'); paint();
+});
+function cUp(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+  if (!ptrs.size){
+    cv.classList.remove('drag');
+    poolEl.classList.remove('over');
+    if (moved && dragI >= 0 && cells[dragI] && e.type === 'pointerup' && overEl(e, '#cPool')) park(dragI);
+    else if (!moved && dragI >= 0 && !cells[dragI] && e.type === 'pointerup') cPick(dragI);
+    dragI = -1;
+  }
+}
+cv.addEventListener('pointerup', cUp); cv.addEventListener('pointercancel', cUp);
+cv.addEventListener('dblclick', e => { const [px, py] = toPx(e), i = partAt(px, py), C = cells[i]; if (C){ C.z = 1; C.fx = C.fy = 0; paint(); } });
+cv.addEventListener('wheel', e => {
+  const [px, py] = toPx(e), i = partAt(px, py); if (i < 0 || !cells[i]) return;
+  e.preventDefault(); if (sel !== i) sel = i;
+  zoomPart(i, cells[i].z * Math.exp(-e.deltaY * 0.0015), px, py); paint();
+}, { passive:false });
+stageC.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); stageC.classList.add('over'); } });
+stageC.addEventListener('dragleave', () => stageC.classList.remove('over'));
+stageC.addEventListener('drop', e => {
+  if (!e.dataTransfer.files.length) return; e.preventDefault(); stageC.classList.remove('over');
+  const [px, py] = toPx(e), i = partAt(px, py);
+  colAddFiles(e.dataTransfer.files, i >= 0 ? i : undefined);
+});
+
+/* Part tschernida */
+$('cZoom').oninput = e => { const C = cells[sel]; if (!C) return; const [W, H] = dims(), R = rect(sel, W, H), g = geom(sel, W, H);
+  zoomPart(sel, +e.target.value / 100, g.cx, g.cy); };
+$('cZoomVal').onclick = () => { const C = cells[sel]; if (C){ C.z = 1; C.fx = C.fy = 0; paint(); } };
+$('cFit').onclick = () => { const C = cells[sel]; if (C){ C.z = 1; C.fx = C.fy = 0; paint(); } };
+$('cRepl').onclick = () => cPick(sel);
+$('cDel').onclick = () => { cells[sel] = null; paint(); };
+$('cPark').onclick = () => park(sel);
+$('cSwap').onclick = () => {
+  const n = nParts(), j = (sel + 1) % n;
+  [cells[sel], cells[j]] = [cells[j], cells[sel]]; sel = j; paint();
+};
+
+/* Parcadi */
+const poolEl = $('cPool'), poolList = $('cPoolList');
+const overEl = (e, sel) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest(sel); };
+const fresh = C => (C.z = 1, C.fx = C.fy = 0, C);
+function thumb(C, w, h){
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const x = c.getContext('2d'), k = Math.max(c.width / C.prev.width, c.height / C.prev.height);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(C.prev, (c.width - C.prev.width * k) / 2, (c.height - C.prev.height * k) / 2, C.prev.width * k, C.prev.height * k);
+  return c;
+}
+function renderPool(){
+  poolList.innerHTML = '';
+  pool.forEach((C, i) => {
+    const d = document.createElement('div'); d.className = 'pthumb'; d.title = C.name + ' – trair sin ina part u cliccar';
+    d.append(thumb(C, 104, 70));
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+    x.title = 'Allontanar'; x.setAttribute('aria-label', 'Allontanar ' + C.name);
+    x.onpointerdown = e => e.stopPropagation();
+    x.onclick = () => { pool.splice(i, 1); renderPool(); };
+    d.append(x);
+    d.addEventListener('pointerdown', e => poolDrag(e, i, d));
+    poolList.append(d);
+  });
+  $('cPoolEmpty').hidden = pool.length > 0;
+  $('cPoolN').textContent = pool.length ? `(${pool.length})` : '';
+}
+function park(i){
+  const C = cells[i]; if (!C) return;
+  pool.push(fresh(C)); cells[i] = null; renderPool(); paint();
+}
+// Maletg dal parcadi en ina part; il maletg che steva là vegn parcà al medem lieu
+function placeFromPool(idx, part){
+  if (part < 0 || part >= nParts()) return;
+  const C = pool.splice(idx, 1)[0];
+  if (cells[part]) pool.splice(idx, 0, fresh(cells[part]));
+  cells[part] = fresh(C); sel = part; renderPool(); paint();
+}
+function overflowToPool(){
+  for (let i = nParts(); i < cells.length; i++) if (cells[i]){ pool.push(fresh(cells[i])); cells[i] = null; }
+  renderPool();
+}
+function poolDrag(e, idx, el){
+  if (e.button > 0) return;
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY; let ghost = null;
+  el.setPointerCapture(e.pointerId);
+  const move = ev => {
+    if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6){
+      ghost = document.createElement('div'); ghost.className = 'pghost'; ghost.append(thumb(pool[idx], 104, 70));
+      document.body.append(ghost); el.style.opacity = '.35';
+    }
+    if (!ghost) return;
+    ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+    let h = -1;
+    if (overEl(ev, '#cCanvas')){ const [px, py] = toPx(ev); h = partAt(px, py); }
+    if (h !== hov){ hov = h; paint(); }
+  };
+  const up = ev => {
+    el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    const target = hov; hov = -1;
+    if (ghost){ ghost.remove(); el.style.opacity = ''; if (ev.type === 'pointerup' && target >= 0) placeFromPool(idx, target); else paint(); }
+    else if (ev.type === 'pointerup') placeFromPool(idx, sel);   // cliccar: en la part tschernida
+  };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+async function poolAddFiles(files){
+  files = [...files];   // Kopie: die Dateiliste des Eingabefelds wird sonst nach dem ersten Bild geleert
+  let n = 0;
+  for (const f of files){ const C = await loadImg(f); if (C){ pool.push(C); n++; renderPool(); } }
+  if (!n) colMsg('Quai n\'è nagin file da maletg.', true);
+  renderPool(); hmark();
+}
+$('cPoolAdd').onclick = () => { target = 'pool'; $('cFile').click(); };
+poolEl.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); e.stopPropagation(); poolEl.classList.add('over'); } });
+poolEl.addEventListener('dragleave', () => poolEl.classList.remove('over'));
+poolEl.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); poolEl.classList.remove('over'); poolAddFiles(e.dataTransfer.files); });
+
+/* Maletgs dals layers surpigliar (cun rotaziun, spievlaziun e colurs) */
+function fromLayer(L){
+  const [w, h] = dimsOf(L.src), k = Math.min(1, 4096 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const x = c.getContext('2d', { willReadFrequently:true }); x.imageSmoothingQuality = 'high';
+  x.drawImage(scaled(srcFull(L), c.width, c.height), 0, 0, c.width, c.height);
+  if (!isNeutral(L.col)){ x.putImageData(process(x.getImageData(0, 0, c.width, c.height), L.col), 0, 0); }
+  const C = mkItem(c, L.name); C.lid = L.id; C.ver = L.ver + '|' + (L.ang || 0); C.ang = L.ang || 0; return C;
+}
+function colFromLayers(){
+  const src = layers.filter(L => L.src && L.blur !== 'only');
+  // bereits übernommene, inzwischen bearbeitete Layers aktualisieren (Ausschnitt bleibt)
+  for (const arr of [cells, pool]) arr.forEach((C, i) => {
+    if (!C || C.lid == null) return;
+    const L = src.find(l => l.id === C.lid);
+    if (L && L.ver + '|' + (L.ang || 0) !== C.ver){ const N = fromLayer(L); N.z = C.z; N.fx = C.fx; N.fy = C.fy; Object.assign(N, { q: C.q, fh: C.fh, fv: C.fv, pv: C.pv, ph: C.ph, gq: C.gq, guides: C.guides, col: { ...C.col } }); cellOrient(N); arr[i] = N; }
+  });
+  const neu = src.filter(L => !seen.has(L.id));
+  neu.forEach(L => seen.add(L.id));
+  if (neu.length){
+    const empty = !cells.some(Boolean) && !pool.length;
+    if (empty && neu.length <= 3){
+      const want = neu.length <= 2 ? 2 : 3;
+      if (nParts() !== want){ cs.lay = want === 2 ? 'c2' : 'c3'; save(); buildLays(); }
+      neu.forEach((L, i) => { cells[i] = fromLayer(L); });
+      sel = 0;
+      colMsg(neu.length === 1 ? 'Surpiglià il maletg dals layers.' : `Surpiglià ${neu.length} maletgs dals layers.`);
+    } else {
+      neu.forEach(L => pool.push(fromLayer(L)));
+      colMsg(neu.length === 1 ? '1 maletg dals layers è en il parcadi.' : `${neu.length} maletgs dals layers èn en il parcadi.`);
+    }
+  }
+  renderPool(); paint();
+}
+
+/* Export */
+$('cDl').onclick = () => {
+  const [W, H] = dims();
+  colMsg('Elavurel…');
+  setTimeout(() => { try {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    draw(c.getContext('2d'), W, H, false);
+    c.toBlob(b => {
+      if (!b){ colMsg('Export betg reussì.', true); return; }
+      const d = new Date(), z = n => String(n).padStart(2, '0');
+      const name = `collascha_${W}x${H}_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.png`;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      colMsg(`Memorisà: ${name} (${W} × ${H} px)`);
+    }, 'image/png');
+  } catch(e){ colMsg('Export betg reussì.', true); } }, 30);
+};
+renderPool();
+paint();
+if (colOn()) colFromLayers();
+
+/* ---------- Revocar / repeter ---------- */
+// Momentaufnahmen der Einstellungen (Bilddaten werden nur referenziert, nicht kopiert)
+const HP = ['col', 'q', 'fh', 'fv', 'ang', 'pv', 'ph', 'gq', 'guides'];
+const LPK = [...HP, 'x', 'y', 's', 'mode', 'blur', 'visible', 'locked', 'name'], CPK = [...HP, 'z', 'fx', 'fy'];
+let uidN = 0;
+const uidOf = o => o.id != null ? 'L' + o.id : (o.uid ||= 'c' + (++uidN));
+const cp = v => v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
+const pickP = (o, keys) => { const r = {}; for (const k of keys) r[k] = cp(o[k]); return r; };
+function snap(){
+  return {
+    layers: layers.map(L => ({ o: L, p: pickP(L, LPK) })), active,
+    cells: cells.map(C => C && { o: C, p: pickP(C, CPK) }),
+    pool: pool.map(C => ({ o: C, p: pickP(C, CPK) })),
+    cs: cp(cs), sel
+  };
+}
+const keyOf = S => JSON.stringify([S.layers.map(e => [uidOf(e.o), e.p]), S.cells.map(e => e && [uidOf(e.o), e.p]), S.pool.map(e => [uidOf(e.o), e.p]), S.cs]);
+const undoS = [], redoS = [];
+let hcur = snap(), hkey = keyOf(hcur), restoring = false;
+function histUI(){ $('undoBtn').disabled = !undoS.length; $('redoBtn').disabled = !redoS.length; }
+function hmark(){
+  if (restoring || before) return;
+  const S = snap(), k = keyOf(S);
+  if (k === hkey){ hcur = S; return; }
+  undoS.push(hcur); if (undoS.length > 80) undoS.shift();
+  redoS.length = 0; hcur = S; hkey = k; histUI();
+}
+function applyP(o, p, isCell){
+  const geo = ['q', 'fh', 'fv'].some(k => !!o[k] !== !!p[k] || (k === 'q' && (o.q || 0) !== (p.q || 0)));
+  const warp = (o.pv || 0) !== (p.pv || 0) || (o.ph || 0) !== (p.ph || 0) || JSON.stringify(o.gq || null) !== JSON.stringify(p.gq || null);
+  const colCh = JSON.stringify(o.col) !== JSON.stringify(p.col), blurCh = o.blur !== p.blur;
+  for (const k in p) o[k] = cp(p[k]);
+  if (isCell){ if (geo || warp) cellOrient(o); else if (colCh) cellRecolor(o); return; }
+  if (geo) orient(o); else if (warp) reprev(o); else if (colCh) recolor(o);
+  else if (blurCh && o.blur) makeBlur(o);
+}
+function restore(S){
+  restoring = true;
+  try {
+    const keep = new Set(S.layers.map(e => e.o));
+    layers.forEach(L => { if (!keep.has(L)){ L.el.remove(); if (L.bg) L.bg.remove(); } });
+    layers.length = 0;
+    for (const { o: L, p } of S.layers){
+      if (!L.el.isConnected) clip.appendChild(L.el);
+      if (L.bg && !L.bg.isConnected) clip.insertBefore(L.bg, L.el);
+      applyP(L, p, false); layers.push(L);
+    }
+    active = S.active && keep.has(S.active) ? S.active : layers[layers.length - 1] || null;
+    for (let i = 0; i < cells.length; i++){ const e = S.cells[i]; cells[i] = e ? (applyP(e.o, e.p, true), e.o) : null; }
+    pool.length = 0; for (const e of S.pool){ applyP(e.o, e.p, true); pool.push(e.o); }
+    Object.assign(cs, { sp:{}, flip:false }, cp(S.cs)); save();
+    for (const [id, key] of [['cFmt', 'fmt'], ['cLine', 'line'], ['cLw', 'lw']])
+      document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v) === String(cs[key])));
+    buildLays();
+    sel = Math.min(S.sel, nParts() - 1);
+    refreshOrigFmt(); renderList(); render(); renderPool(); paint(); syncEdit();
+  } finally { restoring = false; }
+}
+function undo(){
+  hmark(); if (!undoS.length) return;
+  redoS.push(hcur); hcur = undoS.pop(); hkey = keyOf(hcur); restore(hcur); hcur = snap(); hkey = keyOf(hcur); histUI();   // Zustand nach dem Einpassen übernehmen
+}
+function redo(){
+  hmark(); if (!redoS.length) return;
+  undoS.push(hcur); hcur = redoS.pop(); hkey = keyOf(hcur); restore(hcur); hcur = snap(); hkey = keyOf(hcur); histUI();   // Zustand nach dem Einpassen übernehmen
+}
+$('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
+// Nach jeder abgeschlossenen Handlung eine Momentaufnahme (gleiche Zustände werden zusammengefasst)
+const hsoon = () => setTimeout(hmark, 0);
+['pointerup', 'change', 'click', 'keyup', 'drop', 'dblclick'].forEach(t => document.addEventListener(t, hsoon));
+let wheelT = 0; document.addEventListener('wheel', () => { clearTimeout(wheelT); wheelT = setTimeout(hmark, 400); }, { passive:true });
+const typing = t => t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['range', 'button', 'checkbox', 'radio'].includes(t.type)));
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y')){
+    if (typing(e.target)) return;
+    e.preventDefault();
+    if (!gModal.hidden){ if (k === 'z' && !e.shiftKey){ gLines.pop(); gDraw(); } return; }
+    if (k === 'y' || e.shiftKey) redo(); else undo();
+    return;
+  }
+  if (k === 'a' && curTab !== 3 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !typing(e.target) && gModal.hidden) setBefore(true);
+});
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'a') setBefore(false); });
+histUI();
+
+/* ---------- Avant / suenter ---------- */
+function rawOf(C){
+  const k = C.q + ',' + C.fh + ',' + C.fv;
+  if (C.rawK !== k){ C.raw = orientCanvas(C.orig, C.q, C.fh, C.fv, CPREV); C.rawK = k; }
+  return C.raw;
+}
+function setBefore(on){
+  if (on === before) return;
+  before = on;
+  document.body.classList.toggle('before', on);
+  $('baBtn').setAttribute('aria-pressed', on);
+  if ($('collage').hidden){
+    // Layers: Original ohne Farben, Perspektive und Begradigen
+    layers.forEach(L => {
+      if (on){ const el = L.el, x = el.getContext('2d'); x.clearRect(0, 0, el.width, el.height); x.drawImage(scaled(L.src, el.width, el.height), 0, 0, el.width, el.height); }
+      else { const v = L.ver; recolor(L); L.ver = v; }
+    });
+    render();
+  } else paint();
+}
+const ba = $('baBtn');
+ba.addEventListener('pointerdown', e => { e.preventDefault(); ba.setPointerCapture(e.pointerId); setBefore(true); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ba.addEventListener(t, () => setBefore(false)));
+ba.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat){ e.preventDefault(); setBefore(true); } });
+ba.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') setBefore(false); });
+window.addEventListener('blur', () => setBefore(false));
+
+/* ---------- Arcunar parameters (Clerezza + colurs als Voreinstellung, nur in diesem Browser) ---------- */
+const PKEY = 'maletgs-presets';
+let presets = [];
+try { presets = (JSON.parse(localStorage.getItem(PKEY) || '[]') || []).filter(p => p && p.name && p.col); } catch(e){}
+const savePresets = () => { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch(e){} };
+const sayAny = (t, err) => ($('collage').hidden ? setMsg : colMsg)(t, err);
+function applyCol(A, col){
+  A.col = { ...newCol(), ...col };
+  if (isCell(A)) cellRecolor(A); else { recolor(A); updateThumb(A); }
+}
+function refreshAfterCol(){ if ($('collage').hidden) render(); else { paint(); renderPool(); } syncEdit(); }
+function renderPresets(){
+  const box = $('presets'); box.innerHTML = '';
+  presets.forEach((p, i) => {
+    const chip = document.createElement('span'); chip.className = 'pchip';
+    const a = document.createElement('button'); a.type = 'button'; a.textContent = p.name; a.title = 'Applitgar «' + p.name + '» al maletg tschernì';
+    a.onclick = () => { const A = editTarget(); if (!A || A.locked) return; applyCol(A, p.col); refreshAfterCol(); sayAny(`Applitgà «${p.name}».`); };
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'pdel'; d.textContent = '×';
+    d.title = 'Stizzar «' + p.name + '»'; d.setAttribute('aria-label', d.title);
+    d.onclick = () => { presets.splice(i, 1); savePresets(); renderPresets(); };
+    chip.append(a, d); box.append(chip);
+  });
+  $('noPresets').hidden = presets.length > 0;
+}
+function savePreset(){
+  const A = editTarget(); if (!A) return;
+  const inp = $('presetName'), name = inp.value.trim() || 'Parameters ' + (presets.length + 1);
+  const col = { ...newCol(), ...A.col }, j = presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+  if (j >= 0) presets[j] = { name, col }; else presets.push({ name, col });
+  savePresets(); renderPresets(); inp.value = '';
+  sayAny(j >= 0 ? `«${name}» actualisà.` : `«${name}» arcunà.`);
+}
+$('presetSave').onclick = savePreset;
+$('presetName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); savePreset(); } });
+$('presetAll').onclick = () => {
+  const A = editTarget(); if (!A) return;
+  const all = ectx === 'collage' ? [...cells.filter(Boolean), ...pool] : layers.filter(L => !L.locked);
+  all.forEach(o => { if (o !== A) applyCol(o, A.col); });
+  refreshAfterCol(); sayAny(`Applitgà a ${all.length} ${all.length === 1 ? 'maletg' : 'maletgs'}.`);
+};
+renderPresets();
+
+/* ---------- expert / experimental: zusätzliche Regler ein-/ausblenden ---------- */
+(() => {
+  const btn = $('expertBtn'), boxEl = $('expertBox');
+  const set = on => { boxEl.hidden = !on; btn.setAttribute('aria-pressed', on); };
+  try { set(localStorage.getItem('maletgs-expert') === '1'); } catch (e) {}
+  btn.onclick = () => { const on = boxEl.hidden; set(on); try { localStorage.setItem('maletgs-expert', on ? '1' : '0'); } catch (e) {} };
+  ['dc1', 'dc2'].forEach(id => $(id).addEventListener('input', () => {
+    const A = editTarget(); if (!A || A.locked) return;
+    A.col[id] = $(id).value;
+    cancelAnimationFrame(colRaf);
+    colRaf = requestAnimationFrame(() => { if (isCell(A)){ cellRecolor(A); paint(); renderPool(); } else { recolor(A); render(); updateThumb(A); } });
+  }));
+})();
+</script>
+<script src="/handoff.js"></script>
+<script src="/like.js" defer></script>
+</body>
+</html>

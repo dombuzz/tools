@@ -1,0 +1,230 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus artitgel.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Integrescha in link dal CMS, in link URN u la URL d&#x27;in artitgel publitgà – il tool dat ora ils auters links, era per artitgels che n&#x27;èn anc betg publitgads.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Links d&#x27;artitgels">
+<meta property="og:description" content="Integrescha in link dal CMS, in link URN u la URL d&#x27;in artitgel publitgà – il tool dat ora ils auters links, era per artitgels che n&#x27;èn anc betg publitgads.">
+<meta property="og:url" content="https://tools.dombuzz.ch/de/artitgel">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<title>Links d'artitgels</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 27 27'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#121214; --card:#1c1c1f; --field:#26262a; --text:#ececef; --muted:#9a9aa2; --line:#2f2f34;
+  --accent:#ff4d64; --on-accent:#121214; --warn:#f0b454; --ok:#5fd29a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+p.sub{margin:0 0 18px;color:var(--muted);font-size:.9rem}
+label.lbl{display:block;margin:0 0 6px;font-size:.85rem;color:var(--muted)}
+input.txt{width:100%;padding:12px 14px;font:inherit;font-size:.95rem;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;outline:none}
+input.txt:focus{border-color:var(--accent)}
+.status{min-height:1.4em;margin:8px 0 18px;font-size:.85rem;color:var(--muted)}
+.status.warn{color:var(--warn)}
+.status code{font-size:.8rem;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
+.tab{background:transparent;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);border-radius:8px 8px 0 0;padding:10px 14px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.tab:hover{color:var(--text)}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.out{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.url{word-break:break-all;user-select:all;font-size:.95rem;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{font:inherit;font-weight:600;font-size:.9rem;border:1px solid var(--line);background:transparent;color:var(--text);padding:8px 16px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.hint{margin:12px 0 0;font-size:.85rem;color:var(--muted)}
+.url.wait{color:var(--muted);user-select:none}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.legend{margin:16px 0 0;font-size:.85rem;color:var(--muted)}
+.legend summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.legend summary:hover{color:var(--accent)}
+.legend dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 0}
+.legend dt{font-weight:600;color:var(--text)}
+.legend dd{margin:0}
+.legend p{margin:10px 0 0}
+.pub{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:700;vertical-align:1px}
+.pub.no{color:var(--warn);border:1px solid var(--warn)}
+.pub.ok{color:var(--ok);border:1px solid var(--ok)}
+[hidden]{display:none!important}
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/artitgel"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/artitgel"></head>
+<body>
+<main>
+  <a class="homelink" href="/">← Tools</a>
+  <h1>Links d'<span class="acc">artitgels</span></h1>
+  <p class="sub">Integrescha in link dal CMS, in link URN u la URL d'in artitgel publitgà – il tool dat ora ils auters links, era per artitgels che n'èn anc betg publitgads.</p>
+
+  <label class="lbl" for="inp">Link dal CMS, link URN u URL da l'artitgel</label>
+  <input class="txt" id="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://nora.srfdigital.ch/ui/rtr_cultura/articles/…" autofocus>
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div id="result" hidden>
+    <div class="tabs" role="tablist" aria-label="Tip da link">
+      <button class="tab" role="tab" data-k="preview" aria-selected="false">Prevista</button>
+      <button class="tab" role="tab" data-k="edit" aria-selected="false">Elavurar</button>
+      <button class="tab" role="tab" data-k="text" aria-selected="false">Link uffizial</button>
+    </div>
+    <div class="out">
+      <div class="url" id="url"></div>
+      <div class="row">
+        <button class="btn primary" id="copy" type="button">Copiar</button>
+        <a class="btn" id="open" target="_blank" rel="noopener">Avrir</a>
+      </div>
+      <p class="hint" id="hint"></p>
+    </div>
+    <details class="legend">
+      <summary>Legenda</summary>
+      <dl>
+        <dt>Prevista</dt><dd>Prevista da l'artitgel en il CMS – be cun login dal CMS.</dd>
+        <dt>Elavurar</dt><dd>L'artitgel en il CMS per elavurar – be cun login dal CMS.</dd>
+        <dt>URN-Link</dt><dd>Link permanent cun l'ID (rtr.ch/article/…). Cumpara empè dal «Link uffizial», uschè ditg che l'artitgel n'è anc betg publitgà – per newsletters e posts da social media planisads.</dd>
+        <dt>Link uffizial</dt><dd>La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà.</dd>
+      </dl>
+      <p>Cun ina URL publica sco input mussa il tool be «Prevista» ed «Elavurar».</p>
+    </details>
+  </div>
+</main>
+<script>
+(() => {
+  const NORA = 'https://nora.srfdigital.ch', RTR = 'https://www.rtr.ch', DEF = 'rtr_cultura';
+  const API = 'https://fragrant-grass-c193.zappa-pfadi.workers.dev/artitgel';
+  const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  const SECRE = /\/ui\/([A-Za-z0-9_-]+)\/(?:articles|preview\/article)\//;
+  const $ = id => document.getElementById(id);
+  const KIND = { edit: "link d'elavuraziun (CMS)", preview: 'link da prevista (CMS)', urn: 'link URN', id: 'ID', text: 'ID da l\'artitgel' };
+  const HINT = {
+    preview: "Prevista da l'artitgel en il CMS. Be per persunas cun login dal CMS.",
+    edit: "L'artitgel en il CMS per elavurar. Be per persunas cun login dal CMS.",
+    urn: "Link permanent cun l'ID. Funcziuna per tuts, uschespert che l'artitgel è publitgà – era gia ordavant per newsletters e posts da social media planisads.",
+    text: "La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà."
+  };
+  const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  let tab = get('dbz-artitgel-tab', 'text'); if (!HINT[tab] || tab === 'urn') tab = 'text';
+  let id = '', portal = DEF, text = '', textState = '', title = '', kind = '', seq = 0, lastErr = '';
+
+  const link = k => {
+    const s = encodeURIComponent(portal);
+    return k === 'edit' ? `${NORA}/ui/${s}/articles/${id}` : k === 'preview' ? `${NORA}/ui/${s}/preview/article/${id}` : k === 'text' ? text : `${RTR}/article/${id}`;
+  };
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function say(html, warn) { const s = $('status'); s.innerHTML = html; s.classList.toggle('warn', !!warn); }
+  function status() {
+    const pub = kind === 'text' ? '' : textState === 'ok' ? ' <span class="pub ok">Publitgà</span>' : textState === 'none' ? ' <span class="pub no">Anc betg publitgà</span>' : '';
+    say(`Enconuschì: ${KIND[kind]}${kind !== 'text' && portal !== DEF ? ` · portal <code>${esc(portal)}</code>` : ''} · <code>${id}</code>${pub}` + (title ? `<br>«${esc(title)}»` : ''));
+  }
+
+  async function lookup(q, my) {
+    textState = 'wait'; paint();
+    try {
+      const r = await fetch(API + '?u=' + encodeURIComponent(q));
+      const d = await r.json();
+      if (my !== seq) return null;
+      if (!r.ok || d.error) { textState = 'none'; lastErr = d.error ? d.error + (d.status ? ' · HTTP ' + d.status : '') : 'HTTP ' + r.status; paint(); return null; }
+      text = d.url || ''; title = d.title || ''; textState = text ? 'ok' : 'none';
+      if (d.portal && portal === DEF && kind === 'text') portal = d.portal; // Portal aus dem Artikel (für CMS-Links)
+      return d;
+    } catch (e) { if (my === seq) { textState = 'err'; paint(); } return null; }
+  }
+
+  async function parse() {
+    const my = ++seq;
+    const t = $('inp').value.trim();
+    id = ''; text = ''; title = ''; textState = ''; portal = DEF;
+    if (!t) { say(''); $('result').hidden = true; return; }
+    const m = UUID.exec(t);
+    if (!m) {
+      if (/^https?:\/\/(www\.)?rtr\.ch\/./i.test(t)) { // URL cun text: ID via Worker aus dem Quelltext holen
+        $('result').hidden = true;
+        say('Tschertg l\'ID da l\'artitgel …');
+        kind = 'text'; lastErr = '';
+        const d = await lookup(t, my);
+        if (my !== seq) return;
+        if (!d || !d.id) { say("Chattà nagin artitgel sin questa URL. È l'artitgel gia publitgà?" + (lastErr ? ` <code>(${esc(lastErr)})</code>` : ''), true); return; }
+        id = d.id; kind = 'text';
+        // Portal fürs CMS: aus dem Artikel, sonst aus dem ersten Pfadteil (rtr.ch/novitads/… -> rtr_novitads)
+        const seg = (t.match(/rtr\.ch\/([a-z]+)\//i) || [])[1];
+        portal = d.portal || (seg && ['novitads', 'cultura', 'sport'].includes(seg.toLowerCase()) ? 'rtr_' + seg.toLowerCase() : DEF); if (!text) { text = t.split(/[?#]/)[0]; textState = 'ok'; }
+        status(); $('result').hidden = false; paint();
+        window.dispatchEvent(new Event('dbz-success'));
+        return;
+      }
+      $('result').hidden = true;
+      say("Chattà nagin ID. Integrescha in link dal CMS, in link URN u la URL d'in artitgel publitgà.", true);
+      return;
+    }
+    id = m[0].toLowerCase();
+    kind = /\/preview\//.test(t) ? 'preview' : /\/articles\//.test(t) ? 'edit' : /rtr\.ch\/article\//i.test(t) ? 'urn' : 'id';
+    const sec = SECRE.exec(t);
+    portal = sec ? sec[1] : DEF;
+    status(); $('result').hidden = false; paint();
+    window.dispatchEvent(new Event('dbz-success'));
+    await lookup(id, my); // URL cun text nachladen (nur wenn publiziert)
+    if (my !== seq) return;
+    status(); paint();
+  }
+
+  // URL cun text eingegeben -> nur Prevista und Elavurar; Link mit ID -> dazu «Link». Nicht publiziert -> «Link uffizial» zeigt den Link URN.
+  const shown = () => kind === 'text' ? ['preview', 'edit'] : ['preview', 'edit', 'text'];
+  function paint() {
+    if (!id) return;
+    const vis = shown(), cur = vis.includes(tab) ? tab : vis[0];
+    document.querySelectorAll('.tab').forEach(b => { b.hidden = !vis.includes(b.dataset.k); b.setAttribute('aria-selected', String(b.dataset.k === cur)); });
+    const tab0 = tab; tab = cur;
+    const box = $('url');
+    // Link uffizial noch nicht da (Artikel nicht publiziert bzw. Server weg): stattdessen den Link URN zeigen und kopierbar machen
+    const unpub = tab === 'text' && (textState === 'none' || textState === 'err');
+    // nicht publiziert: Tab heisst «URN-Link» statt «Link uffizial»
+    document.querySelector('.tab[data-k=text]').textContent = textState === 'none' || textState === 'err' ? 'URN-Link' : 'Link uffizial';
+    const u = unpub ? `${RTR}/article/${id}` : link(tab);
+    const waiting = tab === 'text' && textState === 'wait';
+    box.classList.toggle('wait', waiting);
+    box.textContent = waiting ? 'Chargel …' : u;
+    $('open').href = waiting ? '#' : u;
+    $('open').setAttribute('aria-disabled', waiting); $('copy').setAttribute('aria-disabled', waiting);
+    $('hint').textContent = !unpub ? HINT[tab] : textState === 'none'
+      ? "L'artitgel n'è anc betg publitgà – qua il link URN. El funcziuna per tuts, uschespert che l'artitgel è publitgà – era per newsletters e posts da social media planisads."
+      : "Il link uffizial n'ha betg pudì vegnir chargià – qua il link URN. El funcziuna per tuts, uschespert che l'artitgel è publitgà.";
+    tab = tab0; // gespeicherte Wahl nicht überschreiben
+  }
+
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.k; put('dbz-artitgel-tab', tab); paint(); }));
+  $('inp').addEventListener('input', parse);
+  $('open').addEventListener('click', () => window.dispatchEvent(new Event('dbz-success')));
+  $('copy').addEventListener('click', async () => {
+    const u = $('url').textContent, b = $('copy');
+    let ok = false;
+    try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {
+      const r = document.createRange(); r.selectNodeContents($('url')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (x) {}
+    }
+    b.textContent = ok ? 'Copià' : 'Betg reussì – marcar a maun';
+    setTimeout(() => { b.textContent = 'Copiar'; }, 1800);
+    if (ok) window.dispatchEvent(new Event('dbz-success'));
+  });
+  parse();
+})();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>

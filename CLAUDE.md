@@ -27,6 +27,13 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - Farben nur über die CSS-Variablen (`--card`, `--mono`, `--accent` …), damit Hell und Dunkel funktionieren.
 - Akzentfarbe ist das Rot/Koralle der Seite, rote Schalter nie mit Transparenz überschreiben.
 
+## Deutsche Fassung (`/de/…`)
+- `/de/<seite>` ist eine automatisch erzeugte deutsche Spiegelung der rumantschen Originale (Seitenliste: `i18n/pages.py`; nicht dabei: `social/`, `lab/`, Dashboard). **`de/` und `i18n/de.js` nie von Hand ändern**, sie entstehen mit `python3 i18n/build_de.py` (läuft auch als GitHub Action `build-de.yml` bei jedem Push auf `main`).
+- Übersetzt wird zur Laufzeit (`i18n/i18n.js`) anhand des Wörterbuchs `i18n/de.json`: Schlüssel ist der **exakte rumantsche Originaltext** (Leerraum normalisiert, bei Blöcken mit Auszeichnung das normalisierte `innerHTML`), Wert der deutsche Text. Muster mit `{n}`-Platzhaltern für dynamische Texte. Fehlt ein Eintrag, bleibt der rumantsche Text stehen.
+- **Neuer oder geänderter Oberflächentext auf einer gespiegelten Seite = deutschen Eintrag in `i18n/de.json` im selben Commit ergänzen.** Danach `CHROME_PATH=/usr/bin/google-chrome python3 i18n/check.py` (meldet Lücken; Eigennamen stehen in `i18n/ignore.txt`). Glossar: `i18n/glossar.md`.
+- Neue Seite spiegeln: in `i18n/pages.py` UND in `DE_PAGES` in `theme.js` eintragen (`build_de.py` prüft, dass beide übereinstimmen). Inhalte, die nicht übersetzt werden dürfen (z. B. Plandaten), mit `translate="no"` markieren.
+- Seiten laden unter `/de/` Skripte mit `window.DBZ_LANG==='de'` im Blick: eigene Pfade/Iframes brauchen dann den Präfix `/de` (Beispiele: `plan-core.js`, `segnapaginas.html`, `votaziuns.html`). Statistik zählt `/de/…` unter derselben Tool-Kennung (`like.js`).
+
 ## Statistik und Kennungen
 - Tool-Kennung kommt aus dem Pfad. Social-Tools: `social-<id>`. Namen und Gruppen stehen im Worker (`NAMES`, `GROUP`). Neue Tools dort eintragen, sonst erscheinen sie unbenannt im Dashboard.
 - Das Dashboard (`dashboard.html`) liest `/stats` vom Worker. Neue Messwerte brauchen Anpassungen in beiden Dateien.

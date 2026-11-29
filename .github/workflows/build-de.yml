@@ -1,0 +1,40 @@
+name: Deutsche Fassung
+# Erzeugt /de/ und i18n/de.js neu, wenn Originalseiten oder das Wörterbuch geändert wurden, und meldet fehlende Übersetzungen.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['de/**', 'i18n/de.js']
+  workflow_dispatch:
+concurrency:
+  group: build-de
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: de/ neu erzeugen
+        run: python3 i18n/build_de.py
+      - name: Änderungen einchecken
+        run: |
+          if [ -n "$(git status --porcelain de i18n/de.js)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add de i18n/de.js
+            git commit -m "Deutsche Fassung neu erzeugt"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "de/ ist aktuell"
+          fi
+      - name: Fehlende Übersetzungen melden
+        continue-on-error: true
+        run: |
+          pip install playwright && playwright install --with-deps chromium
+          python3 i18n/check.py | tee check.txt
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; cat check.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"

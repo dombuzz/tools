@@ -1,0 +1,245 @@
+<!doctype html>
+<!-- Automatisch erzeugt aus Resizer2000.html (i18n/build_de.py) – nicht von Hand ändern -->
+<html lang="de">
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=7855294a"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/heic.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Reducir maletgs sin 2000 px a la vart lunga.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Resizer 2000">
+<meta property="og:description" content="Reducir maletgs sin 2000 px a la vart lunga.">
+<meta property="og:url" content="https://tools.dombuzz.ch/de/Resizer2000">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<title>Resizer 2000</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='15.3 15.3 69.4 69.4'%3E%3Cpath d='M24 76V40h12M76 24v36H64M24 76l52-52' stroke='%23ff4d64' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#121214; --card:#1c1c1f; --text:#ececef; --muted:#9a9aa2;
+    --accent:#ff4d64; --accent-dark:#d93a50; --border:#2f2f34;
+    --ok:#4caf6f; --err:#ff6b7d; --mono:#26262a; color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:40px 16px; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh; display:flex; justify-content:center;
+  }
+  .container{ width:100%; max-width:640px; }
+  h1{ font-size:1.4rem; margin:0 0 4px; letter-spacing:-0.01em; }
+  .subtitle{ color:var(--muted); font-size:0.9rem; margin:0 0 20px; line-height:1.5; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:20px; }
+  .lbl{ display:block; font-size:0.8rem; font-weight:600; margin-bottom:6px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .drop{
+    border:2px dashed var(--border); border-radius:12px; padding:36px 16px; text-align:center;
+    background:var(--mono); cursor:pointer; transition:border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over{ border-color:var(--accent); }
+  .drop strong{ display:block; font-size:1rem; margin-bottom:4px; }
+  .drop span{ color:var(--muted); font-size:0.85rem; }
+  .row{ display:flex; gap:16px; flex-wrap:wrap; margin-top:18px; }
+  .row > div{ flex:1 1 160px; }
+  select, input[type=number]{
+    width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px;
+    background:var(--mono); color:var(--text); font-size:0.95rem; font-family:inherit;
+  }
+  input[type=range]{ width:100%; accent-color:var(--accent); }
+  .check{ display:flex; align-items:center; gap:8px; font-size:0.9rem; margin-top:14px; color:var(--text); }
+  .check input{ accent-color:var(--accent); width:16px; height:16px; }
+  button{
+    background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; padding:10px 16px;
+    font-size:0.9rem; font-weight:600; cursor:pointer; font-family:inherit;
+  }
+  button:hover{ background:var(--accent-dark); }
+  button.ghost{ background:transparent; color:var(--muted); border:1px solid var(--border); }
+  button.ghost:hover{ color:var(--text); }
+  .actions{ display:flex; gap:8px; justify-content:flex-end; margin-bottom:12px; }
+  .list{ display:flex; flex-direction:column; gap:10px; }
+  .item{ display:flex; gap:14px; align-items:center; border:1px solid var(--border); border-radius:10px; padding:10px; }
+  .item img{ width:72px; height:72px; object-fit:cover; border-radius:6px; background:var(--mono); flex:none; }
+  .info{ flex:1; min-width:0; font-size:0.85rem; line-height:1.45; }
+  .name{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta{ color:var(--muted); }
+  .meta b{ color:var(--ok); font-weight:600; }
+  .err{ color:var(--err); }
+  .item button{ flex:none; padding:8px 12px; }
+  @media (max-width:480px){ .item{ flex-wrap:wrap; } .item button{ width:100%; } }
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+</style>
+<link rel="alternate" hreflang="rm" href="https://tools.dombuzz.ch/Resizer2000"><link rel="alternate" hreflang="de" href="https://tools.dombuzz.ch/de/Resizer2000"></head>
+<body>
+<div class="container">
+  <a class="homelink" href="/">← Tools</a>
+  <h1>Resizer <span class="acc">2000</span></h1>
+  <p class="subtitle">Reducir maletgs sin 2000&nbsp;px a la vart lunga.</p>
+
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Tscherner maletgs">
+      <strong>Trair qua ils maletgs</strong>
+      <small>u cliccar per tscherner · era cun Ctrl/Cmd+V</small>
+    </div>
+    <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
+
+    <div class="row">
+      <div>
+        <label class="lbl" for="size">Vart lunga (px)</label>
+        <input type="number" id="size" value="2000" min="100" max="10000" step="10">
+      </div>
+      <div>
+        <label class="lbl" for="format">Format</label>
+        <select id="format">
+          <option value="image/jpeg">JPG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WebP</option>
+          <option value="keep">Sco l'original</option>
+        </select>
+      </div>
+      <div id="qWrap">
+        <label class="lbl" for="quality">Qualitad: <span id="qVal">90</span>%</label>
+        <input type="range" id="quality" min="50" max="100" value="90">
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="noUp" checked> Betg engrondir maletgs pli pitschens</label>
+  </div>
+
+  <div class="card" id="results" hidden>
+    <div class="actions">
+      <button class="ghost" id="clear" data-dbz-hold>Svidar</button>
+      <button id="all">Telechargiar tuts</button>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileIn = $('file'), list = $('list');
+const results = [];
+
+$('quality').oninput = e => $('qVal').textContent = e.target.value;
+$('format').onchange = updateQ; updateQ();
+function updateQ(){ $('qWrap').style.opacity = $('format').value === 'image/png' ? .4 : 1; }
+
+drop.onclick = () => fileIn.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } };
+fileIn.onchange = () => { handle(fileIn.files); fileIn.value = ''; };
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handle(e.dataTransfer.files));
+document.addEventListener('paste', e => {
+  const files = [...e.clipboardData.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (files.length) handle(files);
+});
+$('clear').onclick = () => { results.forEach(r => URL.revokeObjectURL(r.url)); results.length = 0; list.innerHTML = ''; $('results').hidden = true; };
+$('all').onclick = async () => { for (const r of results) { download(r); await new Promise(res => setTimeout(res, 250)); } };
+
+async function handle(files){
+  const imgs = [...files].filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) return;
+  $('results').hidden = false;
+  for (const f of imgs) await processFile(f);
+}
+
+async function processFile(file){
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.innerHTML = `<img alt=""><div class="info"><div class="name"></div><div class="meta">Vegn elavurà …</div></div>`;
+  el.querySelector('.name').textContent = file.name;
+  list.prepend(el);
+  const meta = el.querySelector('.meta');
+
+  try {
+    const bmp = await loadBitmap(file);
+    const w = bmp.width, h = bmp.height;
+    const target = Math.max(1, parseInt($('size').value, 10) || 2000);
+    let scale = target / Math.max(w, h);
+    if (scale > 1 && $('noUp').checked) scale = 1;
+    const nw = Math.round(w * scale), nh = Math.round(h * scale);
+
+    const canvas = resize(bmp, nw, nh);
+    let type = $('format').value;
+    if (type === 'keep') type = ['image/png','image/webp','image/jpeg'].includes(file.type) ? file.type : 'image/jpeg';
+    if (type === 'image/jpeg') flattenWhite(canvas);
+    const q = $('quality').value / 100;
+    const blob = await new Promise(res => canvas.toBlob(res, type, q));
+    if (!blob) throw new Error('Export fallì');
+
+    const ext = { 'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp' }[blob.type] || 'jpg';
+    const base = file.name.replace(/\.[^.]+$/, '') || 'maletg';
+    const r = { url: URL.createObjectURL(blob), name: `${base}_${Math.max(nw, nh)}.${ext}` };
+    results.push(r);
+
+    el.querySelector('img').src = r.url;
+    meta.innerHTML = `${w} × ${h} → <b>${nw} × ${nh}</b> · ${fmt(file.size)} → ${fmt(blob.size)}`
+      + (scale === 1 && Math.max(w, h) < target ? ' · <span class="err">betg engrondì</span>' : '');
+    const btn = document.createElement('button');
+    btn.textContent = 'Telechargiar';
+    btn.onclick = () => download(r);
+    el.append(btn);
+  } catch (err) {
+    meta.innerHTML = `<span class="err">Sbagl: ${err.message || 'Il maletg n\'ha betg pudì vegnir legì'}</span>`;
+  }
+}
+
+async function loadBitmap(file){
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    URL.revokeObjectURL(url);
+    return img; // <img> hat width/height und ist zeichenbar
+  }
+}
+
+// Schrittweise halbieren für saubere Verkleinerung, dann auf Zielgrösse
+function resize(src, nw, nh){
+  let cur = src, cw = src.width, ch = src.height;
+  while (cw / 2 >= nw && ch / 2 >= nh) {
+    const c = makeCanvas(Math.round(cw / 2), Math.round(ch / 2));
+    c.getContext('2d').drawImage(cur, 0, 0, c.width, c.height);
+    cur = c; cw = c.width; ch = c.height;
+  }
+  const out = makeCanvas(nw, nh);
+  out.getContext('2d').drawImage(cur, 0, 0, nw, nh);
+  return out;
+}
+function makeCanvas(w, h){
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  return c;
+}
+function flattenWhite(c){
+  const ctx = c.getContext('2d');
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.globalCompositeOperation = 'source-over';
+}
+function download(r){
+  const a = document.createElement('a');
+  a.href = r.url; a.download = r.name;
+  document.body.append(a); a.click(); a.remove();
+}
+function fmt(b){ return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
+</script>
+<script src="/handoff.js"></script>
+<script src="/like.js" defer></script>
+</body>
+</html>

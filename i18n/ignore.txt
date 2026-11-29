@@ -1,0 +1,289 @@
+# Regulärausdrücke (ganze Zeile), die i18n/check.py nicht als fehlende Übersetzung meldet: Eigennamen, Fachwörter, Gemeinde- und Kantonsnamen.
+\#mument
+AG
+AI
+AR
+Albula/Alvra
+Alvra
+Alvra\ \(Albula\)
+Andeer
+Appenzell\ Dadens\ \(AI\)
+Appenzell\ Dadora\ \(AR\)
+Argovia\ \(AG\)
+Arosa
+Audio
+Audio\-Recorder
+Avers
+BE
+BL
+BS
+Basilea\-Champagna\ \(BL\)
+Basilea\-Citad\ \(BS\)
+Bergün\ Filisur
+Berna\ \(BE\)
+Bever
+Blur
+Bonaduz
+Bravuogn/Filisur
+Bravuogn/Filisur\ \(Bergün/Filisur\)
+Bregaglia
+Breil
+Breil\ \(Breil/Brigels\)
+Breil/Brigels
+Brusio
+Buseno
+Byline
+Calanca
+Cama
+Castaneda
+Cazas
+Cazis
+Celerina/Schlarigna
+Chur
+Churwalden
+Claustra
+Claustra\ \(Klosters\)
+Clic
+Conters
+Conters\ \(Conters\ i\.P\.\)
+Conters\ i\ P
+Cuira
+Cuira\ \(Chur\)
+Dashboard\ →
+Davos
+Disentis
+Domat
+Domat\ \(Domat/Ems\)
+Domat/Ems
+Domleschg
+Duoton
+Export
+FR
+Falera
+Farera
+Farera\ \(Ferrera\)
+Farschno
+Farschno\ \(Fürstenau\)
+Favugn
+Favugn\ \(Felsberg\)
+Felsberg
+Ferrera
+Fideris
+Flem
+Flem\ \(Flims\)
+Flerden
+Flims
+Fläsch
+Footer
+Format
+Friburg\ \(FR\)
+Furna
+Fürstenau
+GE
+GL
+Game
+Gamma
+Genevra\ \(GE\)
+Giura\ \(JU\)
+Glaruna\ \(GL\)
+Glion
+Glion\ \(Ilanz/Glion\)
+Grischun\ \(GR\)
+Grono
+Grüsch
+Haldenstein
+Header
+Hinterrhein
+Il\ di
+Ilanz/Glion
+JPG
+JU
+Jenaz
+Jenins
+Klosters
+Küblis
+LU
+La\ Punt\ Chamues\-ch
+La\ Punt\-Chamues\-ch
+La\ show
+Laax
+Landquart
+Lantsch
+Lantsch\ \(Lantsch/Lenz\)
+Lantsch/Lenz
+Layer
+Lostallo
+Lucerna\ \(LU\)
+Lumnezia
+Luzein
+Madulain
+Magazin
+Magazin\ /\ Il\ di
+Maiavilla
+Maiavilla\ \(Maienfeld\)
+Maienfeld
+Malans
+Masein
+Medel
+Medel\ \(Lucmagn\)
+Medel/Lucmagn
+Mesocco
+Mono
+Muntogna\ da\ Schons
+Muster
+Muster\ \(Disentis/Muster\)
+NE
+NW
+Neuchâtel\ \(NE\)
+Newsdesk
+Normal
+Nr\.
+OW
+PNG
+Panaduz
+Panaduz\ \(Bonaduz\)
+Pontresina
+Poschiavo
+Producers
+Puntraschigna
+Puntraschigna\ \(Pontresina\)
+RTR
+Radio
+Razen
+Razen\ \(Rhäzüns\)
+Recorder
+Resizer
+Resizer\ 2000
+Rhäzüns
+Rongellen
+Rossa
+Rothenbrunnen
+Roveredo
+S\-chanf
+SG
+SH
+SO
+SRT
+SRT\ \(\.srt\)
+SRT\ →\ TTML
+SZ
+Safiental
+Sagogn
+Samedan
+Samignun
+Samignun\ \(Samnaun\)
+Samnaun
+San\ Murezzan
+San\ Murezzan\ \(St\.\ Moritz\)
+San\ Vittore
+Santa\ Maria\ i\.C\.
+Schaffusa\ \(SH\)
+Scharans
+Schiers
+Schlarigna
+Schlarigna\ \(Celerina\)
+Schluein
+Schmitten
+Scuol
+Seewis
+Seewis\ i\ P
+Segl
+Segl\ \(Sils\ i\.E\.\)
+Seglias
+Seglias\ \(Sils\ i\.D\.\)
+Sils\ i\ D
+Sils\ i\ E\ /\ Segl
+Silvaplana
+Silvaplauna
+Silvaplauna\ \(Silvaplana\)
+Soazza
+Soloturn\ \(SO\)
+Son\ Gagl\ \(SG\)
+St\.\ Moritz
+Sta\.\ Maria\ i\ C
+Standard
+Stereo
+Stil
+Stussavgia
+Stussavgia\ \(Safiental\)
+Subtitle\ Studio
+Sufers
+Sumvitg
+Sursaissa
+Sursaissa\ \(Obersaxen\-Mundaun\)
+Surses
+Sursilvania\ \(OW\)
+Sutsilvania\ \(NW\)
+Sviz\ \(SZ\)
+TG
+TI
+TTML
+TTML\ \(\.ttml\)
+Tamins
+Tavau
+Tavau\ \(Davos\)
+Tessin\ \(TI\)
+Text
+Titel
+Tools
+Transparent
+Trimmis
+Trin
+Trun
+Tschappina
+Tujetsch
+Tumein
+Tumein\ \(Tamins\)
+Tumleastga
+Tumleastga\ \(Domleschg\)
+Turgovia\ \(TG\)
+Turitg\ \(ZH\)
+Tusaun
+Tusaun\ \(Thusis\)
+UR
+Untervaz
+Uri\ \(UR\)
+Urmein
+VD
+VS
+Vad\ \(VD\)
+Val
+Val\ \(Vals\)
+Val\ Müstair
+Vallais\ \(VS\)
+Valragn
+Valragn\ \(Rheinwald\)
+Vals
+Valsot
+Vaz
+Vaz\ \(Vaz/Obervaz\)
+Vaz/Obervaz
+Verticals
+WebP
+ZG
+ZH
+Zernez
+Zillis\-Reischen
+Ziran\-Reschen
+Ziran\-Reschen\ \(Zillis\-Reischen\)
+Zizers
+Zoom
+Zug\ \(ZG\)
+Zuoz
+dombuzz
+dombuzz\ Tools
+game
+hh:mm:ss\.zzz
+segnapaginas
+top
+top\ Tools
+.* – klicken, um die Farbe zu ändern
+(Blau|Rot|Dunkel): .*
+https?://.*
+<.*
+Subtitle Edit.*
+.*\{[a-z]+\}.*
+Full\ HD\ 1920×1080
+Cmd
+Ctrl
+Shift

@@ -14,7 +14,7 @@ NET = re.compile(r'Failed to fetch|NetworkError|Load failed|net::ERR|Failed to l
 
 def pages():
     out = []
-    for pat in ('*.html', 'social/*.html', 'lab/*.html'):
+    for pat in ('*.html', 'social/*.html', 'lab/*.html', 'de/*.html'):
         out += sorted(glob.glob(os.path.join(ROOT, pat)))
     return [os.path.relpath(p, ROOT) for p in out]
 
