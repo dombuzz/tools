@@ -417,7 +417,8 @@ window.dbzCid = function () {
 // Kompakte Ansicht: dritter Knopf in der Spalte unter dem Zahnrad, klappt mit den übrigen Knöpfen aus. Wahl in localStorage dbz-kompakt (1 = an).
 // Die Regeln selbst stehen in kompakt.js und werden nur geladen, wenn die Ansicht an ist.
 (function () {
-  if (window.top !== window || new URLSearchParams(location.search).has('embed')) return;
+  // Nur ?embed-Ansichten (z. B. votgr in Segnapaginas) bleiben ohne Knopf; das SharePoint-Overlay (Lesezeichen, iframe) bekommt ihn
+  if (new URLSearchParams(location.search).has('embed')) return;
   var d = document, on = false, loading = false;
   try { on = localStorage.getItem('dbz-kompakt') === '1'; } catch (e) {}
   function apply() {

@@ -1,7 +1,7 @@
 // Kompakte Ansicht: weniger Abstand, Schrift 13,5 px, Kurzbeschreibungen der Favoriten als Tooltip. Wird von theme.js nur geladen,
 // wenn die Ansicht an ist (localStorage dbz-kompakt = 1) oder der Knopf im Zahnrad-Menü sie einschaltet. window.dbzKompakt(an) schaltet um.
 (function () {
-  if (window.top !== window) return; // eingebettete Ansichten bleiben unverändert
+  if (new URLSearchParams(location.search).has('embed')) return; // ?embed-Ansichten bleiben unverändert (das SharePoint-Overlay nicht)
   var d = document, r = d.documentElement, st = null, obs = null;
   var fs = 13.5, bp = 10, pad = 8, gap = 6, mb = 6, cell = '2px 5px', ctl = 4, fav = '4px 8px', mi = 3, k = 'html[data-k] ';
   var CSS = k + '{font-size:' + fs + 'px!important}' + k + 'body{font-size:' + fs + 'px!important;line-height:1.4!important;padding-block:' + bp + 'px!important}' +
