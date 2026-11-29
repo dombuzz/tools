@@ -155,7 +155,7 @@ details.manual textarea{min-height:200px}
   </div>
   <details class="manual" id="vewbox" open><summary>Directamain da VeWork <span class="hint">sche anc nagina tabella PDF exista</span></summary>
     <div class="manual-body">
-      <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Avrir <b>vework-public.gr.ch</b> (publicaziun da la votaziun) e cliccar sin il segnapagina.<br>3. Il tool s'avra en ina nova tab cun tut las votaziuns (sche nagut na s'avra, cliccar sin il buttun cotschen che cumpara sin la pagina da VeWork). Las datas van be tranter tes navigatur e quest tool.</p>
+      <p class="hint">1. Trair il buttun sut en la bara da segnapaginas (u «Copiar il code» e crear in segnapagina nov cun quel code sco URL).<br>2. Cliccar sin il segnapagina – VeWork s'avra automaticamain en ina nova tab (sche betg anc avert). Là cliccar anc ina giada.<br>3. Il tool s'avra en ina nova tab cun tut las votaziuns (sche nagut na s'avra, cliccar sin il buttun cotschen che cumpara sin la pagina da VeWork). Las datas van be tranter tes navigatur e quest tool.</p>
       <div class="row"><a class="btn primary" id="bm" href="#" draggable="true" onclick="return false">Text votaziuns ← VeWork</a><button class="btn sm" id="bmcopy" type="button">Copiar il code</button></div>
       <p class="hint">Alternativa: integrar qua sut la tabella da VeWork (PDF «Publication») u in file JSON.</p>
     </div>
@@ -1094,7 +1094,14 @@ if (typeof module !== 'undefined') module.exports = RM;
   /* ---------- Bookmarklet fuer vework-public.gr.ch ---------- */
   function vewBookmarklet() {
     var T = 'https://tools.dombuzz.ch';
-    if (location.hostname !== 'vework-public.gr.ch') { alert('Duvrar sin vework-public.gr.ch'); return; }
+    if (location.hostname !== 'vework-public.gr.ch') {
+      window.open('https://vework-public.gr.ch/app/publication/rm', '_blank');
+      var n = document.createElement('div');
+      n.textContent = 'VeWork s\'avra en ina nova tab – là cliccar anc ina giada sin il segnapagina.';
+      n.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;background:#1e1e1e;color:#fff;font:14px sans-serif;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.4)';
+      document.body.appendChild(n); setTimeout(function () { n.remove(); }, 6000);
+      return;
+    }
     var m = location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\//);
     var g = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
     g('/data/publication/polling_days/lookup.json').then(function (lk) {
