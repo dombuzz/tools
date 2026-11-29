@@ -32,6 +32,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - Übersetzt wird zur Laufzeit (`i18n/i18n.js`) anhand des Wörterbuchs `i18n/de.json`: Schlüssel ist der **exakte rumantsche Originaltext** (Leerraum normalisiert, bei Blöcken mit Auszeichnung das normalisierte `innerHTML`), Wert der deutsche Text. Muster mit `{n}`-Platzhaltern für dynamische Texte. Fehlt ein Eintrag, bleibt der rumantsche Text stehen.
 - **Neuer oder geänderter Oberflächentext auf einer gespiegelten Seite = deutschen Eintrag in `i18n/de.json` im selben Commit ergänzen.** Danach `CHROME_PATH=/usr/bin/google-chrome python3 i18n/check.py` (meldet Lücken; Eigennamen stehen in `i18n/ignore.txt`). Glossar: `i18n/glossar.md`.
 - Neue Seite spiegeln: in `i18n/pages.py` UND in `DE_PAGES` in `theme.js` eintragen (`build_de.py` prüft, dass beide übereinstimmen). Inhalte, die nicht übersetzt werden dürfen (z. B. Plandaten), mit `translate="no"` markieren.
+- Sprache merken: Klick auf den Sprachknopf (im Zahnrad-Menü) speichert `localStorage` `dbz-lang` = `de` oder `rm`. Bei `de` leitet `theme.js` jeden Aufruf einer gespiegelten Originalseite auf `/de/…` um (Suche und `#` bleiben). Reines Aufrufen einer `/de/`-Seite speichert nichts.
 - Seiten laden unter `/de/` Skripte mit `window.DBZ_LANG==='de'` im Blick: eigene Pfade/Iframes brauchen dann den Präfix `/de` (Beispiele: `plan-core.js`, `segnapaginas.html`, `votaziuns.html`). Statistik zählt `/de/…` unter derselben Tool-Kennung (`like.js`).
 
 ## Statistik und Kennungen

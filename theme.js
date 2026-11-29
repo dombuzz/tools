@@ -394,6 +394,10 @@ window.dbzCid = function () {
   var rest = p.replace(/^\/de(?=\/|$)/, '') || '/', page = rest.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '') || 'index';
   if (DE_PAGES.indexOf(page) < 0) return;
   if (new URLSearchParams(location.search).has('embed') || window.top !== window) return; // eingebettete Ansichten ohne Knopf
+  // Sprache merken: wer einmal «DE» gewählt hat (localStorage dbz-lang = de), wird auf den Originalseiten gleich auf /de/ weitergeleitet.
+  // Gespeichert wird nur beim Klick auf den Sprachknopf, nie beim blossen Aufruf einer /de/-Seite.
+  if (!isDe) { var pref = ''; try { pref = localStorage.getItem('dbz-lang') || ''; } catch (e) {}
+    if (pref === 'de') { location.replace((page === 'index' ? '/de/' : '/de' + rest) + location.search + location.hash); return; } }
   function mount() {
     if (d.getElementById('dbz-lang') || !window.dbzMenuAdd) return;
     var a = d.createElement('a'); a.id = 'dbz-lang'; a.className = 'themebtn langbtn'; a.hidden = true; a.textContent = isDe ? 'RM' : 'DE'; a.translate = false;
@@ -404,7 +408,7 @@ window.dbzCid = function () {
     var hasTop = !!d.getElementById('toplink');
     a.style.setProperty('--lr', hasTop ? '92px' : '52px'); a.style.setProperty('--dx', hasTop ? '80px' : '40px');
     // Ziel erst beim Klick berechnen (Suche und # bleiben erhalten)
-    a.addEventListener('click', function () { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search + location.hash; });
+    a.addEventListener('click', function () { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search + location.hash; try { localStorage.setItem('dbz-lang', isDe ? 'rm' : 'de'); } catch (e) {} });
     d.body.appendChild(a); window.dbzMenuAdd(a);
   }
   if (d.body) mount(); else d.addEventListener('DOMContentLoaded', mount);
