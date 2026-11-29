@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Ils fatgs il pli interessants dals resultats da votaziun dal chantun, formulads en rumantsch. Senza AI, tut en il browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Text votaziuns">
+<meta property="og:description" content="Ils fatgs il pli interessants dals resultats da votaziun dal chantun, formulads en rumantsch. Senza AI, tut en il browser.">
+<meta property="og:url" content="https://tools.dombuzz.ch/lab/textvotaziuns">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<title>Text votaziuns</title>
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.4 3.6 53.2 53.2'%3E%3Cpath d='M43 11 L32.5 44 Q31 49.5 25.5 49.5 L17 49.5' fill='none' stroke='%23ff4d64' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Layout: wie die übrigen Lab-Tools (CSV-Analisa, Höhenprofil, Plan → GeoJSON) – dunkle Karten, Systemschrift 16px, Akzent Koralle, nummerierte Schritte */
+:root{
+  --bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;
+  --line:#2f2f34;--accent:#ff4d64;--accent-dark:#d93a50;--ok:#4caf6f;--warn:#ffb86b;color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:40px 16px 64px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px 24px}
+header>div{flex:1 1 420px;min-width:0}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1 .acc{color:var(--accent)}
+.labbadge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(255,77,100,.45);border-radius:999px;padding:2px 10px;margin:0 0 0 8px;vertical-align:1px}
+.lead{color:var(--muted);margin:0;font-size:.9rem;max-width:70ch}
+.quick{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.quick .row{gap:6px;justify-content:flex-end;margin-top:0}
+@media (max-width:640px){.quick{align-items:flex-start}.quick .row{justify-content:flex-start}}
+/* Tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Karten */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ph{margin:0 0 2px;font-size:.95rem;font-weight:700;display:flex;gap:10px;align-items:center}
+.num{font-size:.8rem;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
+.cap{display:block;font-size:.82rem;color:var(--muted)}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 14px}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+select,input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit;font-size:.9rem}
+input.score{font-family:ui-monospace,Menlo,Consolas,monospace;text-align:center}
+textarea{width:100%;min-height:90px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{color:var(--text)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn.sm{padding:5px 10px;font-size:.82rem}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:.85rem;color:var(--muted)}
+.seg label:hover{color:var(--text)}
+.seg input:checked+label{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.chk{display:flex;gap:6px;align-items:center;font-size:.86rem;cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+.scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
+@media (max-width:520px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.warn{color:var(--warn);font-size:.85rem;margin:0}
+/* Resultat */
+.out{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.out h3{margin:0 0 8px;font-size:1.05rem;text-wrap:balance}
+.out p{margin:0 0 8px}
+.out p:last-child{margin-bottom:0}
+.seg-t{cursor:pointer;border-radius:4px;transition:background .12s}
+.seg-t:hover{background:var(--surface3);box-shadow:inset 0 -1px 0 var(--accent)}
+.notes{margin:0;padding-left:18px;color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;gap:3px}
+.status{font-size:.85rem;color:var(--ok);margin:0;min-height:1.2em}
+/* Formulaziuns */
+.bank{display:flex;flex-direction:column;gap:18px}
+.grp{display:flex;flex-direction:column;gap:12px}
+.grp h3{margin:0;font-size:.92rem}
+.ph-item{display:flex;flex-direction:column;gap:6px}
+.ph-item label{font-size:.82rem;color:var(--muted)}
+.ph-item label small{color:var(--dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;margin-left:6px}
+.ph-item textarea{min-height:0}
+.legend{font-size:.8rem;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+.legend code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--text)}
+/* Endatar a maun */
+.manual{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.manual>summary{cursor:pointer;padding:16px 20px;font-size:.95rem;font-weight:700;list-style:none;display:flex;align-items:center;gap:10px}
+.manual>summary::-webkit-details-marker{display:none}
+.manual>summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+.manual[open]>summary::before{transform:rotate(90deg)}
+.manual>summary .hint{font-weight:400}
+.manual-body{display:flex;flex-direction:column;gap:14px;padding:0 20px 20px}
+.manual-body .panel{background:var(--surface2);border-radius:10px;padding:14px 16px}
+.found{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem;color:var(--muted)}
+.chip b{color:var(--text);font-weight:600;margin-right:5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Text votaziuns */
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:rgba(255,77,100,.07)}
+.drop p{margin:0}
+#files{display:flex;flex-direction:column;gap:6px}
+.fchip{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 12px;font-size:.84rem}
+.fchip span{color:var(--muted);flex:1;min-width:0}
+.fchip.bad{border-color:#d9534f}.fchip.dup{opacity:.55}
+.grid .w2{grid-column:span 2}@media(max-width:520px){.grid .w2{grid-column:span 1}}
+.ph .badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.live{color:var(--warn);border-color:var(--warn)}.badge.bad{color:#e5534b;border-color:#e5534b}
+.blk{display:flex;flex-direction:column;gap:5px}
+.bl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+textarea.txt{font:inherit;font-size:.95rem;line-height:1.5;min-height:0;resize:vertical}
+.pi{padding:6px 0;border-bottom:1px dashed var(--line);align-items:flex-start;font-size:.9rem}
+.pi b{color:var(--muted);font-weight:600;font-size:.78rem;margin-right:4px}
+.basis{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:.82rem;margin:0}
+.basis dt{color:var(--muted)}.basis dd{margin:0;word-break:break-word}
+.panel.ev{border-style:dashed}
+#out{display:flex;flex-direction:column;gap:18px}
+details.manual textarea{min-height:200px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <a class="homelink" href="/lab/">← Lab</a>
+    <h1>Text <span class="acc">votaziuns</span><span class="labbadge">Labor</span></h1>
+    <p class="lead">PDFs dal chantun Grischun chargiar – il tool formulescha ils fatgs il pli interessants dal resultat en rumantsch. Senza AI, tut en il browser.</p>
+  </div>
+</header>
+
+<section class="panel">
+  <h2 class="ph"><span class="num">1</span>Chargiar ils resultats</h2>
+  <div class="drop" id="drop">
+    <p><b>Trair qua ils PDFs dal chantun</b></p>
+    <p class="hint">«Statistikdaten Abstimmungen» e/u «E-Voting Ergebnisse» – er plirs files ensemen</p>
+    <button class="btn" id="pick" type="button">Tscherner files</button>
+    <input type="file" id="fileinput" accept="application/pdf,.pdf" multiple hidden>
+  </div>
+  <p class="warn" id="note" hidden></p>
+  <div id="files"></div>
+  <div class="row"><button class="btn sm" id="clear" type="button" hidden>Svidar tut</button></div>
+  <details class="manual"><summary>Integrar text da la tabella <span class="hint">empè dal PDF</span></summary>
+    <div class="manual-body">
+      <textarea id="txt" rows="6" placeholder="Copiar la tabella dal PDF e l'integrar qua …"></textarea>
+      <div class="row"><button class="btn sm" id="readtxt" type="button">Leger text</button></div>
+    </div>
+  </details>
+  <p class="hint" id="intro-empty">Anc nagins datas chargiads.</p>
+</section>
+
+<div id="step2" hidden><div id="out"></div></div>
+
+<details class="manual">
+  <summary>Opziuns</summary>
+  <div class="manual-body">
+    <label class="f"><span class="cap">Minimum da vuschs valaivlas per extrems (excluder vischnancas pitschnas)</span><input type="number" id="minvalid" min="0" step="5" style="max-width:140px"></label>
+    <label class="f"><span class="cap">Nums rumantschs – ina lingia: Num tudestg = Num rumantsch | frasa locativa (opziunal) · regiuns: @Regiun = en la regiun …</span><textarea id="names" spellcheck="false"></textarea></label>
+    <div class="row"><button class="btn sm" id="resetnames" type="button">Reset nums</button></div>
+  </div>
+</details>
+</div>
+<script src="/vendor/pdfjs/pdf.min.js"></script>
+<script>window.__REF=[["Albula/Alvra","Albula",962],["Bergün Filisur","Albula",664],["Lantsch/Lenz","Albula",400],["Schmitten (GR)","Albula",156],["Surses","Albula",1818],["Vaz/Obervaz","Albula",1858],["Brusio","Bernina",892],["Poschiavo","Bernina",2861],["Samnaun","Engiadina Bassa / Val Müstair",482],["Scuol","Engiadina Bassa / Val Müstair",3203],["Val Müstair","Engiadina Bassa / Val Müstair",1227],["Valsot","Engiadina Bassa / Val Müstair",707],["Zernez","Engiadina Bassa / Val Müstair",1109],["Bonaduz","Imboden",2543],["Domat/Ems","Imboden",5299],["Felsberg","Imboden",1970],["Flims","Imboden",2023],["Rhäzüns","Imboden",1053],["Tamins","Imboden",888],["Trin","Imboden",1124],["Fläsch","Landquart",666],["Jenins","Landquart",741],["Landquart","Landquart",5877],["Maienfeld","Landquart",2581],["Malans","Landquart",1939],["Trimmis","Landquart",2521],["Untervaz","Landquart",1976],["Zizers","Landquart",2724],["Bever","Maloja",475],["Bregaglia","Maloja",1273],["Celerina/Schlarigna","Maloja",931],["La Punt Chamues-ch","Maloja",535],["Madulain","Maloja",152],["Pontresina","Maloja",1257],["S-chanf","Maloja",516],["Samedan","Maloja",1963],["Sils im Engadin/Segl","Maloja",429],["Silvaplana","Maloja",676],["St. Moritz","Maloja",2555],["Zuoz","Maloja",731],["Buseno","Moesa",95],["Calanca","Moesa",221],["Cama","Moesa",456],["Castaneda","Moesa",234],["Grono","Moesa",974],["Lostallo","Moesa",615],["Mesocco","Moesa",1054],["Rossa","Moesa",204],["Roveredo (GR)","Moesa",1681],["San Vittore","Moesa",629],["Santa Maria in Calanca","Moesa",102],["Soazza","Moesa",253],["Arosa","Plessur",2123],["Chur","Plessur",26524],["Churwalden","Plessur",1350],["Conters im Prättigau","Prättigau / Davos",192],["Davos","Prättigau / Davos",6676],["Fideris","Prättigau / Davos",479],["Furna","Prättigau / Davos",158],["Grüsch","Prättigau / Davos",1714],["Jenaz","Prättigau / Davos",893],["Klosters","Prättigau / Davos",3267],["Küblis","Prättigau / Davos",612],["Luzein","Prättigau / Davos",1345],["Schiers","Prättigau / Davos",1964],["Seewis im Prättigau","Prättigau / Davos",1095],["Breil/Brigels","Surselva",1401],["Disentis/Mustér","Surselva",1565],["Falera","Surselva",507],["Ilanz/Glion","Surselva",3570],["Laax","Surselva",1478],["Lumnezia","Surselva",1728],["Medel (Lucmagn)","Surselva",299],["Obersaxen Mundaun","Surselva",957],["Safiental","Surselva",810],["Sagogn","Surselva",587],["Schluein","Surselva",404],["Sumvitg","Surselva",914],["Trun","Surselva",872],["Tujetsch","Surselva",986],["Vals","Surselva",686],["Andeer","Viamala",666],["Avers","Viamala",128],["Cazis","Viamala",1817],["Domleschg","Viamala",1723],["Ferrera","Viamala",54],["Flerden","Viamala",204],["Fürstenau","Viamala",272],["Masein","Viamala",418],["Muntogna da Schons","Viamala",310],["Rheinwald","Viamala",473],["Rongellen","Viamala",42],["Rothenbrunnen","Viamala",247],["Scharans","Viamala",673],["Sils im Domleschg","Viamala",672],["Sufers","Viamala",105],["Thusis","Viamala",1994],["Tschappina","Viamala",124],["Urmein","Viamala",131],["Zillis-Reischen","Viamala",299]];</script>
+<script>
+/* ===== Fatgs da votaziun – core (sin DOM) ===== */
+var FV = (function () {
+  'use strict';
+
+  var REGIONS = ['Albula', 'Bernina', 'Engiadina Bassa / Val Müstair', 'Imboden', 'Landquart', 'Maloja', 'Moesa', 'Plessur', 'Prättigau / Davos', 'Surselva', 'Viamala'];
+
+  /* ---------- Numers ---------- */
+  function isNumTok(t) { return /^-?[\d'’.,]*\d[\d'’.,]*%?$/.test(t); }
+  function num(t) {
+    t = String(t).replace(/%$/, '').replace(/[’']/g, '');
+    if (t.indexOf(',') >= 0) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) return parseFloat(t.replace(/\./g, ''));
+    return parseFloat(t);
+  }
+  function norm(s) { return String(s).replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  /* ---------- Lingias or da pdf.js-items ---------- */
+  function itemsToLines(items) {
+    var rows = [];
+    items.forEach(function (it) {
+      if (!it.str || !it.str.trim()) return;
+      var x = it.transform[4], y = it.transform[5];
+      var row = null;
+      for (var i = 0; i < rows.length; i++) if (Math.abs(rows[i].y - y) < 2.5) { row = rows[i]; break; }
+      if (!row) { row = { y: y, it: [] }; rows.push(row); }
+      row.it.push({ s: it.str, x: x, w: it.width || 0 });
+    });
+    rows.sort(function (a, b) { return b.y - a.y; });
+    return rows.map(function (r) {
+      r.it.sort(function (a, b) { return a.x - b.x; });
+      var out = '', prevEnd = null;
+      r.it.forEach(function (c) {
+        if (prevEnd !== null) {
+          var gap = c.x - prevEnd;
+          out += gap > 4 ? '  ' : (gap > 0.6 ? ' ' : '');
+        }
+        out += c.s;
+        prevEnd = c.x + c.w;
+      });
+      return out.replace(/[   ]/g, ' ').trim();
+    }).filter(Boolean);
+  }
+
+  /* ---------- Tschertgar la fin numerica d'ina lingia ---------- */
+  function splitTail(line) {
+    var re = /\s+/g, m, idxs = [0];
+    var toks = [], pos = [];
+    var rx = /\S+/g;
+    while ((m = rx.exec(line))) { toks.push(m[0]); pos.push(m.index); }
+    var i = toks.length;
+    while (i > 0 && isNumTok(toks[i - 1])) i--;
+    return { text: line.slice(0, i < toks.length ? pos[i] : line.length).trim(), nums: toks.slice(i).map(num), count: toks.length - i };
+  }
+  function splitNameRegion(text) {
+    var t = norm(text), low = t.toLowerCase();
+    for (var i = 0; i < REGIONS.length; i++) {
+      var r = REGIONS[i], rl = r.toLowerCase();
+      var rn = norm(r).toLowerCase();
+      if (low === rn) return { name: '', region: r };
+      if (low.slice(-rn.length - 1) === ' ' + rn) return { name: t.slice(0, t.length - rn.length).trim(), region: r };
+    }
+    var parts = text.split(/\s{2,}/);
+    if (parts.length >= 2) return { name: norm(parts[0]), region: norm(parts[parts.length - 1]), unknownRegion: true };
+    return { name: t, region: '?', unknownRegion: true };
+  }
+
+  function voteObj(a) {
+    return { cast: a[0], blank: a[1], invalid: a[2], valid: a[3], yes: a[4], no: a[5], yesPct: a[6], noPct: a[7], turnout: a[8] };
+  }
+
+  /* ---------- Parser: Statistikdaten ---------- */
+  function parseStat(lines) {
+    var doc = { kind: 'stat', vor: [], rows: [], total: null, warnings: [], lines: lines.length };
+    lines.forEach(function (ln) {
+      var m;
+      if ((m = ln.match(/Vorlage\s+(\d+)\s*:\s*\(\s*Anzahl abgeschlossene Gemeinden:\s*(\d+)\s*\/\s*(\d+)\s*\)\s*(.+)$/i))) {
+        doc.vor.push({ nr: +m[1], closed: +m[2], of: +m[3], name: norm(m[4]) });
+        return;
+      }
+      if ((m = ln.match(/Eidgenössische Abstimmung vom\s+(.+?);/i))) doc.date = norm(m[1]);
+      if ((m = ln.match(/(\d{2}\.\d{2}\.\d{4})\s*,?\s*(\d{1,2}:\d{2})/))) doc.stand = m[1] + ', ' + m[2];
+    });
+    var guessV = null;
+    lines.forEach(function (ln) {
+      var t = splitTail(ln);
+      if (t.count < 11 || (t.count - 2) % 9 !== 0) return;
+      var nv = (t.count - 2) / 9;
+      if (guessV === null) guessV = nv;
+      var o = { eligible: t.nums[0], abroad: t.nums[1], v: [] };
+      for (var k = 0; k < nv; k++) o.v.push(voteObj(t.nums.slice(2 + 9 * k, 11 + 9 * k)));
+      var tx = norm(t.text);
+      if (/^total$/i.test(tx)) { o.name = 'Total'; doc.total = o; return; }
+      var nr = splitNameRegion(t.text);
+      if (!nr.name) { doc.warnings.push('Lingia senza num: «' + ln.slice(0, 40) + '»'); return; }
+      if (nr.unknownRegion) doc.warnings.push('Regiun na enconuschenta tar «' + nr.name + '»');
+      o.name = nr.name; o.region = nr.region;
+      doc.rows.push(o);
+    });
+    var nv = guessV || 0;
+    while (doc.vor.length < nv) doc.vor.push({ nr: doc.vor.length + 1, closed: doc.rows.length, of: doc.rows.length, name: 'Votaziun ' + (doc.vor.length + 1) });
+    return doc;
+  }
+
+  /* ---------- Parser: E-Voting ---------- */
+  function parseEvote(lines) {
+    var doc = { kind: 'evote', vor: [], warnings: [], lines: lines.length };
+    var cur = null, region = null, mode = 'mun', m;
+    lines.forEach(function (ln) {
+      if ((m = ln.match(/(\d{2}\.\d{2}\.\d{4})\s*,?\s*(\d{1,2}:\d{2})/))) doc.stand = m[1] + ', ' + m[2];
+      if ((m = ln.match(/Volksabstimmung vom\s+(.+)$/i))) doc.date = norm(m[1]);
+      if ((m = ln.match(/^Vorlage\s+(\d+)\s+(.+)$/i)) && !/Anzahl/i.test(ln)) {
+        cur = { nr: +m[1], name: norm(m[2]), rows: [], regions: [], total: null };
+        doc.vor.push(cur); region = null; mode = 'mun'; return;
+      }
+      if (!cur) return;
+      if (/^Region\b/.test(ln) && /Stimmzettel/.test(ln)) { mode = 'regsum'; return; }
+      if ((m = ln.match(/^Region\s+(\S.*)$/)) && !/\d/.test(m[1].replace(/\s/g, '').replace(/[A-Za-zäöüÄÖÜéèàç\/\-\.]/g, ''))) { region = norm(m[1]); mode = 'mun'; return; }
+      var t = splitTail(ln);
+      if (t.count !== 7) return;
+      var a = t.nums;
+      var o = { cast: a[0], blank: a[1], valid: a[2], yes: a[3], no: a[4], yesPct: a[5], noPct: a[6] };
+      var tx = norm(t.text);
+      if (/^total$/i.test(tx)) { cur.total = o; return; }
+      if (mode === 'regsum') { o.name = tx; cur.regions.push(o); return; }
+      var prev = cur.rows.filter(function (r) { return r.region === region; });
+      var sum = prev.reduce(function (s, r) { return s + r.cast; }, 0);
+      if (prev.length && sum === o.cast) { o.region = region; o.isSub = true; cur.regions.push(o); return; }
+      if (!tx) { doc.warnings.push('E-Voting: Lingia senza num'); return; }
+      o.name = tx; o.region = region || '?';
+      cur.rows.push(o);
+    });
+    return doc;
+  }
+
+  function parseLines(lines, hint) {
+    var txt = lines.join('\n');
+    var d;
+    if (/E-Voting/i.test(txt) || hint === 'evote') d = parseEvote(lines);
+    else d = parseStat(lines);
+    return d;
+  }
+
+  /* ---------- Referenza: tut las 100 vischnancas dal Grischun ---------- */
+  var REF = [];   // vegn emplenì dal build: [name, region, eligible]
+  function setRef(a) { REF = a.map(function (x) { return { name: x[0], region: x[1], eligible: x[2] }; }); }
+
+  /* ---------- Analisa (Statistik) ---------- */
+  function analyse(doc, vi, opt) {
+    opt = opt || {};
+    var minValid = opt.minValid || 0;
+    var vo = doc.vor[vi];
+    var rows = doc.rows.filter(function (r) { return r.v[vi] && r.v[vi].cast > 0; });
+    var closedSet = {};
+    rows.forEach(function (r) { closedSet[r.name] = 1; });
+    var all = doc.rows.map(function (r) { return { name: r.name, eligible: r.eligible, region: r.region }; });
+    var refList = REF.length ? REF : all;
+    var missing = refList.filter(function (r) { return !closedSet[r.name]; })
+      .sort(function (a, b) { return b.eligible - a.eligible; });
+    var tot = doc.total ? doc.total.v[vi] : null;
+    var sums = rows.reduce(function (s, r) { var v = r.v[vi]; s.yes += v.yes; s.no += v.no; s.cast += v.cast; s.valid += v.valid; s.elig += r.eligible; return s; }, { yes: 0, no: 0, cast: 0, valid: 0, elig: 0 });
+    var total;
+    if (tot) total = { yes: tot.yes, no: tot.no, valid: tot.valid, cast: tot.cast, yesPct: tot.yesPct, noPct: tot.noPct, turnout: tot.turnout };
+    else total = { yes: sums.yes, no: sums.no, valid: sums.valid, cast: sums.cast, yesPct: 100 * sums.yes / (sums.yes + sums.no), noPct: 100 * sums.no / (sums.yes + sums.no), turnout: 100 * sums.cast / sums.elig };
+    var check = { ok: Math.abs(sums.yes - total.yes) <= 0 && Math.abs(sums.no - total.no) <= 0, sumYes: sums.yes, sumNo: sums.no, totYes: total.yes, totNo: total.no };
+    var muni = rows.map(function (r) {
+      var v = r.v[vi];
+      var yp = v.yesPct != null ? v.yesPct : 100 * v.yes / Math.max(1, v.yes + v.no);
+      return { name: r.name, region: r.region, eligible: r.eligible, valid: v.valid, yes: v.yes, no: v.no, yesPct: yp, noPct: 100 - yp, turnout: v.turnout };
+    });
+    var ext = muni.filter(function (m) { return m.valid >= minValid; });
+    var byYes = ext.slice().sort(function (a, b) { return b.yesPct - a.yesPct || b.valid - a.valid; });
+    var yesMaj = muni.filter(function (m) { return m.yes > m.no; });
+    var regs = {};
+    muni.forEach(function (m) {
+      var r = regs[m.region] || (regs[m.region] = { name: m.region, yes: 0, no: 0, n: 0 });
+      r.yes += m.yes; r.no += m.no; r.n++;
+    });
+    var regList = Object.keys(regs).map(function (k) { var r = regs[k]; r.yesPct = 100 * r.yes / Math.max(1, r.yes + r.no); return r; })
+      .sort(function (a, b) { return b.yesPct - a.yesPct; });
+    var closeSorted = ext.slice().sort(function (a, b) { return Math.abs(a.yesPct - 50) - Math.abs(b.yesPct - 50); });
+    var byTurn = muni.filter(function (m) { return m.eligible >= 100; }).slice().sort(function (a, b) { return b.turnout - a.turnout; });
+    var missEl = missing.reduce(function (s, m) { return s + m.eligible; }, 0);
+    return {
+      vi: vi, nr: vo.nr, nameDe: vo.name, closed: vo.closed, of: vo.of, final: vo.closed >= vo.of,
+      rows: muni, byYes: byYes, yesMaj: yesMaj, regList: regList, closeSorted: closeSorted, byTurn: byTurn,
+      missing: missing, missEligible: missEl, total: total, check: check,
+      parsedCount: rows.length
+    };
+  }
+
+  /* ---------- Analisa (E-Voting) ---------- */
+  function analyseEvote(doc, vi) {
+    var v = doc.vor[vi];
+    var regs = {};
+    v.rows.forEach(function (m) {
+      var r = regs[m.region] || (regs[m.region] = { name: m.region, yes: 0, no: 0, n: 0 });
+      r.yes += m.yes; r.no += m.no; r.n++;
+    });
+    var regList = Object.keys(regs).map(function (k) { var r = regs[k]; r.yesPct = 100 * r.yes / Math.max(1, r.yes + r.no); return r; })
+      .sort(function (a, b) { return b.yesPct - a.yesPct; });
+    var tot = v.total;
+    var sy = v.rows.reduce(function (s, r) { return s + r.yes; }, 0), sn = v.rows.reduce(function (s, r) { return s + r.no; }, 0);
+    return { nr: v.nr, nameDe: v.name, total: tot, regList: regList, muni: v.rows.length,
+      check: { ok: !tot || (sy === tot.yes && sn === tot.no), sumYes: sy, sumNo: sn } };
+  }
+
+  return { REGIONS: REGIONS, num: num, norm: norm, itemsToLines: itemsToLines, splitTail: splitTail, parseLines: parseLines, parseStat: parseStat, parseEvote: parseEvote, analyse: analyse, analyseEvote: analyseEvote, setRef: setRef };
+})();
+if (typeof module !== 'undefined') module.exports = FV;
+
+</script>
+<script>
+/* ===== Fatgs da votaziun – textgs rumantschs (Rumantsch Grischun) ===== */
+var RM = (function () {
+  'use strict';
+
+  var DEFAULT_NAMES = [
+    'Chur = Cuira',
+    'Davos = Tavau',
+    'Samnaun = Samignun',
+    'Poschiavo = Puschlav',
+    'Santa Maria in Calanca = Santa Maria en la Val Calanca',
+    'Vals = Val Son Pieder | en la Val Son Pieder',
+    'St. Moritz = San Murezzan',
+    'Ilanz/Glion = Glion',
+    'Disentis/Mustér = Mustér',
+    'Domat/Ems = Domat',
+    'Flims = Flem',
+    'Felsberg = Favugn',
+    'Klosters = Claustra',
+    'Celerina/Schlarigna = Schlarigna',
+    'Pontresina = Puntraschigna',
+    'Sils im Engadin/Segl = Segl',
+    'Silvaplana = Silvaplauna',
+    'Bergün Filisur = Bravuogn Filisur',
+    'Albula/Alvra = Alvra',
+    'Lantsch/Lenz = Lantsch',
+    'Breil/Brigels = Breil',
+    'Thusis = Tusaun',
+    'Cazis = Cazas',
+    'Rhäzüns = Razén',
+    'Avers = Avras',
+    'Rongellen = Rongella',
+    '@Albula = en la regiun Alvra',
+    '@Bernina = en la regiun Bernina',
+    '@Engiadina Bassa / Val Müstair = en l\'Engiadina Bassa e la Val Müstair',
+    '@Imboden = en la regiun Plaun',
+    '@Landquart = en la regiun Landquart',
+    '@Maloja = en la regiun Malögia',
+    '@Moesa = en la regiun Moesa',
+    '@Plessur = en la regiun Plessur',
+    '@Prättigau / Davos = en il Partenz',
+    '@Surselva = en la Surselva',
+    '@Viamala = en la regiun Viamala'
+  ].join('\n');
+
+  var VORLAGEN = {
+    'neutralitätsinitiative': { type: 'iniziativa', long: "l'iniziativa da neutralitad" },
+    'ernährungsinitiative': { type: 'iniziativa', long: "l'iniziativa d'alimentaziun" }
+  };
+  var TYPES = {
+    iniziativa: { label: 'Iniziativa populara', fem: true, short: "l'iniziativa" },
+    referendum: { label: 'Referendum', fem: false, short: 'il referendum' },
+    proposta: { label: 'Proposta', fem: true, short: 'la proposta' }
+  };
+
+  function guessVorlage(nameDe) {
+    var k = String(nameDe).trim().toLowerCase();
+    if (VORLAGEN[k]) return { type: VORLAGEN[k].type, long: VORLAGEN[k].long, short: TYPES[VORLAGEN[k].type].short, known: true };
+    if (/initiative$/i.test(k)) return { type: 'iniziativa', long: "l'iniziativa «" + nameDe.replace(/initiative$/i, '') + "»", short: "l'iniziativa", known: false };
+    if (/referendum/i.test(k)) return { type: 'referendum', long: 'il referendum «' + nameDe + '»', short: 'il referendum', known: false };
+    return { type: 'proposta', long: 'la proposta «' + nameDe + '»', short: 'la proposta', known: false };
+  }
+
+  /* ---------- Hilfsfunktiuns ---------- */
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fm(x, d) { var s = x.toFixed(d).replace('.', ','); if (d > 0) s = s.replace(/,0+$/, ''); return s; }
+  function pT(x) { return fm(x, 1) + '%'; }
+  function pM(x) { return (Math.abs(x - 50) < 10 ? fm(x, 1) : fm(x, 0)) + '%'; }
+  function pPart(x) {
+    var f = Math.floor(x), fr = x - f;
+    if (fr < 0.35) return 'passa ' + f + '%';
+    if (fr < 0.65) return 'var ' + fm(f + 0.5, 1) + '%';
+    return 'bunamain ' + (f + 1) + '%';
+  }
+  function thou(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "'"); }
+  function list(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+
+  function parseNames(txt) {
+    var m = { mun: {}, loc: {}, reg: {} };
+    String(txt || '').split('\n').forEach(function (l) {
+      var i = l.indexOf('=');
+      if (i < 1) return;
+      var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim();
+      if (!k || !v) return;
+      if (k.charAt(0) === '@') { m.reg[k.slice(1).trim()] = v; return; }
+      var parts = v.split('|');
+      m.mun[k] = parts[0].trim();
+      if (parts[1]) m.loc[k] = parts[1].trim();
+    });
+    return m;
+  }
+
+  function ctx(namesTxt) {
+    var M = parseNames(namesTxt);
+    var c = {
+      nm: function (n) { return M.mun[n] || n; },
+      loc: function (n) { if (M.loc[n]) return M.loc[n]; var t = M.mun[n] || n; return (/^[aeiouàéèAEIOUÀÉ]/.test(t) ? 'ad ' : 'a ') + t; },
+      reg: function (r) { return M.reg[r] || ('en la regiun ' + r); },
+      hasEn: function (n) { return / en /.test(' ' + (M.mun[n] || n) + ' '); }
+    };
+    return c;
+  }
+
+  /* ---------- Blocs ---------- */
+  function lead(an, s, o, C) {
+    var T = an.total, y = T.yesPct, n = T.noPct;
+    var yesWins = y > n, tie = y === n;
+    var X = pT(yesWins ? y : n), pro = yesWins ? 'per' : 'cunter';
+    var A = o.variant !== 'B';
+    var subj = A ? s.long : s.short, subjC = A ? s.short : s.long;
+    var Y = y, out = [];
+    var tp = TYPES[s.type] || TYPES.iniziativa;
+    if (!an.final) {
+      var verdict;
+      if (Y < 30) verdict = A ? cap(s.long) + ' n\'ha nagina schanza en Grischun.' : cap(s.short) + ' n\'ha pia nagina schanza en Grischun.';
+      else if (Y < 40) verdict = cap(subj) + ' na para betg da giudair grond sustegn en Grischun.';
+      else if (Y < 47.5) verdict = 'Il resultat è stretg – cun ina pitschna tendenza cunter ' + s.short + '.';
+      else if (Y <= 52.5) verdict = 'Il resultat è fitg stretg.';
+      else if (Y < 60) verdict = cap(subj) + ' para da giudair sustegn en Grischun.';
+      else if (Y < 70) verdict = cap(subj) + ' para da giudair bun sustegn en Grischun.';
+      else verdict = cap(subj) + ' giauda grond sustegn en Grischun.';
+      var count = an.closed === 0
+        ? 'Anc nagina vischnanca n\'è vegnida dumbrada or.'
+        : (tie ? 'Suenter che ' + an.closed + ' da ' + an.of + ' vischnancas èn vegnidas dumbradas or, èn ' + pT(y) + ' Gea e ' + pT(n) + ' Na.'
+          : 'Suenter che ' + an.closed + ' da ' + an.of + ' vischnancas èn vegnidas dumbradas or, èn ' + X + ' ' + pro + ' ' + subjC + '.');
+      out.push(A ? verdict + ' ' + count : count + ' ' + verdict);
+    } else {
+      var acc = y > n;
+      var vb = tp.fem ? (acc ? 'è vegnida acceptada' : 'è vegnida refusada') : (acc ? 'è vegnì acceptà' : 'è vegnì refusà');
+      var res = acc ? pT(y) + ' han ditg Gea, ' + pT(n) + ' Na.' : pT(n) + ' han ditg Na, ' + pT(y) + ' Gea.';
+      if (tie) { out.push('Tut las ' + an.of + ' vischnancas èn vegnidas dumbradas or. Il resultat è exact: ' + pT(y) + ' Gea e ' + pT(n) + ' Na.'); }
+      else out.push('Tut las ' + an.of + ' vischnancas èn vegnidas dumbradas or. ' + cap(s.long) + ' ' + vb + ' en Grischun: ' + res);
+    }
+    out.push('La participaziun munta a ' + pPart(T.turnout) + '.');
+    if (!an.final) {
+      var chur = an.missing.filter(function (m) { return m.name === 'Chur'; })[0];
+      if (chur) out.push(A ? 'Cun ' + C.nm('Chur') + ' manca anc ina da las grondas vischnancas.' : 'Cun ' + C.nm('Chur') + ' mancan anc las vuschs da la pli gronda vischnanca en il chantun.');
+      else if (an.missing.length) {
+        var big = an.missing.filter(function (m) { return m.eligible >= 2000; }).slice(0, 2).map(function (m) { return C.nm(m.name); });
+        if (big.length) out.push('Tranter auter mancan anc las vuschs da ' + list(big) + '.');
+        else out.push(an.missing.length === 1 ? 'Manca anc ina pitschna vischnanca.' : 'Mancan anc ' + an.missing.length + ' pitschnas vischnancas.');
+      }
+      var M = Math.abs(y - n);
+      out.push(M >= 10 ? 'Il trend para dentant d\'esser cler.' : (M >= 4 ? 'Il trend para dentant d\'esser relativamain cler.' : 'Il trend è anc betg cler.'));
+    }
+    return out.join(' ');
+  }
+
+  function place(m, C, withReg) {
+    var t = C.nm(m.name);
+    if (withReg && !C.hasEn(m.name)) t += ' ' + C.reg(m.region);
+    return t;
+  }
+
+  function regional(an, s, o, C) {
+    var sh = s.short, act = an.final ? '' : 'actualmain ';
+    var top = an.byYes[0], low = an.byYes[an.byYes.length - 1];
+    var m = an.yesMaj.length, out = [];
+    if (!top) return '';
+    if (m === 0) {
+      out.push('Nagina vischnanca sustegna ' + sh + '.');
+      var ts = [90, 85, 80, 75, 70, 65, 60];
+      for (var i = 0; i < ts.length; i++) {
+        var c = an.rows.filter(function (r) { return r.noPct >= ts[i]; }).length;
+        if (c >= 5) { out.push('En numerusas vischnancas èn passa ' + ts[i] + '% cunter ' + sh + '.'); break; }
+      }
+      out.push('Il pli ferm sustegn vegn ' + act + 'da ' + place(top, C, true) + ', nua che ' + pM(top.yesPct) + ' han acceptà ' + sh + '.');
+    } else {
+      var R1 = an.regList[0];
+      if (R1 && R1.yesPct >= 40) {
+        var top10 = an.byYes.slice(0, 10);
+        var first = top10.filter(function (x) { return x.region !== R1.name; })[0];
+        var cnt = {};
+        top10.forEach(function (x) { if (x.region !== R1.name && x !== first) cnt[x.region] = (cnt[x.region] || 0) + 1; });
+        var R2 = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+        var items = [C.reg(R1.name)];
+        if (first) items.push(C.nm(first.name));
+        if (R2) items.push('singulas vischnancas ' + C.reg(R2));
+        out.push('Per ' + sh + ' è surtut ' + list(items) + '.');
+      }
+      out.push('La vischnanca cun il pli grond sustegn è ' + act + place(top, C, true) + ', nua che ' + pM(top.yesPct) + ' han acceptà ' + sh + '.');
+    }
+    if (low && low !== top) out.push('Il pli ferm cuntravent datti ' + C.loc(low.name) + ' cun ' + pM(low.noPct) + ' Na.');
+    return out.join(' ');
+  }
+
+  function majority(an, s, o) {
+    var out = [];
+    var tp = TYPES[s.type] || TYPES.iniziativa;
+    if (s.type === 'iniziativa') {
+      if (o.mvariant === '2') out.push('Cun quai ch\'i sa tracta d\'ina iniziativa populara dovri tant la maioritad da las vuschs, sco er dals chantuns per che l\'iniziativa vegn acceptada.');
+      else out.push(cap(s.long) + ' è ina iniziativa populara. I dovra pia tant la maioritad da las vuschs, sco er dals chantuns.');
+      if (o.other === 'pauc') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost pauc sustegn per ' + s.short + '.');
+      else if (o.other === 'bler') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'i dat plitost bler sustegn per ' + s.short + '.');
+      else if (o.other === 'stretg') out.push('Ina emprim\'egliada sin ils resultats dad auters chantuns mussa ch\'il resultat vegn plitost stretg.');
+    } else if (s.type === 'referendum') {
+      out.push('Tar in referendum basta la maioritad da las vuschs.');
+    }
+    return out.join(' ');
+  }
+
+  /* ---------- Auters fatgs ---------- */
+  function pool(an, s, o, C) {
+    var sh = s.short, P = [], rows = an.rows, k = rows.length;
+    var yesWins = an.total.yesPct > an.total.noPct;
+    var chur = rows.filter(function (r) { return r.name === 'Chur'; })[0];
+    if (chur) {
+      var cy = chur.yesPct > chur.noPct;
+      P.push({ id: 'chur', label: 'Chapitala', text: 'En la chapitala ' + C.nm('Chur') + ' èn ' + pM(cy ? chur.yesPct : chur.noPct) + ' ' + (cy ? 'per' : 'cunter') + ' ' + sh + '.' });
+    }
+    var big = rows.slice().sort(function (a, b) { return b.eligible - a.eligible; }).slice(0, 4);
+    var bigOk = big.length >= 3 && !an.missing.some(function (m) { return m.eligible >= big[big.length - 1].eligible; });
+    if (bigOk) P.push({ id: 'big', label: 'Grondas vischnancas', text: 'Il sustegn tar las grondas vischnancas: ' + list(big.map(function (b) { return C.nm(b.name) + ' ' + pM(b.yesPct) + (b === big[0] ? ' Gea' : ''); })) + '.' });
+    var cl = an.closeSorted[0];
+    if (cl && Math.abs(cl.yesPct - 50) < 6) P.push({ id: 'close', label: 'Resultat il pli stretg', text: 'Il resultat il pli stretg datti ' + C.loc(cl.name) + ': ' + pM(cl.yesPct) + ' Gea e ' + pM(cl.noPct) + ' Na.' });
+    var top = an.byYes[0], low = an.byYes[an.byYes.length - 1];
+    if (top && low && top !== low) P.push({ id: 'range', label: 'Range', text: 'La part da Gea va da ' + pM(low.yesPct) + ' (' + C.nm(low.name) + ') fin a ' + pM(top.yesPct) + ' (' + C.nm(top.name) + ').' });
+    var m = an.yesMaj.length;
+    if (m > 0) {
+      var nms = an.yesMaj.slice().sort(function (a, b) { return b.yesPct - a.yesPct; }).slice(0, 6).map(function (x) { return C.nm(x.name); });
+      P.push({ id: 'maj', label: 'Vischnancas cun Gea', text: m === 1 ? 'Be ina vischnanca sustegna ' + sh + ': ' + nms[0] + '.' : (m <= 6 ? 'Be ' + m + ' vischnancas sustegnan ' + sh + ': ' + list(nms) + '.' : m + ' da ' + k + ' vischnancas sustegnan ' + sh + '.') });
+    } else if (k) P.push({ id: 'maj0', label: 'Nagina vischnanca', text: 'Nagina da las ' + k + ' vischnancas ha ina maioritad per ' + sh + '.' });
+    var rl = an.regList;
+    if (rl.length > 1) {
+      var r1 = rl[0], r2 = rl[rl.length - 1];
+      P.push({ id: 'reg', label: 'Regiuns', text: 'Tranter las regiuns è il sustegn il pli grond ' + C.reg(r1.name) + ' (' + pT(r1.yesPct) + ' Gea) e il pli pitschen ' + C.reg(r2.name) + ' (' + pT(r2.yesPct) + ').' });
+      var yr = rl.filter(function (r) { return r.yesPct > 50; });
+      P.push({ id: 'regmaj', label: 'Maioritads regiunalas', text: yr.length ? 'Ina maioritad per ' + sh + ' datti ' + list(yr.map(function (r) { return C.reg(r.name); })) + '.' : 'En nagina regiun n\'ha ' + sh + ' ina maioritad.' });
+    }
+    var th = an.byTurn[0], tl = an.byTurn[an.byTurn.length - 1];
+    if (th && tl && th !== tl) {
+      P.push({ id: 'turnH', label: 'Participaziun auta', text: 'La pli auta participaziun ha ' + C.nm(th.name) + ' cun ' + pT(th.turnout) + '.' });
+      P.push({ id: 'turnL', label: 'Participaziun bassa', text: 'La pli bassa participaziun datti ' + C.loc(tl.name) + ' cun ' + pT(tl.turnout) + '.' });
+    }
+    return P;
+  }
+
+  function compare(an1, s1, an2, s2) {
+    var a = an1.total.yesPct >= an2.total.yesPct ? [an1, s1, an2, s2] : [an2, s2, an1, s1];
+    return 'Il sustegn per ' + a[1].long + ' (' + pT(a[0].total.yesPct) + ' Gea) è pli grond che per ' + a[3].long + ' (' + pT(a[2].total.yesPct) + ').';
+  }
+
+  function evote(ev, s) {
+    var T = ev.total; if (!T) return '';
+    var yesWins = T.yesPct > T.noPct;
+    return 'Tenor las vuschs electronicas (E-Voting; ' + thou(T.valid) + ' vuschs) èn ' + pT(yesWins ? T.yesPct : T.noPct) + ' ' + (yesWins ? 'per' : 'cunter') + ' ' + s.short + '. Quai è be ina pitschna part da las vuschs – il resultat final po sa differenziar bler.';
+  }
+
+  function basis(an) {
+    var T = an.total, L = [];
+    L.push(['Vischnancas dumbradas or', an.closed + ' da ' + an.of + ' (lais: ' + an.parsedCount + ')']);
+    L.push(['Gea / Na', thou(T.yes) + ' / ' + thou(T.no) + '  =  ' + pT(T.yesPct) + ' / ' + pT(T.noPct)]);
+    L.push(['Participaziun', fm(T.turnout, 2) + '%']);
+    L.push(['Controlla summas', an.check.ok ? 'OK – summa da las vischnancas = total' : 'DIFFERENZA: vischnancas ' + thou(an.check.sumYes) + '/' + thou(an.check.sumNo) + ' ≠ total ' + thou(an.check.totYes) + '/' + thou(an.check.totNo)]);
+    if (an.missing.length && !an.final) L.push(['Mancan anc', an.missing.slice(0, 8).map(function (m) { return m.name + ' (' + thou(m.eligible) + ')'; }).join(', ') + (an.missing.length > 8 ? ' …' : '')]);
+    L.push(['Top Gea', an.byYes.slice(0, 5).map(function (m) { return m.name + ' ' + fm(m.yesPct, 1) + '%'; }).join(', ')]);
+    L.push(['Top Na', an.byYes.slice(-5).reverse().map(function (m) { return m.name + ' ' + fm(m.noPct, 1) + '%'; }).join(', ')]);
+    L.push(['Regiuns (Gea)', an.regList.map(function (r) { return r.name + ' ' + fm(r.yesPct, 1) + '%'; }).join(' · ')]);
+    return L;
+  }
+
+  function generate(an, s, o, namesTxt) {
+    var C = ctx(namesTxt);
+    return {
+      blocks: [
+        { id: 'lead', label: 'Introducziun', text: lead(an, s, o, C) },
+        { id: 'reg', label: 'Vischnancas e regiuns', text: regional(an, s, o, C) },
+        { id: 'maj', label: 'Maioritad dals chantuns', text: majority(an, s, o) }
+      ].filter(function (b) { return b.text; }),
+      pool: pool(an, s, o, C),
+      basis: basis(an)
+    };
+  }
+
+  return { DEFAULT_NAMES: DEFAULT_NAMES, TYPES: TYPES, guessVorlage: guessVorlage, generate: generate, compare: compare, evote: evote, ctx: ctx };
+})();
+if (typeof module !== 'undefined') module.exports = RM;
+
+</script>
+<script>
+/* ===== Fatgs da votaziun – UI ===== */
+(function () {
+  'use strict';
+  var LS = 'dbz-textvotaziuns';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var S = { names: RM.DEFAULT_NAMES, minValid: 0, vs: {} };
+  try { var st = JSON.parse(localStorage.getItem(LS) || 'null'); if (st) { S.names = st.names || S.names; S.minValid = st.minValid || 0; S.vs = st.vs || {}; } } catch (e) {}
+  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+  var docs = [];        // tut ils documents chargiads
+  var cards = [];       // cartas generadas
+
+  /* ---------- PDF -> lingias ---------- */
+  var pdfReady = false;
+  function initPdf() {
+    if (pdfReady) return true;
+    if (typeof pdfjsLib === 'undefined') return false;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js';
+    pdfReady = true; return true;
+  }
+  function pdfLines(buf) {
+    return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise.then(function (pdf) {
+      var all = [], p = Promise.resolve();
+      for (var i = 1; i <= pdf.numPages; i++) (function (n) {
+        p = p.then(function () { return pdf.getPage(n); }).then(function (pg) { return pg.getTextContent(); })
+          .then(function (c) { all = all.concat(FV.itemsToLines(c.items)); });
+      })(i);
+      return p.then(function () { return all; });
+    });
+  }
+
+  /* ---------- Documents ---------- */
+  function standKey(d) {
+    var m = (d.stand || '').match(/(\d{2})\.(\d{2})\.(\d{4}),?\s*(\d{1,2}):(\d{2})/);
+    return m ? m[3] + m[2] + m[1] + ('0' + m[4]).slice(-2) + m[5] : '0';
+  }
+  function addDoc(d, label) {
+    d.label = label;
+    var same = docs.filter(function (x) { return x.kind === d.kind && standKey(x) === standKey(d); })[0];
+    if (same) { d.dup = true; }
+    docs.push(d);
+  }
+  function active(kind) {
+    var c = docs.filter(function (d) { return d.kind === kind && !d.dup && (kind === 'evote' ? d.vor.length : d.rows.length); });
+    c.sort(function (a, b) { return standKey(b).localeCompare(standKey(a)); });
+    return c[0] || null;
+  }
+
+  function handleFiles(files) {
+    var list = Array.prototype.slice.call(files).filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
+    if (!list.length) { note('Be PDF-files èn pussaivels.'); return; }
+    if (!initPdf()) { note('pdf.js n\'è betg cargà – integrescha il text da la tabella.'); return; }
+    var p = Promise.resolve();
+    list.forEach(function (f) {
+      p = p.then(function () { return f.arrayBuffer(); }).then(pdfLines).then(function (L) {
+        var d = FV.parseLines(L);
+        addDoc(d, f.name.replace(/^[0-9a-f]{8}-/, ''));
+      }).catch(function (e) { note('Na pudè leger «' + f.name + '»: ' + e.message); });
+    });
+    p.then(refresh);
+  }
+
+  function note(t) { var n = $('#note'); n.textContent = t; n.hidden = !t; }
+
+  /* ---------- Render ---------- */
+  function refresh() {
+    renderFiles();
+    renderCards();
+  }
+  function renderFiles() {
+    var el = $('#files');
+    el.innerHTML = docs.map(function (d, i) {
+      var info;
+      if (d.kind === 'stat') info = 'Statistica · ' + (d.stand || '?') + ' · ' + d.vor.map(function (v) { return v.closed + '/' + v.of; }).join(' · ') + ' vischnancas';
+      else info = 'E-Voting · ' + (d.stand || '?') + ' · ' + (d.vor[0] ? d.vor[0].rows.length : 0) + ' vischnancas';
+      var bad = (d.kind === 'stat' && !d.rows.length) || (d.kind === 'evote' && !d.vor.length);
+      return '<div class="fchip' + (bad ? ' bad' : '') + (d.dup ? ' dup' : '') + '"><b>' + esc(d.label) + '</b><span>' + esc(bad ? 'Nagina tabella chattada' : info) + (d.dup ? ' · dublet, vegn ignorà' : '') + '</span><button class="btn sm" data-rm="' + i + '" title="Allontanar">×</button></div>';
+    }).join('');
+    $('#clear').hidden = !docs.length;
+  }
+
+  function vkey(name) { return String(name).trim().toLowerCase(); }
+  function getVS(name) {
+    var k = vkey(name), g = RM.guessVorlage(name);
+    var s = S.vs[k] || {};
+    return {
+      key: k, known: g.known,
+      type: s.type || g.type, long: s.long != null ? s.long : g.long, short: s.short != null ? s.short : g.short,
+      variant: s.variant || 'A', mvariant: s.mvariant || '1', other: s.other || ''
+    };
+  }
+  function setVS(key, patch) { S.vs[key] = Object.assign(S.vs[key] || {}, patch); save(); }
+
+  function renderCards() {
+    var out = $('#out'), st = active('stat'), ev = active('evote');
+    out.innerHTML = ''; cards = [];
+    $('#intro-empty').hidden = !!(st || ev);
+    $('#step2').hidden = !(st || ev);
+    if (st) {
+      FV.setRef(window.__REF);
+      st.vor.forEach(function (v, i) { cards.push(makeCard(st, i)); });
+      if (st.vor.length > 1) makeCompare(st);
+    }
+    if (ev) ev.vor.forEach(function (v, i) { makeEvote(ev, i, st); });
+  }
+
+  function makeCard(doc, vi) {
+    var v = doc.vor[vi], key = vkey(v.name);
+    var root = document.createElement('section'); root.className = 'panel';
+    var vs = getVS(v.name);
+    root.innerHTML =
+      '<h2 class="ph"><span class="num">2</span><span>Votaziun ' + v.nr + ' · ' + esc(v.name) + '</span><span class="badges"><span class="badge" data-b="state"></span><span class="badge" data-b="check"></span></span></h2>' +
+      '<div class="grid">' +
+      '<label class="f"><span class="cap">Tip</span><select data-f="type">' + Object.keys(RM.TYPES).map(function (k) { return '<option value="' + k + '">' + RM.TYPES[k].label + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f w2"><span class="cap">Num cumplet</span><input data-f="long" type="text"></label>' +
+      '<label class="f"><span class="cap">Num curt</span><input data-f="short" type="text"></label>' +
+      '<label class="f"><span class="cap">Ordinaziun</span><select data-f="variant"><option value="A">A · emprim il verdict</option><option value="B">B · emprim la dumbraziun</option></select></label>' +
+      '<label class="f"><span class="cap">Frasa chantuns</span><select data-f="mvariant"><option value="1">Frasa 1</option><option value="2">Frasa 2 (cun «per che»)</option></select></label>' +
+      '<label class="f"><span class="cap">Auters chantuns</span><select data-f="other"><option value="">(betg inditgar)</option><option value="pauc">plitost pauc sustegn</option><option value="bler">plitost bler sustegn</option><option value="stretg">resultat stretg</option></select></label>' +
+      '</div>' +
+      '<p class="warn" data-b="warn" hidden>Num rumantsch na enconuschent – controllar «Num cumplet» e «Num curt».</p>' +
+      '<div class="blocks"></div>' +
+      '<div class="row"><button class="btn primary" data-act="copyall">Copiar tut</button></div>' +
+      '<details class="manual"><summary>Auters fatgs <span class="hint cnt"></span></summary><div class="manual-body"><div class="pool"></div><div class="row"><button class="btn" data-act="copysel">Copiar selecziunads</button></div></div></details>' +
+      '<details class="manual"><summary>Basa dals fatgs</summary><div class="manual-body"><dl class="basis"></dl></div></details>';
+    $('#out').appendChild(root);
+    ['type', 'long', 'short', 'variant', 'mvariant', 'other'].forEach(function (f) { root.querySelector('[data-f=' + f + ']').value = vs[f]; });
+    var card = { root: root, doc: doc, vi: vi, key: key };
+    root.addEventListener('input', function (e) {
+      var f = e.target.getAttribute('data-f'); if (!f) return;
+      var patch = {}; patch[f] = e.target.value;
+      if (f === 'type') {
+        var t = RM.TYPES[e.target.value]; patch.short = t.short; root.querySelector('[data-f=short]').value = t.short;
+      }
+      setVS(key, patch); update(card);
+    });
+    update(card);
+    return card;
+  }
+
+  function cur(card) {
+    var r = card.root;
+    return { type: r.querySelector('[data-f=type]').value, long: r.querySelector('[data-f=long]').value, short: r.querySelector('[data-f=short]').value,
+      variant: r.querySelector('[data-f=variant]').value, mvariant: r.querySelector('[data-f=mvariant]').value, other: r.querySelector('[data-f=other]').value };
+  }
+
+  function update(card) {
+    var s = cur(card), r = card.root;
+    var an = FV.analyse(card.doc, card.vi, { minValid: +S.minValid || 0 });
+    card.an = an; card.s = s;
+    var g = RM.generate(an, s, { variant: s.variant, mvariant: s.mvariant, other: s.other }, S.names);
+    var blocks = r.querySelector('.blocks');
+    blocks.innerHTML = g.blocks.map(function (b, i) {
+      return '<div class="blk"><div class="bl"><span class="cap">' + esc(b.label) + '</span><button class="btn sm" data-act="copy" data-i="' + i + '">Copiar</button></div><textarea class="txt" rows="3" data-i="' + i + '">' + esc(b.text) + '</textarea></div>';
+    }).join('');
+    Array.prototype.forEach.call(blocks.querySelectorAll('textarea'), grow);
+    var pool = r.querySelector('.pool');
+    pool.innerHTML = g.pool.map(function (p, i) {
+      return '<label class="pi chk"><input type="checkbox" data-p="' + i + '"><span><b>' + esc(p.label) + '</b> ' + esc(p.text) + '</span></label>';
+    }).join('');
+    r.querySelector('.cnt').textContent = g.pool.length + ' fatgs';
+    card.pool = g.pool;
+    r.querySelector('.basis').innerHTML = g.basis.map(function (b) { return '<dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('');
+    var sb = r.querySelector('[data-b=state]');
+    sb.textContent = an.final ? 'Resultat final · ' + an.of + '/' + an.of : 'Interim · ' + an.closed + '/' + an.of;
+    sb.className = 'badge ' + (an.final ? 'ok' : 'live');
+    var cb = r.querySelector('[data-b=check]');
+    var mism = an.parsedCount !== an.closed;
+    if (an.check.ok && !mism) { cb.textContent = 'Summas OK'; cb.className = 'badge ok'; }
+    else { cb.textContent = mism ? 'Controlla: ' + an.parsedCount + ' lingias ≠ ' + an.closed : 'Controlla summas'; cb.className = 'badge bad'; }
+    r.querySelector('[data-b=warn]').hidden = getVS(doc_name(card)).known || (S.vs[card.key] && S.vs[card.key].long != null);
+    card.blocks = g.blocks;
+  }
+  function doc_name(card) { return card.doc.vor[card.vi].name; }
+  function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+
+  function makeCompare(doc) {
+    var a = [];
+    doc.vor.forEach(function (v, i) {
+      var c = cards[i]; if (c) a.push({ an: c.an, s: c.s });
+    });
+    if (a.length < 2) return;
+    var root = document.createElement('section'); root.className = 'panel';
+    var txt = RM.compare(a[0].an, a[0].s, a[1].an, a[1].s);
+    root.innerHTML = '<h2 class="ph"><span class="num">3</span><span>Cumparegliaziun</span></h2><div class="blk"><div class="bl"><span class="cap">Votaziun 1 ed 2</span><button class="btn sm" data-act="copy1">Copiar</button></div><textarea class="txt" rows="2">' + esc(txt) + '</textarea></div>';
+    $('#out').appendChild(root);
+    grow(root.querySelector('textarea'));
+  }
+
+  function makeEvote(ev, vi, st) {
+    var an = FV.analyseEvote(ev, vi), v = ev.vor[vi];
+    var vs = getVS(v.name);
+    var s = { short: vs.short, long: vs.long, type: vs.type };
+    var root = document.createElement('section'); root.className = 'panel ev';
+    var txt = RM.evote(an, s);
+    root.innerHTML = '<h2 class="ph"><span class="num">4</span><span>E-Voting · ' + esc(v.name) + '</span><span class="badges"><span class="badge live">Be vuschs electronicas</span><span class="badge ' + (an.check.ok ? 'ok' : 'bad') + '">' + (an.check.ok ? 'Summas OK' : 'Controlla summas') + '</span></span></h2>' +
+      '<div class="blk"><div class="bl"><span class="cap">Introducziun (E-Voting)</span><button class="btn sm" data-act="copy1">Copiar</button></div><textarea class="txt" rows="3">' + esc(txt) + '</textarea></div>' +
+      '<p class="hint">' + (an.total ? 'Gea ' + an.total.yes + ' · Na ' + an.total.no + ' · ' + an.muni + ' vischnancas cun E-Voting. ' : '') + 'Betg represchentativ per il chantun – perquai nagins fatgs da vischnancas u regiuns.</p>';
+    $('#out').appendChild(root);
+    grow(root.querySelector('textarea'));
+  }
+
+  /* ---------- Copiar ---------- */
+  function copyText(t, btn) {
+    function ok() { try { dispatchEvent(new Event('dbz-success')); } catch (e) {} if (!btn) return; var o = btn.textContent; btn.textContent = 'Copià'; setTimeout(function () { btn.textContent = o; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
+    function fallback() { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) {} ta.remove(); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var card = e.target.closest('.panel'); var act = b.getAttribute('data-act');
+    if (b.hasAttribute('data-rm')) { docs.splice(+b.getAttribute('data-rm'), 1); refresh(); return; }
+    if (!act || !card) return;
+    var cd = cards.filter(function (c) { return c.root === card; })[0];
+    if (act === 'copy1') { copyText(card.querySelector('textarea').value, b); return; }
+    if (act === 'copy') { copyText(card.querySelectorAll('.blocks textarea')[+b.getAttribute('data-i')].value, b); return; }
+    if (act === 'copyall') { copyText(Array.prototype.map.call(card.querySelectorAll('.blocks textarea'), function (t) { return t.value; }).join('\n\n'), b); return; }
+    if (act === 'copysel') {
+      var sel = Array.prototype.filter.call(card.querySelectorAll('.pool input:checked'), Boolean).map(function (c) { return cd.pool[+c.getAttribute('data-p')].text; });
+      copyText(sel.join(' '), b);
+    }
+  });
+  document.addEventListener('input', function (e) { if (e.target.matches('.blk textarea')) grow(e.target); });
+
+  /* ---------- Ablagefeld ---------- */
+  var dz = $('#drop'), fi = $('#fileinput');
+  ['dragenter', 'dragover'].forEach(function (n) { dz.addEventListener(n, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (n) { dz.addEventListener(n, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
+  dz.addEventListener('drop', function (e) { handleFiles(e.dataTransfer.files); });
+  $('#pick').addEventListener('click', function () { fi.click(); });
+  fi.addEventListener('change', function () { handleFiles(fi.files); fi.value = ''; });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { if (!e.target.closest('#drop')) { e.preventDefault(); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); } });
+  $('#clear').addEventListener('click', function () { docs = []; refresh(); });
+
+  $('#readtxt').addEventListener('click', function () {
+    var t = $('#txt').value; if (!t.trim()) return;
+    var L = t.split(/\r?\n/).map(function (l) { return l.replace(/\t/g, '  ').replace(/[   ]/g, ' ').trim(); }).filter(Boolean);
+    var d = FV.parseLines(L); addDoc(d, 'Text integrà');
+    refresh();
+  });
+
+  /* ---------- Opziuns ---------- */
+  $('#names').value = S.names;
+  $('#minvalid').value = S.minValid;
+  $('#names').addEventListener('input', function () { S.names = this.value; save(); cards.forEach(update); });
+  $('#minvalid').addEventListener('input', function () { S.minValid = +this.value || 0; save(); cards.forEach(update); });
+  $('#resetnames').addEventListener('click', function () { S.names = RM.DEFAULT_NAMES; $('#names').value = S.names; save(); cards.forEach(update); });
+
+  window.__fv = { docs: function () { return docs; }, addText: function (L) { var d = FV.parseLines(L); addDoc(d, 'test'); refresh(); return d; } };
+  refresh();
+})();
+
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>
