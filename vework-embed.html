@@ -42,7 +42,7 @@ small{color:var(--muted)}
 
 /* ---------- Einbettung ---------- */
 .emb{--bg:#fff;--text:#1d1d1f;--muted:#6a6a72;--line:#d9d9de;--card:#f3f3f5;--accent:#c00018;--accent-dark:#a2001a;color-scheme:light}
-.emb.tr,.emb.tr body{background:transparent}
+.emb,.emb body{background:transparent}
 .emb.dark{--bg:#121214;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--card:#1c1c1f;color-scheme:dark}
 .emb body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px;overflow:hidden}
 .emb h2{margin:0;font-size:1.05rem;line-height:1.25}
@@ -78,7 +78,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <div class="row">
       <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
       <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
-      <label class="f">Colurs<select id="gTheme"><option value="auto" selected>Automatic (suenter il sistem)</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+      <label class="f">Colurs dal text (fund transparent)<select id="gTheme"><option value="auto" selected>Automatic (suenter il sistem)</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
       <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
     </div>
     <div class="row" style="margin-top:14px">
@@ -87,7 +87,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label><input type="checkbox" id="gLeg"> Legenda</label>
       <label><input type="checkbox" id="gUpd"> Stato da las datas</label>
       <label><input type="checkbox" id="gSrc" checked> Funtauna</label>
-      <label><input type="checkbox" id="gTr"> Fund transparent</label>
     </div>
     <div id="list" style="margin-top:12px">Chargel …</div>
   </section>
@@ -138,7 +137,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     var th = Q.get('theme') || 'auto', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
     var setDark = function () { document.documentElement.classList.toggle('dark', th === 'dark' || (th === 'auto' && !!mq && mq.matches)); };
     setDark(); if (mq && th === 'auto') { if (mq.addEventListener) mq.addEventListener('change', setDark); }
-    if (Q.get('bg') === 'transparent') document.documentElement.classList.add('tr');
     document.documentElement.lang = L;
     var on = function (k, def) { var v = Q.get(k); return v === null ? def : v === '1'; };
     var showTitle = on('title', false), showRes = on('res', false), showLeg = on('leg', false), showUpd = on('upd', false), showSrc = on('src', true);
@@ -215,7 +213,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   function code() {
     var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gPrev').removeAttribute('src'); return; }
     var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
-      ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0') + ($('gTr').checked ? '&bg=transparent' : '');
+      ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
     var h = Math.max(300, +$('gH').value || 640);
     $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
     $('gPrev').style.height = h + 'px';
@@ -238,7 +236,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
   $('gDay').onchange = fillList;
   $('list').addEventListener('change', code);
-  ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc', 'gTr'].forEach(function (i) { $(i).addEventListener('change', code); });
+  ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc'].forEach(function (i) { $(i).addEventListener('change', code); });
   $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
   $('gCopy').onclick = function () {
     var t = $('gCode'); t.select();
