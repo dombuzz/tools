@@ -329,6 +329,43 @@ import { SEARCH_ON, TSCHERTGA_BUDGET, readsToday, searchArt, artStatus, crawlSte
 import { gameRoute, gameAggregate, gameAdminList, gameAdminDelete, gameAdminReset, gameMonthStats, gameDropCache } from './game.js';
 
 
+// Abstimmungssonntage (für die Auto-Aktualisierung in /vework-embed): einmal im Monat von bk.admin.ch (Blanko-Termine) und gr.ch (aktuelle Vorlagen) gelesen, in der Tabelle meta gespeichert
+const MONATE = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
+async function scanVoteDates(env) {
+  const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx'];
+  const found = new Set(), n = {};
+  for (const u of srcs) {
+    try {
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 dombuzz-tools', 'Accept-Language': 'de' } });
+      if (!r.ok) { n[u] = 'HTTP ' + r.status; continue; }
+      const t = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+      let c = 0, x;
+      const add = (y, mo, d) => { const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCDay() === 0 && dt.getUTCMonth() === mo - 1 && y >= 2025 && y <= 2040) { found.add(dt.toISOString().slice(0, 10)); c++; } }; // nur echte Sonntage
+      const a = /(\d{1,2})\.\s*(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+(20\d\d)/gi;
+      while ((x = a.exec(t))) add(+x[3], MONATE[x[2].toLowerCase()], +x[1]);
+      const b = /\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/g;
+      while ((x = b.exec(t))) add(+x[3], +x[2], +x[1]);
+      n[u] = c;
+    } catch (e) { n[u] = String(e).slice(0, 80); }
+  }
+  const old = await metaGet(env, 'votedates'); let prev = []; try { prev = old ? JSON.parse(old.v).dates || [] : []; } catch (e) {}
+  const dates = [...new Set([...prev, ...found])].sort();
+  if (found.size) await metaSet(env, 'votedates', JSON.stringify({ dates, n }));
+  return { dates, n, found: found.size };
+}
+async function veworkDates(env, ctx) {
+  const key = new Request('https://vework-cache.dombuzz.ch/votedates'), cache = caches.default;
+  const hit = await cache.match(key);
+  const out = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+  if (hit) return out(await hit.json());
+  let row = await metaGet(env, 'votedates'), d = null;
+  const age = row ? (Date.now() - Date.parse(row.ts.replace(' ', 'T') + 'Z')) / 864e5 : 999;
+  if (row && age < 35) { try { d = JSON.parse(row.v); } catch (e) {} }
+  if (!d) { const sc = await scanVoteDates(env); d = { dates: sc.dates, n: sc.n }; }
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(d), { headers: { 'Cache-Control': 'public, max-age=3600' } })));
+  return out(d);
+}
+
 // Holt Daten von VeWork (Kanton GR) und gibt sie mit offenem CORS aus; Antwort 30 s im Cache, Zeitpunkt des Abrufs im Header X-Fetched
 const VEWORK = 'https://vework-public.gr.ch/data/publication/';
 async function veworkData(parts, ctx) {
@@ -352,6 +389,7 @@ export default {
     let res;
     try {
       // VeWork-Daten für /vework-embed: feste Pfade, 30 s zwischengespeichert (Cache API), offen für alle Herkünfte (Einbettung auf rtr.ch)
+      if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 2 && parts[1] === 'dates') return veworkDates(env, ctx);
       if (request.method === 'GET' && parts[0] === 'vework' && ((parts.length === 2 && parts[1] === 'days') || (parts.length === 3 && parts[1] === 'cc' && /^\d{1,6}$/.test(parts[2])))) {
         return veworkData(parts, ctx);
       }
@@ -418,7 +456,7 @@ export default {
         if (new Date(event.scheduledTime).getUTCMinutes() % 20 < 10) { await chattaRecheck(env).catch(e => reportError(env, 'chatta recheck', e)); await crawlStep(env); }
         await gameAggregate(env, GROUP).catch(e => reportError(env, 'game aggregate', e));
       }
-      else if (event.cron === CRON_MONTHLY) await monthlyReport(env, ctx);
+      else if (event.cron === CRON_MONTHLY) { await scanVoteDates(env).catch(e => reportError(env, 'votedates', e)); await monthlyReport(env, ctx); }
       else await hourlyChecks(env);
     } catch (e) { await reportError(env, 'cron ' + event.cron, e); }
     if (m.r || m.w) await recordUsage(raw, m);

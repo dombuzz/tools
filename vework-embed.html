@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun buttun per actualisar.">
+<meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun actualisaziun automatica.">
 <title>Vischnancas grischunas | Embed</title>
 <script>
 /* Ohne ?id= ist das der Generator (Seitenlook mit Zahnrad etc.), mit ?id= die schlanke Einbettung ohne theme.js */
@@ -40,6 +40,7 @@ small{color:var(--muted)}
 
 /* ---------- Einbettung ---------- */
 .emb{--bg:#fff;--text:#1d1d1f;--muted:#6a6a72;--line:#d9d9de;--card:#f3f3f5;--accent:#c00018;--accent-dark:#a2001a;color-scheme:light}
+.emb.tr,.emb.tr body{background:transparent}
 .emb.dark{--bg:#121214;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--card:#1c1c1f;color-scheme:dark}
 .emb body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px;overflow:hidden}
 .emb h2{margin:0;font-size:1.05rem;line-height:1.25}
@@ -57,9 +58,6 @@ small{color:var(--muted)}
 .leg .bar i{flex:1}
 .leg .hat{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
 .foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;font-size:.75rem;color:var(--muted)}
-.rbtn{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
-.rbtn:hover{border-color:var(--accent);color:var(--accent)}
-.rbtn[disabled]{opacity:.5;cursor:default}
 .err{color:var(--accent);font-size:.9rem}
 </style>
 </head>
@@ -71,15 +69,23 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <main id="genUI" hidden>
   <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
   <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
-  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta sa lascha actualisar cun in buttun.</p>
+  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 16.00.</p>
 
   <section class="panel">
     <h2>1 · Tscherner la votaziun</h2>
     <div class="row">
       <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
       <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
-      <label class="f">Colurs<select id="gTheme"><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+      <label class="f">Colurs<select id="gTheme"><option value="light">Cler</option><option value="dark">Stgir</option><option value="auto">Automatic (suenter il sistem)</option></select></label>
       <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label><input type="checkbox" id="gTitle"> Titel</label>
+      <label><input type="checkbox" id="gRes"> Resultat (%, «Resultat final», participaziun)</label>
+      <label><input type="checkbox" id="gLeg"> Legenda</label>
+      <label><input type="checkbox" id="gUpd"> Stato da las datas</label>
+      <label><input type="checkbox" id="gSrc" checked> Funtauna</label>
+      <label><input type="checkbox" id="gTr"> Fund transparent</label>
     </div>
     <div id="list" style="margin-top:12px">Chargel …</div>
   </section>
@@ -93,7 +99,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 
   <section class="panel">
     <h2>Prevista</h2>
-    <iframe class="pv" id="gPrev" title="Prevista"></iframe>
+    <iframe class="pv" id="gPrev" title="Prevista" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
   </section>
 </main>
 
@@ -109,9 +115,9 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
   var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
   var D = {
-    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stato', src: 'Funtauna: Chantun Grischun (VeWork)', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
-    de: { yes: 'Ja', no: 'Nein', fin: 'Schlussresultat', part: 'Gemeinden ausgezählt', pa: 'Stimmbeteiligung', ref: 'Aktualisieren', upd: 'Stand', src: 'Quelle: Kanton Graubünden (VeWork)', wait: 'Noch keine Resultate.', err: 'Die Daten konnten nicht geladen werden.', open: 'noch nicht ausgezählt', alt: 'Gegenvorschlag', tb: 'Stichfrage', loading: 'Lade …' },
-    it: { yes: 'Sì', no: 'No', fin: 'Risultato finale', part: 'comuni scrutinati', pa: 'Partecipazione', ref: 'Aggiorna', upd: 'Aggiornato', src: 'Fonte: Cantone dei Grigioni (VeWork)', wait: 'Ancora nessun risultato.', err: 'Impossibile caricare i dati.', open: 'non ancora scrutinato', alt: 'Controprogetto', tb: 'Domanda risolutiva', loading: 'Caricamento …' }
+    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stato', src: 'Funtauna: Chantun Grischun', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
+    de: { yes: 'Ja', no: 'Nein', fin: 'Schlussresultat', part: 'Gemeinden ausgezählt', pa: 'Stimmbeteiligung', ref: 'Aktualisieren', upd: 'Stand', src: 'Quelle: Kanton Graubünden', wait: 'Noch keine Resultate.', err: 'Die Daten konnten nicht geladen werden.', open: 'noch nicht ausgezählt', alt: 'Gegenvorschlag', tb: 'Stichfrage', loading: 'Lade …' },
+    it: { yes: 'Sì', no: 'No', fin: 'Risultato finale', part: 'comuni scrutinati', pa: 'Partecipazione', ref: 'Aggiorna', upd: 'Aggiornato', src: 'Fonte: Cantone dei Grigioni', wait: 'Ancora nessun risultato.', err: 'Impossibile caricare i dati.', open: 'non ancora scrutinato', alt: 'Controprogetto', tb: 'Domanda risolutiva', loading: 'Caricamento …' }
   };
   var T = D[L];
   var tr = function (o, lg) { lg = lg || L; return o ? (o[lg] || o.rm || o.de || o[Object.keys(o)[0]] || '') : ''; };
@@ -127,32 +133,39 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 
   /* ---------- Einbettung ---------- */
   if (EMB) {
-    if (Q.get('theme') === 'dark') document.documentElement.classList.add('dark');
+    var th = Q.get('theme') || 'light', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+    var setDark = function () { document.documentElement.classList.toggle('dark', th === 'dark' || (th === 'auto' && !!mq && mq.matches)); };
+    setDark(); if (mq && th === 'auto') { if (mq.addEventListener) mq.addEventListener('change', setDark); }
+    if (Q.get('bg') === 'transparent') document.documentElement.classList.add('tr');
     document.documentElement.lang = L;
-    document.body.innerHTML = '<h2 id="eT"></h2><p class="sub" id="eS"></p><div class="res" id="eR"></div><div id="map"></div>' +
-      '<div class="leg"><span class="yes"><b>' + esc(T.yes) + '</b></span><span class="bar">' + COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><span class="no"><b>' + esc(T.no) + '</b></span>' +
-      '<span><span class="hat" style="background:repeating-linear-gradient(135deg,#999 0 3px,#fff 3px 5px)"></span>' + esc(T.open) + '</span></div>' +
-      '<div class="foot"><span>' + esc(T.src) + '</span><span><span id="eU"></span> <button class="rbtn" id="eB" type="button">' + esc(T.ref) + '</button></span></div>';
+    var on = function (k, def) { var v = Q.get(k); return v === null ? def : v === '1'; };
+    var showTitle = on('title', false), showRes = on('res', false), showLeg = on('leg', false), showUpd = on('upd', false), showSrc = on('src', true);
+    document.body.innerHTML = (showTitle ? '<h2 id="eT"></h2><p class="sub" id="eS"></p>' : '') + (showRes ? '<div class="res" id="eR"></div>' : '') + '<div id="map"></div>' +
+      (showLeg ? '<div class="leg"><span class="yes"><b>' + esc(T.yes) + '</b></span><span class="bar">' + COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><span class="no"><b>' + esc(T.no) + '</b></span>' +
+        '<span><span class="hat" style="background:repeating-linear-gradient(135deg,#999 0 3px,#fff 3px 5px)"></span>' + esc(T.open) + '</span></div>' : '') +
+      (showSrc || showUpd ? '<div class="foot"><span>' + (showSrc ? esc(T.src) : '') + '</span><span id="eU"></span></div>' : '');
+    var setT = function (id, v) { var e = $(id); if (e) { e.textContent = v; e.hidden = !v; } };
     var busy = false;
     var load = async function () {
-      if (busy) return; busy = true; var b = $('eB'); b.disabled = true;
+      if (busy) return; busy = true;
       try {
         var d = await getJ(API + 'days'), id = +EMB, issue = null;
         d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.id === id) issue = i; }); });
         if (!issue) throw new Error('id');
         var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
-        $('eT').textContent = ti.h; $('eS').textContent = ti.sub; $('eS').hidden = !ti.sub;
+        setT('eT', ti.h); setT('eS', ti.sub);
         var tot = cc.totals || {}, pr = tot.progress || {}, pd = (tot.results || {}).poll_data;
         var fin = pr.number_of_finished_counting_circles, all = pr.total_number_of_counting_circles;
-        if (pd && pd.yes_votes_percentage != null && fin) {
+        if (!$('eR')) { /* Resultat ausgeblendet */ }
+        else if (pd && pd.yes_votes_percentage != null && fin) {
           $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(pd.yes_votes_percentage) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(pd.no_votes_percentage) + '</b></span>' +
             '<span>' + (fin === all ? esc(T.fin) : fin + ' / ' + all + ' ' + esc(T.part)) + '</span>' + (tot.results.participation != null ? '<span>' + esc(T.pa) + ' ' + fmtPct(tot.results.participation) + '</span>' : '');
         } else $('eR').textContent = T.wait;
         $('map').innerHTML = cc.map || '';
         color(cc);
-        $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      } catch (e) { $('eR').innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
-      busy = false; b.disabled = false;
+        if (showUpd) $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch (e) { (document.getElementById('eR') || $('map')).innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
+      busy = false;
     };
     /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
     var color = function (cc) {
@@ -179,9 +192,18 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
         var ti = document.createElementNS(NS, 'title'); ti.textContent = tip; el.appendChild(ti);
       });
     };
-    $('eB').onclick = load;
     $('map').textContent = T.loading;
     load();
+    /* Auto-Aktualisierung alle 60 s, nur an Abstimmungssonntagen zwischen 12:00 und 16:00 Uhr (Zürcher Zeit) */
+    var voteDays = [];
+    getJ(API + 'dates').then(function (r) { voteDays = r.j.dates || []; }).catch(function () {});
+    var zh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return { d: p.year + '-' + p.month + '-' + p.day, h: +p.hour }; };
+    setInterval(function () {
+      if (document.hidden) return;
+      var n = zh(); if (n.h < 12 || n.h >= 16) return;
+      var live = voteDays.indexOf(n.d) >= 0 || Object.keys(byId).some(function (k) { return byId[k].date === n.d; }); // VeWork-Liste gilt ebenfalls
+      if (live) load();
+    }, 60000);
     return;
   }
 
@@ -190,7 +212,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var days = [];
   function code() {
     var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gPrev').removeAttribute('src'); return; }
-    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value === 'dark' ? '&theme=dark' : '');
+    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'light' ? '&theme=' + $('gTheme').value : '') +
+      ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0') + ($('gTr').checked ? '&bg=transparent' : '');
     var h = Math.max(300, +$('gH').value || 640);
     $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
     $('gPrev').style.height = h + 'px';
@@ -213,7 +236,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
   $('gDay').onchange = fillList;
   $('list').addEventListener('change', code);
-  ['gLang', 'gTheme', 'gH'].forEach(function (i) { $(i).addEventListener('change', code); });
+  ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc', 'gTr'].forEach(function (i) { $(i).addEventListener('change', code); });
   $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
   $('gCopy').onclick = function () {
     var t = $('gCode'); t.select();
