@@ -331,9 +331,12 @@ import { gameRoute, gameAggregate, gameAdminList, gameAdminDelete, gameAdminRese
 
 // Abstimmungssonntage (für die Auto-Aktualisierung in /vework-embed): einmal im Monat von bk.admin.ch (Blanko-Termine) und gr.ch (aktuelle Vorlagen) gelesen, in der Tabelle meta gespeichert
 const MONATE = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
+
+// Grundstock: Abstimmungssonntage laut Bundeskanzlei (bk.admin.ch/de/blanko-abstimmungstermine, Stand 30.11.2026, ohne Nationalratswahlen). Die Tabelle dort ist ein eingebettetes Diagramm von visualize.admin.ch und lässt sich nicht lesen; deshalb von Hand hier, ergänzt um das, was die Monatsabfrage und VeWork melden.
+const VOTE_SEED = ['2027-02-28', '2027-06-06', '2028-03-19', '2028-06-11', '2028-09-24', '2028-11-26', '2029-03-04', '2029-05-27', '2029-09-23', '2029-11-25', '2030-03-24', '2030-06-16', '2030-09-22', '2030-11-24', '2031-03-16', '2031-06-08', '2032-02-29', '2032-05-23', '2032-09-26', '2032-11-28', '2033-03-20', '2033-06-12', '2033-09-25', '2033-11-27', '2034-03-12', '2034-06-04', '2034-09-24', '2034-11-26', '2035-02-25', '2035-05-20', '2036-03-16', '2036-06-08', '2036-09-28', '2036-11-30', '2037-03-08', '2037-05-31', '2037-09-27', '2037-11-29', '2038-03-28', '2038-06-20', '2038-09-26', '2038-11-28', '2039-03-13', '2039-06-05', '2040-03-04', '2040-05-27'];
 async function scanVoteDates(env) {
   const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx'];
-  const found = new Set(), n = {};
+  const found = new Set(VOTE_SEED), n = {};
   for (const u of srcs) {
     try {
       const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 dombuzz-tools', 'Accept-Language': 'de' } });
@@ -345,6 +348,8 @@ async function scanVoteDates(env) {
       while ((x = a.exec(t))) add(+x[3], MONATE[x[2].toLowerCase()], +x[1]);
       const b = /\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/g;
       while ((x = b.exec(t))) add(+x[3], +x[2], +x[1]);
+      const c2 = /\b(20\d\d)-(\d\d)-(\d\d)\b/g;
+      while ((x = c2.exec(t))) add(+x[1], +x[2], +x[3]);
       n[u] = c;
     } catch (e) { n[u] = String(e).slice(0, 80); }
   }
@@ -354,7 +359,7 @@ async function scanVoteDates(env) {
   return { dates, n, found: found.size };
 }
 async function veworkDates(env, ctx) {
-  const key = new Request('https://vework-cache.dombuzz.ch/votedates'), cache = caches.default;
+  const key = new Request('https://vework-cache.dombuzz.ch/votedates2'), cache = caches.default;
   const hit = await cache.match(key);
   const out = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   if (hit) return out(await hit.json());
