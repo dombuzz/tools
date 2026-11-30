@@ -410,6 +410,7 @@
         <div class="actions" id="layActions">
         <button type="button" id="dlBtn" disabled>Telechargiar il maletg</button>
         <button type="button" class="ghost" id="fitBtn" disabled>Reposiziunar</button>
+        <button type="button" class="ghost" id="ildiBtn" disabled title="Avra il maletg cun l'elavuraziun actuala en la resoluziun originala en «Magazin / Il di»">Avrir en magazin/il di</button>
         <span class="msg" id="msg"></span>
       </div>
         <p class="hint" id="layHint">Tscherna in layer en la glista, lura al pos ti spustar, scalar vi dals chantuns u zoomar (rodella dal mieur, dus dets). Cun 🔒 bloccas ti in layer. Cun ils simbols →|← e ↓—↑ centreschas ti il layer orizontalmain u verticalmain. «Emplenir» cuvra adina l'entira surfatscha, «Liber» lascha plazzar e scalar libramain, p.ex. per logos. «BG blur» emplenescha la surfatscha davostiers il layer cun ina versiun blur dal medem maletg – il maletg sez vegn mussà entir, p.ex. per fotos en format autezza. «Blur» mussa mo la versiun blur, senza il maletg davant. Rotar, drizzar e las colurs valan adina per il layer tschernì. Cliccar sin il num d'in regulatur al metta enavos sin 0, ↺ metta enavos l'entira gruppa. Quai che surpassa vegn taglià giu tar l'export.</p>
@@ -994,6 +995,7 @@ function render(){
   box.hidden = ghost.hidden = !A || !A.visible || !!A.locked || A.blur === 'only';
   $('fitBtn').disabled = !A || !!A.locked;
   $('dlBtn').disabled = !layers.some(L => L.visible);
+  $('ildiBtn').disabled = $('dlBtn').disabled;
   if (!A || !A.visible || A.locked || A.blur === 'only') return;
   if (ghost.dataset.v !== A.id + ':' + A.ver){
     ghost.width = A.el.width; ghost.height = A.el.height;
@@ -1453,10 +1455,8 @@ function updateSizes(){
   const f = origFactor();
   $('sOrig').textContent = layers.length ? `${Math.round(W * f)} × ${Math.round(H * f)}` : '–';
 }
-$('dlBtn').onclick = () => {
-  const [OW, OH, F] = outDims();
-  setMsg('Elavurel…');
-  setTimeout(() => { try {
+// Rendert alle sichtbaren Layers (mit Bearbeitung) in ein Canvas der Grösse OW × OH (F = Skalierung gegenüber der Arbeitsfläche)
+function renderOut(OW, OH, F){
   const c = document.createElement('canvas'); c.width = OW; c.height = OH;
   const cx = c.getContext('2d');
   cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
@@ -1481,6 +1481,13 @@ $('dlBtn').onclick = () => {
     cx.drawImage(src, -w / 2, -h / 2, w, h);
     cx.restore();
   }
+  return c;
+}
+$('dlBtn').onclick = () => {
+  const [OW, OH, F] = outDims();
+  setMsg('Elavurel…');
+  setTimeout(() => { try {
+  const c = renderOut(OW, OH, F);
   c.toBlob(b => {
     if (!b) { setMsg('Il maletg è memia grond per quest browser.', true); return; }
     const d = new Date(), z = n => String(n).padStart(2, '0');
@@ -1492,6 +1499,34 @@ $('dlBtn').onclick = () => {
     setMsg(`Memorisà: ${name} (${OW} × ${OH} px)`);
   }, 'image/png');
   } catch(e){ setMsg('Export betg reussì: il maletg è forsa memia grond.', true); } }, 30);
+};
+
+/* «Avrir en magazin/il di»: Bild mit aktueller Bearbeitung in Originalauflösung an /visual übergeben.
+   Übergabe nur im Browser (IndexedDB, Schlüssel «img»), nichts verlässt das Gerät; handoff.js in /visual liest und löscht den Eintrag. */
+$('ildiBtn').onclick = () => {
+  const w = window.open('about:blank', '_blank');   // synchron öffnen, sonst blockiert der Popup-Blocker
+  const f = origFactor(), OW = Math.round(W * f), OH = Math.round(H * f);
+  setMsg('Elavurel…');
+  setTimeout(() => { try {
+    const c = renderOut(OW, OH, f);
+    c.toBlob(b => {
+      if (!b) { if (w) w.close(); setMsg('Il maletg è memia grond per quest browser.', true); return; }
+      const rq = indexedDB.open('dbz-handoff', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('h');
+      rq.onerror = () => { if (w) w.close(); setMsg('Transmissiun betg reussida (memoria dal browser bloccada).', true); };
+      rq.onsuccess = () => {
+        const tx = rq.result.transaction('h', 'readwrite');
+        tx.objectStore('h').put({ blob: b, name: 'maletgs_' + OW + 'x' + OH + '.png', t: Date.now() }, 'img');
+        tx.oncomplete = () => {
+          rq.result.close();
+          const url = '/visual?from=maletgs&hand=idb';
+          if (w) w.location.href = url; else location.href = url;
+          setMsg(`Avert en Magazin / Il di (${OW} × ${OH} px)`);
+        };
+        tx.onerror = () => { if (w) w.close(); setMsg('Transmissiun betg reussida.', true); };
+      };
+    }, 'image/png');
+  } catch(e){ if (w) w.close(); setMsg('Transmissiun betg reussida: il maletg è forsa memia grond.', true); } }, 30);
 };
 
 /* ---------- Bearbeitung des aktiven Layers ---------- */
