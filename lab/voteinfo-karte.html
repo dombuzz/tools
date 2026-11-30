@@ -70,6 +70,7 @@ ol{margin:6px 0 0;padding-left:20px}
     <div id="map"></div>
     <div class="leg"><b>Gea</b><span class="bar" id="bar"></span><b>Na</b><span>· schraffiert = noch nicht ausgezählt</span></div>
     <p class="note" id="mapnote" style="margin-top:8px"></p>
+    <div class="btns"><button id="svgd" type="button" hidden>Umrisse als SVG-Datei speichern</button></div>
   </section>
 
   <section class="card" id="tabcard" hidden>
@@ -141,6 +142,7 @@ ol{margin:6px 0 0;padding-left:20px}
   }
   function draw(m, s) {
     $('map').innerHTML = m;
+    $('svgd').hidden = false; $('svgd').onclick = function () { var l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([m], { type: 'image/svg+xml' })); l.download = 'gr-gemeinden-umrisse.svg'; l.click(); };
     var svg = $('map').querySelector('svg'); if (!svg) return;
     var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
     COL.forEach(function (c, i) {
