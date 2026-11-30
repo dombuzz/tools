@@ -70,7 +70,7 @@ ol{margin:6px 0 0;padding-left:20px}
     <div id="map"></div>
     <div class="leg"><b>Gea</b><span class="bar" id="bar"></span><b>Na</b><span>· schraffiert = noch nicht ausgezählt</span></div>
     <p class="note" id="mapnote" style="margin-top:8px"></p>
-    <div class="btns"><button id="svgd" type="button" hidden>Umrisse als SVG-Datei speichern</button></div>
+    <div class="btns"><button id="pngd" type="button" hidden>PNG speichern (16:9, 1920 × 1080)</button> <button id="svgd" type="button" hidden>Umrisse als SVG-Datei speichern</button> <small class="note" id="pngm"></small></div>
   </section>
 
   <section class="card" id="tabcard" hidden>
@@ -142,6 +142,7 @@ ol{margin:6px 0 0;padding-left:20px}
   }
   function draw(m, s) {
     $('map').innerHTML = m;
+    $('pngd').hidden = false; $('pngd').onclick = savePng; $('pngm').textContent = '';
     $('svgd').hidden = false; $('svgd').onclick = function () { var l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([m], { type: 'image/svg+xml' })); l.download = 'gr-gemeinden-umrisse.svg'; l.click(); };
     var svg = $('map').querySelector('svg'); if (!svg) return;
     var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
@@ -176,6 +177,69 @@ ol{margin:6px 0 0;padding-left:20px}
     $('map').onpointermove = onMove; $('map').onpointerleave = function () { var o = $('tip'); if (o) o.remove(); };
   }
 
+  /* PNG-Export: Rendering von der Seite VoteInfo/votgr übernommen (16:9, 45 px Rand, weisser Hintergrund) */
+  async function gr169(svgText, o) {
+    o = o || {};
+    var W = o.w || 1920, H = Math.round(W * 9 / 16), P = (o.pad == null ? 45 : o.pad) * W / 1920;
+    var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    var s = doc.documentElement;
+    if (!s || s.nodeName.toLowerCase() !== 'svg') throw new Error('Keine SVG-Datei');
+    if (o.noLegend) {
+      s.querySelectorAll('g').forEach(function (g) {
+        var k = Array.prototype.slice.call(g.children);
+        if (k.length && k.every(function (c) { return /^(rect|text|line)$/i.test(c.tagName); })) g.remove();
+      });
+      s.querySelectorAll('text,[class*=legend],[id*=legend]').forEach(function (e) { e.remove(); });
+    }
+    s.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    s.setAttribute('shape-rendering', 'geometricPrecision');
+    var num = function (a) { var v = s.getAttribute(a); return v && v.indexOf('%') < 0 ? parseFloat(v) : 0; };
+    var vb = s.getAttribute('viewBox'), V;
+    if (vb) V = vb.trim().split(/[\s,]+/).map(Number);
+    else V = [0, 0, num('width') || 1000, num('height') || 700];
+    var load = function (pw, ph) {
+      s.setAttribute('width', pw); s.setAttribute('height', ph);
+      var url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(s))));
+      return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('Das SVG konnte nicht gerendert werden')); }; i.src = url; });
+    };
+    /* 1) Inhalt vermessen (Rand der Karte in SVG-Koordinaten) */
+    s.setAttribute('viewBox', V.join(' ')); s.setAttribute('preserveAspectRatio', 'none');
+    var K = 3000 / Math.max(V[2], V[3]), cw = Math.round(V[2] * K), ch = Math.round(V[3] * K);
+    var img = await load(cw, ch);
+    var c1 = document.createElement('canvas'); c1.width = cw; c1.height = ch;
+    var x1 = c1.getContext('2d'); x1.drawImage(img, 0, 0, cw, ch);
+    var d = x1.getImageData(0, 0, cw, ch).data, minX = cw, minY = ch, maxX = -1, maxY = -1;
+    for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+      var k = (y * cw + x) * 4;
+      if (d[k + 3] > 20 && !(d[k] > 245 && d[k + 1] > 245 && d[k + 2] > 245)) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) throw new Error('Das SVG ist leer');
+    var ux = V[0] + minX / (cw / V[2]), uy = V[1] + minY / (ch / V[3]);
+    var uw = (maxX - minX + 1) / (cw / V[2]), uh = (maxY - minY + 1) / (ch / V[3]);
+    /* 2) 16:9-Ausschnitt direkt als Vektor in Zielgrösse rendern -> gestochen scharf */
+    var sc = Math.min((W - 2 * P) / uw, (H - 2 * P) / uh);
+    var vw = W / sc, vh = H / sc;
+    s.setAttribute('viewBox', [ux + uw / 2 - vw / 2, uy + uh / 2 - vh / 2, vw, vh].join(' '));
+    s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    img = await load(W, H);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+    cx.drawImage(img, 0, 0, W, H);
+    return await new Promise(function (res) { c.toBlob(res, 'image/png'); });
+  }
+  var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9äöüéèà]+/g, '-').replace(/^-|-$/g, '').slice(0, 50); };
+  function savePng() {
+    var svg = $('map').querySelector('svg'); if (!svg || !cur) return;
+    var c = svg.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('path.region'), function (p) { p.classList.remove('sel'); p.setAttribute('stroke', '#fff'); p.setAttribute('stroke-width', '0.6'); });
+    $('pngm').textContent = 'Erstelle PNG …';
+    gr169(new XMLSerializer().serializeToString(c), { w: 1920 }).then(function (blob) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (cur.date || 'abstimmung') + '_' + slug(cur.title) + '.png'; document.body.appendChild(a); a.click(); a.remove();
+      $('pngm').textContent = 'PNG gespeichert.';
+    }).catch(function (e) { $('pngm').textContent = 'Fehlgeschlagen: ' + e.message; });
+  }
   /* ---------- Tabelle und CSV ---------- */
   function table(s) {
     var list = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; r.bfs = b; return r; }).sort(function (a, b) { return a.de.localeCompare(b.de, 'de'); });
