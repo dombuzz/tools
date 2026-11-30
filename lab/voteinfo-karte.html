@@ -263,7 +263,7 @@ ol{margin:6px 0 0;padding-left:20px}
   var todayZh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; };
   var fmtD = function (d) { var q = d.split('-'); return q[2] + '.' + q[1] + '.' + q[0]; };
   $('d').value = todayZh();
-  Promise.all([
+  if (window.top === window) Promise.all([
     getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { addD(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
     getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { addD(x.date, 'VeWork (Kanton GR)'); }); }).catch(function () {}),
     Promise.all(['echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'].map(function (id) {
