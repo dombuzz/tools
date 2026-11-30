@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="rm">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/theme.js"></script>
 <meta name="robots" content="noindex">
-<title>VoteInfo | Test da l'access</title>
+<title>VoteInfo | Zugriffstest</title>
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="/apple-touch-icon.png">
 <style>
@@ -36,16 +36,16 @@ code{font-size:.85em}
 <body>
 <main class="wrap">
   <a class="homelink" href="/lab/">← Lab</a>
-  <h1>VoteInfo <span class="acc">| Test da l'access</span></h1>
-  <p class="lead">Controlla, sch'ils fuglials JSON da VoteInfo (opendata.swiss) pon vegnir chargiads directamain dal browser (CORS) e sch'els cuntegnan il Grischun cun resultats per vischnanca.</p>
+  <h1>VoteInfo <span class="acc">| Zugriffstest</span></h1>
+  <p class="lead">Prüft, ob die JSON-Dateien von VoteInfo (opendata.swiss) direkt im Browser geladen werden können (CORS) und ob sie Graubünden mit Resultaten pro Gemeinde enthalten.</p>
 
   <section class="card">
-    <h2>Votaziun</h2>
+    <h2>Abstimmung</h2>
     <div class="row">
-      <label class="f">Data da la votaziun<input type="date" id="d" value="2026-11-29"></label>
-      <button id="go" type="button">Testar</button>
+      <label class="f">Abstimmungsdatum<input type="date" id="d" value="2026-11-29"></label>
+      <button id="go" type="button">Testen</button>
     </div>
-    <p class="note" style="margin-top:10px">Examinà vegnan <code>sd-t-17-02-&lt;data&gt;-kantAbstimmung.json</code> (votaziuns chantunalas) e <code>…-eidgAbstimmung.json</code> (votaziuns federalas) sin <code>ogd-static.voteinfo-app.ch</code>.</p>
+    <p class="note" style="margin-top:10px">Geprüft werden <code>sd-t-17-02-&lt;Datum&gt;-kantAbstimmung.json</code> (kantonale Vorlagen) und <code>…-eidgAbstimmung.json</code> (eidgenössische Vorlagen) auf <code>ogd-static.voteinfo-app.ch</code>.</p>
   </section>
   <div id="out"></div>
 </main>
@@ -87,29 +87,29 @@ code{font-size:.85em}
     var h = '<section class="card"><h2>' + esc(r.kind) + '</h2><dl>';
     h += '<dt>URL</dt><dd><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.url) + '</a></dd>';
     if (!r.cors) {
-      h += '<dt>CORS</dt><dd class="bad">bloccà (u nagina resposta)</dd><dt>Server</dt><dd>' + (r.reach ? 'accessibel, ma senza <code>Access-Control-Allow-Origin</code> (u fugliel mancant sin ina resposta 404 senza CORS)' : 'betg accessibel (rait, bloccader da reclama u URL fauss)') + '</dd>';
+      h += '<dt>CORS</dt><dd class="bad">blockiert (oder keine Antwort)</dd><dt>Server</dt><dd>' + (r.reach ? 'erreichbar, aber ohne <code>Access-Control-Allow-Origin</code> (oder die Datei fehlt und die 404-Antwort hat keinen CORS-Header)' : 'nicht erreichbar (Netzwerk, Werbeblocker oder falsche URL)') + '</dd>';
     } else {
-      h += '<dt>CORS</dt><dd class="ok">lubì</dd><dt>Status</dt><dd class="' + (r.status === 200 ? 'ok' : 'bad') + '">HTTP ' + r.status + '</dd><dt>Grondezza</dt><dd>' + Math.round(r.size / 1024) + ' KB</dd>';
+      h += '<dt>CORS</dt><dd class="ok">erlaubt</dd><dt>Status</dt><dd class="' + (r.status === 200 ? 'ok' : 'bad') + '">HTTP ' + r.status + '</dd><dt>Grösse</dt><dd>' + Math.round(r.size / 1024) + ' KB</dd>';
       if (r.json) {
         var res = { gr: [], cantons: {}, times: [] }; scan(r.json, '$', res);
-        h += '<dt>Claus (nivel sura)</dt><dd>' + esc(Object.keys(r.json).join(', ')) + '</dd>';
-        h += '<dt>Chantuns</dt><dd>' + (Object.keys(res.cantons).sort().join(', ') || '–') + '</dd>';
-        h += '<dt>Grischun (GR)</dt><dd class="' + (res.gr.length ? 'ok' : 'bad') + '">' + (res.gr.length ? res.gr.length + ' lieu(s) chattà(s), p.ex. ' + esc(res.gr[0].path) : 'betg chattà') + '</dd>';
-        h += '<dt>Elements cun «gemeinde»/«bfs»</dt><dd>' + count(r.json, 'geoLevelnummer') + ' × geoLevelnummer, ' + count(r.json, 'gemeindeNummer') + ' × gemeindeNummer</dd>';
-        h += '<dt>Temp</dt><dd>' + esc(res.times.slice(0, 4).join(' · ') || '–') + '</dd>';
+        h += '<dt>Schlüssel (oberste Ebene)</dt><dd>' + esc(Object.keys(r.json).join(', ')) + '</dd>';
+        h += '<dt>Kantone</dt><dd>' + (Object.keys(res.cantons).sort().join(', ') || '–') + '</dd>';
+        h += '<dt>Graubünden (GR)</dt><dd class="' + (res.gr.length ? 'ok' : 'bad') + '">' + (res.gr.length ? res.gr.length + ' Fundstelle(n), z. B. ' + esc(res.gr[0].path) : 'nicht gefunden') + '</dd>';
+        h += '<dt>Gemeindenummern</dt><dd>' + count(r.json, 'geoLevelnummer') + ' × geoLevelnummer, ' + count(r.json, 'gemeindeNummer') + ' × gemeindeNummer</dd>';
+        h += '<dt>Zeitangaben</dt><dd>' + esc(res.times.slice(0, 4).join(' · ') || '–') + '</dd>';
         h += '</dl>';
-        if (res.gr[0]) h += '<details open><summary>Emprim lieu dal Grischun</summary><pre>' + esc(JSON.stringify(res.gr[0].obj, null, 1).slice(0, 5000)) + '</pre></details>';
-        h += '<details><summary>Entschatta dal fugliel</summary><pre>' + esc(r.txt.slice(0, 5000)) + '</pre></details></section>';
+        if (res.gr[0]) h += '<details open><summary>Erste Fundstelle zu Graubünden</summary><pre>' + esc(JSON.stringify(res.gr[0].obj, null, 1).slice(0, 5000)) + '</pre></details>';
+        h += '<details><summary>Dateianfang</summary><pre>' + esc(r.txt.slice(0, 5000)) + '</pre></details></section>';
         return h;
       }
-      h += '<dt>Cuntegn</dt><dd class="bad">nagin JSON valid</dd></dl><pre>' + esc(r.head || '') + '</pre></section>';
+      h += '<dt>Inhalt</dt><dd class="bad">kein gültiges JSON</dd></dl><pre>' + esc(r.head || '') + '</pre></section>';
       return h;
     }
     return h + '</dl></section>';
   }
   $('go').onclick = async function () {
     var b = $('go'), d = $('d').value; if (!d) return;
-    b.disabled = true; $('out').innerHTML = '<p class="note">Chargel …</p>';
+    b.disabled = true; $('out').innerHTML = '<p class="note">Lädt …</p>';
     var rs = await Promise.all(['kantAbstimmung', 'eidgAbstimmung'].map(function (k) { return probe(k, d); }));
     $('out').innerHTML = rs.map(render).join('');
     b.disabled = false;
