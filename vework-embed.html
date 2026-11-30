@@ -37,11 +37,6 @@ textarea{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:
 #list label{display:block;padding:3px 0}
 .btn{background:var(--accent);border:1px solid var(--accent);color:var(--on-accent,#121214);border-radius:8px;padding:9px 14px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
 .btn:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
-@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.main>.panel{order:2}}
-.side{display:flex;flex-direction:column;gap:0;min-width:0}
-.side .row{gap:10px 14px}
-.side label.f,.side select,.side input[type=number]{width:100%}
 .pv{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
 small{color:var(--muted)}
 
@@ -82,12 +77,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
   <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 16.00.</p>
 
-  <div class="main">
-  <section class="panel">
-    <h2>Prevista</h2>
-    <iframe class="pv" id="gPrev" title="Prevista" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
-  </section>
-  <div class="side">
   <section class="panel">
     <h2>1 · Tscherner la votaziun</h2>
     <div class="row">
@@ -113,8 +102,10 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <p style="margin:12px 0 0"><small>Sch'il iframe na vegn betg mussà sin rtr.ch, sto la glista da las domenas permessas (CSP) dal CMS admetter tools.dombuzz.ch.</small></p>
   </section>
 
-  </div>
-  </div>
+  <section class="panel">
+    <h2>Prevista</h2>
+    <iframe class="pv" id="gPrev" title="Prevista" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
+  </section>
 </main>
 
 <script>
