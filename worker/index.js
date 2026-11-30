@@ -401,7 +401,8 @@ async function veworkCsv(id, ctx) {
     const pd = r.results && r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd && pd.no_votes_percentage != null ? pd.no_votes_percentage : (y == null ? null : 100 - y);
     rows.push([r.bfs_number, q(RM_NAMES[r.name && r.name.de] || (r.name && (r.name.rm || r.name.de))), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
   }
-  return new Response(rows.join('\n') + '\n', { headers: hdr });
+  // BOM, damit Datawrapper (und Excel) die Datei sicher als UTF-8 lesen (sonst «MustÃ©r»)
+  return new Response('\uFEFF' + rows.join('\n') + '\n', { headers: hdr });
 }
 
 export default {
