@@ -88,6 +88,24 @@ ul.links{margin:0;padding-left:20px}ul.links a{color:var(--accent);word-break:br
     <div class="tw" id="tw"></div>
     <div class="btns"><button id="csvc" type="button">CSV kopieren</button><button id="csvd" type="button">CSV herunterladen</button><small class="note" id="csvm"></small></div>
   </section>
+  <section class="card" id="embcard" hidden>
+    <h2>4 · Embed für rtr.ch (Momentaufnahme)</h2>
+    <p class="note" style="margin:0 0 10px">Der Code enthält die Ergebnisse von jetzt direkt im Link. Die Karte aktualisiert sich nicht selbst: Nach neuen Resultaten Datei erneut laden und den Code ersetzen. Für eine Live-Karte gibt es den <a href="/vework-embed">VeWork-Embed</a>.</p>
+    <div class="row">
+      <label class="f">Sprache<select id="elang"><option value="rm">Rumantsch</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></label>
+      <label class="f">Hintergrund<select id="etheme"><option value="auto">Transparent</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label><input type="checkbox" id="etitle" checked> Titel</label>
+      <label><input type="checkbox" id="eres" checked> Resultat</label>
+      <label><input type="checkbox" id="eleg"> Legende</label>
+      <label><input type="checkbox" id="eupd"> Stand</label>
+      <label><input type="checkbox" id="esrc" checked> Quelle</label>
+    </div>
+    <iframe id="eprev" title="Vorschau" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
+    <textarea id="ecode" readonly style="width:100%;min-height:96px;margin-top:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace"></textarea>
+    <div class="btns"><button id="ecopy" type="button">Code kopieren</button><small class="note" id="emsg"></small></div>
+  </section>
 </main>
 <script>
 (function () {
@@ -141,7 +159,7 @@ ul.links{margin:0;padding-left:20px}ul.links a{color:var(--accent);word-break:br
     var t = s.total || {};
     $('res').innerHTML = '<span><b style="color:#5aa7d4">Gea ' + pct(t.jaStimmenInProzent) + '</b></span><span><b style="color:#e0707f">Na ' + pct(t.jaStimmenInProzent != null ? 100 - t.jaStimmenInProzent : null) + '</b></span>' + (t.stimmbeteiligungInProzent != null ? '<span>Participaziun ' + pct(t.stimmbeteiligungInProzent) + '</span>' : '') + '<span>' + (s.fin ? 'Resultat final' : 'provisorisch') + '</span>';
     $('bar').innerHTML = COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
-    table(s);
+    table(s); embed();
     loadMap().then(function (m) { if (cur !== s) return; draw(m, s); }).catch(function () { $('mapnote').className = 'note bad'; $('mapnote').textContent = 'Die Gemeindeumrisse konnten nicht geladen werden (Datei nicht gefunden). Die Tabelle funktioniert trotzdem.'; });
   }
   function draw(m, s) {
@@ -299,7 +317,24 @@ ul.links{margin:0;padding-left:20px}ul.links a{color:var(--accent);word-break:br
     var h = e.data.dbzVote.length + ':' + e.data.dbzVote.slice(0, 200); if (got[h]) return; got[h] = 1;
     ingest(e.data.dbzVote, 'Lesezeichen');
   });
+  /* ---------- Embed-Code für rtr.ch (Daten im Link, ohne Worker) ---------- */
+  function embed() {
+    var s = cur; if (!s) return;
+    var t = s.total || {}, r1 = function (v) { return v == null ? '' : Math.round(v * 10); };
+    var d = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; return [b, r1(r.ja), r.fin ? 1 : 0, encodeURIComponent(r.de)].join('~'); }).join(';');
+    var ts = String(s.ts || '').replace('T', ' ').slice(11, 16);
+    var u = 'https://tools.dombuzz.ch/vework-embed?d=' + encodeURIComponent(d) + '&lang=' + $('elang').value + ($('etheme').value !== 'auto' ? '&theme=' + $('etheme').value : '') +
+      ($('etitle').checked ? '&title=1&t=' + encodeURIComponent(s.title) : '') + ($('eres').checked ? '&res=1&ja=' + r1(t.jaStimmenInProzent) + (t.stimmbeteiligungInProzent != null ? '&pa=' + r1(t.stimmbeteiligungInProzent) : '') + '&fin=' + (s.fin ? 1 : 0) : '') +
+      ($('eleg').checked ? '&leg=1' : '') + ($('eupd').checked ? '&upd=1&ts=' + encodeURIComponent(ts) : '') + ($('esrc').checked ? '' : '&src=0');
+    var ex = 18 + ($('etitle').checked ? 50 : 0) + ($('eres').checked ? 30 : 0) + ($('eleg').checked ? 26 : 0) + ($('esrc').checked || $('eupd').checked ? 24 : 0), W = 700, H = Math.round(W / 1.4 + ex);
+    $('ecode').value = '<iframe src="' + u + '" style="width:100%;aspect-ratio:' + W + '/' + H + ';border:0" loading="lazy" title="' + esc(s.title) + '"></iframe>';
+    $('eprev').style.aspectRatio = W + '/' + H; if ($('eprev').getAttribute('src') !== u) $('eprev').setAttribute('src', u);
+    $('embcard').hidden = false;
+  }
+  ['elang', 'etheme', 'etitle', 'eres', 'eleg', 'eupd', 'esrc'].forEach(function (i) { $(i).addEventListener('change', embed); });
+  $('ecopy').onclick = function () { var t = $('ecode'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { $('emsg').textContent = 'Kopiert.'; }, function () { try { document.execCommand('copy'); $('emsg').textContent = 'Kopiert.'; } catch (e) { $('emsg').textContent = 'Nicht möglich – Code von Hand markieren.'; } }); };
 })();
+
 </script>
 </body>
 </html>

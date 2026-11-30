@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
 /* Ohne ?id= ist das der Generator (Seitenlook mit Zahnrad etc.), mit ?id= die schlanke Einbettung ohne theme.js */
-var EMB = new URLSearchParams(location.search).get('id');
+var EMB = new URLSearchParams(location.search).get('id') || new URLSearchParams(location.search).get('d');
 if (!EMB) document.write('<script src="/theme.js"><\/script>');
 </script>
 <style>
@@ -83,7 +83,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
       <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
       <label class="f">Colur dal fund<select id="gTheme"><option value="auto" selected>Transparent</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
-      <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
+      <label class="f">Autezza (px, vid = automatic)<input type="number" id="gH" value="" placeholder="automatic" min="300" max="1400" step="10"></label>
     </div>
     <div class="row" style="margin-top:14px">
       <label><input type="checkbox" id="gTitle"> Titel</label>
@@ -169,6 +169,17 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     var load = async function () {
       if (busy) return; busy = true;
       try {
+        if (Q.get('d')) { /* Datenmodus: Momentaufnahme aus der VoteInfo-Karte, ohne Worker */
+          var sv = await fetch('/lab/gr-gemeinden-umrisse.svg').then(function (r) { if (!r.ok) throw new Error('svg'); return r.text(); });
+          var recsD = Q.get('d').split(';').map(function (z) { var a = z.split('~'), ja = a[1] === '' || a[1] == null ? null : +a[1] / 10; return { bfs_number: a[0], name: { de: a[3] ? decodeURIComponent(a[3]) : '' }, finished: a[2] === '1', results: ja == null ? null : { poll_data: { yes_votes_percentage: ja, no_votes_percentage: 100 - ja } } }; });
+          var tj = Q.get('ja'), fn = Q.get('fin') === '1';
+          setT('eT', Q.get('t') || ''); setT('eS', '');
+          if ($('eR')) { if (tj != null && tj !== '') $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(+tj / 10) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(100 - tj / 10) + '</b></span><span>' + (fn ? esc(T.fin) : '') + '</span>' + (Q.get('pa') ? '<span>' + esc(T.pa) + ' ' + fmtPct(+Q.get('pa') / 10) + '</span>' : ''); else $('eR').textContent = T.wait; }
+          $('map').innerHTML = sv.slice(sv.indexOf('<svg'));
+          color({ records: recsD }); if (selBfs) showTip();
+          if (showUpd && Q.get('ts')) $('eU').textContent = T.upd + ' ' + Q.get('ts');
+          busy = false; return;
+        }
         var id = +EMB, issue = byId[id];
         if (!issue) { // Liste nur einmal pro Aufruf laden; die Auto-Aktualisierung holt nur noch die Daten der Vorlage
           var d = await getJ(API + 'days');
@@ -234,6 +245,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       });
       svg.insertBefore(defs, svg.firstChild);
       svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      /* Auf die Fläche der Gemeinden zuschneiden, damit oben und unten kein leerer Raum bleibt */
+      try { var bb = svg.getBBox(); if (bb.width > 0 && bb.height > 0) { var pd = Math.max(bb.width, bb.height) * 0.01; svg.setAttribute('viewBox', [bb.x - pd, bb.y - pd, bb.width + 2 * pd, bb.height + 2 * pd].join(' ')); } } catch (e) {}
       var by = {}; (cc.records || []).forEach(function (r) { by[r.bfs_number] = r; }); recs = by;
       Array.prototype.forEach.call(svg.querySelectorAll('path[id^="region_"]'), function (el) {
         el.classList.add('region');
@@ -250,6 +263,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     load();
     /* Auto-Aktualisierung alle 60 s, nur an Abstimmungssonntagen zwischen 12:00 und 17:00 Uhr (Zürcher Zeit) */
     var voteDays = [];
+    if (Q.get('d')) return;
     getJ(API + 'dates').then(function (r) { voteDays = r.j.dates || []; }).catch(function () {});
     var zh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return { d: p.year + '-' + p.month + '-' + p.day, h: +p.hour }; };
     setInterval(function () {
@@ -263,14 +277,17 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 
   /* ---------- Generator ---------- */
   $('genUI').hidden = false;
-  var days = [];
+  var days = [], MAPR = 1.4;
   function code() {
     var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
     var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
       ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
-    var h = Math.max(300, +$('gH').value || 640);
-    $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
-    $('gPrev').style.height = h + 'px';
+    /* Höhe automatisch über das Seitenverhältnis (Karte + gewählte Zusatzzeilen); leeres Feld = automatisch */
+    var ex = 18 + ($('gTitle').checked ? 50 : 0) + ($('gRes').checked ? 30 : 0) + ($('gLeg').checked ? 26 : 0) + ($('gSrc').checked || $('gUpd').checked ? 24 : 0), W = 700;
+    var hv = +$('gH').value, h = hv >= 300 ? hv : Math.round(W / MAPR + ex);
+    var sty = hv >= 300 ? 'width:100%;height:' + hv + 'px;border:0' : 'width:100%;aspect-ratio:' + W + '/' + h + ';border:0';
+    $('gCode').value = '<iframe src="' + url + '" style="' + sty + '" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
+    $('gPrev').style.width = '100%'; $('gPrev').style.height = ''; $('gPrev').style.aspectRatio = hv >= 300 ? '' : W + '/' + h; if (hv >= 300) $('gPrev').style.height = hv + 'px';
     if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
     var cu = API + 'csv/' + ch.value; $('gCsv').value = cu; $('gCsvOpen').href = cu;
   }
@@ -311,6 +328,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   };
 })();
 </script>
-<script>if(!new URLSearchParams(location.search).get('id')){var l=document.createElement("script");l.src="/like.js";l.defer=true;document.body.appendChild(l);var m=document.createElement("script");m.src="/motion.js";m.defer=true;document.body.appendChild(m)}</script>
+<script>if(!new URLSearchParams(location.search).get('id')&&!new URLSearchParams(location.search).get('d')){var l=document.createElement("script");l.src="/like.js";l.defer=true;document.body.appendChild(l);var m=document.createElement("script");m.src="/motion.js";m.defer=true;document.body.appendChild(m)}</script>
 </body>
 </html>
