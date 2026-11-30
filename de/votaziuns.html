@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus votaziuns.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=29e3a467"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=d4be1e63"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/theme.js"></script>
@@ -151,9 +151,11 @@ header.top>div:first-child{flex:1 1 0;min-width:min(100%,320px)}
 .tabgroups{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;margin-top:14px}
 .tabgroups .seg{margin-top:0}
 .tabgroups{width:calc(100cqw - 378px)}
+.tabgroups .avisgrp{flex-wrap:nowrap}
 @media (max-width:980px){.tabgroups{width:100%}}
 .tg{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.avisbtn{align-self:flex-end;margin-left:auto;box-sizing:border-box;display:inline-flex;align-items:center;height:var(--segh,48px);padding:0 22px;border:1px solid var(--accent);border-radius:14px;color:var(--accent);font-weight:400;text-decoration:none;font-size:1rem;transition:background .15s,color .15s}
+.avisgrp{align-self:flex-end;margin-left:auto;display:flex;gap:12px}
+.avisbtn{box-sizing:border-box;display:inline-flex;align-items:center;height:var(--segh,48px);padding:0 22px;border:1px solid var(--accent);border-radius:14px;color:var(--accent);font-weight:400;text-decoration:none;font-size:1rem;transition:background .15s,color .15s}
 .avisbtn:hover{background:var(--accent);color:#fff}
 .tgl{font-size:.75rem;color:var(--muted);padding-left:2px}
 .tgl .exp{color:var(--lab,#ff9a3c)}
@@ -189,7 +191,7 @@ header.top>div:first-child{flex:1 1 0;min-width:min(100%,320px)}
     <div class="tabgroups">
       <div class="tg"><div class="seg" id="modeSeg" role="group" aria-label="Grafica"></div></div>
       <div class="tg"><span class="tgl">Chartas simplifitgadas <span class="exp">(experimental)</span></span><div class="seg" id="modeSeg2" role="group" aria-label="Chartas simplifitgadas (experimental)"></div></div>
-      <a class="avisbtn" href="/avis-votelec">Avis</a>
+      <div class="avisgrp"><a class="avisbtn" href="/vework-embed">Embed</a><a class="avisbtn" href="/avis-votelec">Avis</a></div>
     </div>
   </div>
   <div class="fontbox fontrow" id="fontBox">

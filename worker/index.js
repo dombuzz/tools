@@ -33,7 +33,7 @@ const TOOL_NAME = /^[A-Za-z0-9_-]{1,40}$/;
 const NAMES = { 'info': 'Infus & datas',
   'rtr-picture': 'RTR Picture-downloader', 'visual': 'Magazin / Il di', 'social': 'Social (survista)', 'maletgs': 'Elavurar maletgs', 'Resizer2000': 'Resizer 2000',
   'Plan': 'Plans da teams', 'persunal': 'Persunal', 'segnapaginas': 'Segnapaginas', 'artitgel': "Links d'artitgels", 'artitgel-challenge': 'Artitgel-challenge', 'audio-recorder': 'Audio-Recorder', 'srt2ttml': 'SRT → TTML', 'studio': 'Subtitle Studio', 'social-verticals': 'Social · Verticals',
-  'data': 'Memorisar grafica Datawrapper', 'votaziuns': 'Graficas dumengias da votaziuns', 'avis-votelec': 'Avis sin votaziuns ed elecziuns', 'tschertga': 'Tschertga rtr.ch',
+  'data': 'Memorisar grafica Datawrapper', 'votaziuns': 'Graficas dumengias da votaziuns', 'avis-votelec': 'Avis sin votaziuns ed elecziuns', 'vework-embed': 'Chartas embed (VeWork)', 'tschertga': 'Tschertga rtr.ch',
   'lab-csv': 'CSV-Analisa', 'lab-plan2geo': 'Plan → GeoJSON', 'lab-idioms': 'Pleds en ils idioms',
   'lab-hoehenprofil': 'Höhenprofil', 'lab-hockey': 'Hockey regiunal', 'lab-download': 'Telechargiar dal Play RTR', 'lab-mov': 'PNG → MOV',
   'lab-chat-generator': 'Chat-Generator', 'lab-reels': 'Reels', 'lab-surselvavotings': 'Surselvavotings', 'lab-textvotaziuns': 'Text votaziuns', 'lab-social2': 'Social2 (früher)',
@@ -328,6 +328,22 @@ async function fbMail(env, tool, name, text, page) {
 import { SEARCH_ON, TSCHERTGA_BUDGET, readsToday, searchArt, artStatus, crawlStep, countArt, chattaOverview, chattaOpen, chattaRecheck, countArtMonth, challengeMonth } from './artsearch.js';
 import { gameRoute, gameAggregate, gameAdminList, gameAdminDelete, gameAdminReset, gameMonthStats, gameDropCache } from './game.js';
 
+
+// Holt Daten von VeWork (Kanton GR) und gibt sie mit offenem CORS aus; Antwort 30 s im Cache, Zeitpunkt des Abrufs im Header X-Fetched
+const VEWORK = 'https://vework-public.gr.ch/data/publication/';
+async function veworkData(parts, ctx) {
+  const path = parts[1] === 'days' ? 'polling_days.json' : 'issues/' + parts[2] + '/counting_circles.json';
+  const key = new Request('https://vework-cache.dombuzz.ch/' + path), cache = caches.default;
+  const out = (body, status, t) => new Response(body, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(t) } });
+  const hit = await cache.match(key);
+  if (hit) return out(await hit.text(), 200, hit.headers.get('X-Fetched') || Date.now());
+  const r = await fetch(VEWORK + path, { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
+  if (!r.ok) return out(JSON.stringify({ error: 'vework', status: r.status }), r.status === 404 ? 404 : 502, Date.now());
+  const body = await r.text(), t = Date.now();
+  ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=30', 'X-Fetched': String(t) } })));
+  return out(body, 200, t);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const m = { r: 0, w: 0 }, raw = env.DB;
@@ -335,6 +351,10 @@ export default {
     const url = new URL(request.url), parts = url.pathname.split('/').filter(Boolean);
     let res;
     try {
+      // VeWork-Daten für /vework-embed: feste Pfade, 30 s zwischengespeichert (Cache API), offen für alle Herkünfte (Einbettung auf rtr.ch)
+      if (request.method === 'GET' && parts[0] === 'vework' && ((parts.length === 2 && parts[1] === 'days') || (parts.length === 3 && parts[1] === 'cc' && /^\d{1,6}$/.test(parts[2])))) {
+        return veworkData(parts, ctx);
+      }
       // Plan-Aliase (Plan.html): Daten nur als Secret PLAN_ALIASES (JSON {map, rules}), Zugang mit Secret PLAN_ALIAS_CODE. Nichts davon liegt im Repo.
       if (request.method === 'POST' && parts[0] === 'plan-alias' && parts.length === 1) {
         if (!env.PLAN_ALIASES) return json({ error: 'unset' }, request, 503);

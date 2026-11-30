@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun buttun per actualisar.">
+<title>Vischnancas grischunas | Embed</title>
+<script>
+/* Ohne ?id= ist das der Generator (Seitenlook mit Zahnrad etc.), mit ?id= die schlanke Einbettung ohne theme.js */
+var EMB = new URLSearchParams(location.search).get('id');
+if (!EMB) document.write('<script src="/theme.js"><\/script>');
+</script>
+<style>
+:root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;--accent-dark:#d93a50;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+
+/* ---------- Generator ---------- */
+.gen main{max-width:1100px;margin:0 auto;padding:40px 16px 64px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+.lead{color:var(--muted);margin:0 0 18px;font-size:.9rem;max-width:70ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.panel h2{font-size:.95rem;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
+select,input[type=number],textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit;font-size:.9rem}
+input[type=number]{width:100px}
+textarea{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical;min-height:84px}
+#list label{display:block;padding:3px 0}
+.btn{background:var(--accent);border:1px solid var(--accent);color:var(--on-accent,#121214);border-radius:8px;padding:9px 14px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.pv{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
+small{color:var(--muted)}
+
+/* ---------- Einbettung ---------- */
+.emb{--bg:#fff;--text:#1d1d1f;--muted:#6a6a72;--line:#d9d9de;--card:#f3f3f5;--accent:#c00018;--accent-dark:#a2001a;color-scheme:light}
+.emb.dark{--bg:#121214;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--card:#1c1c1f;color-scheme:dark}
+.emb body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px;overflow:hidden}
+.emb h2{margin:0;font-size:1.05rem;line-height:1.25}
+.emb .sub{margin:0;color:var(--muted);font-size:.82rem}
+.res{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;font-size:.9rem}
+.res b{font-size:1.05rem}
+.yes{color:#045a8d}.no{color:#a2001a}
+.dark .yes{color:#689cbb}.dark .no{color:#e0566b}
+#map{flex:1;min-height:0;display:flex;justify-content:center}
+#map svg{max-width:100%;max-height:100%;width:100%;height:100%}
+#map path.region{stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}
+.dark #map path.region{stroke:#121214}
+.leg{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted);flex-wrap:wrap}
+.leg .bar{display:flex;height:12px;flex:1;min-width:140px;max-width:320px;border-radius:3px;overflow:hidden}
+.leg .bar i{flex:1}
+.leg .hat{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.rbtn{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.rbtn:hover{border-color:var(--accent);color:var(--accent)}
+.rbtn[disabled]{opacity:.5;cursor:default}
+.err{color:var(--accent);font-size:.9rem}
+</style>
+</head>
+<body>
+<script>
+document.documentElement.classList.add(EMB ? 'emb' : 'gen');
+</script>
+
+<main id="genUI" hidden>
+  <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
+  <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
+  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta sa lascha actualisar cun in buttun.</p>
+
+  <section class="panel">
+    <h2>1 · Tscherner la votaziun</h2>
+    <div class="row">
+      <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
+      <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
+      <label class="f">Colurs<select id="gTheme"><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+      <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
+    </div>
+    <div id="list" style="margin-top:12px">Chargel …</div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Copiar il code</h2>
+    <textarea id="gCode" readonly></textarea>
+    <p style="margin:10px 0 0"><button class="btn" id="gCopy" type="button">Copiar</button> <small id="gMsg"></small></p>
+    <p style="margin:12px 0 0"><small>Sch'il iframe na vegn betg mussà sin rtr.ch, sto la glista da las domenas permessas (CSP) dal CMS admetter tools.dombuzz.ch.</small></p>
+  </section>
+
+  <section class="panel">
+    <h2>Prevista</h2>
+    <iframe class="pv" id="gPrev" title="Prevista"></iframe>
+  </section>
+</main>
+
+<script>
+(function () {
+  var API = 'https://fragrant-grass-c193.zappa-pfadi.workers.dev/vework/';
+  var ORIGIN = 'https://tools.dombuzz.ch';
+  var Q = new URLSearchParams(location.search);
+  var $ = function (i) { return document.getElementById(i); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('HTTP ' + r.status); return { j: j, t: +r.headers.get('X-Fetched') || Date.now() }; }); }); };
+  var isPoll = function (i) { return i.type === 'poll_simple' || i.type === 'poll_complex'; };
+  var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
+  var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
+  var D = {
+    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stato', src: 'Funtauna: Chantun Grischun (VeWork)', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
+    de: { yes: 'Ja', no: 'Nein', fin: 'Schlussresultat', part: 'Gemeinden ausgezählt', pa: 'Stimmbeteiligung', ref: 'Aktualisieren', upd: 'Stand', src: 'Quelle: Kanton Graubünden (VeWork)', wait: 'Noch keine Resultate.', err: 'Die Daten konnten nicht geladen werden.', open: 'noch nicht ausgezählt', alt: 'Gegenvorschlag', tb: 'Stichfrage', loading: 'Lade …' },
+    it: { yes: 'Sì', no: 'No', fin: 'Risultato finale', part: 'comuni scrutinati', pa: 'Partecipazione', ref: 'Aggiorna', upd: 'Aggiornato', src: 'Fonte: Cantone dei Grigioni (VeWork)', wait: 'Ancora nessun risultato.', err: 'Impossibile caricare i dati.', open: 'non ancora scrutinato', alt: 'Controprogetto', tb: 'Domanda risolutiva', loading: 'Caricamento …' }
+  };
+  var T = D[L];
+  var tr = function (o, lg) { lg = lg || L; return o ? (o[lg] || o.rm || o.de || o[Object.keys(o)[0]] || '') : ''; };
+  var fmtPct = function (p) { return (Math.round(p * 10) / 10).toFixed(1) + ' %'; };
+  var byId = {};
+  function titles(i, lg) {
+    lg = lg || L; var X = D[lg];
+    var m = i.poll_info && i.poll_info.main_poll_id ? byId[i.poll_info.main_poll_id] || i : i, st = i.poll_info && i.poll_info.subtype;
+    var sub = st === 'alternative_draft' ? X.alt : st === 'tie_break' ? X.tb : '';
+    var h = m.type === 'poll_complex' ? (tr(m.title, lg) || tr(m.short_title, lg)) : (tr(m.short_title, lg) || tr(m.title, lg));
+    return { h: h, sub: sub };
+  }
+
+  /* ---------- Einbettung ---------- */
+  if (EMB) {
+    if (Q.get('theme') === 'dark') document.documentElement.classList.add('dark');
+    document.documentElement.lang = L;
+    document.body.innerHTML = '<h2 id="eT"></h2><p class="sub" id="eS"></p><div class="res" id="eR"></div><div id="map"></div>' +
+      '<div class="leg"><span class="yes"><b>' + esc(T.yes) + '</b></span><span class="bar">' + COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><span class="no"><b>' + esc(T.no) + '</b></span>' +
+      '<span><span class="hat" style="background:repeating-linear-gradient(135deg,#999 0 3px,#fff 3px 5px)"></span>' + esc(T.open) + '</span></div>' +
+      '<div class="foot"><span>' + esc(T.src) + '</span><span><span id="eU"></span> <button class="rbtn" id="eB" type="button">' + esc(T.ref) + '</button></span></div>';
+    var busy = false;
+    var load = async function () {
+      if (busy) return; busy = true; var b = $('eB'); b.disabled = true;
+      try {
+        var d = await getJ(API + 'days'), id = +EMB, issue = null;
+        d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.id === id) issue = i; }); });
+        if (!issue) throw new Error('id');
+        var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
+        $('eT').textContent = ti.h; $('eS').textContent = ti.sub; $('eS').hidden = !ti.sub;
+        var tot = cc.totals || {}, pr = tot.progress || {}, pd = (tot.results || {}).poll_data;
+        var fin = pr.number_of_finished_counting_circles, all = pr.total_number_of_counting_circles;
+        if (pd && pd.yes_votes_percentage != null && fin) {
+          $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(pd.yes_votes_percentage) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(pd.no_votes_percentage) + '</b></span>' +
+            '<span>' + (fin === all ? esc(T.fin) : fin + ' / ' + all + ' ' + esc(T.part)) + '</span>' + (tot.results.participation != null ? '<span>' + esc(T.pa) + ' ' + fmtPct(tot.results.participation) + '</span>' : '');
+        } else $('eR').textContent = T.wait;
+        $('map').innerHTML = cc.map || '';
+        color(cc);
+        $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch (e) { $('eR').innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
+      busy = false; b.disabled = false;
+    };
+    /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
+    var color = function (cc) {
+      var svg = $('map').querySelector('svg'); if (!svg) return;
+      var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
+      COL.forEach(function (c, i) {
+        var pt = document.createElementNS(NS, 'pattern'); pt.setAttribute('id', 'h' + i); pt.setAttribute('patternUnits', 'userSpaceOnUse'); pt.setAttribute('width', 10); pt.setAttribute('height', 10);
+        var rc = document.createElementNS(NS, 'rect'); rc.setAttribute('width', 10); rc.setAttribute('height', 10); rc.setAttribute('fill', c);
+        var pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M-1,1 l5,-5 M0,10 l10,-10 M9,11 l5,-5'); pa.setAttribute('stroke', '#fff'); pa.setAttribute('stroke-width', 1);
+        pt.appendChild(rc); pt.appendChild(pa); defs.appendChild(pt);
+      });
+      svg.insertBefore(defs, svg.firstChild);
+      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      var by = {}; (cc.records || []).forEach(function (r) { by[r.bfs_number] = r; });
+      Array.prototype.forEach.call(svg.querySelectorAll('path[id^="region_"]'), function (el) {
+        el.classList.add('region');
+        var r = by[el.id.replace('region_', '')], pc = r && r.results && r.results.poll_data ? r.results.poll_data.yes_votes_percentage : null, fill = '#dbdbdb', tip = r ? tr(r.name) : '';
+        if (pc != null && !isNaN(pc)) {
+          var i = pc === 50 ? 5 : Math.ceil(10 - pc / 100 * 10) - 1; i = Math.max(0, Math.min(9, i));
+          fill = r.finished ? COL[i] : 'url(#h' + i + ')';
+          tip += ': ' + T.yes + ' ' + fmtPct(pc) + (r.finished ? '' : ' (' + T.open + ')');
+        }
+        el.setAttribute('fill', fill);
+        var ti = document.createElementNS(NS, 'title'); ti.textContent = tip; el.appendChild(ti);
+      });
+    };
+    $('eB').onclick = load;
+    $('map').textContent = T.loading;
+    load();
+    return;
+  }
+
+  /* ---------- Generator ---------- */
+  $('genUI').hidden = false;
+  var days = [];
+  function code() {
+    var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gPrev').removeAttribute('src'); return; }
+    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value === 'dark' ? '&theme=dark' : '');
+    var h = Math.max(300, +$('gH').value || 640);
+    $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
+    $('gPrev').style.height = h + 'px';
+    if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
+  }
+  function fillList() {
+    var d = days.filter(function (x) { return x.date === $('gDay').value; })[0]; if (!d) return;
+    var polls = d.issues.filter(isPoll).sort(function (a, b) { return (a.sort_key || 0) - (b.sort_key || 0) || a.id - b.id; });
+    $('list').innerHTML = polls.map(function (i, k) {
+      var t = titles(i, $('gLang').value);
+      return '<label><input type="radio" name="iss" value="' + i.id + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + '</label>';
+    }).join('') || 'Naginas votaziuns.';
+    code();
+  }
+  getJ(API + 'days').then(function (r) {
+    days = r.j.data.filter(function (d) { return d.issues.some(isPoll); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    days.forEach(function (d) { d.issues.forEach(function (i) { byId[i.id] = i; }); });
+    $('gDay').innerHTML = days.map(function (d) { var p = d.date.split('-'); return '<option value="' + d.date + '">' + p[2] + '.' + p[1] + '.' + p[0] + '</option>'; }).join('');
+    fillList();
+  }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
+  $('gDay').onchange = fillList;
+  $('list').addEventListener('change', code);
+  ['gLang', 'gTheme', 'gH'].forEach(function (i) { $(i).addEventListener('change', code); });
+  $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
+  $('gCopy').onclick = function () {
+    var t = $('gCode'); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value).then(function () { return true; }, function () { return ok; }) : Promise.resolve(ok)).then(function (o) {
+      $('gMsg').textContent = o ? 'Copià.' : 'Betg pussaivel – marcar il code a maun.';
+      if (o) window.dispatchEvent(new Event('dbz-success'));
+    });
+  };
+})();
+</script>
+<script>if(!new URLSearchParams(location.search).get('id')){var l=document.createElement("script");l.src="/like.js";l.defer=true;document.body.appendChild(l);var m=document.createElement("script");m.src="/motion.js";m.defer=true;document.body.appendChild(m)}</script>
+</body>
+</html>
