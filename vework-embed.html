@@ -107,6 +107,17 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <p style="margin:12px 0 0"><small>Sch'il iframe na vegn betg mussà sin rtr.ch, sto la glista da las domenas permessas (CSP) dal CMS admetter tools.dombuzz.ch.</small></p>
   </section>
 
+  <section class="panel">
+    <h2>3 · Datawrapper (CSV)</h2>
+    <p style="margin:0 0 10px"><small>URL cun CSV per ina charta da Datawrapper che s'actualisescha automaticamain (Link external dataset). Colonnas: <code>bfs</code> (numer BFS), <code>name</code> (num rumantsch), <code>gea</code>, <code>na</code> (%), <code>status</code> (<code>open</code> = betg anc dumbrà, <code>partial</code> = resultat provisoric, <code>final</code>).</small></p>
+    <label class="f" style="display:block">URL dal CSV (Worker)<input type="text" id="gCsv" readonly style="width:100%"></label>
+    <p style="margin:10px 0 0"><button class="btn" id="gCsvCopy" type="button">Copiar</button> <a class="btn" id="gCsvOpen" href="#" target="_blank" rel="noopener">Avrir</a> <small id="gCsvMsg"></small></p>
+    <ul style="margin:12px 0 0;padding-left:18px">
+      <li><b>Use Datawrapper server</b> (recumandà): Datawrapper va tschertgar il CSV sez ed al metta en tschaiver. Il Worker vegn ca. 1× mintga 30 secundas supplitgà, independent da la dumber da lecturs.</li>
+      <li><b>Serve file directly</b>: mintga lectur dumonda directamain il Worker (CORS e HTTPS èn gentan). Pli savens actual, ma la chargia dal Worker crescha cun ils lecturs.</li>
+    </ul>
+  </section>
+
 </main>
 
 <script>
@@ -158,8 +169,11 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     var load = async function () {
       if (busy) return; busy = true;
       try {
-        var d = await getJ(API + 'days'), id = +EMB, issue = null;
-        d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.id === id) issue = i; }); });
+        var id = +EMB, issue = byId[id];
+        if (!issue) { // Liste nur einmal pro Aufruf laden; die Auto-Aktualisierung holt nur noch die Daten der Vorlage
+          var d = await getJ(API + 'days');
+          d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.id === id) issue = i; }); });
+        }
         if (!issue) throw new Error('id');
         var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
         setT('eT', ti.h); setT('eS', ti.sub);
@@ -251,13 +265,14 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   $('genUI').hidden = false;
   var days = [];
   function code() {
-    var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gPrev').removeAttribute('src'); return; }
+    var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
     var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
       ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
     var h = Math.max(300, +$('gH').value || 640);
     $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
     $('gPrev').style.height = h + 'px';
     if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
+    var cu = API + 'csv/' + ch.value; $('gCsv').value = cu; $('gCsvOpen').href = cu;
   }
   function fillList() {
     var d = days.filter(function (x) { return x.date === $('gDay').value; })[0]; if (!d) return;
@@ -278,6 +293,14 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   $('list').addEventListener('change', code);
   ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc'].forEach(function (i) { $(i).addEventListener('change', code); });
   $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
+  $('gCsvCopy').onclick = function () {
+    var t = $('gCsv'); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value).then(function () { return true; }, function () { return ok; }) : Promise.resolve(ok)).then(function (o) {
+      $('gCsvMsg').textContent = o ? 'Copià.' : 'Betg pussaivel – marcar l\'URL a maun.';
+      if (o) window.dispatchEvent(new Event('dbz-success'));
+    });
+  };
   $('gCopy').onclick = function () {
     var t = $('gCode'); t.select();
     var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}

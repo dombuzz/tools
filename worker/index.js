@@ -373,17 +373,35 @@ async function veworkDates(env, ctx) {
 
 // Holt Daten von VeWork (Kanton GR) und gibt sie mit offenem CORS aus; Antwort 30 s im Cache, Zeitpunkt des Abrufs im Header X-Fetched
 const VEWORK = 'https://vework-public.gr.ch/data/publication/';
-async function veworkData(parts, ctx) {
-  const path = parts[1] === 'days' ? 'polling_days.json' : 'issues/' + parts[2] + '/counting_circles.json';
+async function veworkFetch(path, ctx) {
   const key = new Request('https://vework-cache.dombuzz.ch/' + path), cache = caches.default;
-  const out = (body, status, t) => new Response(body, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(t) } });
   const hit = await cache.match(key);
-  if (hit) return out(await hit.text(), 200, hit.headers.get('X-Fetched') || Date.now());
+  if (hit) return { status: 200, body: await hit.text(), t: hit.headers.get('X-Fetched') || Date.now() };
   const r = await fetch(VEWORK + path, { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
-  if (!r.ok) return out(JSON.stringify({ error: 'vework', status: r.status }), r.status === 404 ? 404 : 502, Date.now());
+  if (!r.ok) return { status: r.status === 404 ? 404 : 502, body: JSON.stringify({ error: 'vework', status: r.status }), t: Date.now() };
   const body = await r.text(), t = Date.now();
   ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=30', 'X-Fetched': String(t) } })));
-  return out(body, 200, t);
+  return { status: 200, body, t };
+}
+async function veworkData(parts, ctx) {
+  const path = parts[1] === 'days' ? 'polling_days.json' : 'issues/' + parts[2] + '/counting_circles.json';
+  const f = await veworkFetch(path, ctx);
+  return new Response(f.body, { status: f.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(f.t) } });
+}
+// CSV für Datawrapper (Live-Karte): eine Zeile pro Gemeinde, Zahlen mit Punkt; 30 s Zwischenspeicher wie oben
+const RM_NAMES = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Sogn Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
+async function veworkCsv(id, ctx) {
+  const f = await veworkFetch('issues/' + id + '/counting_circles.json', ctx);
+  const hdr = { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' };
+  if (f.status !== 200) return new Response('error\n' + f.status, { status: f.status, headers: hdr });
+  let d; try { d = JSON.parse(f.body); } catch (e) { return new Response('error\nformat', { status: 502, headers: hdr }); }
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', rd = v => (v == null || isNaN(v)) ? '' : (Math.round(v * 10) / 10).toFixed(1);
+  const rows = ['bfs,name,gea,na,status'];
+  for (const r of (d.data || d).records || []) {
+    const pd = r.results && r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd && pd.no_votes_percentage != null ? pd.no_votes_percentage : (y == null ? null : 100 - y);
+    rows.push([r.bfs_number, q(RM_NAMES[r.name && r.name.de] || (r.name && (r.name.rm || r.name.de))), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
+  }
+  return new Response(rows.join('\n') + '\n', { headers: hdr });
 }
 
 export default {
@@ -394,6 +412,7 @@ export default {
     let res;
     try {
       // VeWork-Daten für /vework-embed: feste Pfade, 30 s zwischengespeichert (Cache API), offen für alle Herkünfte (Einbettung auf rtr.ch)
+      if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 3 && parts[1] === 'csv' && /^\d{1,6}$/.test(parts[2])) return veworkCsv(parts[2], ctx);
       if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 2 && parts[1] === 'dates') return veworkDates(env, ctx);
       if (request.method === 'GET' && parts[0] === 'vework' && ((parts.length === 2 && parts[1] === 'days') || (parts.length === 3 && parts[1] === 'cc' && /^\d{1,6}$/.test(parts[2])))) {
         return veworkData(parts, ctx);
