@@ -335,14 +335,6 @@ export default {
     const url = new URL(request.url), parts = url.pathname.split('/').filter(Boolean);
     let res;
     try {
-      // TEST (wird wieder entfernt): kann der Worker VeWork lesen? Feste URLs, keine Eingabe.
-      if (request.method === 'GET' && parts[0] === 'vework-test' && parts.length === 1) {
-        const out = {};
-        for (const [k, u] of [['days', 'https://vework-public.gr.ch/data/publication/polling_days.json'], ['cc', 'https://vework-public.gr.ch/data/publication/issues/87/counting_circles.json']]) {
-          try { const r = await fetch(u, { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } }); const t = await r.text(); out[k] = { status: r.status, bytes: t.length, type: r.headers.get('content-type'), head: t.slice(0, 80) }; } catch (e) { out[k] = { error: String(e) }; }
-        }
-        return json(out, request);
-      }
       // Plan-Aliase (Plan.html): Daten nur als Secret PLAN_ALIASES (JSON {map, rules}), Zugang mit Secret PLAN_ALIAS_CODE. Nichts davon liegt im Repo.
       if (request.method === 'POST' && parts[0] === 'plan-alias' && parts.length === 1) {
         if (!env.PLAN_ALIASES) return json({ error: 'unset' }, request, 503);
