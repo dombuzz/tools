@@ -53,6 +53,14 @@ ol{margin:6px 0 0;padding-left:20px}
 
   <section class="card">
     <h2>1 · Daten laden</h2>
+    <p style="margin:0 0 8px"><b>Direkt von VoteInfo laden</b> <small class="note">(funktioniert nur, wenn VoteInfo den Zugriff aus dem Browser erlaubt, sonst eine der Möglichkeiten unten)</small></p>
+    <div class="row" style="margin-bottom:16px">
+      <label class="f">Abstimmungsdatum<select id="dsel" hidden></select><input type="date" id="d"></label>
+      <button id="go" type="button">Beide Dateien laden</button>
+    </div>
+    <p class="note" id="dsrc" style="margin:-6px 0 14px">Datumsliste wird geladen …</p>
+    <p class="note" id="goinfo" style="margin:-6px 0 14px" hidden></p>
+    <p style="margin:0 0 8px"><b>Oder Datei(en) von Hand laden</b></p>
     <div class="drop" id="drop">JSON-Datei(en) hierher ziehen oder <label style="text-decoration:underline;cursor:pointer">auswählen<input type="file" id="file" accept=".json,application/json" multiple hidden></label><br><small>eidgenössische (<code>…-eidgAbstimmung.json</code>) und kantonale (<code>…-kantAbstimmung.json</code>) Datei</small></div>
     <p style="margin:14px 0 6px"><b>Oder mit dem Lesezeichen (ein Klick):</b></p>
     <ol class="note">
@@ -88,6 +96,7 @@ ol{margin:6px 0 0;padding-left:20px}
   var $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var pct = function (v) { return v == null || isNaN(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%'; };
+  var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   var store = {}, files = [], cur = null, svgText = null;
   $('bm').href = "javascript:(function(){fetch(location.href).then(function(r){return r.text()}).then(function(t){var w=window.open('https://tools.dombuzz.ch/lab/voteinfo-karte','dbzvote'),n=0,i=setInterval(function(){try{w.postMessage({dbzVote:t},'https://tools.dombuzz.ch')}catch(e){}if(++n>60)clearInterval(i)},500);window.addEventListener('message',function(e){if(e.data==='dbz-vote-ok')clearInterval(i)})}).catch(function(){alert('Datei konnte nicht gelesen werden')})})();";
 
@@ -244,6 +253,49 @@ ol{margin:6px 0 0;padding-left:20px}
     $('csvc').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(function () { $('csvm').textContent = 'Kopiert.'; }, function () { $('csvm').textContent = 'Kopieren nicht möglich.'; }); };
     $('csvd').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'voteinfo-graubuenden-' + s.id + '-' + (s.date || '') + '.csv'; a.click(); };
   }
+
+  /* ---------- Direkt laden (nur wenn VoteInfo CORS erlaubt) und Datumsliste ---------- */
+  var WORKER = 'https://fragrant-grass-c193.zappa-pfadi.workers.dev/vework/';
+  var CKAN = 'https://ckan.opendata.swiss/api/3/action/package_show?id=';
+  var BASE = 'https://ogd-static.voteinfo-app.ch/v1/ogd/';
+  var dateGot = {}, dateSrc = {};
+  var addD = function (d, n) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { dateGot[d] = 1; dateSrc[n] = (dateSrc[n] || 0) + 1; } };
+  var todayZh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; };
+  var fmtD = function (d) { var q = d.split('-'); return q[2] + '.' + q[1] + '.' + q[0]; };
+  $('d').value = todayZh();
+  Promise.all([
+    getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { addD(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
+    getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { addD(x.date, 'VeWork (Kanton GR)'); }); }).catch(function () {}),
+    Promise.all(['echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'].map(function (id) {
+      return getJ(CKAN + id).then(function (j) { ((j.result || {}).resources || []).forEach(function (r) { var m = /(\d{2})\.(\d{2})\.(\d{4})/.exec((r.name && (typeof r.name === 'string' ? r.name : r.name.de)) || (r.title && r.title.de) || ''); if (m) addD(m[3] + '-' + m[2] + '-' + m[1], 'opendata.swiss'); }); }).catch(function () {});
+    }))
+  ]).then(function () {
+    var ds = Object.keys(dateGot).sort().reverse(), t = todayZh();
+    if (!ds.length) { $('dsrc').textContent = 'Keine Datumsliste verfügbar, Datum von Hand eintragen.'; return; }
+    var near = ds.reduce(function (b, d) { return Math.abs(Date.parse(d) - Date.parse(t)) < Math.abs(Date.parse(b) - Date.parse(t)) ? d : b; }, ds[0]);
+    $('dsel').innerHTML = ds.map(function (d) { return '<option value="' + d + '"' + (d === near ? ' selected' : '') + '>' + fmtD(d) + (d === near ? ' (am nächsten bei heute)' : '') + '</option>'; }).join('');
+    $('dsel').hidden = false; $('d').hidden = true; $('d').value = near;
+    $('dsel').onchange = function () { $('d').value = $('dsel').value; };
+    $('dsrc').textContent = ds.length + ' Termine aus: ' + Object.keys(dateSrc).map(function (k) { return k + ' (' + dateSrc[k] + ')'; }).join(', ') + '.';
+  });
+  $('go').onclick = async function () {
+    var d = $('d').value; if (!d) return; var b = $('go'); b.disabled = true; $('goinfo').hidden = false; $('goinfo').className = 'note'; $('goinfo').textContent = 'Lädt …';
+    var out = await Promise.all(['eidgAbstimmung', 'kantAbstimmung'].map(async function (kind) {
+      var name = 'sd-t-17-02-' + d.replace(/-/g, '') + '-' + kind + '.json', url = BASE + name;
+      try {
+        var r = await fetch(url, { cache: 'no-store' });
+        if (!r.ok) return { kind: kind, msg: 'HTTP ' + r.status + (r.status === 404 || r.status === 403 ? ' (Datei existiert für dieses Datum nicht)' : '') };
+        ingest(await r.text(), name); return { kind: kind, ok: true };
+      } catch (e) {
+        var reach = true; try { await fetch(url, { mode: 'no-cors', cache: 'no-store' }); } catch (e2) { reach = false; }
+        return { kind: kind, cors: reach, msg: reach ? 'vom Browser blockiert (kein CORS) oder Datei fehlt' : 'nicht erreichbar (Netzwerk oder Werbeblocker)' };
+      }
+    }));
+    b.disabled = false;
+    var bad = out.filter(function (o) { return !o.ok; });
+    $('goinfo').className = 'note' + (bad.length ? ' bad' : ' ok');
+    $('goinfo').innerHTML = out.map(function (o) { return esc(o.kind) + ': ' + (o.ok ? 'geladen' : esc(o.msg)); }).join('<br>') + (bad.length ? '<br>Dann bitte das Lesezeichen oder die Datei von Hand benutzen (unten).' : '');
+  };
 
   /* ---------- Eingänge: Auswahl, Ziehen, Lesezeichen ---------- */
   var readFiles = function (fl) { Array.prototype.forEach.call(fl, function (f) { f.text().then(function (t) { ingest(t, f.name); }); }); };
