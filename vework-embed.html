@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun actualisaziun automatica.">
 <title>Vischnancas grischunas | Embed</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='21' y='4' width='22' height='26' rx='2.5' fill='%23ff4d64' fill-opacity='.7'/%3E%3Cpath fill-rule='evenodd' fill='%23ff4d64' d='M12 26h40a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V30a4 4 0 0 1 4-4zM20 31.5h24a1.5 1.5 0 0 1 0 3H20a1.5 1.5 0 0 1 0-3z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
 /* Ohne ?id= ist das der Generator (Seitenlook mit Zahnrad etc.), mit ?id= die schlanke Einbettung ohne theme.js */
 var EMB = new URLSearchParams(location.search).get('id');
@@ -76,7 +78,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <div class="row">
       <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
       <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
-      <label class="f">Colurs<select id="gTheme"><option value="light">Cler</option><option value="dark">Stgir</option><option value="auto">Automatic (suenter il sistem)</option></select></label>
+      <label class="f">Colurs<select id="gTheme"><option value="auto" selected>Automatic (suenter il sistem)</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
       <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
     </div>
     <div class="row" style="margin-top:14px">
@@ -133,7 +135,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 
   /* ---------- Einbettung ---------- */
   if (EMB) {
-    var th = Q.get('theme') || 'light', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+    var th = Q.get('theme') || 'auto', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
     var setDark = function () { document.documentElement.classList.toggle('dark', th === 'dark' || (th === 'auto' && !!mq && mq.matches)); };
     setDark(); if (mq && th === 'auto') { if (mq.addEventListener) mq.addEventListener('change', setDark); }
     if (Q.get('bg') === 'transparent') document.documentElement.classList.add('tr');
@@ -212,7 +214,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var days = [];
   function code() {
     var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gPrev').removeAttribute('src'); return; }
-    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'light' ? '&theme=' + $('gTheme').value : '') +
+    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
       ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0') + ($('gTr').checked ? '&bg=transparent' : '');
     var h = Math.max(300, +$('gH').value || 640);
     $('gCode').value = '<iframe src="' + url + '" style="width:100%;height:' + h + 'px;border:0" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
