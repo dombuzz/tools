@@ -42,9 +42,10 @@ code{font-size:.85em}
   <section class="card">
     <h2>Abstimmung</h2>
     <div class="row">
-      <label class="f">Abstimmungsdatum<input type="date" id="d" value="2026-11-29"></label>
+      <label class="f">Abstimmungsdatum<select id="dsel" hidden></select><input type="date" id="d" value="2026-11-29"></label>
       <button id="go" type="button">Testen</button>
     </div>
+    <p class="note" id="dsrc" style="margin-top:10px">Datumsliste wird geladen …</p>
     <p class="note" style="margin-top:10px">Geprüft werden <code>sd-t-17-02-&lt;Datum&gt;-kantAbstimmung.json</code> (kantonale Vorlagen) und <code>…-eidgAbstimmung.json</code> (eidgenössische Vorlagen) auf <code>ogd-static.voteinfo-app.ch</code>.</p>
   </section>
   <div id="out"></div>
@@ -107,6 +108,30 @@ code{font-size:.85em}
     }
     return h + '</dl></section>';
   }
+  /* Datumsliste: Termine aus dem Worker (bk.admin.ch-Blanko-Termine, gr.ch-Scan), VeWork-Liste (abstimmungen.gr.ch) und opendata.swiss;
+     vorgewählt wird der Termin, der dem heutigen Tag am nächsten liegt. Die Seiten abstimmungen.gr.ch, abstimmungen.admin.ch und bk.admin.ch selbst sind aus dem Browser nicht lesbar (kein CORS). */
+  var WORKER = 'https://fragrant-grass-c193.zappa-pfadi.workers.dev/vework/';
+  var CKAN = 'https://ckan.opendata.swiss/api/3/action/package_show?id=';
+  var got = {}, src = {};
+  var add = function (d, name) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { got[d] = 1; src[name] = (src[name] || 0) + 1; } };
+  var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+  var todayZh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; };
+  var fmt = function (d) { var q = d.split('-'); return q[2] + '.' + q[1] + '.' + q[0]; };
+  Promise.all([
+    getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { add(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
+    getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { add(x.date, 'VeWork (Kanton GR)'); }); }).catch(function () {}),
+    Promise.all(['echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'].map(function (id) {
+      return getJ(CKAN + id).then(function (j) { ((j.result || {}).resources || []).forEach(function (r) { var m = /(\d{2})\.(\d{2})\.(\d{4})/.exec((r.name && (typeof r.name === 'string' ? r.name : r.name.de)) || (r.title && r.title.de) || ''); if (m) add(m[3] + '-' + m[2] + '-' + m[1], 'opendata.swiss'); }); }).catch(function () {});
+    }))
+  ]).then(function () {
+    var ds = Object.keys(got).sort().reverse(), t = todayZh();
+    if (!ds.length) { $('dsrc').textContent = 'Keine Datumsliste verfügbar, Datum von Hand eintragen.'; return; }
+    var near = ds.reduce(function (b, d) { return Math.abs(Date.parse(d) - Date.parse(t)) < Math.abs(Date.parse(b) - Date.parse(t)) ? d : b; }, ds[0]);
+    $('dsel').innerHTML = ds.map(function (d) { return '<option value="' + d + '"' + (d === near ? ' selected' : '') + '>' + fmt(d) + (d === near ? ' (am nächsten bei heute)' : '') + '</option>'; }).join('');
+    $('dsel').hidden = false; $('d').hidden = true; $('d').value = near;
+    $('dsel').onchange = function () { $('d').value = $('dsel').value; };
+    $('dsrc').textContent = ds.length + ' Termine aus: ' + Object.keys(src).map(function (k) { return k + ' (' + src[k] + ')'; }).join(', ') + '.';
+  });
   $('go').onclick = async function () {
     var b = $('go'), d = $('d').value; if (!d) return;
     b.disabled = true; $('out').innerHTML = '<p class="note">Lädt …</p>';
