@@ -75,7 +75,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <main id="genUI" hidden>
   <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
   <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
-  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 16.00.</p>
+  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 17.00.</p>
 
   <section class="panel">
     <h2>1 · Tscherner la votaziun</h2>
@@ -113,7 +113,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <label class="f" style="display:block">URL dal CSV (Worker)<input type="text" id="gCsv" readonly style="width:100%"></label>
     <p style="margin:10px 0 0"><button class="btn" id="gCsvCopy" type="button">Copiar</button> <a class="btn" id="gCsvOpen" href="#" target="_blank" rel="noopener">Avrir</a> <small id="gCsvMsg"></small></p>
     <ul style="margin:12px 0 0;padding-left:18px">
-      <li><b>Use Datawrapper server</b> (recumandà): Datawrapper va tschertgar il CSV sez ed al memorisescha temporarmain. Il Worker dumonda novas datas be mintga 90 secundas e be las dumengias da votaziun tranter las 12.00 e las 16.00 (auter be ina giada l'ura), independent da la dumber da lecturs.</li>
+      <li><b>Use Datawrapper server</b> (recumandà): Datawrapper va tschertgar il CSV sez ed al memorisescha temporarmain. Il Worker dumonda novas datas be mintga 90 secundas e be las dumengias da votaziun tranter las 12.00 e las 17.00 (auter be ina giada l'ura), independent da la dumber da lecturs.</li>
       <li><b>Serve file directly</b>: mintga lectur dumonda directamain il Worker (CORS e HTTPS èn gentan). Pli savens actual, ma la chargia dal Worker crescha cun ils lecturs.</li>
     </ul>
   </section>
@@ -248,13 +248,13 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     };
     $('map').textContent = T.loading;
     load();
-    /* Auto-Aktualisierung alle 60 s, nur an Abstimmungssonntagen zwischen 12:00 und 16:00 Uhr (Zürcher Zeit) */
+    /* Auto-Aktualisierung alle 60 s, nur an Abstimmungssonntagen zwischen 12:00 und 17:00 Uhr (Zürcher Zeit) */
     var voteDays = [];
     getJ(API + 'dates').then(function (r) { voteDays = r.j.dates || []; }).catch(function () {});
     var zh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return { d: p.year + '-' + p.month + '-' + p.day, h: +p.hour }; };
     setInterval(function () {
       if (document.hidden) return;
-      var n = zh(); if (n.h < 12 || n.h >= 16) return;
+      var n = zh(); if (n.h < 12 || n.h >= 17) return;
       var live = voteDays.indexOf(n.d) >= 0 || Object.keys(byId).some(function (k) { return byId[k].date === n.d; }); // VeWork-Liste gilt ebenfalls
       if (live) load();
     }, 60000);
