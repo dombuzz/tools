@@ -52,7 +52,12 @@ small{color:var(--muted)}
 .res b{font-size:1.05rem}
 .yes{color:#045a8d}.no{color:#a2001a}
 .dark .yes{color:#689cbb}.dark .no{color:#e0566b}
-#map{flex:1;min-height:0;display:flex;justify-content:center}
+#map{flex:1;min-height:0;display:flex;justify-content:center;position:relative}
+#map path.region{cursor:pointer}
+#map path.region.sel{stroke:var(--text);stroke-width:2.2}
+#tip{position:absolute;z-index:3;pointer-events:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+#tip b{display:block;margin-bottom:2px}
+#tip .hi{font-weight:700}
 #map svg{max-width:100%;max-height:100%;width:100%;height:100%}
 #map path.region{stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}
 .dark #map path.region{stroke:#121214}
@@ -164,11 +169,35 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
             '<span>' + (fin === all ? esc(T.fin) : fin + ' / ' + all + ' ' + esc(T.part)) + '</span>' + (tot.results.participation != null ? '<span>' + esc(T.pa) + ' ' + fmtPct(tot.results.participation) + '</span>' : '');
         } else $('eR').textContent = T.wait;
         $('map').innerHTML = cc.map || '';
-        color(cc);
+        color(cc); if (selBfs) showTip();
         if (showUpd) $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       } catch (e) { (document.getElementById('eR') || $('map')).innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
       busy = false;
     };
+    /* Klick auf eine Gemeinde: Name und Anteile auf zwei Zeilen, der höhere Wert zuerst */
+    var recs = {}, selBfs = null, selPos = null;
+    var showTip = function () {
+      var old = $('tip'); if (old) old.remove();
+      Array.prototype.forEach.call(document.querySelectorAll('#map path.sel'), function (e) { e.classList.remove('sel'); });
+      if (!selBfs) return;
+      var el = document.getElementById('region_' + selBfs), r = recs[selBfs]; if (!el || !r) return;
+      el.classList.add('sel'); el.parentNode.appendChild(el);
+      var pd = r.results && r.results.poll_data, html = '<b>' + esc(tr(r.name)) + '</b>';
+      if (pd && pd.yes_votes_percentage != null) {
+        var rows = [[pd.yes_votes_percentage, T.yes], [pd.no_votes_percentage != null ? pd.no_votes_percentage : 100 - pd.yes_votes_percentage, T.no]].sort(function (a, b) { return b[0] - a[0]; });
+        html += '<span class="hi">' + fmtPct(rows[0][0]) + ' ' + esc(rows[0][1]) + '</span><br>' + fmtPct(rows[1][0]) + ' ' + esc(rows[1][1]) + (r.finished ? '' : '<br><i>' + esc(T.open) + '</i>');
+      } else html += esc(T.open);
+      var t = document.createElement('div'); t.id = 'tip'; t.innerHTML = html; $('map').appendChild(t);
+      var m = $('map').getBoundingClientRect(), x = selPos.x - m.left + 12, y = selPos.y - m.top + 12;
+      x = Math.max(4, Math.min(x, m.width - t.offsetWidth - 4)); y = Math.max(4, Math.min(y, m.height - t.offsetHeight - 4));
+      t.style.left = x + 'px'; t.style.top = y + 'px';
+    };
+    $('map').addEventListener('click', function (e) {
+      var p = e.target.closest && e.target.closest('path.region');
+      selBfs = p ? p.id.replace('region_', '') : null; selPos = { x: e.clientX, y: e.clientY }; showTip();
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') { selBfs = null; showTip(); } });
+
     /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
     var color = function (cc) {
       var svg = $('map').querySelector('svg'); if (!svg) return;
@@ -181,7 +210,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       });
       svg.insertBefore(defs, svg.firstChild);
       svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-      var by = {}; (cc.records || []).forEach(function (r) { by[r.bfs_number] = r; });
+      var by = {}; (cc.records || []).forEach(function (r) { by[r.bfs_number] = r; }); recs = by;
       Array.prototype.forEach.call(svg.querySelectorAll('path[id^="region_"]'), function (el) {
         el.classList.add('region');
         var r = by[el.id.replace('region_', '')], pc = r && r.results && r.results.poll_data ? r.results.poll_data.yes_votes_percentage : null, fill = '#dbdbdb', tip = r ? tr(r.name) : '';
@@ -191,7 +220,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
           tip += ': ' + T.yes + ' ' + fmtPct(pc) + (r.finished ? '' : ' (' + T.open + ')');
         }
         el.setAttribute('fill', fill);
-        var ti = document.createElementNS(NS, 'title'); ti.textContent = tip; el.appendChild(ti);
       });
     };
     $('map').textContent = T.loading;
