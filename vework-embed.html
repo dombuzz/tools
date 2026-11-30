@@ -43,6 +43,7 @@ small{color:var(--muted)}
 /* ---------- Einbettung ---------- */
 .emb{--bg:#fff;--text:#1d1d1f;--muted:#6a6a72;--line:#d9d9de;--card:#f3f3f5;--accent:#c00018;--accent-dark:#a2001a;color-scheme:light}
 .emb,.emb body{background:transparent}
+.emb.solid,.emb.solid body{background:var(--bg)}
 .emb.dark{--bg:#121214;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--card:#1c1c1f;color-scheme:dark}
 .emb body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px;overflow:hidden}
 .emb h2{margin:0;font-size:1.05rem;line-height:1.25}
@@ -78,7 +79,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <div class="row">
       <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
       <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
-      <label class="f">Colurs dal text (fund transparent)<select id="gTheme"><option value="auto" selected>Automatic (suenter il sistem)</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+      <label class="f">Colur dal fund<select id="gTheme"><option value="auto" selected>Transparent</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
       <label class="f">Autezza (px)<input type="number" id="gH" value="640" min="300" max="1400" step="10"></label>
     </div>
     <div class="row" style="margin-top:14px">
@@ -136,6 +137,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   if (EMB) {
     var th = Q.get('theme') || 'auto', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
     var setDark = function () { document.documentElement.classList.toggle('dark', th === 'dark' || (th === 'auto' && !!mq && mq.matches)); };
+    if (th === 'light' || th === 'dark') document.documentElement.classList.add('solid');
     setDark(); if (mq && th === 'auto') { if (mq.addEventListener) mq.addEventListener('change', setDark); }
     document.documentElement.lang = L;
     var on = function (k, def) { var v = Q.get(k); return v === null ? def : v === '1'; };
