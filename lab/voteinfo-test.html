@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/theme.js"></script>
+<meta name="robots" content="noindex">
+<title>VoteInfo | Test da l'access</title>
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;--ok:#4caf6f;--warn:#ffb86b;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:40px 16px 64px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.homelink{font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover{color:var(--accent)}
+h1{font-size:1.4rem;margin:6px 0 4px}h1 .acc{color:var(--accent)}
+.lead,.note{color:var(--muted);margin:0;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{font-size:1rem;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+input,button{font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dt{color:var(--muted)}dd{margin:0;word-break:break-word}
+.ok{color:var(--ok)}.bad{color:var(--warn)}
+pre{margin:10px 0 0;padding:12px;background:var(--field);border-radius:8px;overflow:auto;max-height:340px;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
+summary{cursor:pointer;color:var(--muted);margin-top:10px}
+code{font-size:.85em}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="homelink" href="/lab/">← Lab</a>
+  <h1>VoteInfo <span class="acc">| Test da l'access</span></h1>
+  <p class="lead">Controlla, sch'ils fuglials JSON da VoteInfo (opendata.swiss) pon vegnir chargiads directamain dal browser (CORS) e sch'els cuntegnan il Grischun cun resultats per vischnanca.</p>
+
+  <section class="card">
+    <h2>Votaziun</h2>
+    <div class="row">
+      <label class="f">Data da la votaziun<input type="date" id="d" value="2026-11-29"></label>
+      <button id="go" type="button">Testar</button>
+    </div>
+    <p class="note" style="margin-top:10px">Examinà vegnan <code>sd-t-17-02-&lt;data&gt;-kantAbstimmung.json</code> (votaziuns chantunalas) e <code>…-eidgAbstimmung.json</code> (votaziuns federalas) sin <code>ogd-static.voteinfo-app.ch</code>.</p>
+  </section>
+  <div id="out"></div>
+</main>
+<script>
+(function () {
+  var BASE = 'https://ogd-static.voteinfo-app.ch/v1/ogd/';
+  var $ = function (i) { return document.getElementById(i); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  /* Pfade suchen, an denen «GR» oder «Graubünden» als Wert steht; zusätzlich Kantonskürzel und Zeitstempel sammeln */
+  function scan(node, path, res) {
+    if (node && typeof node === 'object') {
+      Object.keys(node).forEach(function (k) {
+        var v = node[k], p = path + (Array.isArray(node) ? '[' + k + ']' : '.' + k);
+        if (typeof v === 'string') {
+          if (v === 'GR' || /^Graub(ü|ue)nden$/i.test(v)) res.gr.push({ path: p, obj: node });
+          if (/kanton/i.test(k) && /^[A-Z]{2}$/.test(v)) res.cantons[v] = 1;
+          if (/(timestamp|stand|zeit|time|date)/i.test(k)) res.times.push(p + ' = ' + v);
+        }
+        scan(v, p, res);
+      });
+    }
+  }
+  function count(node, key) { var n = 0; (function w(x) { if (x && typeof x === 'object') { if (!Array.isArray(x) && key in x) n++; Object.keys(x).forEach(function (k) { w(x[k]); }); } })(node); return n; }
+  async function probe(kind, date) {
+    var url = BASE + 'sd-t-17-02-' + date.replace(/-/g, '') + '-' + kind + '.json', r = { kind: kind, url: url };
+    try {
+      var resp = await fetch(url, { cache: 'no-store' });
+      r.cors = true; r.status = resp.status;
+      var txt = await resp.text(); r.size = txt.length;
+      try { r.json = JSON.parse(txt); } catch (e) { r.head = txt.slice(0, 600); }
+      r.txt = txt;
+    } catch (e) {
+      r.cors = false;
+      try { await fetch(url, { mode: 'no-cors', cache: 'no-store' }); r.reach = true; } catch (e2) { r.reach = false; }
+    }
+    return r;
+  }
+  function render(r) {
+    var h = '<section class="card"><h2>' + esc(r.kind) + '</h2><dl>';
+    h += '<dt>URL</dt><dd><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.url) + '</a></dd>';
+    if (!r.cors) {
+      h += '<dt>CORS</dt><dd class="bad">bloccà (u nagina resposta)</dd><dt>Server</dt><dd>' + (r.reach ? 'accessibel, ma senza <code>Access-Control-Allow-Origin</code> (u fugliel mancant sin ina resposta 404 senza CORS)' : 'betg accessibel (rait, bloccader da reclama u URL fauss)') + '</dd>';
+    } else {
+      h += '<dt>CORS</dt><dd class="ok">lubì</dd><dt>Status</dt><dd class="' + (r.status === 200 ? 'ok' : 'bad') + '">HTTP ' + r.status + '</dd><dt>Grondezza</dt><dd>' + Math.round(r.size / 1024) + ' KB</dd>';
+      if (r.json) {
+        var res = { gr: [], cantons: {}, times: [] }; scan(r.json, '$', res);
+        h += '<dt>Claus (nivel sura)</dt><dd>' + esc(Object.keys(r.json).join(', ')) + '</dd>';
+        h += '<dt>Chantuns</dt><dd>' + (Object.keys(res.cantons).sort().join(', ') || '–') + '</dd>';
+        h += '<dt>Grischun (GR)</dt><dd class="' + (res.gr.length ? 'ok' : 'bad') + '">' + (res.gr.length ? res.gr.length + ' lieu(s) chattà(s), p.ex. ' + esc(res.gr[0].path) : 'betg chattà') + '</dd>';
+        h += '<dt>Elements cun «gemeinde»/«bfs»</dt><dd>' + count(r.json, 'geoLevelnummer') + ' × geoLevelnummer, ' + count(r.json, 'gemeindeNummer') + ' × gemeindeNummer</dd>';
+        h += '<dt>Temp</dt><dd>' + esc(res.times.slice(0, 4).join(' · ') || '–') + '</dd>';
+        h += '</dl>';
+        if (res.gr[0]) h += '<details open><summary>Emprim lieu dal Grischun</summary><pre>' + esc(JSON.stringify(res.gr[0].obj, null, 1).slice(0, 5000)) + '</pre></details>';
+        h += '<details><summary>Entschatta dal fugliel</summary><pre>' + esc(r.txt.slice(0, 5000)) + '</pre></details></section>';
+        return h;
+      }
+      h += '<dt>Cuntegn</dt><dd class="bad">nagin JSON valid</dd></dl><pre>' + esc(r.head || '') + '</pre></section>';
+      return h;
+    }
+    return h + '</dl></section>';
+  }
+  $('go').onclick = async function () {
+    var b = $('go'), d = $('d').value; if (!d) return;
+    b.disabled = true; $('out').innerHTML = '<p class="note">Chargel …</p>';
+    var rs = await Promise.all(['kantAbstimmung', 'eidgAbstimmung'].map(function (k) { return probe(k, d); }));
+    $('out').innerHTML = rs.map(render).join('');
+    b.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
