@@ -31,6 +31,7 @@ dt{color:var(--muted)}dd{margin:0;word-break:break-word}
 pre{margin:10px 0 0;padding:12px;background:var(--field);border-radius:8px;overflow:auto;max-height:340px;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
 summary{cursor:pointer;color:var(--muted);margin-top:10px}
 code{font-size:.85em}
+table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}thead th{color:var(--muted);font-weight:600;vertical-align:bottom;white-space:normal}.tw{overflow:auto;max-height:560px;margin-top:10px}.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 </style>
 </head>
 <body>
@@ -49,6 +50,7 @@ code{font-size:.85em}
     <p class="note" style="margin-top:10px">Geprüft werden <code>sd-t-17-02-&lt;Datum&gt;-kantAbstimmung.json</code> (kantonale Vorlagen) und <code>…-eidgAbstimmung.json</code> (eidgenössische Vorlagen) auf <code>ogd-static.voteinfo-app.ch</code>.</p>
   </section>
   <div id="out"></div>
+  <section class="card" id="tab" hidden><h2>Bündner Gemeinden je Vorlage</h2><p class="note" id="tabn"></p><div class="tw" id="tw"></div><div class="btns"><button id="csvc" type="button">CSV kopieren</button><button id="csvd" type="button">CSV herunterladen</button><small id="csvm" class="note"></small></div></section>
 </main>
 <script>
 (function () {
@@ -132,11 +134,59 @@ code{font-size:.85em}
     $('dsel').onchange = function () { $('d').value = $('dsel').value; };
     $('dsrc').textContent = ds.length + ' Termine aus: ' + Object.keys(src).map(function (k) { return k + ' (' + src[k] + ')'; }).join(', ') + '.';
   });
+
+  /* Tabelle: nur Bündner Gemeinden (BFS 3500–3999) je Vorlage, Namen deutsch und rätoromanisch, Ja-/Nein-Anteile.
+     Die Struktur der JSON-Dateien ist nicht fest verdrahtet: es wird nach Objekten mit geoLevelnummer, geoLevelname und resultat gesucht, die unter einer Vorlage liegen. */
+  var RM = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Sogn Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
+  var pct = function (v) { return v == null || isNaN(v) ? '' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); };
+  var txt = function (t) { if (Array.isArray(t)) { var x = t.filter(function (e) { return e && /^de/i.test(e.langKey || e.lang || ''); })[0] || t[0]; return x ? (x.text || x.titel || '') : ''; } return t && typeof t === 'object' ? (t.de || t.DE || '') : (t || ''); };
+  function extract(json, kind) {
+    var cols = [], rows = {};
+    (function walk(n, anc) {
+      if (!n || typeof n !== 'object') return;
+      if (!Array.isArray(n) && n.geoLevelnummer != null && n.resultat && typeof n.resultat === 'object') {
+        var bfs = +n.geoLevelnummer, vor = null;
+        for (var i = anc.length - 1; i >= 0; i--) if (anc[i].vorlagenTitel != null || anc[i].vorlagenId != null) { vor = anc[i]; break; }
+        if (vor && bfs >= 3500 && bfs <= 3999) {
+          var id = kind + ':' + (vor.vorlagenId != null ? vor.vorlagenId : vor.vorlagenTitel && JSON.stringify(vor.vorlagenTitel).slice(0, 40));
+          if (!cols.some(function (c) { return c.id === id; })) cols.push({ id: id, title: (kind === 'kantAbstimmung' ? 'Kantonal: ' : 'Eidg.: ') + (txt(vor.vorlagenTitel) || id) });
+          var ja = n.resultat.jaStimmenInProzent, nein = n.resultat.neinStimmenInProzent;
+          if (nein == null && ja != null) nein = 100 - ja;
+          var r = rows[bfs] = rows[bfs] || { bfs: bfs, de: n.geoLevelname || '', v: {} };
+          r.v[id] = { ja: ja, nein: nein, fin: n.resultat.gebietAusgezaehlt !== false };
+        }
+      }
+      var a = anc.concat([n]);
+      Object.keys(n).forEach(function (k) { walk(n[k], a); });
+    })(json, []);
+    return { cols: cols, rows: rows };
+  }
+  function buildTable(results) {
+    var cols = [], rows = {};
+    results.forEach(function (r) { if (!r.json) return; var e = extract(r.json, r.kind); cols = cols.concat(e.cols); Object.keys(e.rows).forEach(function (b) { var x = e.rows[b], t = rows[b] = rows[b] || { bfs: x.bfs, de: x.de, v: {} }; Object.keys(x.v).forEach(function (id) { t.v[id] = x.v[id]; }); }); });
+    var list = Object.keys(rows).map(function (b) { return rows[b]; }).sort(function (a, b) { return a.de.localeCompare(b.de, 'de'); });
+    if (!list.length) { $('tab').hidden = true; return; }
+    var head = '<tr><th>Gemeinde</th><th>Vischnanca</th>' + cols.map(function (c) { return '<th colspan="2">' + esc(c.title) + '</th>'; }).join('') + '</tr><tr><th></th><th></th>' + cols.map(function () { return '<th>Ja %</th><th>Nein %</th>'; }).join('') + '</tr>';
+    var csv = [['Gemeinde', 'Vischnanca'].concat(cols.reduce(function (a, c) { return a.concat([c.title + ' – Ja %', c.title + ' – Nein %']); }, []))], miss = 0;
+    var body = list.map(function (r) {
+      var rm = RM[r.de] || ''; if (!rm) miss++;
+      var cells = cols.map(function (c) { var v = r.v[c.id]; return v ? [pct(v.ja), pct(v.nein)] : ['', '']; });
+      csv.push([r.de, rm].concat(cells.reduce(function (a, c) { return a.concat(c); }, [])));
+      return '<tr><td>' + esc(r.de) + '</td><td>' + esc(rm || '–') + '</td>' + cells.map(function (c) { return '<td>' + c[0] + '</td><td>' + c[1] + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    $('tw').innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+    $('tabn').textContent = list.length + ' Gemeinden, ' + cols.length + ' Vorlage(n)' + (miss ? '; ohne rätoromanischen Namen: ' + miss + ' (Schreibweise weicht von der VeWork-Liste ab)' : '') + '.';
+    $('tab').hidden = false;
+    var text = csv.map(function (l) { return l.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+    $('csvc').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { $('csvm').textContent = 'Kopiert.'; }, function () { $('csvm').textContent = 'Kopieren nicht möglich.'; }); };
+    $('csvd').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' })); a.download = 'voteinfo-graubuenden-' + $('d').value + '.csv'; a.click(); };
+  }
   $('go').onclick = async function () {
     var b = $('go'), d = $('d').value; if (!d) return;
-    b.disabled = true; $('out').innerHTML = '<p class="note">Lädt …</p>';
+    b.disabled = true; $('out').innerHTML = '<p class="note">Lädt …</p>'; $('tab').hidden = true;
     var rs = await Promise.all(['kantAbstimmung', 'eidgAbstimmung'].map(function (k) { return probe(k, d); }));
     $('out').innerHTML = rs.map(render).join('');
+    buildTable(rs);
     b.disabled = false;
   };
 })();
