@@ -176,12 +176,12 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       busy = false;
     };
     /* Klick auf eine Gemeinde: Name und Anteile auf zwei Zeilen, der höhere Wert zuerst */
-    var recs = {}, selBfs = null, selPos = null;
+    var recs = {}, selBfs = null, hovBfs = null, selPos = null;
     var showTip = function () {
       var old = $('tip'); if (old) old.remove();
       Array.prototype.forEach.call(document.querySelectorAll('#map path.sel'), function (e) { e.classList.remove('sel'); });
-      if (!selBfs) return;
-      var el = document.getElementById('region_' + selBfs), r = recs[selBfs]; if (!el || !r) return;
+      var cur = hovBfs || selBfs; if (!cur) return;
+      var el = document.getElementById('region_' + cur), r = recs[cur]; if (!el || !r) return;
       el.classList.add('sel'); el.parentNode.appendChild(el);
       var pd = r.results && r.results.poll_data, html = '<b>' + esc(munName(r.name)) + '</b>';
       if (pd && pd.yes_votes_percentage != null) {
@@ -193,11 +193,19 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       x = Math.max(4, Math.min(x, m.width - t.offsetWidth - 4)); y = Math.max(4, Math.min(y, m.height - t.offsetHeight - 4));
       t.style.left = x + 'px'; t.style.top = y + 'px';
     };
-    $('map').addEventListener('click', function (e) {
-      var p = e.target.closest && e.target.closest('path.region');
-      selBfs = p ? p.id.replace('region_', '') : null; selPos = { x: e.clientX, y: e.clientY }; showTip();
+    var regionOf = function (e) { var p = e.target.closest && e.target.closest('path.region'); return p ? p.id.replace('region_', '') : null; };
+    /* Maus: Kontur und Kästchen schon beim Darüberfahren; Klick/Tippen hält die Gemeinde fest (für Touch) */
+    $('map').addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var id = regionOf(e); selPos = { x: e.clientX, y: e.clientY };
+      if (id === hovBfs) { var t = $('tip'); if (t) { var m = $('map').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(selPos.x - m.left + 12, m.width - t.offsetWidth - 4)) + 'px'; t.style.top = Math.max(4, Math.min(selPos.y - m.top + 12, m.height - t.offsetHeight - 4)) + 'px'; } return; }
+      hovBfs = id; showTip();
     });
-    addEventListener('keydown', function (e) { if (e.key === 'Escape') { selBfs = null; showTip(); } });
+    $('map').addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && hovBfs) { hovBfs = null; showTip(); } });
+    $('map').addEventListener('click', function (e) {
+      selBfs = regionOf(e); selPos = { x: e.clientX, y: e.clientY }; hovBfs = e.pointerType === 'mouse' || !e.detail ? regionOf(e) : null; showTip();
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') { selBfs = null; hovBfs = null; showTip(); } });
 
     /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
     var color = function (cc) {
