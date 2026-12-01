@@ -123,7 +123,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label><input type="checkbox" id="gTitle"> Titel</label>
       <label><input type="checkbox" id="gRes"> Resultat (%, «Resultat final», participaziun)</label>
       <label><input type="checkbox" id="gLeg"> Legenda</label>
-      <label><input type="checkbox" id="gUpd"> Stato da las datas</label>
+      <label><input type="checkbox" id="gUpd"> Stadi da las datas</label>
       <label><input type="checkbox" id="gSrc" checked> Funtauna</label>
     </div>
     <div id="list" style="margin-top:12px">Chargel …</div>
@@ -193,7 +193,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     <div class="btns"><button class="btn" id="h_csvc" type="button">Copiar CSV</button><button class="btn" id="h_csvd" type="button">Telechargiar CSV</button><small class="note" id="h_csvm"></small></div>
   </div>
   <div class="hsec" id="h_embcard" hidden>
-    <h3>4 · Embed per rtr.ch (stato d'ussa)</h3>
+    <h3>4 · Embed per rtr.ch (stadi d'ussa)</h3>
     <p class="note" style="margin:0 0 10px">Il code cuntegna ils resultats d'ussa directamain en la colliaziun. La charta s'actualisescha betg sezza: suenter novs resultats chargiar danovamain il file e rimplazzar il code. Per ina charta live datti l'embed survart (VoteInfo).</p>
     <div class="row">
       <label class="f">Lingua<select id="h_elang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
@@ -203,7 +203,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label><input type="checkbox" id="h_etitle" checked> Titel</label>
       <label><input type="checkbox" id="h_eres" checked> Resultat</label>
       <label><input type="checkbox" id="h_eleg"> Legenda</label>
-      <label><input type="checkbox" id="h_eupd"> Stato da las datas</label>
+      <label><input type="checkbox" id="h_eupd"> Stadi da las datas</label>
       <label><input type="checkbox" id="h_esrc" checked> Funtauna</label>
     </div>
     <iframe id="h_eprev" title="Prevista" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
@@ -260,7 +260,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       if (gr) (gr.vorlagen || []).forEach(function (v) { store['k' + v.vorlagenId] = { id: 'k' + v.vorlagenId, kind: 'Chantunal', title: de(v.vorlagenTitel), titles: tl(v.vorlagenTitel), main: v.hauptvorlagenId, order: v.reihenfolgeAnzeige, date: d, ts: ts, fin: v.vorlageBeendet, total: v.resultat, rows: rowsOf(v.gemeinden), sort: 1 + '' + v.reihenfolgeAnzeige }; n++; });
     } else return note('«' + name + '»: structura nunenconuschenta (ni «schweiz» ni «kantone»).', true);
     codes(d); veFill(d);
-    files.push(name + ' (' + n + ' votaziun' + (n === 1 ? '' : 's') + ' per il Grischun, stato ' + String(ts || '').replace('T', ' ') + ')');
+    files.push(name + ' (' + n + ' votaziun' + (n === 1 ? '' : 's') + ' per il Grischun, stadi ' + String(ts || '').replace('T', ' ') + ')');
     $('loaded').className = 'note ok'; $('loaded').innerHTML = files.map(esc).join('<br>') + (n ? '' : '<br><span class="bad">Il Grischun na cumpara betg en quest file.</span>');
     fillSel();
   }
@@ -392,7 +392,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   /* ---------- Tabelle und CSV ---------- */
   function table(s) {
     var list = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; r.bfs = b; return r; }).sort(function (a, b) { return a.de.localeCompare(b.de, 'de'); });
-    $('tw').innerHTML = '<table><thead><tr><th>Num tudestg</th><th>Num rumantsch</th><th>Gea %</th><th>Na %</th><th>Stato</th></tr></thead><tbody>' + list.map(function (r) {
+    $('tw').innerHTML = '<table><thead><tr><th>Num tudestg</th><th>Num rumantsch</th><th>Gea %</th><th>Na %</th><th>Stadi</th></tr></thead><tbody>' + list.map(function (r) {
       return '<tr><td>' + esc(r.de) + '</td><td>' + esc(RM[r.de] || '–') + '</td><td>' + pct(r.ja).replace('%', '') + '</td><td>' + pct(r.nein).replace('%', '') + '</td><td>' + (r.ja == null ? 'betg anc dumbrà' : r.fin ? 'final' : 'provisoric') + '</td></tr>';
     }).join('') + '</tbody></table>';
     var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }, r1 = function (v) { return v == null ? '' : (Math.round(v * 10) / 10).toFixed(1); };
@@ -500,7 +500,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
   var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
   var D = {
-    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stato', src: 'Funtauna: Chantun Grischun', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
+    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stadi', src: 'Funtauna: Chantun Grischun', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
     de: { yes: 'Ja', no: 'Nein', fin: 'Schlussresultat', part: 'Gemeinden ausgezählt', pa: 'Stimmbeteiligung', ref: 'Aktualisieren', upd: 'Stand', src: 'Quelle: Kanton Graubünden', wait: 'Noch keine Resultate.', err: 'Die Daten konnten nicht geladen werden.', open: 'noch nicht ausgezählt', alt: 'Gegenvorschlag', tb: 'Stichfrage', loading: 'Lade …' },
     it: { yes: 'Sì', no: 'No', fin: 'Risultato finale', part: 'comuni scrutinati', pa: 'Partecipazione', ref: 'Aggiorna', upd: 'Aggiornato', src: 'Fonte: Cantone dei Grigioni', wait: 'Ancora nessun risultato.', err: 'Impossibile caricare i dati.', open: 'non ancora scrutinato', alt: 'Controprogetto', tb: 'Domanda risolutiva', loading: 'Caricamento …' }
   };
