@@ -6,7 +6,7 @@ Eigenständiger Cloudflare Worker nur für die Abstimmungsdaten. Er enthält das
 - `/days` – VeWork-Abstimmungstage
 - `/cc/<id>` – Gemeinderesultate einer Vorlage (numerische VeWork-ID)
 - `/csv/<id oder YYYYMMDD_e1 / YYYYMMDD_gr1>` – CSV für Datawrapper
-- `/dates` – Abstimmungssonntage (Bundeskanzlei, gr.ch, 6 h im Cache)
+- `/dates` – Abstimmungssonntage (aus VeWork `polling_days.json`, ergänzt durch Bundeskanzlei-Termine und gr.ch; 6 h im Cache)
 - Alle Pfade gehen auch mit Präfix `/vework/…`, damit nur die Domain in den Seiten geändert werden muss.
 
 ## Unterschiede zum Haupt-Worker
