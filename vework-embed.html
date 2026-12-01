@@ -128,6 +128,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('HTTP ' + r.status); return { j: j, t: +r.headers.get('X-Fetched') || Date.now() }; }); }); };
+  /* Kennung «YYYYMMDD_e1» / «YYYYMMDD_gr1» aus Datum und frontend_id (gleiche Regel wie im Worker) */
+  var vcode = function (date, i) { var f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return date.replace(/-/g, '') + '_' + f; };
   var isPoll = function (i) { return i.type === 'poll_simple' || i.type === 'poll_complex'; };
   var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
   var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
@@ -142,7 +144,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   /* Gemeindenamen immer rumantsch (Schlüssel = deutscher Name in den VeWork-Daten) */
   var RM = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Son Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
   var munName = function (n) { return n ? RM[n.de] || n.rm || n.de || '' : ''; };
-  var byId = {};
+  var byId = {}, byCode = {};
   function titles(i, lg) {
     lg = lg || L; var X = D[lg];
     var m = i.poll_info && i.poll_info.main_poll_id ? byId[i.poll_info.main_poll_id] || i : i, st = i.poll_info && i.poll_info.subtype;
@@ -180,11 +182,13 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
           if (showUpd && Q.get('ts')) $('eU').textContent = T.upd + ' ' + Q.get('ts');
           busy = false; return;
         }
-        var id = +EMB, issue = byId[id];
+        var coded = !/^\d+$/.test(EMB), id = coded ? 0 : +EMB, issue = coded ? byCode[EMB] : byId[id];
         if (!issue) { // Liste nur einmal pro Aufruf laden; die Auto-Aktualisierung holt nur noch die Daten der Vorlage
           var d = await getJ(API + 'days');
-          d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.id === id) issue = i; }); });
+          d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.frontend_id) byCode[vcode(day.date, i)] = i; if (i.id === id) issue = i; }); });
+          if (coded) issue = byCode[EMB];
         }
+        if (issue) id = issue.id;
         if (!issue) throw new Error('id');
         var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
         setT('eT', ti.h); setT('eS', ti.sub);
@@ -280,7 +284,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var days = [], MAPR = 1.4;
   function code() {
     var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
-    var url = ORIGIN + '/vework-embed?id=' + ch.value + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
+    var url = ORIGIN + '/vework-embed?id=' + ch.getAttribute('data-c') + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
       ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
     /* Höhe automatisch über das Seitenverhältnis (Karte + gewählte Zusatzzeilen); leeres Feld = automatisch */
     var ex = 18 + ($('gTitle').checked ? 50 : 0) + ($('gRes').checked ? 30 : 0) + ($('gLeg').checked ? 26 : 0) + ($('gSrc').checked || $('gUpd').checked ? 24 : 0), W = 700;
@@ -289,14 +293,15 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('gCode').value = '<iframe src="' + url + '" style="' + sty + '" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
     $('gPrev').style.width = '100%'; $('gPrev').style.height = ''; $('gPrev').style.aspectRatio = hv >= 300 ? '' : W + '/' + h; if (hv >= 300) $('gPrev').style.height = hv + 'px';
     if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
-    var cu = API + 'csv/' + ch.value; $('gCsv').value = cu; $('gCsvOpen').href = cu;
+    var cu = API + 'csv/' + ch.getAttribute('data-c'); $('gCsv').value = cu; $('gCsvOpen').href = cu;
   }
   function fillList() {
     var d = days.filter(function (x) { return x.date === $('gDay').value; })[0]; if (!d) return;
     var polls = d.issues.filter(isPoll).sort(function (a, b) { return (a.sort_key || 0) - (b.sort_key || 0) || a.id - b.id; });
     $('list').innerHTML = polls.map(function (i, k) {
       var t = titles(i, $('gLang').value);
-      return '<label><input type="radio" name="iss" value="' + i.id + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + '</label>';
+      var cd = i.frontend_id ? vcode(d.date, i) : String(i.id);
+      return '<label><input type="radio" name="iss" value="' + i.id + '" data-c="' + esc(cd) + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + ' <small>(' + esc(cd) + ')</small></label>';
     }).join('') || 'Naginas votaziuns.';
     code();
   }

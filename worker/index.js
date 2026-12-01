@@ -396,7 +396,15 @@ async function veworkLive(env, ctx) {
   if (+p.hour < 12 || +p.hour >= 17) return false;
   try { return ((await (await veworkDates(env, ctx)).json()).dates || []).includes(p.year + '-' + p.month + '-' + p.day); } catch (e) { return false; }
 }
+// Kennung «YYYYMMDD_e1» (eidgenössisch) bzw. «YYYYMMDD_gr1» (kantonal) aus Datum und frontend_id der Vorlage; reine Zahlen bleiben die VeWork-ID
+const veworkCode = (date, i) => { let f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); f = f.replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return String(date).replace(/-/g, '') + '_' + f; };
 async function veworkCsv(id, env, ctx) {
+  if (!/^\d+$/.test(id)) { // Kennung auflösen
+    const dd = await veworkFetch('polling_days.json', ctx, 300, 'csv/');
+    let hit = null; try { for (const d of JSON.parse(dd.body).data) for (const i of d.issues) if (i.frontend_id && veworkCode(d.date, i) === id) hit = i.id; } catch (e) {}
+    if (hit == null) return new Response('error\nunknown id', { status: 404, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
+    id = String(hit);
+  }
   // in der Zeitspanne alle 90 s neue Daten von VeWork, sonst höchstens stündlich (eigener Cache-Schlüssel, getrennt von der Embed-Karte)
   const ttl = (await veworkLive(env, ctx)) ? 90 : 3600;
   const f = await veworkFetch('issues/' + id + '/counting_circles.json', ctx, ttl, 'csv/');
@@ -421,7 +429,7 @@ export default {
     let res;
     try {
       // VeWork-Daten für /vework-embed: feste Pfade, 30 s zwischengespeichert (Cache API), offen für alle Herkünfte (Einbettung auf rtr.ch)
-      if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 3 && parts[1] === 'csv' && /^\d{1,6}$/.test(parts[2])) return veworkCsv(parts[2], env, ctx);
+      if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 3 && parts[1] === 'csv' && /^(\d{1,6}|\d{8}_[a-z0-9-]{1,12})$/.test(parts[2])) return veworkCsv(parts[2], env, ctx);
       if (request.method === 'GET' && parts[0] === 'vework' && parts.length === 2 && parts[1] === 'dates') return veworkDates(env, ctx);
       if (request.method === 'GET' && parts[0] === 'vework' && ((parts.length === 2 && parts[1] === 'days') || (parts.length === 3 && parts[1] === 'cc' && /^\d{1,6}$/.test(parts[2])))) {
         return veworkData(parts, ctx);
