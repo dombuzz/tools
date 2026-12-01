@@ -92,9 +92,9 @@ var ITEMS = [
   { name: 'Text votaziuns', title: 'Text votaziuns', live: '/lab/textvotaziuns?test',
     desc: 'Chargia ils resultats da tut las votaziuns directamain da VeWork e avra «Text votaziuns» cun ils fatgs en rumantsch.',
     where: '<b>Duvrar sin:</b> vework-public.gr.ch (lubir pop-ups)', src: '/lab/textvotaziuns' },
-  { name: '↗ VoteInfo', title: 'VoteInfo → Charta', live: '/lab/voteinfo-karte?test',
+  { name: '↗ VoteInfo', title: 'VoteInfo → Charta', live: '/vework-embed?test',
     desc: 'Transferescha il file JSON da VoteInfo (opendata.swiss) a «VoteInfo → Charta» e fa ina charta dal Grischun cun tabella e PNG.',
-    where: '<b>Duvrar sin:</b> ogd-static.voteinfo-app.ch (file JSON avrì en il browser; lubir pop-ups)', src: '/lab/voteinfo-karte' },
+    where: '<b>Duvrar sin:</b> ogd-static.voteinfo-app.ch (file JSON avrì en il browser; lubir pop-ups)', src: '/vework-embed#hand' },
   { name: '⌖ Pipetta', title: 'Pipetta da colurs', href: function () { return 'javascript:' + encodeURIComponent(PICKER_CODE); },
     desc: 'Tscherner ina colur sin la pagina: il code HEX vegn copià, in clic sin l\'avis copia era RGB.',
     where: '<b>Duvrar sin:</b> mintga pagina (Chrome u Edge dapi la versiun 95)' }
@@ -144,7 +144,7 @@ live.forEach(function (x) {
   var n = 0, t = setInterval(function () {
     n++;
     try {
-      var l = f.contentDocument && f.contentDocument.getElementById('bm'), h = l && l.getAttribute('href');
+      var l = f.contentDocument && (f.contentDocument.getElementById('bm') || f.contentDocument.getElementById('h_bm')), h = l && l.getAttribute('href');
       if (h && h.indexOf('javascript:') === 0) {
         clearInterval(t); a.href = h; a.removeAttribute('aria-disabled'); a.title = 'Trair en la trav da segnapaginas';
         setTimeout(function () { f.remove(); }, 300); return;
