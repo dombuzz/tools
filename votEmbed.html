@@ -67,9 +67,10 @@ small{color:var(--muted)}
 .err{color:var(--accent);font-size:.9rem}
 
 /* Fenster «Retrair a maun» (vormals /lab/voteinfo-karte) */
-/* Blaues Milchglas mit Leuchten (überschreibt die Glas-Regeln aus theme.js, daher id + !important) */
-details#hand.panel{background-color:rgba(36,98,230,.22)!important;background-image:linear-gradient(160deg,rgba(90,160,255,.20),rgba(20,60,190,.10) 55%,rgba(110,90,255,.14))!important;-webkit-backdrop-filter:blur(30px) saturate(1.7)!important;backdrop-filter:blur(30px) saturate(1.7)!important;border:1px solid rgba(120,180,255,.55)!important;box-shadow:0 0 0 1px rgba(120,180,255,.18),0 0 34px rgba(70,140,255,.45),0 0 90px rgba(50,110,255,.28),inset 0 0 46px rgba(110,170,255,.20)!important}
-html[data-theme="light"] details#hand.panel{background-color:rgba(60,120,255,.16)!important;border-color:rgba(40,100,230,.5)!important;box-shadow:0 0 26px rgba(50,110,255,.35),0 0 70px rgba(50,110,255,.18),inset 0 0 36px rgba(90,150,255,.16)!important}
+/* Rahmen-Vorschläge für «Retrair a maun» (Test über ?rahmen=1|2|3) */
+html[data-rahmen="1"] details#hand.panel{border:2px solid var(--accent)!important}
+html[data-rahmen="2"] details#hand.panel{border:1px solid var(--accent)!important;outline:1px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:4px}
+html[data-rahmen="3"] details#hand.panel{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important;border-left:6px solid var(--accent)!important}
 details#hand>summary{cursor:pointer;font-size:.95rem;font-weight:700;list-style:none}
 details#hand>summary::before{content:"▸";display:inline-block;width:1.2em;color:var(--muted)}
 details#hand[open]>summary::before{content:"▾"}
@@ -101,6 +102,7 @@ details#hand[open]>summary::before{content:"▾"}
 #hand ul.links{margin:0;padding-left:20px}#hand ul.links a{word-break:break-all}
 #hand a.btn{text-decoration:none;display:inline-block}
 </style>
+<script>(function(){var r=new URLSearchParams(location.search).get('rahmen');if(r)document.documentElement.setAttribute('data-rahmen',r)})()</script>
 </head>
 <body>
 <script>
