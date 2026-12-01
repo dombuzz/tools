@@ -67,10 +67,8 @@ small{color:var(--muted)}
 .err{color:var(--accent);font-size:.9rem}
 
 /* Fenster «Retrair a maun» (vormals /lab/voteinfo-karte) */
-/* Rahmen-Vorschläge für «Retrair a maun» (Test über ?rahmen=1|2|3) */
-html[data-rahmen="1"] details#hand.panel{border:2px solid var(--accent)!important}
-html[data-rahmen="2"] details#hand.panel{border:1px solid var(--accent)!important;outline:1px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:4px}
-html[data-rahmen="3"] details#hand.panel{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important;border-left:6px solid var(--accent)!important}
+/* Kräftiger Rahmen in Akzentfarbe (überschreibt die Glas-Regeln aus theme.js, daher id + !important) */
+details#hand.panel{border:2px solid var(--accent)!important}
 details#hand>summary{cursor:pointer;font-size:.95rem;font-weight:700;list-style:none}
 details#hand>summary::before{content:"▸";display:inline-block;width:1.2em;color:var(--muted)}
 details#hand[open]>summary::before{content:"▾"}
@@ -102,7 +100,6 @@ details#hand[open]>summary::before{content:"▾"}
 #hand ul.links{margin:0;padding-left:20px}#hand ul.links a{word-break:break-all}
 #hand a.btn{text-decoration:none;display:inline-block}
 </style>
-<script>(function(){var r=new URLSearchParams(location.search).get('rahmen');if(r)document.documentElement.setAttribute('data-rahmen',r)})()</script>
 </head>
 <body>
 <script>
