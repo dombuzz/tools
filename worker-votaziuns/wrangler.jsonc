@@ -3,7 +3,9 @@
   // Einrichtung: README.md in diesem Ordner.
   "name": "votaziuns",
   "main": "index.js",
-  "compatibility_date": "2025-09-01"
+  "compatibility_date": "2025-09-01",
+  // Adresse votaziuns.<konto>.workers.dev einschalten
+  "workers_dev": true
   // Eigene Domain (später, wenn die Domain bei Cloudflare liegt):
   // "routes": [{ "pattern": "votaziuns.example.ch", "custom_domain": true }]
 }
