@@ -1,4 +1,4 @@
-# Worker «votaziuns» (in Betrieb seit 01.12.2026: https://votaziuns.dominik-hardegger.workers.dev)
+# Worker «votaziuns» (in Betrieb seit 01.12.2026: https://votaziuns.rtr-tools.workers.dev)
 
 Eigenständiger Cloudflare Worker nur für die Abstimmungsdaten. Er enthält dasselbe wie die `vework`-Routen im Haupt-Worker (`worker/index.js`), aber ohne Datenbank (nur Cache API).
 
