@@ -395,6 +395,17 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('links').innerHTML = [['Votaziuns federalas', 'eidgAbstimmung'], ['Votaziuns chantunalas', 'kantAbstimmung']].map(function (x) { return '<li>' + x[0] + ': <a href="' + u(x[1]) + '" target="_blank" rel="noopener">' + u(x[1]).replace('https://', '') + '</a></li>'; }).join('');
   }
   $('d').onchange = showLinks; showLinks();
+  /* Datum von «1 · Tscherner la votaziun» (gDay) übernehmen */
+  function syncDay() {
+    var g = document.getElementById('gDay'), v = g && g.value; if (!v) return;
+    $('d').value = v;
+    if (!$('dsel').hidden) {
+      if (![].some.call($('dsel').options, function (o) { return o.value === v; })) { var o = document.createElement('option'); o.value = v; o.textContent = fmtD(v); $('dsel').insertBefore(o, $('dsel').firstChild); }
+      $('dsel').value = v;
+    }
+    showLinks();
+  }
+  document.addEventListener('gday', syncDay); syncDay();
   /* Beide VoteInfo-Dateien des gewählten Tages über den Worker laden (ohne Speichern/Lesezeichen) */
   $('auto').onclick = function () {
     var d = $('d').value.replace(/-/g, ''), st = $('autost'), ok = 0;
@@ -418,6 +429,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('dsel').hidden = false; $('d').hidden = true; $('d').value = near; showLinks();
     $('dsel').onchange = function () { $('d').value = $('dsel').value; showLinks(); };
     $('dsrc').textContent = ds.length + ' datas or da: ' + Object.keys(dateSrc).map(function (k) { return k + ' (' + dateSrc[k] + ')'; }).join(', ') + '.';
+    syncDay();
   });
   /* ---------- Eingänge: Auswahl, Ziehen, Lesezeichen ---------- */
   var readFiles = function (fl) { Array.prototype.forEach.call(fl, function (f) { f.text().then(function (t) { ingest(t, f.name); }); }); };
@@ -646,8 +658,9 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     days.forEach(function (d) { d.issues.forEach(function (i) { byId[i.id] = i; }); });
     $('gDay').innerHTML = days.map(function (d) { var p = d.date.split('-'); return '<option value="' + d.date + '">' + p[2] + '.' + p[1] + '.' + p[0] + '</option>'; }).join('');
     fillList();
+    document.dispatchEvent(new Event('gday'));
   }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
-  $('gDay').onchange = fillList;
+  $('gDay').onchange = function () { fillList(); document.dispatchEvent(new Event('gday')); };
   $('list').addEventListener('change', code);
   ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc'].forEach(function (i) { $(i).addEventListener('change', code); });
   $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
