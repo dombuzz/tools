@@ -1,5 +1,5 @@
 {
-  // Eigenständiger Worker für Abstimmungsdaten (Code: index.js). Noch nicht veröffentlicht.
+  // Eigenständiger Worker für Abstimmungsdaten (Code: index.js).
   // Einrichtung: README.md in diesem Ordner.
   "name": "votaziuns",
   "main": "index.js",
