@@ -1,0 +1,110 @@
+// Eigenständiger Worker «votaziuns»: VeWork-Daten (Kanton GR), Abstimmungstermine und CSV für Datawrapper.
+// Ohne Datenbank (nur Cache API). Entstanden durch Herauslösen aus worker/index.js; der alte Worker bleibt unverändert, bis umgestellt wird.
+// Pfade: /days, /cc/<id>, /csv/<id oder YYYYMMDD_e1>, /dates (zusätzlich mit Präfix /vework/ erreichbar, damit alte Links gleich laufen).
+// Einrichtung und Umstellung: worker-votaziuns/README.md
+
+const MONATE = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
+
+// Grundstock: Abstimmungssonntage laut Bundeskanzlei (bk.admin.ch/de/blanko-abstimmungstermine, Stand 30.11.2026, ohne Nationalratswahlen). Die Tabelle dort ist ein eingebettetes Diagramm von visualize.admin.ch und lässt sich nicht lesen; deshalb von Hand hier, ergänzt um das, was die Monatsabfrage und VeWork melden.
+const VOTE_SEED = ['2027-02-28', '2027-06-06', '2028-03-19', '2028-06-11', '2028-09-24', '2028-11-26', '2029-03-04', '2029-05-27', '2029-09-23', '2029-11-25', '2030-03-24', '2030-06-16', '2030-09-22', '2030-11-24', '2031-03-16', '2031-06-08', '2032-02-29', '2032-05-23', '2032-09-26', '2032-11-28', '2033-03-20', '2033-06-12', '2033-09-25', '2033-11-27', '2034-03-12', '2034-06-04', '2034-09-24', '2034-11-26', '2035-02-25', '2035-05-20', '2036-03-16', '2036-06-08', '2036-09-28', '2036-11-30', '2037-03-08', '2037-05-31', '2037-09-27', '2037-11-29', '2038-03-28', '2038-06-20', '2038-09-26', '2038-11-28', '2039-03-13', '2039-06-05', '2040-03-04', '2040-05-27'];
+async function scanVoteDates(env) {
+  const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx'];
+  const found = new Set(VOTE_SEED), n = {};
+  for (const u of srcs) {
+    try {
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 dombuzz-tools', 'Accept-Language': 'de' } });
+      if (!r.ok) { n[u] = 'HTTP ' + r.status; continue; }
+      const t = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+      let c = 0, x;
+      const add = (y, mo, d) => { const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCDay() === 0 && dt.getUTCMonth() === mo - 1 && y >= 2025 && y <= 2040) { found.add(dt.toISOString().slice(0, 10)); c++; } }; // nur echte Sonntage
+      const a = /(\d{1,2})\.\s*(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+(20\d\d)/gi;
+      while ((x = a.exec(t))) add(+x[3], MONATE[x[2].toLowerCase()], +x[1]);
+      const b = /\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/g;
+      while ((x = b.exec(t))) add(+x[3], +x[2], +x[1]);
+      const c2 = /\b(20\d\d)-(\d\d)-(\d\d)\b/g;
+      while ((x = c2.exec(t))) add(+x[1], +x[2], +x[3]);
+      n[u] = c;
+    } catch (e) { n[u] = String(e).slice(0, 80); }
+  }
+  const dates = [...found].sort();
+  return { dates, n, found: found.size };
+}
+async function veworkDates(env, ctx) {
+  const key = new Request('https://vework-cache.dombuzz.ch/votedates2'), cache = caches.default;
+  const hit = await cache.match(key);
+  const out = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+  if (hit) return out(await hit.json());
+  const sc = await scanVoteDates(env), d = { dates: sc.dates, n: sc.n };
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(d), { headers: { 'Cache-Control': 'public, max-age=21600' } }))); // 6 h
+  return out(d);
+}
+
+// Holt Daten von VeWork (Kanton GR) und gibt sie mit offenem CORS aus; Antwort 30 s im Cache, Zeitpunkt des Abrufs im Header X-Fetched
+const VEWORK = 'https://vework-public.gr.ch/data/publication/';
+async function veworkFetch(path, ctx, ttl = 30, pre = '') {
+  const key = new Request('https://vework-cache.dombuzz.ch/' + pre + path), cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return { status: 200, body: await hit.text(), t: hit.headers.get('X-Fetched') || Date.now() };
+  const r = await fetch(VEWORK + path, { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
+  if (!r.ok) return { status: r.status === 404 ? 404 : 502, body: JSON.stringify({ error: 'vework', status: r.status }), t: Date.now() };
+  const body = await r.text(), t = Date.now();
+  ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=' + ttl, 'X-Fetched': String(t) } })));
+  return { status: 200, body, t };
+}
+async function veworkData(parts, ctx) {
+  const path = parts[1] === 'days' ? 'polling_days.json' : 'issues/' + parts[2] + '/counting_circles.json';
+  const f = await veworkFetch(path, ctx);
+  return new Response(f.body, { status: f.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(f.t) } });
+}
+// CSV für Datawrapper (Live-Karte): eine Zeile pro Gemeinde, Zahlen mit Punkt; 30 s Zwischenspeicher wie oben
+const RM_NAMES = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Son Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
+// Abstimmungssonntag, 12:00–17:00 Uhr (Zürcher Zeit)?
+async function veworkLive(env, ctx) {
+  const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+  if (+p.hour < 12 || +p.hour >= 17) return false;
+  try { return ((await (await veworkDates(env, ctx)).json()).dates || []).includes(p.year + '-' + p.month + '-' + p.day); } catch (e) { return false; }
+}
+// Kennung «YYYYMMDD_e1» (eidgenössisch) bzw. «YYYYMMDD_gr1» (kantonal) aus Datum und frontend_id der Vorlage; reine Zahlen bleiben die VeWork-ID
+const veworkCode = (date, i) => { let f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); f = f.replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return String(date).replace(/-/g, '') + '_' + f; };
+async function veworkCsv(id, env, ctx) {
+  if (!/^\d+$/.test(id)) { // Kennung auflösen
+    const dd = await veworkFetch('polling_days.json', ctx, 300, 'csv/');
+    let hit = null; try { for (const d of JSON.parse(dd.body).data) for (const i of d.issues) if (i.frontend_id && veworkCode(d.date, i) === id) hit = i.id; } catch (e) {}
+    if (hit == null) return new Response('error\nunknown id', { status: 404, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
+    id = String(hit);
+  }
+  // in der Zeitspanne alle 90 s neue Daten von VeWork, sonst höchstens stündlich (eigener Cache-Schlüssel, getrennt von der Embed-Karte)
+  const ttl = (await veworkLive(env, ctx)) ? 90 : 3600;
+  const f = await veworkFetch('issues/' + id + '/counting_circles.json', ctx, ttl, 'csv/');
+  const hdr = { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=' + ttl, 'Access-Control-Allow-Origin': '*' };
+  if (f.status !== 200) return new Response('error\n' + f.status, { status: f.status, headers: hdr });
+  let d; try { d = JSON.parse(f.body); } catch (e) { return new Response('error\nformat', { status: 502, headers: hdr }); }
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', rd = v => (v == null || isNaN(v)) ? '' : (Math.round(v * 10) / 10).toFixed(1);
+  const rows = ['bfs,name,gea,na,status'];
+  for (const r of (d.data || d).records || []) {
+    const pd = r.results && r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd && pd.no_votes_percentage != null ? pd.no_votes_percentage : (y == null ? null : 100 - y);
+    rows.push([r.bfs_number, q(RM_NAMES[r.name && r.name.de] || (r.name && (r.name.rm || r.name.de))), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
+  }
+  // BOM, damit Datawrapper (und Excel) die Datei sicher als UTF-8 lesen (sonst «MustÃ©r»)
+  return new Response('\uFEFF' + rows.join('\n') + '\n', { headers: hdr });
+}
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*', 'Access-Control-Expose-Headers': 'X-Fetched' };
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (request.method !== 'GET') return new Response('Method Not Allowed', { status: 405, headers: CORS });
+    const parts = new URL(request.url).pathname.split('/').filter(Boolean);
+    if (parts[0] === 'vework') parts.shift();
+    try {
+      if (parts.length === 1 && parts[0] === 'dates') return veworkDates(env, ctx);
+      if (parts.length === 1 && parts[0] === 'days') return veworkData(['vework', 'days'], ctx);
+      if (parts.length === 2 && parts[0] === 'cc' && /^\d{1,6}$/.test(parts[1])) return veworkData(['vework', 'cc', parts[1]], ctx);
+      if (parts.length === 2 && parts[0] === 'csv' && /^(\d{1,6}|\d{8}_[a-z0-9-]{1,12})$/.test(parts[1])) return veworkCsv(parts[1], env, ctx);
+    } catch (e) {
+      return new Response(JSON.stringify({ error: 'worker', message: String(e).slice(0, 120) }), { status: 502, headers: { 'Content-Type': 'application/json', ...CORS } });
+    }
+    if (parts.length === 0) return new Response('votaziuns: /days, /cc/<id>, /csv/<id>, /dates\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS } });
+    return new Response('Not found', { status: 404, headers: CORS });
+  }
+};
