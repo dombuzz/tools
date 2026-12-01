@@ -22,7 +22,7 @@ Eigenständiger Cloudflare Worker nur für die Abstimmungsdaten. Er enthält das
 
 ## Umstellen (erst nach erfolgreichem Test)
 Adresse in diesen Dateien ersetzen (jeweils eine Konstante):
-- `vework-embed.html`: `API` (und `ORIGIN` bleibt)
+- `votEmbed.html`: `API` (und `ORIGIN` bleibt)
 - `lab/voteinfo-karte.html`: `WORKER`
 - Dashboard/`votaziuns.html` prüfen: `grep -rn "workers.dev" --include=*.html .`
 - Danach `sw.js` nicht nötig (keine gemeinsame Datei), aber `/de/` neu erzeugen lassen (läuft automatisch).

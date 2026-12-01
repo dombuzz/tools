@@ -33,7 +33,7 @@ const TOOL_NAME = /^[A-Za-z0-9_-]{1,40}$/;
 const NAMES = { 'info': 'Infus & datas',
   'rtr-picture': 'RTR Picture-downloader', 'visual': 'Magazin / Il di', 'social': 'Social (survista)', 'maletgs': 'Elavurar maletgs', 'Resizer2000': 'Resizer 2000',
   'Plan': 'Plans da teams', 'persunal': 'Persunal', 'segnapaginas': 'Segnapaginas', 'artitgel': "Links d'artitgels", 'artitgel-challenge': 'Artitgel-challenge', 'audio-recorder': 'Audio-Recorder', 'srt2ttml': 'SRT → TTML', 'studio': 'Subtitle Studio', 'social-verticals': 'Social · Verticals',
-  'data': 'Memorisar grafica Datawrapper', 'votaziuns': 'Graficas dumengias da votaziuns', 'avis-votelec': 'Avis sin votaziuns ed elecziuns', 'vework-embed': 'Chartas embed (VeWork)', 'tschertga': 'Tschertga rtr.ch',
+  'data': 'Memorisar grafica Datawrapper', 'votaziuns': 'Graficas dumengias da votaziuns', 'avis-votelec': 'Avis sin votaziuns ed elecziuns', 'votEmbed': 'Chartas embed (VeWork)', 'tschertga': 'Tschertga rtr.ch',
   'lab-csv': 'CSV-Analisa', 'lab-plan2geo': 'Plan → GeoJSON', 'lab-idioms': 'Pleds en ils idioms',
   'lab-hoehenprofil': 'Höhenprofil', 'lab-hockey': 'Hockey regiunal', 'lab-download': 'Telechargiar dal Play RTR', 'lab-mov': 'PNG → MOV',
   'lab-chat-generator': 'Chat-Generator', 'lab-reels': 'Reels', 'lab-surselvavotings': 'Surselvavotings', 'lab-textvotaziuns': 'Text votaziuns', 'lab-social2': 'Social2 (früher)',
@@ -48,7 +48,7 @@ const NAMES = { 'info': 'Infus & datas',
 // «Höhenprofil»: die Zahlen der früheren Adresse /lab/profil gehören zu /lab/hoehenprofil
 // «Elavurar maletgs»: die Einzeltools im Hintergrund (/colurs, /rotar, /ebenas) und die frühere Adresse /layers zählen zu /maletgs
 // «Subtitle Studio»: die früheren Einzeltools /spustar, /cumparegliar und /subs zählen zu /studio
-const GROUP = { PlanOnline: 'Plan', PlanNewsdesk: 'Plan', PlanRadio: 'Plan', PlanTelevisiun: 'Plan', PlanOnDemand: 'Plan', 'artitgel-beta': 'artitgel', mument: 'social-mument', 'lab-novitads': 'social-newsdaldi', 'social-novitads': 'social-newsdaldi', 'lab-profil': 'lab-hoehenprofil', layers: 'maletgs', collage: 'maletgs', colurs: 'maletgs', rotar: 'maletgs', ebenas: 'maletgs', spustar: 'studio', cumparegliar: 'studio', subs: 'studio' };
+const GROUP = { 'vework-embed': 'votEmbed', PlanOnline: 'Plan', PlanNewsdesk: 'Plan', PlanRadio: 'Plan', PlanTelevisiun: 'Plan', PlanOnDemand: 'Plan', 'artitgel-beta': 'artitgel', mument: 'social-mument', 'lab-novitads': 'social-newsdaldi', 'social-novitads': 'social-newsdaldi', 'lab-profil': 'lab-hoehenprofil', layers: 'maletgs', collage: 'maletgs', colurs: 'maletgs', rotar: 'maletgs', ebenas: 'maletgs', spustar: 'studio', cumparegliar: 'studio', subs: 'studio' };
 const grp = t => GROUP[t] || t;
 // Geschätzte Zeitersparnis pro Nutzung in Minuten (Dominiks Schätzung vom 12.11.2026: «vorher» minus «mit Tool»).
 // Schlüssel = Roh-Kennung der Seite; ohne eigenen Eintrag gilt der Wert der Gruppe (z. B. mument → visual).

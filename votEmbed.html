@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun actualisaziun automatica.">
+<title>Vischnancas grischunas | Embed</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='21' y='4' width='22' height='26' rx='2.5' fill='%23ff4d64' fill-opacity='.7'/%3E%3Cpath fill-rule='evenodd' fill='%23ff4d64' d='M12 26h40a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V30a4 4 0 0 1 4-4zM20 31.5h24a1.5 1.5 0 0 1 0 3H20a1.5 1.5 0 0 1 0-3z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>
+/* Ohne ?id= ist das der Generator (Seitenlook mit Zahnrad etc.), mit ?id= die schlanke Einbettung ohne theme.js */
+var EMB = new URLSearchParams(location.search).get('id') || new URLSearchParams(location.search).get('d');
+if (!EMB) document.write('<script src="/theme.js"><\/script>');
+</script>
+<style>
+:root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;--accent-dark:#d93a50;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+
+/* ---------- Generator ---------- */
+.gen main{max-width:1100px;margin:0 auto;padding:40px 16px 64px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+.lead{color:var(--muted);margin:0 0 18px;font-size:.9rem;max-width:70ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.panel h2{font-size:.95rem;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
+select,input[type=number],textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit;font-size:.9rem}
+input[type=number]{width:100px}
+textarea{width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical;min-height:84px}
+#list label{display:block;padding:3px 0}
+.btn{background:var(--accent);border:1px solid var(--accent);color:var(--on-accent,#121214);border-radius:8px;padding:9px 14px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.pv{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
+small{color:var(--muted)}
+
+/* ---------- Einbettung ---------- */
+.emb{--bg:#fff;--text:#1d1d1f;--muted:#6a6a72;--line:#d9d9de;--card:#f3f3f5;--accent:#c00018;--accent-dark:#a2001a;color-scheme:light}
+.emb,.emb body{background:transparent}
+.emb.solid,.emb.solid body{background:var(--bg)}
+.emb.dark{--bg:#121214;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--card:#1c1c1f;color-scheme:dark}
+.emb body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:10px 12px 8px;gap:6px;overflow:hidden}
+.emb h2{margin:0;font-size:1.05rem;line-height:1.25}
+.emb .sub{margin:0;color:var(--muted);font-size:.82rem}
+.res{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;font-size:.9rem}
+.res b{font-size:1.05rem}
+.yes{color:#045a8d}.no{color:#a2001a}
+.dark .yes{color:#689cbb}.dark .no{color:#e0566b}
+#map{flex:1;min-height:0;display:flex;justify-content:center;position:relative}
+#map path.region{cursor:pointer}
+#map path.region.sel{stroke:var(--text);stroke-width:2.2}
+#tip{position:absolute;z-index:3;pointer-events:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+#tip b{display:block;margin-bottom:2px}
+#map svg{max-width:100%;max-height:100%;width:100%;height:100%}
+#map path.region{stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}
+.leg{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted);flex-wrap:wrap}
+.leg .bar{display:flex;height:12px;flex:1;min-width:140px;max-width:320px;border-radius:3px;overflow:hidden}
+.leg .bar i{flex:1}
+.leg .hat{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.err{color:var(--accent);font-size:.9rem}
+
+/* Fenster «Retrair a maun» (vormals /lab/voteinfo-karte) */
+details#hand>summary{cursor:pointer;font-size:.95rem;font-weight:700;list-style:none}
+details#hand>summary::before{content:"▸";display:inline-block;width:1.2em;color:var(--muted)}
+details#hand[open]>summary::before{content:"▾"}
+#hand .hsec{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+#hand .hsec h3{font-size:.92rem;margin:0 0 10px}
+#hand{--ok:#4caf6f;--warn:#ffb86b}
+#hand .note{color:var(--muted);margin:0;font-size:.88rem}
+#hand .row{align-items:flex-end}
+#hand input[type=date]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit;font-size:.9rem}
+#hand .drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted)}
+#hand .drop.on{border-color:var(--accent);color:var(--text)}
+#h_map{position:relative;background:#fff;border-radius:10px;padding:10px;margin-top:12px;display:block;min-height:0}
+#h_map svg{display:block;width:100%;height:auto;max-height:620px}
+#h_map path.region{stroke:#fff;stroke-width:.6px;cursor:pointer}
+#h_map path.region.sel{stroke:#111;stroke-width:1.4px}
+#h_tip{position:absolute;z-index:5;pointer-events:none;background:#1c1c1f;color:#fff;border-radius:6px;padding:6px 10px;font-size:.85rem;line-height:1.35;box-shadow:0 2px 8px #0006}
+#hand .res{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0;font-size:.95rem}
+#hand .leg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:var(--muted)}
+#hand .leg .bar{display:inline-flex;height:auto;flex:none;min-width:0;max-width:none;overflow:visible;border-radius:0}
+#hand .leg .bar i{width:22px;height:12px;display:inline-block;flex:none}
+#hand .tw{overflow:auto;max-height:560px;margin-top:10px}
+#hand table{border-collapse:collapse;width:100%;font-size:.85rem}
+#hand th,#hand td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#hand th:nth-child(-n+2),#hand td:nth-child(-n+2){text-align:left}
+#hand th{color:var(--muted);font-weight:600}
+#hand .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+#hand .ok{color:var(--ok)}#hand .bad{color:var(--warn)}
+#hand ol{margin:6px 0 0;padding-left:20px}
+#hand ul.links{margin:0;padding-left:20px}#hand ul.links a{word-break:break-all}
+#hand a.btn{text-decoration:none;display:inline-block}
+</style>
+</head>
+<body>
+<script>
+document.documentElement.classList.add(EMB ? 'emb' : 'gen');
+</script>
+
+<main id="genUI" hidden>
+  <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
+  <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
+  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 17.00.</p>
+
+  <section class="panel">
+    <h2>1 · Tscherner la votaziun</h2>
+    <div class="row">
+      <label class="f">Dumengia da votaziun<select id="gDay"></select></label>
+      <label class="f">Lingua<select id="gLang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
+      <label class="f">Colur dal fund<select id="gTheme"><option value="auto" selected>Transparent</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+      <label class="f">Autezza (px, vid = automatic)<input type="number" id="gH" value="" placeholder="automatic" min="300" max="1400" step="10"></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label><input type="checkbox" id="gTitle"> Titel</label>
+      <label><input type="checkbox" id="gRes"> Resultat (%, «Resultat final», participaziun)</label>
+      <label><input type="checkbox" id="gLeg"> Legenda</label>
+      <label><input type="checkbox" id="gUpd"> Stato da las datas</label>
+      <label><input type="checkbox" id="gSrc" checked> Funtauna</label>
+    </div>
+    <div id="list" style="margin-top:12px">Chargel …</div>
+  </section>
+
+  <section class="panel">
+    <h2>Prevista</h2>
+    <iframe class="pv" id="gPrev" title="Prevista" style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Copiar il code</h2>
+    <textarea id="gCode" readonly></textarea>
+    <p style="margin:10px 0 0"><button class="btn" id="gCopy" type="button">Copiar</button> <small id="gMsg"></small></p>
+    <p style="margin:12px 0 0"><small>Scha il CMS da rtr.ch scriva «Nicht in Whitelist enthalten: dombuzz.ch», sto la domena <b>dombuzz.ch</b> vegnir endatada ina giada en la whitelist (glista da las domenas permessas, CSP) dal CMS – quai fa l'IT (Svilup SW &amp; IT). Pir lura vegn l'iframe mussà.</small></p>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Datawrapper (CSV)</h2>
+    <p style="margin:0 0 10px"><small>URL cun CSV per ina charta da Datawrapper che s'actualisescha automaticamain (Link external dataset). Colonnas: <code>bfs</code> (numer BFS), <code>name</code> (num rumantsch), <code>gea</code>, <code>na</code> (%), <code>status</code> (<code>open</code> = betg anc dumbrà, <code>partial</code> = resultat provisoric, <code>final</code>).</small></p>
+    <label class="f" style="display:block">URL dal CSV (Worker)<input type="text" id="gCsv" readonly style="width:100%"></label>
+    <p style="margin:10px 0 0"><button class="btn" id="gCsvCopy" type="button">Copiar</button> <a class="btn" id="gCsvOpen" href="#" target="_blank" rel="noopener">Avrir</a> <small id="gCsvMsg"></small></p>
+    <ul style="margin:12px 0 0;padding-left:18px">
+      <li><b>Use Datawrapper server</b> (recumandà): Datawrapper va tschertgar il CSV sez ed al memorisescha temporarmain. Il Worker dumonda novas datas be mintga 90 secundas e be las dumengias da votaziun tranter las 12.00 e las 17.00 (auter be ina giada l'ura), independent da la dumber da lecturs.</li>
+      <li><b>Serve file directly</b>: mintga lectur dumonda directamain il Worker (CORS e HTTPS èn gentan). Pli savens actual, ma la chargia dal Worker crescha cun ils lecturs.</li>
+    </ul>
+  </section>
+
+<details class="panel" id="hand">
+    <summary>4 · Retrair a maun</summary>
+    <p class="lead" style="margin-top:12px">Fa ina charta dals files JSON da VoteInfo (opendata.swiss) cun tabella, CSV e PNG – sco alternativa senza worker. Tut va en il browser, nagins files vegnan chargiads si.</p>
+<div class="hsec">
+    <h3>1 · Chargiar las datas</h3>
+    <p style="margin:0 0 8px"><b>Colliaziuns als files JSON</b></p>
+    <div class="row" style="margin-bottom:8px">
+      <label class="f">Dumengia da votaziun<select id="h_dsel" hidden></select><input type="date" id="h_d"></label>
+    </div>
+    <p class="note" id="h_dsrc" style="margin:0 0 10px">Chargel la glista da datas …</p>
+    <p style="margin:0 0 8px"><button type="button" class="btn" id="h_auto">Chargiar automaticamain (federal + chantunal)</button> <small class="note" id="h_autost"></small></p>
+    <ul class="links" id="h_links"></ul>
+    <p class="note" style="margin:6px 0 16px">Avrir la colliaziun e memorisar il file (sin il computer Ctrl/Cmd + S, sin il telefonin menu → Telechargiar) u cliccar directamain sin il segnapagina sutvart. Lura cuntinuar cun il proxim pass.</p>
+    <p style="margin:0 0 8px"><b>Chargiar file(s) a maun</b></p>
+    <div class="drop" id="h_drop">Trair file(s) JSON qua u <label style="text-decoration:underline;cursor:pointer">tscherner<input type="file" id="h_file" accept=".json,application/json" multiple hidden></label><br><small>file federal (<code>…-eidgAbstimmung.json</code>) e file chantunal (<code>…-kantAbstimmung.json</code>)</small></div>
+    <p style="margin:14px 0 6px"><b>U cun il segnapagina (in clic):</b></p>
+    <ol class="note">
+      <li>Trair quest buttun en la trav da segnapaginas: <a class="btn" id="h_bm" href="#" onclick="return false">VoteInfo → Charta</a></li>
+      <li>Avrir il file JSON en il browser (p. ex. <code>https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261129-eidgAbstimmung.json</code>).</li>
+      <li>Cliccar sin il segnapagina. Questa pagina s'avra e surpiglia il file. Repeter per il segund file.</li>
+    </ol>
+    <p class="note" id="h_loaded" style="margin-top:12px">Anc nagut chargià.</p>
+  </div>
+
+  <div class="hsec" id="h_mapcard" hidden>
+    <h3>2 · Charta</h3>
+    <div class="row"><label class="f" style="flex:1 1 320px">Votaziun<select id="h_sel"></select></label></div>
+    <div class="res" id="h_res"></div>
+    <div id="h_map"></div>
+    <div class="leg"><b>Gea</b><span class="bar" id="h_bar"></span><b>Na</b><span>· cun lingias = betg anc dumbrà</span></div>
+    <p class="note" id="h_mapnote" style="margin-top:8px"></p>
+    <p class="note" style="margin-top:6px">Material da chartas: Uffizi federal da statistica (stadi da las vischnancas 2026)</p>
+    <div class="btns"><button class="btn" id="h_pngd" type="button" hidden>Memorisar PNG (16:9, 1920 × 1080)</button> <small class="note" id="h_pngm"></small></div>
+  </div>
+
+  <div class="hsec" id="h_tabcard" hidden>
+    <h3>3 · Tabella</h3>
+    <div class="tw" id="h_tw"></div>
+    <div class="btns"><button class="btn" id="h_csvc" type="button">Copiar CSV</button><button class="btn" id="h_csvd" type="button">Telechargiar CSV</button><small class="note" id="h_csvm"></small></div>
+  </div>
+  <div class="hsec" id="h_embcard" hidden>
+    <h3>4 · Embed per rtr.ch (stato d'ussa)</h3>
+    <p class="note" style="margin:0 0 10px">Il code cuntegna ils resultats d'ussa directamain en la colliaziun. La charta s'actualisescha betg sezza: suenter novs resultats chargiar danovamain il file e rimplazzar il code. Per ina charta live datti l'embed survart (VeWork).</p>
+    <div class="row">
+      <label class="f">Lingua<select id="h_elang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
+      <label class="f">Colur dal fund<select id="h_etheme"><option value="auto">Transparent</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label><input type="checkbox" id="h_etitle" checked> Titel</label>
+      <label><input type="checkbox" id="h_eres" checked> Resultat</label>
+      <label><input type="checkbox" id="h_eleg"> Legenda</label>
+      <label><input type="checkbox" id="h_eupd"> Stato da las datas</label>
+      <label><input type="checkbox" id="h_esrc" checked> Funtauna</label>
+    </div>
+    <iframe id="h_eprev" title="Prevista" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></iframe>
+    <textarea id="h_ecode" readonly style="width:100%;min-height:96px;margin-top:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace"></textarea>
+    <p class="note" style="margin:8px 0 0">Scha il CMS scriva «Nicht in Whitelist enthalten: dombuzz.ch»: la domena <b>dombuzz.ch</b> sto vegnir endatada ina giada en la whitelist dal CMS (IT).</p>
+    <div class="btns"><button class="btn" id="h_ecopy" type="button">Copiar il code</button><small class="note" id="h_emsg"></small></div>
+  </div>
+
+  </details>
+<script>
+(function () {
+  if (EMB) return;
+  if (location.hash === '#hand') document.getElementById('hand').open = true;
+    var ORIGINS = ['https://ogd-static.voteinfo-app.ch', 'https://app-prod-static-voteinfo.s3.eu-central-1.amazonaws.com'];
+  var RM = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Son Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
+  var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
+  var $ = function (i) { return document.getElementById('h_' + i); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var pct = function (v) { return v == null || isNaN(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + '%'; };
+  var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+  var store = {}, files = [], cur = null, svgText = null;
+  $('bm').href = "javascript:(function(){fetch(location.href).then(function(r){return r.text()}).then(function(t){var w=window.open('https://tools.dombuzz.ch/votEmbed#hand','dbzvote'),n=0,i=setInterval(function(){try{w.postMessage({dbzVote:t},'https://tools.dombuzz.ch')}catch(e){}if(++n>60)clearInterval(i)},500);window.addEventListener('message',function(e){if(e.data==='dbz-vote-ok')clearInterval(i)})}).catch(function(){alert('Il file n\\'ha betg pudì vegnir legì')})})();";
+
+  /* ---------- JSON von VoteInfo einlesen: nur Graubünden (Kantonsnummer 18) ---------- */
+  var de = function (t) { if (Array.isArray(t)) { var x = t.filter(function (e) { return e && e.langKey === 'de'; })[0] || t[0]; return x ? String(x.text || '').trim() : ''; } return String(t || '').trim(); };
+  var rowsOf = function (gem) { var o = {}; (gem || []).forEach(function (g) { var r = g.resultat || {}, ja = r.jaStimmenInProzent, nein = r.neinStimmenInProzent; if (nein == null && ja != null) nein = 100 - ja; o[String(g.geoLevelnummer)] = { de: g.geoLevelname, ja: ja, nein: nein, fin: r.gebietAusgezaehlt !== false && ja != null, part: r.stimmbeteiligungInProzent }; }); return o; };
+  var isGR = function (c) { return String(c.geoLevelnummer) === '18' || c.geoLevelname === 'GR'; };
+  function ingest(text, name) {
+    var j; try { j = JSON.parse(text); } catch (e) { return note('«' + name + '» ist kein gültiges JSON.', true); }
+    var n = 0, d = j.abstimmtag, ts = j.timestamp;
+    if (j.schweiz && j.schweiz.vorlagen) {
+      j.schweiz.vorlagen.forEach(function (v) { var gr = (v.kantone || []).filter(isGR)[0]; if (!gr) return; store['e' + v.vorlagenId] = { id: 'e' + v.vorlagenId, kind: 'Federal', title: de(v.vorlagenTitel), date: d, ts: ts, fin: v.vorlageBeendet, total: gr.resultat, rows: rowsOf(gr.gemeinden), sort: 0 + '' + v.reihenfolgeAnzeige }; n++; });
+    } else if (j.kantone) {
+      var gr = j.kantone.filter(isGR)[0];
+      if (gr) (gr.vorlagen || []).forEach(function (v) { store['k' + v.vorlagenId] = { id: 'k' + v.vorlagenId, kind: 'Chantunal', title: de(v.vorlagenTitel), date: d, ts: ts, fin: v.vorlageBeendet, total: v.resultat, rows: rowsOf(v.gemeinden), sort: 1 + '' + v.reihenfolgeAnzeige }; n++; });
+    } else return note('«' + name + '»: structura nunenconuschenta (ni «schweiz» ni «kantone»).', true);
+    files.push(name + ' (' + n + ' votaziun' + (n === 1 ? '' : 's') + ' per il Grischun, stato ' + String(ts || '').replace('T', ' ') + ')');
+    $('loaded').className = 'note ok'; $('loaded').innerHTML = files.map(esc).join('<br>') + (n ? '' : '<br><span class="bad">Il Grischun na cumpara betg en quest file.</span>');
+    fillSel();
+  }
+  function note(t, bad) { $('loaded').className = 'note' + (bad ? ' bad' : ''); $('loaded').textContent = t; }
+  function fillSel() {
+    var ids = Object.keys(store).sort(function (a, b) { return store[a].sort < store[b].sort ? -1 : 1; });
+    if (!ids.length) return;
+    var keep = $('sel').value;
+    $('sel').innerHTML = ids.map(function (i) { var s = store[i]; return '<option value="' + i + '">' + esc(s.kind + ' · ' + (s.date ? s.date.slice(6, 8) + '.' + s.date.slice(4, 6) + '.' + s.date.slice(0, 4) : '') + ' · ' + s.title) + '</option>'; }).join('');
+    if (keep && store[keep]) $('sel').value = keep;
+    $('mapcard').hidden = false; $('tabcard').hidden = false; show();
+  }
+
+  /* ---------- Gemeindeumrisse: feste Datei im Repository (BFS, Gemeindestand 2026), kein Worker nötig ---------- */
+  function loadMap() {
+    if (svgText) return Promise.resolve(svgText);
+    return fetch('/lab/gr-gemeinden-umrisse.svg').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { svgText = t; return t; });
+  }
+
+  function cls(p) { var i = p === 50 ? 5 : Math.ceil(10 - p / 100 * 10) - 1; return Math.max(0, Math.min(9, i)); }
+  var sel = null;
+  function show() {
+    var s = store[$('sel').value]; if (!s) return; cur = s;
+    var t = s.total || {};
+    $('res').innerHTML = '<span><b style="color:#5aa7d4">Gea ' + pct(t.jaStimmenInProzent) + '</b></span><span><b style="color:#e0707f">Na ' + pct(t.jaStimmenInProzent != null ? 100 - t.jaStimmenInProzent : null) + '</b></span>' + (t.stimmbeteiligungInProzent != null ? '<span>Participaziun ' + pct(t.stimmbeteiligungInProzent) + '</span>' : '') + '<span>' + (s.fin ? 'Resultat final' : 'provisoric') + '</span>';
+    $('bar').innerHTML = COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('');
+    table(s); embed();
+    loadMap().then(function (m) { if (cur !== s) return; draw(m, s); }).catch(function () { $('mapnote').className = 'note bad'; $('mapnote').textContent = 'Las cuntornas da las vischnancas n\'han betg pudì vegnir chargiadas (file betg chattà). La tabella funcziunescha dentant.'; });
+  }
+  function draw(m, s) {
+    $('map').innerHTML = m;
+    $('pngd').hidden = false; $('pngd').onclick = savePng; $('pngm').textContent = '';
+    var svg = $('map').querySelector('svg'); if (!svg) return;
+    var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
+    COL.forEach(function (c, i) {
+      var pt = document.createElementNS(NS, 'pattern'); pt.setAttribute('id', 'h' + i); pt.setAttribute('patternUnits', 'userSpaceOnUse'); pt.setAttribute('width', 10); pt.setAttribute('height', 10);
+      var rc = document.createElementNS(NS, 'rect'); rc.setAttribute('width', 10); rc.setAttribute('height', 10); rc.setAttribute('fill', c);
+      var pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M-1,1 l5,-5 M0,10 l10,-10 M9,11 l5,-5'); pa.setAttribute('stroke', '#fff'); pa.setAttribute('stroke-width', 1);
+      pt.appendChild(rc); pt.appendChild(pa); defs.appendChild(pt);
+    });
+    svg.insertBefore(defs, svg.firstChild); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    var miss = [], seen = {};
+    Array.prototype.forEach.call(svg.querySelectorAll('path[id^="region_"]'), function (el) {
+      el.classList.add('region'); var b = el.id.replace('region_', ''), r = s.rows[b]; seen[b] = 1;
+      var fill = '#dbdbdb';
+      if (r && r.ja != null) { var i = cls(r.ja); fill = r.fin ? COL[i] : 'url(#h' + i + ')'; } else miss.push(b);
+      el.setAttribute('fill', fill);
+    });
+    var extra = Object.keys(s.rows).filter(function (b) { return !seen[b]; });
+    $('mapnote').className = 'note' + (extra.length ? ' bad' : '');
+    $('mapnote').textContent = extra.length ? extra.length + ' vischnanca(s) dal file mancan sin la charta (stadi da las vischnancas different, p. ex. suenter fusiuns): ' + extra.map(function (b) { return s.rows[b].de + ' (' + b + ')'; }).join(', ') : '';
+    var onMove = function (e) {
+      var p = e.target.closest && e.target.closest('path.region'), old = $('tip'); if (old) old.remove();
+      Array.prototype.forEach.call(svg.querySelectorAll('path.sel'), function (x) { x.classList.remove('sel'); });
+      if (!p) return; p.classList.add('sel'); p.parentNode.appendChild(p);
+      var r = s.rows[p.id.replace('region_', '')]; if (!r) return;
+      var rows = r.ja == null ? null : [[r.ja, 'Gea'], [r.nein, 'Na']].sort(function (a, b) { return b[0] - a[0]; });
+      var t = document.createElement('div'); t.id = 'h_tip';
+      t.innerHTML = '<b>' + esc(RM[r.de] || r.de) + '</b><br>' + (rows ? pct(rows[0][0]) + ' ' + rows[0][1] + '<br>' + pct(rows[1][0]) + ' ' + rows[1][1] + (r.fin ? '' : '<br><i>betg anc dumbrà</i>') : '<i>betg anc dumbrà</i>');
+      $('map').appendChild(t); var b = $('map').getBoundingClientRect(), x = e.clientX - b.left + 12, y = e.clientY - b.top + 12;
+      t.style.left = Math.max(4, Math.min(x, b.width - t.offsetWidth - 4)) + 'px'; t.style.top = Math.max(4, Math.min(y, b.height - t.offsetHeight - 4)) + 'px';
+    };
+    $('map').onpointermove = onMove; $('map').onpointerleave = function () { var o = $('tip'); if (o) o.remove(); };
+  }
+
+  /* PNG-Export: Rendering von der Seite VoteInfo/votgr übernommen (16:9, 45 px Rand, weisser Hintergrund) */
+  async function gr169(svgText, o) {
+    o = o || {};
+    var W = o.w || 1920, H = Math.round(W * 9 / 16), P = (o.pad == null ? 45 : o.pad) * W / 1920;
+    var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    var s = doc.documentElement;
+    if (!s || s.nodeName.toLowerCase() !== 'svg') throw new Error('Nagin file SVG');
+    if (o.noLegend) {
+      s.querySelectorAll('g').forEach(function (g) {
+        var k = Array.prototype.slice.call(g.children);
+        if (k.length && k.every(function (c) { return /^(rect|text|line)$/i.test(c.tagName); })) g.remove();
+      });
+      s.querySelectorAll('text,[class*=legend],[id*=legend]').forEach(function (e) { e.remove(); });
+    }
+    s.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    s.setAttribute('shape-rendering', 'geometricPrecision');
+    var num = function (a) { var v = s.getAttribute(a); return v && v.indexOf('%') < 0 ? parseFloat(v) : 0; };
+    var vb = s.getAttribute('viewBox'), V;
+    if (vb) V = vb.trim().split(/[\s,]+/).map(Number);
+    else V = [0, 0, num('width') || 1000, num('height') || 700];
+    var load = function (pw, ph) {
+      s.setAttribute('width', pw); s.setAttribute('height', ph);
+      var url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(s))));
+      return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('Il SVG n\'ha betg pudì vegnir creà')); }; i.src = url; });
+    };
+    /* 1) Inhalt vermessen (Rand der Karte in SVG-Koordinaten) */
+    s.setAttribute('viewBox', V.join(' ')); s.setAttribute('preserveAspectRatio', 'none');
+    var K = 3000 / Math.max(V[2], V[3]), cw = Math.round(V[2] * K), ch = Math.round(V[3] * K);
+    var img = await load(cw, ch);
+    var c1 = document.createElement('canvas'); c1.width = cw; c1.height = ch;
+    var x1 = c1.getContext('2d'); x1.drawImage(img, 0, 0, cw, ch);
+    var d = x1.getImageData(0, 0, cw, ch).data, minX = cw, minY = ch, maxX = -1, maxY = -1;
+    for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+      var k = (y * cw + x) * 4;
+      if (d[k + 3] > 20 && !(d[k] > 245 && d[k + 1] > 245 && d[k + 2] > 245)) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < 0) throw new Error('Il SVG è vid');
+    var ux = V[0] + minX / (cw / V[2]), uy = V[1] + minY / (ch / V[3]);
+    var uw = (maxX - minX + 1) / (cw / V[2]), uh = (maxY - minY + 1) / (ch / V[3]);
+    /* 2) 16:9-Ausschnitt direkt als Vektor in Zielgrösse rendern -> gestochen scharf */
+    var sc = Math.min((W - 2 * P) / uw, (H - 2 * P) / uh);
+    var vw = W / sc, vh = H / sc;
+    s.setAttribute('viewBox', [ux + uw / 2 - vw / 2, uy + uh / 2 - vh / 2, vw, vh].join(' '));
+    s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    img = await load(W, H);
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+    cx.drawImage(img, 0, 0, W, H);
+    return await new Promise(function (res) { c.toBlob(res, 'image/png'); });
+  }
+  var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9äöüéèà]+/g, '-').replace(/^-|-$/g, '').slice(0, 50); };
+  function savePng() {
+    var svg = $('map').querySelector('svg'); if (!svg || !cur) return;
+    var c = svg.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('path.region'), function (p) { p.classList.remove('sel'); p.setAttribute('stroke', '#fff'); p.setAttribute('stroke-width', '0.6'); });
+    $('pngm').textContent = 'Creescha PNG …';
+    gr169(new XMLSerializer().serializeToString(c), { w: 1920 }).then(function (blob) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (cur.date || 'abstimmung') + '_' + slug(cur.title) + '.png'; document.body.appendChild(a); a.click(); a.remove();
+      $('pngm').textContent = 'PNG memorisà.';
+    }).catch(function (e) { $('pngm').textContent = 'Betg reussì: ' + e.message; });
+  }
+  /* ---------- Tabelle und CSV ---------- */
+  function table(s) {
+    var list = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; r.bfs = b; return r; }).sort(function (a, b) { return a.de.localeCompare(b.de, 'de'); });
+    $('tw').innerHTML = '<table><thead><tr><th>Num tudestg</th><th>Num rumantsch</th><th>Gea %</th><th>Na %</th><th>Stato</th></tr></thead><tbody>' + list.map(function (r) {
+      return '<tr><td>' + esc(r.de) + '</td><td>' + esc(RM[r.de] || '–') + '</td><td>' + pct(r.ja).replace('%', '') + '</td><td>' + pct(r.nein).replace('%', '') + '</td><td>' + (r.ja == null ? 'betg anc dumbrà' : r.fin ? 'final' : 'provisoric') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }, r1 = function (v) { return v == null ? '' : (Math.round(v * 10) / 10).toFixed(1); };
+    var csv = 'bfs,gemeinde,vischnanca,gea,na,status\n' + list.map(function (r) { return [r.bfs, q(r.de), q(RM[r.de] || r.de), r1(r.ja), r1(r.nein), r.ja == null ? 'open' : r.fin ? 'final' : 'partial'].join(','); }).join('\n') + '\n';
+    $('csvc').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(function () { $('csvm').textContent = 'Copià.'; }, function () { $('csvm').textContent = 'Betg pussaivel – marcar il text a maun.'; }); };
+    $('csvd').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'voteinfo-graubuenden-' + s.id + '-' + (s.date || '') + '.csv'; a.click(); };
+  }
+
+  /* ---------- Colliaziuns als files JSON und Datumsliste ---------- */
+  /* Später ersetzbar durch den eigenständigen Worker (worker-votaziuns/README.md) */
+  var WORKER = 'https://votaziuns.rtr-tools.workers.dev/';
+  var CKAN = 'https://ckan.opendata.swiss/api/3/action/package_show?id=';
+  var BASE = 'https://ogd-static.voteinfo-app.ch/v1/ogd/';
+  var dateGot = {}, dateSrc = {};
+  var addD = function (d, n) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { dateGot[d] = 1; dateSrc[n] = (dateSrc[n] || 0) + 1; } };
+  var todayZh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return p.year + '-' + p.month + '-' + p.day; };
+  var fmtD = function (d) { var q = d.split('-'); return q[2] + '.' + q[1] + '.' + q[0]; };
+  $('d').value = todayZh();
+  function showLinks() {
+    var d = $('d').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { $('links').innerHTML = ''; return; }
+    var u = function (k) { return BASE + 'sd-t-17-02-' + d.replace(/-/g, '') + '-' + k + '.json'; };
+    $('links').innerHTML = [['Votaziuns federalas', 'eidgAbstimmung'], ['Votaziuns chantunalas', 'kantAbstimmung']].map(function (x) { return '<li>' + x[0] + ': <a href="' + u(x[1]) + '" target="_blank" rel="noopener">' + u(x[1]).replace('https://', '') + '</a></li>'; }).join('');
+  }
+  $('d').onchange = showLinks; showLinks();
+  /* Beide VoteInfo-Dateien des gewählten Tages über den Worker laden (ohne Speichern/Lesezeichen) */
+  $('auto').onclick = function () {
+    var d = $('d').value.replace(/-/g, ''), st = $('autost'), ok = 0;
+    if (!/^\d{8}$/.test(d)) { st.textContent = 'Data nunvalida.'; return; }
+    st.textContent = 'Chargia …';
+    Promise.all(['eidg', 'kant'].map(function (k) {
+      return fetch(WORKER + 'vi/' + d + '/' + k).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { ingest(t, 'VoteInfo ' + k + ' ' + d); ok++; }).catch(function () {});
+    })).then(function () { st.textContent = ok ? ok + ' file(s) chargiads.' : 'Nagins files anc disponibels per questa data.'; });
+  };
+  if (window.top === window) Promise.all([
+    getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { addD(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
+    getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { addD(x.date, 'VeWork (Chantun Grischun)'); }); }).catch(function () {}),
+    Promise.all(['echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'].map(function (id) {
+      return getJ(CKAN + id).then(function (j) { ((j.result || {}).resources || []).forEach(function (r) { var m = /(\d{2})\.(\d{2})\.(\d{4})/.exec((r.name && (typeof r.name === 'string' ? r.name : r.name.de)) || (r.title && r.title.de) || ''); if (m) addD(m[3] + '-' + m[2] + '-' + m[1], 'opendata.swiss'); }); }).catch(function () {});
+    }))
+  ]).then(function () {
+    var ds = Object.keys(dateGot).sort().reverse(), t = todayZh();
+    if (!ds.length) { $('dsrc').textContent = 'Nagina glista da datas disponibla, endatar la data a maun.'; return; }
+    var near = ds.reduce(function (b, d) { return Math.abs(Date.parse(d) - Date.parse(t)) < Math.abs(Date.parse(b) - Date.parse(t)) ? d : b; }, ds[0]);
+    $('dsel').innerHTML = ds.map(function (d) { return '<option value="' + d + '"' + (d === near ? ' selected' : '') + '>' + fmtD(d) + (d === near ? ' (il pli datiers d\'oz)' : '') + '</option>'; }).join('');
+    $('dsel').hidden = false; $('d').hidden = true; $('d').value = near; showLinks();
+    $('dsel').onchange = function () { $('d').value = $('dsel').value; showLinks(); };
+    $('dsrc').textContent = ds.length + ' datas or da: ' + Object.keys(dateSrc).map(function (k) { return k + ' (' + dateSrc[k] + ')'; }).join(', ') + '.';
+  });
+  /* ---------- Eingänge: Auswahl, Ziehen, Lesezeichen ---------- */
+  var readFiles = function (fl) { Array.prototype.forEach.call(fl, function (f) { f.text().then(function (t) { ingest(t, f.name); }); }); };
+  $('file').onchange = function () { readFiles(this.files); this.value = ''; };
+  ['dragover', 'dragenter'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.add('on'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.remove('on'); }); });
+  $('drop').addEventListener('drop', function (e) { readFiles(e.dataTransfer.files); });
+  $('sel').onchange = show;
+  var got = {};
+  window.addEventListener('message', function (e) {
+    if (ORIGINS.indexOf(e.origin) < 0 || !e.data || typeof e.data.dbzVote !== 'string') return;
+    if (e.source) e.source.postMessage('dbz-vote-ok', e.origin);
+    var h = e.data.dbzVote.length + ':' + e.data.dbzVote.slice(0, 200); if (got[h]) return; got[h] = 1;
+    document.getElementById('hand').open = true; ingest(e.data.dbzVote, 'Segnapagina');
+  });
+  /* ---------- Embed-Code für rtr.ch (Daten im Link, ohne Worker) ---------- */
+  function embed() {
+    var s = cur; if (!s) return;
+    var t = s.total || {}, r1 = function (v) { return v == null ? '' : Math.round(v * 10); };
+    var d = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; return [b, r1(r.ja), r.fin ? 1 : 0, encodeURIComponent(r.de)].join('~'); }).join(';');
+    var ts = String(s.ts || '').replace('T', ' ').slice(11, 16);
+    var u = 'https://tools.dombuzz.ch/votEmbed?d=' + encodeURIComponent(d) + '&lang=' + $('elang').value + ($('etheme').value !== 'auto' ? '&theme=' + $('etheme').value : '') +
+      ($('etitle').checked ? '&title=1&t=' + encodeURIComponent(s.title) : '') + ($('eres').checked ? '&res=1&ja=' + r1(t.jaStimmenInProzent) + (t.stimmbeteiligungInProzent != null ? '&pa=' + r1(t.stimmbeteiligungInProzent) : '') + '&fin=' + (s.fin ? 1 : 0) : '') +
+      ($('eleg').checked ? '&leg=1' : '') + ($('eupd').checked ? '&upd=1&ts=' + encodeURIComponent(ts) : '') + ($('esrc').checked ? '' : '&src=0');
+    var ex = 18 + ($('etitle').checked ? 50 : 0) + ($('eres').checked ? 30 : 0) + ($('eleg').checked ? 26 : 0) + ($('esrc').checked || $('eupd').checked ? 24 : 0), W = 700, H = Math.round(W / 1.4 + ex);
+    $('ecode').value = '<iframe src="' + u + '" style="width:100%;aspect-ratio:' + W + '/' + H + ';border:0" loading="lazy" title="' + esc(s.title) + '"></iframe>';
+    $('eprev').style.aspectRatio = W + '/' + H; if ($('eprev').getAttribute('src') !== u) $('eprev').setAttribute('src', u);
+    $('embcard').hidden = false;
+  }
+  ['elang', 'etheme', 'etitle', 'eres', 'eleg', 'eupd', 'esrc'].forEach(function (i) { $(i).addEventListener('change', embed); });
+  $('ecopy').onclick = function () { var t = $('ecode'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { $('emsg').textContent = 'Copià.'; }, function () { try { document.execCommand('copy'); $('emsg').textContent = 'Copià.'; } catch (e) { $('emsg').textContent = 'Betg pussaivel – marcar il code a maun.'; } }); };
+})();
+
+
+</script>
+</main>
+
+<script>
+(function () {
+  /* Später ersetzbar durch den eigenständigen Worker (worker-votaziuns/README.md): nur diese Adresse ändern */
+  var API = 'https://votaziuns.rtr-tools.workers.dev/';
+  var ORIGIN = 'https://tools.dombuzz.ch';
+  var Q = new URLSearchParams(location.search);
+  var $ = function (i) { return document.getElementById(i); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('HTTP ' + r.status); return { j: j, t: +r.headers.get('X-Fetched') || Date.now() }; }); }); };
+  /* Kennung «YYYYMMDD_e1» / «YYYYMMDD_gr1» aus Datum und frontend_id (gleiche Regel wie im Worker) */
+  var vcode = function (date, i) { var f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return date.replace(/-/g, '') + '_' + f; };
+  var isPoll = function (i) { return i.type === 'poll_simple' || i.type === 'poll_complex'; };
+  var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
+  var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
+  var D = {
+    rm: { yes: 'Gea', no: 'Na', fin: 'Resultat final', part: 'vischnancas dumbradas', pa: 'Participaziun', ref: 'Actualisar', upd: 'Stato', src: 'Funtauna: Chantun Grischun', wait: 'Anc nagins resultats.', err: 'Las datas n\'ha betg pudì vegnir chargiadas.', open: 'betg anc dumbrà', alt: 'Cuntraproposta', tb: 'Dumonda decisiva', loading: 'Chargel …' },
+    de: { yes: 'Ja', no: 'Nein', fin: 'Schlussresultat', part: 'Gemeinden ausgezählt', pa: 'Stimmbeteiligung', ref: 'Aktualisieren', upd: 'Stand', src: 'Quelle: Kanton Graubünden', wait: 'Noch keine Resultate.', err: 'Die Daten konnten nicht geladen werden.', open: 'noch nicht ausgezählt', alt: 'Gegenvorschlag', tb: 'Stichfrage', loading: 'Lade …' },
+    it: { yes: 'Sì', no: 'No', fin: 'Risultato finale', part: 'comuni scrutinati', pa: 'Partecipazione', ref: 'Aggiorna', upd: 'Aggiornato', src: 'Fonte: Cantone dei Grigioni', wait: 'Ancora nessun risultato.', err: 'Impossibile caricare i dati.', open: 'non ancora scrutinato', alt: 'Controprogetto', tb: 'Domanda risolutiva', loading: 'Caricamento …' }
+  };
+  var T = D[L];
+  var tr = function (o, lg) { lg = lg || L; return o ? (o[lg] || o.rm || o.de || o[Object.keys(o)[0]] || '') : ''; };
+  var fmtPct = function (p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ',') + '%'; };
+  /* Gemeindenamen immer rumantsch (Schlüssel = deutscher Name in den VeWork-Daten) */
+  var RM = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Son Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
+  var munName = function (n) { return n ? RM[n.de] || n.rm || n.de || '' : ''; };
+  var byId = {}, byCode = {};
+  function titles(i, lg) {
+    lg = lg || L; var X = D[lg];
+    var m = i.poll_info && i.poll_info.main_poll_id ? byId[i.poll_info.main_poll_id] || i : i, st = i.poll_info && i.poll_info.subtype;
+    var sub = st === 'alternative_draft' ? X.alt : st === 'tie_break' ? X.tb : '';
+    var h = m.type === 'poll_complex' ? (tr(m.title, lg) || tr(m.short_title, lg)) : (tr(m.short_title, lg) || tr(m.title, lg));
+    return { h: h, sub: sub };
+  }
+
+  /* ---------- Einbettung ---------- */
+  if (EMB) {
+    var th = Q.get('theme') || 'auto', mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+    var setDark = function () { document.documentElement.classList.toggle('dark', th === 'dark' || (th === 'auto' && !!mq && mq.matches)); };
+    if (th === 'light' || th === 'dark') document.documentElement.classList.add('solid');
+    setDark(); if (mq && th === 'auto') { if (mq.addEventListener) mq.addEventListener('change', setDark); }
+    document.documentElement.lang = L;
+    var on = function (k, def) { var v = Q.get(k); return v === null ? def : v === '1'; };
+    var showTitle = on('title', false), showRes = on('res', false), showLeg = on('leg', false), showUpd = on('upd', false), showSrc = on('src', true);
+    document.body.innerHTML = (showTitle ? '<h2 id="eT"></h2><p class="sub" id="eS"></p>' : '') + (showRes ? '<div class="res" id="eR"></div>' : '') + '<div id="map"></div>' +
+      (showLeg ? '<div class="leg"><span class="yes"><b>' + esc(T.yes) + '</b></span><span class="bar">' + COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><span class="no"><b>' + esc(T.no) + '</b></span>' +
+        '<span><span class="hat" style="background:repeating-linear-gradient(135deg,#999 0 3px,#fff 3px 5px)"></span>' + esc(T.open) + '</span></div>' : '') +
+      (showSrc || showUpd ? '<div class="foot"><span>' + (showSrc ? esc(T.src) : '') + '</span><span id="eU"></span></div>' : '');
+    var setT = function (id, v) { var e = $(id); if (e) { e.textContent = v; e.hidden = !v; } };
+    var busy = false;
+    var load = async function () {
+      if (busy) return; busy = true;
+      try {
+        if (Q.get('d')) { /* Datenmodus: Momentaufnahme aus der VoteInfo-Karte, ohne Worker */
+          var sv = await fetch('/lab/gr-gemeinden-umrisse.svg').then(function (r) { if (!r.ok) throw new Error('svg'); return r.text(); });
+          var recsD = Q.get('d').split(';').map(function (z) { var a = z.split('~'), ja = a[1] === '' || a[1] == null ? null : +a[1] / 10; return { bfs_number: a[0], name: { de: a[3] ? decodeURIComponent(a[3]) : '' }, finished: a[2] === '1', results: ja == null ? null : { poll_data: { yes_votes_percentage: ja, no_votes_percentage: 100 - ja } } }; });
+          var tj = Q.get('ja'), fn = Q.get('fin') === '1';
+          setT('eT', Q.get('t') || ''); setT('eS', '');
+          if ($('eR')) { if (tj != null && tj !== '') $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(+tj / 10) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(100 - tj / 10) + '</b></span><span>' + (fn ? esc(T.fin) : '') + '</span>' + (Q.get('pa') ? '<span>' + esc(T.pa) + ' ' + fmtPct(+Q.get('pa') / 10) + '</span>' : ''); else $('eR').textContent = T.wait; }
+          $('map').innerHTML = sv.slice(sv.indexOf('<svg'));
+          color({ records: recsD }); if (selBfs) showTip();
+          if (showUpd && Q.get('ts')) $('eU').textContent = T.upd + ' ' + Q.get('ts');
+          busy = false; return;
+        }
+        var coded = !/^\d+$/.test(EMB), id = coded ? 0 : +EMB, issue = coded ? byCode[EMB] : byId[id];
+        if (!issue) { // Liste nur einmal pro Aufruf laden; die Auto-Aktualisierung holt nur noch die Daten der Vorlage
+          var d = await getJ(API + 'days');
+          d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.frontend_id) byCode[vcode(day.date, i)] = i; if (i.id === id) issue = i; }); });
+          if (coded) issue = byCode[EMB];
+        }
+        if (issue) id = issue.id;
+        if (!issue) throw new Error('id');
+        var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
+        setT('eT', ti.h); setT('eS', ti.sub);
+        var tot = cc.totals || {}, pr = tot.progress || {}, pd = (tot.results || {}).poll_data;
+        var fin = pr.number_of_finished_counting_circles, all = pr.total_number_of_counting_circles;
+        if (!$('eR')) { /* Resultat ausgeblendet */ }
+        else if (pd && pd.yes_votes_percentage != null && fin) {
+          $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(pd.yes_votes_percentage) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(pd.no_votes_percentage) + '</b></span>' +
+            '<span>' + (fin === all ? esc(T.fin) : fin + ' / ' + all + ' ' + esc(T.part)) + '</span>' + (tot.results.participation != null ? '<span>' + esc(T.pa) + ' ' + fmtPct(tot.results.participation) + '</span>' : '');
+        } else $('eR').textContent = T.wait;
+        $('map').innerHTML = cc.map || '';
+        color(cc); if (selBfs) showTip();
+        if (showUpd) $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch (e) { (document.getElementById('eR') || $('map')).innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
+      busy = false;
+    };
+    /* Klick auf eine Gemeinde: Name und Anteile auf zwei Zeilen, der höhere Wert zuerst */
+    var recs = {}, selBfs = null, hovBfs = null, selPos = null;
+    var showTip = function () {
+      var old = $('tip'); if (old) old.remove();
+      Array.prototype.forEach.call(document.querySelectorAll('#map path.sel'), function (e) { e.classList.remove('sel'); });
+      var cur = hovBfs || selBfs; if (!cur) return;
+      var el = document.getElementById('region_' + cur), r = recs[cur]; if (!el || !r) return;
+      el.classList.add('sel'); el.parentNode.appendChild(el);
+      var pd = r.results && r.results.poll_data, html = '<b>' + esc(munName(r.name)) + '</b>';
+      if (pd && pd.yes_votes_percentage != null) {
+        var rows = [[pd.yes_votes_percentage, T.yes], [pd.no_votes_percentage != null ? pd.no_votes_percentage : 100 - pd.yes_votes_percentage, T.no]].sort(function (a, b) { return b[0] - a[0]; });
+        html += fmtPct(rows[0][0]) + ' ' + esc(rows[0][1]) + '<br>' + fmtPct(rows[1][0]) + ' ' + esc(rows[1][1]) + (r.finished ? '' : '<br><i>' + esc(T.open) + '</i>');
+      } else html += esc(T.open);
+      var t = document.createElement('div'); t.id = 'tip'; t.innerHTML = html; $('map').appendChild(t);
+      var m = $('map').getBoundingClientRect(), x = selPos.x - m.left + 12, y = selPos.y - m.top + 12;
+      x = Math.max(4, Math.min(x, m.width - t.offsetWidth - 4)); y = Math.max(4, Math.min(y, m.height - t.offsetHeight - 4));
+      t.style.left = x + 'px'; t.style.top = y + 'px';
+    };
+    var regionOf = function (e) { var p = e.target.closest && e.target.closest('path.region'); return p ? p.id.replace('region_', '') : null; };
+    /* Maus: Kontur und Kästchen schon beim Darüberfahren; Klick/Tippen hält die Gemeinde fest (für Touch) */
+    $('map').addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var id = regionOf(e); selPos = { x: e.clientX, y: e.clientY };
+      if (id === hovBfs) { var t = $('tip'); if (t) { var m = $('map').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(selPos.x - m.left + 12, m.width - t.offsetWidth - 4)) + 'px'; t.style.top = Math.max(4, Math.min(selPos.y - m.top + 12, m.height - t.offsetHeight - 4)) + 'px'; } return; }
+      hovBfs = id; showTip();
+    });
+    $('map').addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && hovBfs) { hovBfs = null; showTip(); } });
+    $('map').addEventListener('click', function (e) {
+      selBfs = regionOf(e); selPos = { x: e.clientX, y: e.clientY }; hovBfs = e.pointerType === 'mouse' || !e.detail ? regionOf(e) : null; showTip();
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') { selBfs = null; hovBfs = null; showTip(); } });
+
+    /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
+    var color = function (cc) {
+      var svg = $('map').querySelector('svg'); if (!svg) return;
+      var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
+      COL.forEach(function (c, i) {
+        var pt = document.createElementNS(NS, 'pattern'); pt.setAttribute('id', 'h' + i); pt.setAttribute('patternUnits', 'userSpaceOnUse'); pt.setAttribute('width', 10); pt.setAttribute('height', 10);
+        var rc = document.createElementNS(NS, 'rect'); rc.setAttribute('width', 10); rc.setAttribute('height', 10); rc.setAttribute('fill', c);
+        var pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M-1,1 l5,-5 M0,10 l10,-10 M9,11 l5,-5'); pa.setAttribute('stroke', '#fff'); pa.setAttribute('stroke-width', 1);
+        pt.appendChild(rc); pt.appendChild(pa); defs.appendChild(pt);
+      });
+      svg.insertBefore(defs, svg.firstChild);
+      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      /* Auf die Fläche der Gemeinden zuschneiden, damit oben und unten kein leerer Raum bleibt */
+      try { var bb = svg.getBBox(); if (bb.width > 0 && bb.height > 0) { var pd = Math.max(bb.width, bb.height) * 0.01; svg.setAttribute('viewBox', [bb.x - pd, bb.y - pd, bb.width + 2 * pd, bb.height + 2 * pd].join(' ')); } } catch (e) {}
+      var by = {}; (cc.records || []).forEach(function (r) { by[r.bfs_number] = r; }); recs = by;
+      Array.prototype.forEach.call(svg.querySelectorAll('path[id^="region_"]'), function (el) {
+        el.classList.add('region');
+        var r = by[el.id.replace('region_', '')], pc = r && r.results && r.results.poll_data ? r.results.poll_data.yes_votes_percentage : null, fill = '#dbdbdb', tip = r ? tr(r.name) : '';
+        if (pc != null && !isNaN(pc)) {
+          var i = pc === 50 ? 5 : Math.ceil(10 - pc / 100 * 10) - 1; i = Math.max(0, Math.min(9, i));
+          fill = r.finished ? COL[i] : 'url(#h' + i + ')';
+          tip += ': ' + T.yes + ' ' + fmtPct(pc) + (r.finished ? '' : ' (' + T.open + ')');
+        }
+        el.setAttribute('fill', fill);
+      });
+    };
+    $('map').textContent = T.loading;
+    load();
+    /* Auto-Aktualisierung alle 60 s, nur an Abstimmungssonntagen zwischen 12:00 und 17:00 Uhr (Zürcher Zeit) */
+    var voteDays = [];
+    if (Q.get('d')) return;
+    getJ(API + 'dates').then(function (r) { voteDays = r.j.dates || []; }).catch(function () {});
+    var zh = function () { var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; }); return { d: p.year + '-' + p.month + '-' + p.day, h: +p.hour }; };
+    setInterval(function () {
+      if (document.hidden) return;
+      var n = zh(); if (n.h < 12 || n.h >= 17) return;
+      var live = voteDays.indexOf(n.d) >= 0 || Object.keys(byId).some(function (k) { return byId[k].date === n.d; }); // VeWork-Liste gilt ebenfalls
+      if (live) load();
+    }, 60000);
+    return;
+  }
+
+  /* ---------- Generator ---------- */
+  $('genUI').hidden = false;
+  var days = [], MAPR = 1.4;
+  function code() {
+    var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
+    var url = ORIGIN + '/votEmbed?id=' + ch.getAttribute('data-c') + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
+      ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
+    /* Höhe automatisch über das Seitenverhältnis (Karte + gewählte Zusatzzeilen); leeres Feld = automatisch */
+    var ex = 18 + ($('gTitle').checked ? 50 : 0) + ($('gRes').checked ? 30 : 0) + ($('gLeg').checked ? 26 : 0) + ($('gSrc').checked || $('gUpd').checked ? 24 : 0), W = 700;
+    var hv = +$('gH').value, h = hv >= 300 ? hv : Math.round(W / MAPR + ex);
+    var sty = hv >= 300 ? 'width:100%;height:' + hv + 'px;border:0' : 'width:100%;aspect-ratio:' + W + '/' + h + ';border:0';
+    $('gCode').value = '<iframe src="' + url + '" style="' + sty + '" loading="lazy" title="' + esc(ch.getAttribute('data-t')) + '"></iframe>';
+    $('gPrev').style.width = '100%'; $('gPrev').style.height = ''; $('gPrev').style.aspectRatio = hv >= 300 ? '' : W + '/' + h; if (hv >= 300) $('gPrev').style.height = hv + 'px';
+    if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
+    var cu = API + 'csv/' + ch.getAttribute('data-c'); $('gCsv').value = cu; $('gCsvOpen').href = cu;
+  }
+  function fillList() {
+    var d = days.filter(function (x) { return x.date === $('gDay').value; })[0]; if (!d) return;
+    var polls = d.issues.filter(isPoll).sort(function (a, b) { return (a.sort_key || 0) - (b.sort_key || 0) || a.id - b.id; });
+    $('list').innerHTML = polls.map(function (i, k) {
+      var t = titles(i, $('gLang').value);
+      var cd = i.frontend_id ? vcode(d.date, i) : String(i.id);
+      return '<label><input type="radio" name="iss" value="' + i.id + '" data-c="' + esc(cd) + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + ' <small>(' + esc(cd) + ')</small></label>';
+    }).join('') || 'Naginas votaziuns.';
+    code();
+  }
+  getJ(API + 'days').then(function (r) {
+    days = r.j.data.filter(function (d) { return d.issues.some(isPoll); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    days.forEach(function (d) { d.issues.forEach(function (i) { byId[i.id] = i; }); });
+    $('gDay').innerHTML = days.map(function (d) { var p = d.date.split('-'); return '<option value="' + d.date + '">' + p[2] + '.' + p[1] + '.' + p[0] + '</option>'; }).join('');
+    fillList();
+  }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
+  $('gDay').onchange = fillList;
+  $('list').addEventListener('change', code);
+  ['gLang', 'gTheme', 'gH', 'gTitle', 'gRes', 'gLeg', 'gUpd', 'gSrc'].forEach(function (i) { $(i).addEventListener('change', code); });
+  $('gLang').addEventListener('change', fillList); // Titel in der gewählten Sprache
+  $('gCsvCopy').onclick = function () {
+    var t = $('gCsv'); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value).then(function () { return true; }, function () { return ok; }) : Promise.resolve(ok)).then(function (o) {
+      $('gCsvMsg').textContent = o ? 'Copià.' : 'Betg pussaivel – marcar l\'URL a maun.';
+      if (o) window.dispatchEvent(new Event('dbz-success'));
+    });
+  };
+  $('gCopy').onclick = function () {
+    var t = $('gCode'); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value).then(function () { return true; }, function () { return ok; }) : Promise.resolve(ok)).then(function (o) {
+      $('gMsg').textContent = o ? 'Copià.' : 'Betg pussaivel – marcar il code a maun.';
+      if (o) window.dispatchEvent(new Event('dbz-success'));
+    });
+  };
+})();
+</script>
+<script>if(!new URLSearchParams(location.search).get('id')&&!new URLSearchParams(location.search).get('d')){var l=document.createElement("script");l.src="/like.js";l.defer=true;document.body.appendChild(l);var m=document.createElement("script");m.src="/motion.js";m.defer=true;document.body.appendChild(m)}</script>
+</body>
+</html>
