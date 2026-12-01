@@ -149,7 +149,12 @@ function viCc(it) {
 async function viLoad(date, ctx) {
   const files = {}, ts = {};
   await Promise.all(['eidg', 'kant'].map(async k => { const f = await viGet(date, k, ctx); if (f.status === 200) { try { files[k] = JSON.parse(f.body); ts[k] = f.t; } catch (e) {} } }));
-  return { items: viIssues(date, files), t: Math.max(0, ...Object.values(ts).map(Number)) || Date.now() };
+  const items = viIssues(date, files);
+  if (items.length) { // fehlende Sprachen (bei kantonalen Vorlagen oft alle ausser Deutsch) aus VeWork ergänzen
+    const ve = await veTitles(date, ctx);
+    for (const it of items) { const v = ve[it.code]; if (v) { it.title = { ...it.title }; for (const l of ['de', 'rm', 'it']) if (!it.title[l] && v[l]) it.title[l] = v[l]; } }
+  }
+  return { items, t: Math.max(0, ...Object.values(ts).map(Number)) || Date.now() };
 }
 // ---------- Vorschau aus admin.ch (deutsche Titel), solange VoteInfo für den Tag noch keine Datei hat ----------
 const DE_MON = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
@@ -178,14 +183,33 @@ async function adminPreview(date, ctx) {
   ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 900) } })));
   return titles;
 }
+// Titel in Rumantsch/Italienisch/Deutsch aus VeWork (polling_days.json), Schlüssel = Kennung «YYYYMMDD_e1». Ergänzt fehlende Sprachen der VoteInfo-Titel
+// und liefert vor dem Sonntag schon die Titel, falls VeWork den Tag kennt.
+async function veTitles(date, ctx) {
+  const out = {};
+  try {
+    const f = await veworkFetch('polling_days.json', ctx, 300, 'csv/'); if (f.status !== 200) return out;
+    const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8);
+    const day = JSON.parse(f.body).data.find(d => d.date === iso); if (!day) return out;
+    const by = {}; day.issues.forEach(i => { by[i.id] = i; });
+    for (const i of day.issues) {
+      if (!i.frontend_id || !(i.type === 'poll_simple' || i.type === 'poll_complex')) continue;
+      const m = (i.poll_info && i.poll_info.main_poll_id && by[i.poll_info.main_poll_id]) || i, t = {};
+      for (const l of ['de', 'rm', 'it']) { const x = String((m.title && m.title[l]) || (m.short_title && m.short_title[l]) || '').trim(); if (x) t[l] = x; }
+      out[veworkCode(iso, i)] = t;
+    }
+  } catch (e) {}
+  return out;
+}
 const DATE8 = s => /^\d{8}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
 // /vi/<YYYYMMDD>: Liste der Vorlagen des Tages
 async function viList(date, ctx) {
   const d = await viLoad(date, ctx);
   let issues = d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })), source = 'voteinfo';
-  if (!issues.length) { // VoteInfo hat die Datei erst am Abstimmungssonntag: Titel (deutsch) von admin.ch
-    const t = await adminPreview(date, ctx);
-    issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch';
+  if (!issues.length) { // VoteInfo hat die Datei erst am Abstimmungssonntag: Titel aus VeWork (rm/de/it), sonst deutsche Titel von admin.ch
+    const ve = await veTitles(date, ctx), ks = Object.keys(ve).filter(k => /_(e|gr)\d+$/.test(k)).sort((a, b) => (a.includes('_e') ? 0 : 1) - (b.includes('_e') ? 0 : 1) || parseInt(a.split('_')[1].replace(/\D/g, '')) - parseInt(b.split('_')[1].replace(/\D/g, '')));
+    issues = ks.map(k => ({ code: k, kind: k.includes('_e') ? 'eidg' : 'kant', title: ve[k], sub: '' })); if (issues.length) source = 'vework';
+    else { const t = await adminPreview(date, ctx); issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch'; }
   }
   return new Response(JSON.stringify({ date, source, issues }), { headers: JSONH(d.t) });
 }
@@ -193,8 +217,9 @@ async function viList(date, ctx) {
 async function viData(code, ctx) {
   const date = code.slice(0, 8), d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
   if (!it) { // vor dem Sonntag: nur der (deutsche) Titel von admin.ch, soweit bekannt
-    const m = code.match(/^\d{8}_e(\d+)$/), t = m && !d.items.length ? (await adminPreview(date, ctx))[+m[1] - 1] : null;
-    return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: { de: t }, sub: '', kind: 'eidg' } : null }), { headers: JSONH(Date.now()) });
+    const m = code.match(/^\d{8}_e(\d+)$/), v = (await veTitles(date, ctx))[code];
+    const t = v || (m && !d.items.length ? ((await adminPreview(date, ctx))[+m[1] - 1] ? { de: (await adminPreview(date, ctx))[+m[1] - 1] } : null) : null);
+    return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: t, sub: '', kind: m ? 'eidg' : 'kant' } : null }), { headers: JSONH(Date.now()) });
   }
   return new Response(JSON.stringify({ code, issue: { title: it.title, sub: it.sub, kind: it.kind }, cc: viCc(it) }), { headers: JSONH(d.t) });
 }
@@ -220,6 +245,7 @@ export default {
     if (parts[0] === 'vework') parts.shift();
     try {
       if (parts.length === 2 && parts[0] === 'vi' && DATE8(parts[1])) return viList(parts[1], ctx);
+      if (parts.length === 2 && parts[0] === 'titles' && DATE8(parts[1])) return new Response(JSON.stringify(await veTitles(parts[1], ctx)), { headers: JSONH(Date.now()) });
       if (parts.length === 2 && parts[0] === 'data' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return viData(parts[1], ctx);
       if (parts.length === 3 && parts[0] === 'vi' && /^\d{8}$/.test(parts[1]) && (parts[2] === 'eidg' || parts[2] === 'kant')) return voteinfo(parts[1], parts[2], ctx);
       if (parts.length === 1 && parts[0] === 'dates') return veworkDates(env, ctx);

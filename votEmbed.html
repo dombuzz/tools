@@ -229,17 +229,37 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 
   /* ---------- JSON von VoteInfo einlesen: nur Graubünden (Kantonsnummer 18) ---------- */
   var de = function (t) { if (Array.isArray(t)) { var x = t.filter(function (e) { return e && e.langKey === 'de'; })[0] || t[0]; return x ? String(x.text || '').trim() : ''; } return String(t || '').trim(); };
+  var tl = function (t) { var o = {}; (Array.isArray(t) ? t : []).forEach(function (e) { var x = e && String(e.text || '').trim(); if (x && e.langKey) o[e.langKey] = x; }); return o; };
   var rowsOf = function (gem) { var o = {}; (gem || []).forEach(function (g) { var r = g.resultat || {}, ja = r.jaStimmenInProzent, nein = r.neinStimmenInProzent; if (nein == null && ja != null) nein = 100 - ja; o[String(g.geoLevelnummer)] = { de: g.geoLevelname, ja: ja, nein: nein, fin: r.gebietAusgezaehlt !== false && ja != null, part: r.stimmbeteiligungInProzent }; }); return o; };
   var isGR = function (c) { return String(c.geoLevelnummer) === '18' || c.geoLevelname === 'GR'; };
+  /* Kennung «YYYYMMDD_e1» / «_gr1» wie im Worker: nach Anzeigereihenfolge, Gegenvorschläge mit Buchstaben */
+  function codes(d) {
+    [['e', 'Federal'], ['k', 'Chantunal']].forEach(function (g) {
+      var it = Object.keys(store).map(function (k) { return store[k]; }).filter(function (x) { return x.date === d && x.id.charAt(0) === g[0]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      var pre = g[0] === 'e' ? 'e' : 'gr', num = {}, n = 0, sub = {};
+      it.forEach(function (x) { if (x.main == null) num[x.id.slice(1)] = ++n; });
+      it.forEach(function (x) { x.code = d + '_' + (x.main == null ? pre + num[x.id.slice(1)] : pre + (num[String(x.main)] || 0) + String.fromCharCode(96 + (sub[x.main] = (sub[x.main] || 0) + 1))); });
+    });
+  }
+  /* Fehlende Sprachen der Titel (rm/it) aus VeWork über den Worker ergänzen */
+  var veGot = {};
+  function veFill(d) {
+    if (!/^\d{8}$/.test(String(d)) || veGot[d]) return; veGot[d] = 1;
+    fetch(WORKER + 'titles/' + d).then(function (r) { return r.ok ? r.json() : {}; }).then(function (ve) {
+      Object.keys(store).forEach(function (k) { var x = store[k], v = ve[x.code]; if (!v || x.date !== d) return; x.titles = x.titles || {}; ['de', 'rm', 'it'].forEach(function (l) { if (!x.titles[l] && v[l]) x.titles[l] = v[l]; }); });
+      if (cur) embed();
+    }).catch(function () {});
+  }
   function ingest(text, name) {
     var j; try { j = JSON.parse(text); } catch (e) { return note('«' + name + '» ist kein gültiges JSON.', true); }
     var n = 0, d = j.abstimmtag, ts = j.timestamp;
     if (j.schweiz && j.schweiz.vorlagen) {
-      j.schweiz.vorlagen.forEach(function (v) { var gr = (v.kantone || []).filter(isGR)[0]; if (!gr) return; store['e' + v.vorlagenId] = { id: 'e' + v.vorlagenId, kind: 'Federal', title: de(v.vorlagenTitel), date: d, ts: ts, fin: v.vorlageBeendet, total: gr.resultat, rows: rowsOf(gr.gemeinden), sort: 0 + '' + v.reihenfolgeAnzeige }; n++; });
+      j.schweiz.vorlagen.forEach(function (v) { var gr = (v.kantone || []).filter(isGR)[0]; if (!gr) return; store['e' + v.vorlagenId] = { id: 'e' + v.vorlagenId, kind: 'Federal', title: de(v.vorlagenTitel), titles: tl(v.vorlagenTitel), main: v.hauptvorlagenId, order: v.reihenfolgeAnzeige, date: d, ts: ts, fin: v.vorlageBeendet, total: gr.resultat, rows: rowsOf(gr.gemeinden), sort: 0 + '' + v.reihenfolgeAnzeige }; n++; });
     } else if (j.kantone) {
       var gr = j.kantone.filter(isGR)[0];
-      if (gr) (gr.vorlagen || []).forEach(function (v) { store['k' + v.vorlagenId] = { id: 'k' + v.vorlagenId, kind: 'Chantunal', title: de(v.vorlagenTitel), date: d, ts: ts, fin: v.vorlageBeendet, total: v.resultat, rows: rowsOf(v.gemeinden), sort: 1 + '' + v.reihenfolgeAnzeige }; n++; });
+      if (gr) (gr.vorlagen || []).forEach(function (v) { store['k' + v.vorlagenId] = { id: 'k' + v.vorlagenId, kind: 'Chantunal', title: de(v.vorlagenTitel), titles: tl(v.vorlagenTitel), main: v.hauptvorlagenId, order: v.reihenfolgeAnzeige, date: d, ts: ts, fin: v.vorlageBeendet, total: v.resultat, rows: rowsOf(v.gemeinden), sort: 1 + '' + v.reihenfolgeAnzeige }; n++; });
     } else return note('«' + name + '»: structura nunenconuschenta (ni «schweiz» ni «kantone»).', true);
+    codes(d); veFill(d);
     files.push(name + ' (' + n + ' votaziun' + (n === 1 ? '' : 's') + ' per il Grischun, stato ' + String(ts || '').replace('T', ' ') + ')');
     $('loaded').className = 'note ok'; $('loaded').innerHTML = files.map(esc).join('<br>') + (n ? '' : '<br><span class="bad">Il Grischun na cumpara betg en quest file.</span>');
     fillSel();
@@ -453,7 +473,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     var d = Object.keys(s.rows).map(function (b) { var r = s.rows[b]; return [b, r1(r.ja), r.fin ? 1 : 0, encodeURIComponent(r.de)].join('~'); }).join(';');
     var ts = String(s.ts || '').replace('T', ' ').slice(11, 16);
     var u = 'https://tools.dombuzz.ch/votEmbed?d=' + encodeURIComponent(d) + '&lang=' + $('elang').value + ($('etheme').value !== 'auto' ? '&theme=' + $('etheme').value : '') +
-      ($('etitle').checked ? '&title=1&t=' + encodeURIComponent(s.title) : '') + ($('eres').checked ? '&res=1&ja=' + r1(t.jaStimmenInProzent) + (t.stimmbeteiligungInProzent != null ? '&pa=' + r1(t.stimmbeteiligungInProzent) : '') + '&fin=' + (s.fin ? 1 : 0) : '') +
+      ($('etitle').checked ? '&title=1&t=' + encodeURIComponent(s.title) + ['rm:tr', 'it:ti', 'fr:tf'].map(function (z) { var a = z.split(':'), x = s.titles && s.titles[a[0]]; return x && x !== s.title ? '&' + a[1] + '=' + encodeURIComponent(x) : ''; }).join('') : '') + ($('eres').checked ? '&res=1&ja=' + r1(t.jaStimmenInProzent) + (t.stimmbeteiligungInProzent != null ? '&pa=' + r1(t.stimmbeteiligungInProzent) : '') + '&fin=' + (s.fin ? 1 : 0) : '') +
       ($('eleg').checked ? '&leg=1' : '') + ($('eupd').checked ? '&upd=1&ts=' + encodeURIComponent(ts) : '') + ($('esrc').checked ? '' : '&src=0');
     var ex = 18 + ($('etitle').checked ? 50 : 0) + ($('eres').checked ? 30 : 0) + ($('eleg').checked ? 26 : 0) + ($('esrc').checked || $('eupd').checked ? 24 : 0), W = 700, H = Math.round(W / 1.4 + ex);
     $('ecode').value = '<iframe src="' + u + '" style="width:100%;aspect-ratio:' + W + '/' + H + ';border:0" loading="lazy" title="' + esc(s.title) + '"></iframe>';
@@ -521,7 +541,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
           var sv = await fetch('/lab/gr-gemeinden-umrisse.svg').then(function (r) { if (!r.ok) throw new Error('svg'); return r.text(); });
           var recsD = Q.get('d').split(';').map(function (z) { var a = z.split('~'), ja = a[1] === '' || a[1] == null ? null : +a[1] / 10; return { bfs_number: a[0], name: { de: a[3] ? decodeURIComponent(a[3]) : '' }, finished: a[2] === '1', results: ja == null ? null : { poll_data: { yes_votes_percentage: ja, no_votes_percentage: 100 - ja } } }; });
           var tj = Q.get('ja'), fn = Q.get('fin') === '1';
-          setT('eT', Q.get('t') || ''); setT('eS', '');
+          setT('eT', Q.get(L === 'rm' ? 'tr' : L === 'it' ? 'ti' : L === 'fr' ? 'tf' : 't') || Q.get('t') || ''); setT('eS', '');
           if ($('eR')) { if (tj != null && tj !== '') $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(+tj / 10) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(100 - tj / 10) + '</b></span><span>' + (fn ? esc(T.fin) : '') + '</span>' + (Q.get('pa') ? '<span>' + esc(T.pa) + ' ' + fmtPct(+Q.get('pa') / 10) + '</span>' : ''); else $('eR').textContent = T.wait; }
           $('map').innerHTML = sv.slice(sv.indexOf('<svg'));
           color({ records: recsD }); if (selBfs) showTip();
@@ -643,7 +663,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('list').textContent = 'Chargel …';
     getJ(API + 'vi/' + d8).then(function (r) {
       if (tok !== listTok) return;
-      var iss = r.j.issues || [], pre = '', adm = r.j.source === 'admin.ch';
+      var iss = r.j.issues || [], pre = '', adm = r.j.source === 'admin.ch', vw = r.j.source === 'vework';
+      if (vw) pre = '<p class="note" style="margin:0 0 8px">Titels provisorics da VeWork – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.</p>';
       if (adm) pre = '<p class="note" style="margin:0 0 8px">Titels provisorics (tudestg) da admin.ch – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.</p>';
       if (!iss.length || adm) { /* Datei von VoteInfo gibt es erst am Abstimmungssonntag: Kennungen trotzdem vorbereiten */
         if (!iss.length) {
