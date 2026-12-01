@@ -663,8 +663,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('list').textContent = 'Chargel …';
     getJ(API + 'vi/' + d8).then(function (r) {
       if (tok !== listTok) return;
-      var iss = r.j.issues || [], pre = '', adm = r.j.source === 'admin.ch', vw = r.j.source === 'vework';
-      if (vw) pre = '<p class="note" style="margin:0 0 8px">Titels provisorics da VeWork – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.</p>';
+      var iss = r.j.issues || [], pre = '', adm = r.j.source === 'admin.ch';
       if (adm) pre = '<p class="note" style="margin:0 0 8px">Titels provisorics (tudestg) da admin.ch – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.</p>';
       if (!iss.length || adm) { /* Datei von VoteInfo gibt es erst am Abstimmungssonntag: Kennungen trotzdem vorbereiten */
         if (!iss.length) {

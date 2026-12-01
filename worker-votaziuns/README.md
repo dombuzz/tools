@@ -30,3 +30,6 @@ Adresse in diesen Dateien ersetzen (jeweils eine Konstante):
 - Dashboard/`votaziuns.html` prüfen: `grep -rn "workers.dev" --include=*.html .`
 - Danach `sw.js` nicht nötig (keine gemeinsame Datei), aber `/de/` neu erzeugen lassen (läuft automatisch).
 - Bereits verteilte CSV-Links (Datawrapper) und iframe-Codes zeigen weiter auf den alten Worker. Der alte Worker darf die `vework`-Routen deshalb bis zum Ersatz behalten; erst danach entfernen.
+
+## Quellen (Stand 01.12.2026)
+`/vi/`, `/data/` und `/csv/<YYYYMMDD_e1>` fragen zuerst VeWork ab (die Staatskanzlei betreibt die Plattform weiter). Liefert VeWork den Tag oder die Vorlage nicht oder in unbrauchbarem Format, springt der Worker automatisch auf VoteInfo (OpenData.swiss) zurück, danach auf die deutschen Titel von admin.ch. Die Kennungen sind in beiden Quellen gleich.

@@ -183,10 +183,10 @@ async function adminPreview(date, ctx) {
   ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 900) } })));
   return titles;
 }
-// Titel in Rumantsch/Italienisch/Deutsch aus VeWork (polling_days.json), Schlüssel = Kennung «YYYYMMDD_e1». Ergänzt fehlende Sprachen der VoteInfo-Titel
-// und liefert vor dem Sonntag schon die Titel, falls VeWork den Tag kennt.
-async function veTitles(date, ctx) {
-  const out = {};
+// ---------- Quelle 1: VeWork (polling_days.json, issues/<id>/counting_circles.json); Rückfall: VoteInfo ----------
+// Vorlagen eines Tages aus VeWork mit Kennung «YYYYMMDD_e1» / «_gr1». Titel wie bisher: einfache Vorlagen kurzer Titel, komplexe der volle.
+async function veDay(date, ctx) {
+  const out = [];
   try {
     const f = await veworkFetch('polling_days.json', ctx, 300, 'csv/'); if (f.status !== 200) return out;
     const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8);
@@ -194,47 +194,72 @@ async function veTitles(date, ctx) {
     const by = {}; day.issues.forEach(i => { by[i.id] = i; });
     for (const i of day.issues) {
       if (!i.frontend_id || !(i.type === 'poll_simple' || i.type === 'poll_complex')) continue;
-      const m = (i.poll_info && i.poll_info.main_poll_id && by[i.poll_info.main_poll_id]) || i, t = {};
-      for (const l of ['de', 'rm', 'it']) { const x = String((m.title && m.title[l]) || (m.short_title && m.short_title[l]) || '').trim(); if (x) t[l] = x; }
-      out[veworkCode(iso, i)] = t;
+      const code = veworkCode(iso, i); if (!/_(e|gr)\d+[a-z]?$/.test(code)) continue;
+      const m = (i.poll_info && i.poll_info.main_poll_id && by[i.poll_info.main_poll_id]) || i, st = i.poll_info && i.poll_info.subtype, t = {};
+      const a = m.type === 'poll_complex' ? ['title', 'short_title'] : ['short_title', 'title'];
+      for (const l of ['de', 'rm', 'it']) { const x = String((m[a[0]] && m[a[0]][l]) || (m[a[1]] && m[a[1]][l]) || '').trim(); if (x) t[l] = x; }
+      out.push({ code, id: i.id, kind: code.includes('_e') ? 'eidg' : 'kant', title: t, sub: st === 'alternative_draft' ? 'alt' : st === 'tie_break' ? 'tb' : '' });
     }
+    const key = c => [c.includes('_e') ? 0 : 1, parseInt(c.split('_')[1].replace(/\D/g, '')), c.slice(-1)];
+    out.sort((a, b) => { const x = key(a.code), y = key(b.code); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); });
   } catch (e) {}
   return out;
+}
+async function veTitles(date, ctx) { const o = {}; (await veDay(date, ctx)).forEach(x => { o[x.code] = x.title; }); return o; }
+// Gemeinderesultate einer VeWork-Vorlage im Format der Karte (ohne die mitgelieferte SVG-Karte); null, wenn nichts Brauchbares kommt
+async function veCc(id, ctx, ttl, pre) {
+  try {
+    const f = await veworkFetch('issues/' + id + '/counting_circles.json', ctx, ttl, pre); if (f.status !== 200) return null;
+    const d = JSON.parse(f.body), cc = d.data || d; if (!cc || !Array.isArray(cc.records) || !cc.records.length) return null;
+    const { map, ...rest } = cc; return { cc: rest, t: f.t };
+  } catch (e) { return null; }
 }
 const DATE8 = s => /^\d{8}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
 // /vi/<YYYYMMDD>: Liste der Vorlagen des Tages
 async function viList(date, ctx) {
+  const ve = await veDay(date, ctx);
+  if (ve.length) return new Response(JSON.stringify({ date, source: 'vework', issues: ve.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })) }), { headers: JSONH(Date.now()) });
   const d = await viLoad(date, ctx);
   let issues = d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })), source = 'voteinfo';
-  if (!issues.length) { // VoteInfo hat die Datei erst am Abstimmungssonntag: Titel aus VeWork (rm/de/it), sonst deutsche Titel von admin.ch
-    const ve = await veTitles(date, ctx), ks = Object.keys(ve).filter(k => /_(e|gr)\d+$/.test(k)).sort((a, b) => (a.includes('_e') ? 0 : 1) - (b.includes('_e') ? 0 : 1) || parseInt(a.split('_')[1].replace(/\D/g, '')) - parseInt(b.split('_')[1].replace(/\D/g, '')));
-    issues = ks.map(k => ({ code: k, kind: k.includes('_e') ? 'eidg' : 'kant', title: ve[k], sub: '' })); if (issues.length) source = 'vework';
-    else { const t = await adminPreview(date, ctx); issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch'; }
+  if (!issues.length) { // weder VeWork noch VoteInfo kennen den Tag: deutsche Titel von admin.ch
+    const t = await adminPreview(date, ctx);
+    issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch';
   }
   return new Response(JSON.stringify({ date, source, issues }), { headers: JSONH(d.t) });
 }
 // /data/<code>: eine Vorlage für die Karte. Gibt es die Datei noch nicht (vor dem Abstimmungssonntag), kommt pending:true statt eines Fehlers.
 async function viData(code, ctx) {
-  const date = code.slice(0, 8), d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
-  if (!it) { // vor dem Sonntag: nur der (deutsche) Titel von admin.ch, soweit bekannt
-    const m = code.match(/^\d{8}_e(\d+)$/), v = (await veTitles(date, ctx))[code];
+  const date = code.slice(0, 8), ve = (await veDay(date, ctx)).find(x => x.code === code);
+  if (ve) { const c = await veCc(ve.id, ctx, 30, ''); if (c) return new Response(JSON.stringify({ code, source: 'vework', issue: { title: ve.title, sub: ve.sub, kind: ve.kind }, cc: c.cc }), { headers: JSONH(c.t) }); }
+  const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code); // Rückfall: VoteInfo
+  if (!it) { // vor dem Sonntag: nur der Titel (VeWork, sonst deutsch von admin.ch), soweit bekannt
+    const m = code.match(/^\d{8}_e(\d+)$/), v = ve ? ve.title : null;
     const t = v || (m && !d.items.length ? ((await adminPreview(date, ctx))[+m[1] - 1] ? { de: (await adminPreview(date, ctx))[+m[1] - 1] } : null) : null);
     return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: t, sub: '', kind: m ? 'eidg' : 'kant' } : null }), { headers: JSONH(Date.now()) });
   }
   return new Response(JSON.stringify({ code, issue: { title: it.title, sub: it.sub, kind: it.kind }, cc: viCc(it) }), { headers: JSONH(d.t) });
 }
-async function viCsv(code, env, ctx) {
-  const hdr = { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
-  const d = await viLoad(code.slice(0, 8), ctx), it = d.items.find(x => x.code === code);
-  const rows = ['bfs,name,gea,na,status'];
-  if (!it && !d.items.length) return new Response('﻿' + rows.join('\n') + '\n', { headers: hdr }); // Tag noch ohne Daten: nur Kopfzeile
-  if (!it) return new Response('error\nunknown id', { status: 404, headers: hdr });
+function csvText(records) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', rd = v => (v == null || isNaN(v)) ? '' : (Math.round(v * 10) / 10).toFixed(1);
-  for (const r of viCc(it).records) {
-    const pd = r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd ? pd.no_votes_percentage : null;
-    rows.push([r.bfs_number, q(RM_NAMES[r.name.de] || r.name.de), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
+  const rows = ['bfs,name,gea,na,status'];
+  for (const r of records || []) {
+    const pd = r.results && r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd && pd.no_votes_percentage != null ? pd.no_votes_percentage : (y == null ? null : 100 - y);
+    rows.push([r.bfs_number, q(RM_NAMES[r.name && r.name.de] || (r.name && (r.name.rm || r.name.de))), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
   }
-  return new Response('﻿' + rows.join('\n') + '\n', { headers: hdr });
+  // BOM, damit Datawrapper (und Excel) die Datei sicher als UTF-8 lesen (sonst «MustÃ©r»)
+  return '\uFEFF' + rows.join('\n') + '\n';
+}
+async function viCsv(code, env, ctx) {
+  const date = code.slice(0, 8), ve = (await veDay(date, ctx)).find(x => x.code === code);
+  const hdr = ttl => ({ 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=' + ttl, 'Access-Control-Allow-Origin': '*' });
+  if (ve) { // Quelle 1: VeWork (am Abstimmungstag 12–17 Uhr alle 90 s, sonst höchstens stündlich)
+    const ttl = (await veworkLive(env, ctx)) ? 90 : 3600, c = await veCc(ve.id, ctx, ttl, 'csv/');
+    if (c) return new Response(csvText(c.cc.records), { headers: hdr(ttl) });
+  }
+  // Rückfall: VoteInfo
+  const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
+  if (!it && !(d.items.length === 0)) return new Response('error\nunknown id', { status: 404, headers: hdr(60) });
+  return new Response(csvText(it ? viCc(it).records : []), { headers: hdr(60) }); // Tag noch ohne Daten: nur Kopfzeile
 }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*', 'Access-Control-Expose-Headers': 'X-Fetched' };
 export default {
