@@ -3,10 +3,12 @@
 Eigenständiger Cloudflare Worker nur für die Abstimmungsdaten. Er enthält dasselbe wie die `vework`-Routen im Haupt-Worker (`worker/index.js`), aber ohne Datenbank (nur Cache API).
 
 ## Pfade
-- `/days` – VeWork-Abstimmungstage
-- `/cc/<id>` – Gemeinderesultate einer Vorlage (numerische VeWork-ID)
-- `/csv/<id oder YYYYMMDD_e1 / YYYYMMDD_gr1>` – CSV für Datawrapper
+- `/days` – VeWork-Abstimmungstage (nur noch für die Sicherungskopie votEmbed_2026)
+- `/cc/<id>` – Gemeinderesultate einer Vorlage (numerische VeWork-ID, nur Sicherungskopie)
+- `/csv/<YYYYMMDD_e1 / YYYYMMDD_gr1>` – CSV für Datawrapper, aus VoteInfo (numerische ID = VeWork, nur Sicherungskopie)
 - `/vi/<YYYYMMDD>/<eidg|kant>` – VoteInfo-Datei (OpenData.swiss) mit CORS, 60 s im Cache; Quelle ab 2027
+- `/vi/<YYYYMMDD>` – Vorlagen des Tages aus VoteInfo (Graubünden) mit Kennung `YYYYMMDD_e1` / `_gr1`
+- `/data/<code>` – eine Vorlage für die Karte (`pending:true`, solange VoteInfo die Datei noch nicht hat); Quelle von `votEmbed` ab 2027, ohne VeWork
 - `/dates` – Abstimmungssonntage (aus VeWork `polling_days.json`, ergänzt durch Bundeskanzlei-Termine und gr.ch; 6 h im Cache)
 - Alle Pfade gehen auch mit Präfix `/vework/…`, damit nur die Domain in den Seiten geändert werden muss.
 

@@ -8,7 +8,7 @@ const MONATE = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, j
 // Grundstock: Abstimmungssonntage laut Bundeskanzlei (bk.admin.ch/de/blanko-abstimmungstermine, Stand 30.11.2026, ohne Nationalratswahlen). Die Tabelle dort ist ein eingebettetes Diagramm von visualize.admin.ch und lässt sich nicht lesen; deshalb von Hand hier, ergänzt um das, was die Monatsabfrage und VeWork melden.
 const VOTE_SEED = ['2027-02-28', '2027-06-06', '2028-03-19', '2028-06-11', '2028-09-24', '2028-11-26', '2029-03-04', '2029-05-27', '2029-09-23', '2029-11-25', '2030-03-24', '2030-06-16', '2030-09-22', '2030-11-24', '2031-03-16', '2031-06-08', '2032-02-29', '2032-05-23', '2032-09-26', '2032-11-28', '2033-03-20', '2033-06-12', '2033-09-25', '2033-11-27', '2034-03-12', '2034-06-04', '2034-09-24', '2034-11-26', '2035-02-25', '2035-05-20', '2036-03-16', '2036-06-08', '2036-09-28', '2036-11-30', '2037-03-08', '2037-05-31', '2037-09-27', '2037-11-29', '2038-03-28', '2038-06-20', '2038-09-26', '2038-11-28', '2039-03-13', '2039-06-05', '2040-03-04', '2040-05-27'];
 async function scanVoteDates(env, ctx) {
-  const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx'];
+  const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'];
   const found = new Set(VOTE_SEED), n = {};
   for (const u of srcs) {
     try {
@@ -36,7 +36,7 @@ async function scanVoteDates(env, ctx) {
   return { dates, n, found: found.size };
 }
 async function veworkDates(env, ctx) {
-  const key = new Request('https://vework-cache.dombuzz.ch/votedates3'), cache = caches.default;
+  const key = new Request('https://vework-cache.dombuzz.ch/votedates4'), cache = caches.default;
   const hit = await cache.match(key);
   const out = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   if (hit) return out(await hit.json());
@@ -73,12 +73,7 @@ async function veworkLive(env, ctx) {
 // Kennung «YYYYMMDD_e1» (eidgenössisch) bzw. «YYYYMMDD_gr1» (kantonal) aus Datum und frontend_id der Vorlage; reine Zahlen bleiben die VeWork-ID
 const veworkCode = (date, i) => { let f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); f = f.replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return String(date).replace(/-/g, '') + '_' + f; };
 async function veworkCsv(id, env, ctx) {
-  if (!/^\d+$/.test(id)) { // Kennung auflösen
-    const dd = await veworkFetch('polling_days.json', ctx, 300, 'csv/');
-    let hit = null; try { for (const d of JSON.parse(dd.body).data) for (const i of d.issues) if (i.frontend_id && veworkCode(d.date, i) === id) hit = i.id; } catch (e) {}
-    if (hit == null) return new Response('error\nunknown id', { status: 404, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Access-Control-Allow-Origin': '*' } });
-    id = String(hit);
-  }
+  if (!/^\d+$/.test(id)) return viCsv(id, env, ctx); // Kennung «YYYYMMDD_e1»: aus VoteInfo; reine Zahlen = VeWork-ID (nur für die Sicherungskopie votEmbed_2026)
   // in der Zeitspanne alle 90 s neue Daten von VeWork, sonst höchstens stündlich (eigener Cache-Schlüssel, getrennt von der Embed-Karte)
   const ttl = (await veworkLive(env, ctx)) ? 90 : 3600;
   const f = await veworkFetch('issues/' + id + '/counting_circles.json', ctx, ttl, 'csv/');
@@ -95,17 +90,91 @@ async function veworkCsv(id, env, ctx) {
   return new Response('\uFEFF' + rows.join('\n') + '\n', { headers: hdr });
 }
 
-// VoteInfo (OpenData.swiss): reicht die JSON-Dateien von ogd-static.voteinfo-app.ch mit CORS durch, 60 s im Cache. Nur feste Adresse, nur Datum + eidg/kant.
-async function voteinfo(date, kind, ctx) {
+// ---------- VoteInfo (OpenData.swiss, ogd-static.voteinfo-app.ch) ----------
+// Ab 2027 die einzige Quelle: Abstimmungsdaten des Kantons Graubünden kommen aus VoteInfo. Fester Host, nur Datum + eidg/kant.
+const JSONH = (t, extra) => ({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(t), ...(extra || {}) });
+async function viGet(date, kind, ctx, ttl = 60) {
   const key = new Request('https://vework-cache.dombuzz.ch/vi/' + date + kind), cache = caches.default;
-  const hdr = t => ({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(t) });
   const hit = await cache.match(key);
-  if (hit) return new Response(await hit.text(), { headers: hdr(hit.headers.get('X-Fetched') || Date.now()) });
+  if (hit) return { status: 200, body: await hit.text(), t: hit.headers.get('X-Fetched') || Date.now() };
   const r = await fetch('https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-' + date + '-' + (kind === 'eidg' ? 'eidgAbstimmung' : 'kantAbstimmung') + '.json', { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
-  if (!r.ok) return new Response(JSON.stringify({ error: 'voteinfo', status: r.status }), { status: r.status === 404 ? 404 : 502, headers: hdr(Date.now()) });
+  if (!r.ok) return { status: r.status === 404 ? 404 : 502, body: JSON.stringify({ error: 'voteinfo', status: r.status }), t: Date.now() };
   const body = await r.text(), t = Date.now();
-  ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=60', 'X-Fetched': String(t) } })));
-  return new Response(body, { headers: hdr(t) });
+  ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=' + ttl, 'X-Fetched': String(t) } })));
+  return { status: 200, body, t };
+}
+async function voteinfo(date, kind, ctx) {
+  const f = await viGet(date, kind, ctx);
+  return new Response(f.body, { status: f.status, headers: JSONH(f.t) });
+}
+const viIsGR = c => String(c.geoLevelnummer) === '18' || c.geoLevelname === 'GR';
+const viTitle = t => { const o = {}; (Array.isArray(t) ? t : []).forEach(e => { const x = String((e && e.text) || '').trim(); if (x && e.langKey) o[e.langKey] = x; }); return o; };
+const viNum = v => (v == null || isNaN(v)) ? null : +v;
+// Vorlagen des Tages (nur Graubünden) mit Kennung «YYYYMMDD_e1» (eidgenössisch) bzw. «YYYYMMDD_gr1» (kantonal) in der Anzeigereihenfolge;
+// Gegenvorschlag/Stichfrage bekommen den Buchstaben a, b hinter der Nummer der Hauptvorlage.
+function viIssues(date, files) {
+  const out = [];
+  for (const kind of ['eidg', 'kant']) {
+    let items = [];
+    const j = files[kind];
+    if (kind === 'eidg' && j && j.schweiz) for (const v of j.schweiz.vorlagen || []) { const gr = (v.kantone || []).find(viIsGR) || {}; items.push({ v, res: gr.resultat || null, gem: gr.gemeinden || [] }); }
+    if (kind === 'kant' && j && j.kantone) { const gr = j.kantone.find(viIsGR); for (const v of (gr && gr.vorlagen) || []) items.push({ v, res: v.resultat || null, gem: v.gemeinden || [] }); }
+    items.sort((a, b) => (a.v.reihenfolgeAnzeige || 0) - (b.v.reihenfolgeAnzeige || 0));
+    const pre = kind === 'eidg' ? 'e' : 'gr', num = {}, subs = {}, title = {};
+    let n = 0;
+    items.forEach(x => { if (x.v.hauptvorlagenId == null) { num[x.v.vorlagenId] = ++n; title[x.v.vorlagenId] = viTitle(x.v.vorlagenTitel); } });
+    for (const x of items) {
+      const h = x.v.hauptvorlagenId; let code, sub = '';
+      if (h == null) code = pre + num[x.v.vorlagenId];
+      else { subs[h] = (subs[h] || 0) + 1; code = pre + (num[h] || 0) + String.fromCharCode(96 + subs[h]); sub = subs[h] === 1 ? 'alt' : 'tb'; }
+      const own = viTitle(x.v.vorlagenTitel);
+      out.push({ code: date + '_' + code, kind, title: (h != null && title[h]) || own, sub, res: x.res, gem: x.gem });
+    }
+  }
+  return out;
+}
+// Aufbereitung im Format der Karte: Gemeinden als records, Gesamtergebnis in totals
+function viCc(it) {
+  const recs = it.gem.map(g => {
+    const r = g.resultat || {}, ja = viNum(r.jaStimmenInProzent);
+    return { bfs_number: String(g.geoLevelnummer), name: { de: g.geoLevelname }, finished: !!r.gebietAusgezaehlt, results: { poll_data: ja == null ? null : { yes_votes_percentage: ja, no_votes_percentage: 100 - ja } } };
+  });
+  const r = it.res || {}, ja = viNum(r.jaStimmenInProzent);
+  return {
+    totals: { progress: { number_of_finished_counting_circles: recs.filter(x => x.finished).length, total_number_of_counting_circles: recs.length },
+      results: { poll_data: ja == null ? null : { yes_votes_percentage: ja, no_votes_percentage: 100 - ja }, participation: viNum(r.stimmbeteiligungInProzent) } },
+    records: recs
+  };
+}
+async function viLoad(date, ctx) {
+  const files = {}, ts = {};
+  await Promise.all(['eidg', 'kant'].map(async k => { const f = await viGet(date, k, ctx); if (f.status === 200) { try { files[k] = JSON.parse(f.body); ts[k] = f.t; } catch (e) {} } }));
+  return { items: viIssues(date, files), t: Math.max(0, ...Object.values(ts).map(Number)) || Date.now() };
+}
+const DATE8 = s => /^\d{8}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
+// /vi/<YYYYMMDD>: Liste der Vorlagen des Tages
+async function viList(date, ctx) {
+  const d = await viLoad(date, ctx);
+  return new Response(JSON.stringify({ date, issues: d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })) }), { headers: JSONH(d.t) });
+}
+// /data/<code>: eine Vorlage für die Karte. Gibt es die Datei noch nicht (vor dem Abstimmungssonntag), kommt pending:true statt eines Fehlers.
+async function viData(code, ctx) {
+  const date = code.slice(0, 8), d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
+  if (!it) return new Response(JSON.stringify({ pending: true, code }), { headers: JSONH(Date.now()) });
+  return new Response(JSON.stringify({ code, issue: { title: it.title, sub: it.sub, kind: it.kind }, cc: viCc(it) }), { headers: JSONH(d.t) });
+}
+async function viCsv(code, env, ctx) {
+  const hdr = { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
+  const d = await viLoad(code.slice(0, 8), ctx), it = d.items.find(x => x.code === code);
+  const rows = ['bfs,name,gea,na,status'];
+  if (!it && !d.items.length) return new Response('﻿' + rows.join('\n') + '\n', { headers: hdr }); // Tag noch ohne Daten: nur Kopfzeile
+  if (!it) return new Response('error\nunknown id', { status: 404, headers: hdr });
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', rd = v => (v == null || isNaN(v)) ? '' : (Math.round(v * 10) / 10).toFixed(1);
+  for (const r of viCc(it).records) {
+    const pd = r.results.poll_data, y = pd ? pd.yes_votes_percentage : null, n = pd ? pd.no_votes_percentage : null;
+    rows.push([r.bfs_number, q(RM_NAMES[r.name.de] || r.name.de), rd(y), rd(n), y == null ? 'open' : r.finished ? 'final' : 'partial'].join(','));
+  }
+  return new Response('﻿' + rows.join('\n') + '\n', { headers: hdr });
 }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*', 'Access-Control-Expose-Headers': 'X-Fetched' };
 export default {
@@ -115,6 +184,8 @@ export default {
     const parts = new URL(request.url).pathname.split('/').filter(Boolean);
     if (parts[0] === 'vework') parts.shift();
     try {
+      if (parts.length === 2 && parts[0] === 'vi' && DATE8(parts[1])) return viList(parts[1], ctx);
+      if (parts.length === 2 && parts[0] === 'data' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return viData(parts[1], ctx);
       if (parts.length === 3 && parts[0] === 'vi' && /^\d{8}$/.test(parts[1]) && (parts[2] === 'eidg' || parts[2] === 'kant')) return voteinfo(parts[1], parts[2], ctx);
       if (parts.length === 1 && parts[0] === 'dates') return veworkDates(env, ctx);
       if (parts.length === 1 && parts[0] === 'days') return veworkData(['vework', 'days'], ctx);
@@ -123,7 +194,7 @@ export default {
     } catch (e) {
       return new Response(JSON.stringify({ error: 'worker', message: String(e).slice(0, 120) }), { status: 502, headers: { 'Content-Type': 'application/json', ...CORS } });
     }
-    if (parts.length === 0) return new Response('votaziuns: /days, /cc/<id>, /csv/<id>, /dates, /vi/<YYYYMMDD>/<eidg|kant>\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS } });
+    if (parts.length === 0) return new Response('votaziuns: /days, /cc/<id>, /csv/<id>, /dates, /vi/<YYYYMMDD>, /data/<code>\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS } });
     return new Response('Not found', { status: 404, headers: CORS });
   }
 };

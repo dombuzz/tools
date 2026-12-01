@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Charta da las vischnancas grischunas (VeWork) per integrar sco iframe, cun actualisaziun automatica.">
+<meta name="description" content="Charta da las vischnancas grischunas (VoteInfo) per integrar sco iframe, cun actualisaziun automatica.">
 <title>Vischnancas grischunas | Embed</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='21' y='4' width='22' height='26' rx='2.5' fill='%23ff4d64' fill-opacity='.7'/%3E%3Cpath fill-rule='evenodd' fill='%23ff4d64' d='M12 26h40a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V30a4 4 0 0 1 4-4zM20 31.5h24a1.5 1.5 0 0 1 0 3H20a1.5 1.5 0 0 1 0-3z'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -109,7 +109,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <main id="genUI" hidden>
   <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
   <h1>Vischnancas grischunas <span class="acc">| Embed</span></h1>
-  <p class="lead">Charta da las vischnancas dad ina votaziun (data da VeWork, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 17.00.</p>
+  <p class="lead">Charta da las vischnancas dad ina votaziun (datas da VoteInfo / opendata.swiss, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 17.00.</p>
 
   <section class="panel">
     <h2>1 · Tscherner la votaziun</h2>
@@ -194,7 +194,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   </div>
   <div class="hsec" id="h_embcard" hidden>
     <h3>4 · Embed per rtr.ch (stato d'ussa)</h3>
-    <p class="note" style="margin:0 0 10px">Il code cuntegna ils resultats d'ussa directamain en la colliaziun. La charta s'actualisescha betg sezza: suenter novs resultats chargiar danovamain il file e rimplazzar il code. Per ina charta live datti l'embed survart (VeWork).</p>
+    <p class="note" style="margin:0 0 10px">Il code cuntegna ils resultats d'ussa directamain en la colliaziun. La charta s'actualisescha betg sezza: suenter novs resultats chargiar danovamain il file e rimplazzar il code. Per ina charta live datti l'embed survart (VoteInfo).</p>
     <div class="row">
       <label class="f">Lingua<select id="h_elang"><option value="rm">Rumantsch</option><option value="de">Tudestg</option><option value="it">Talian</option></select></label>
       <label class="f">Colur dal fund<select id="h_etheme"><option value="auto">Transparent</option><option value="light">Cler</option><option value="dark">Stgir</option></select></label>
@@ -419,7 +419,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   };
   if (window.top === window) Promise.all([
     getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { addD(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
-    getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { addD(x.date, 'VeWork (Chantun Grischun)'); }); }).catch(function () {}),
     Promise.all(['echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'].map(function (id) {
       return getJ(CKAN + id).then(function (j) { ((j.result || {}).resources || []).forEach(function (r) { var m = /(\d{2})\.(\d{2})\.(\d{4})/.exec((r.name && (typeof r.name === 'string' ? r.name : r.name.de)) || (r.title && r.title.de) || ''); if (m) addD(m[3] + '-' + m[2] + '-' + m[1], 'opendata.swiss'); }); }).catch(function () {});
     }))
@@ -478,9 +477,6 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var getJ = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('HTTP ' + r.status); return { j: j, t: +r.headers.get('X-Fetched') || Date.now() }; }); }); };
-  /* Kennung «YYYYMMDD_e1» / «YYYYMMDD_gr1» aus Datum und frontend_id (gleiche Regel wie im Worker) */
-  var vcode = function (date, i) { var f = String(i.frontend_id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^(?:kt|kant|k|chant|ct|c)(?=\d)/, 'gr'); return date.replace(/-/g, '') + '_' + f; };
-  var isPoll = function (i) { return i.type === 'poll_simple' || i.type === 'poll_complex'; };
   var COL = ['#045a8d', '#1d6b98', '#367ba4', '#4f8caf', '#689cbb', '#c76676', '#be4d5f', '#b53348', '#ab1a31', '#a2001a'];
   var L = (Q.get('lang') || 'rm').toLowerCase(); if (['rm', 'de', 'it'].indexOf(L) < 0) L = 'rm';
   var D = {
@@ -491,16 +487,14 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   var T = D[L];
   var tr = function (o, lg) { lg = lg || L; return o ? (o[lg] || o.rm || o.de || o[Object.keys(o)[0]] || '') : ''; };
   var fmtPct = function (p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ',') + '%'; };
-  /* Gemeindenamen immer rumantsch (Schlüssel = deutscher Name in den VeWork-Daten) */
+  /* Gemeindenamen immer rumantsch (Schlüssel = deutscher Name in den VoteInfo-Daten) */
   var RM = {"Albula/Alvra":"Alvra","Andeer":"Andeer","Arosa":"Arosa","Avers":"Avras","Bergün Filisur":"Bravuogn Filisur","Bever":"Bever","Bonaduz":"Panaduz","Bregaglia":"Bregaglia","Breil/Brigels":"Breil","Brusio":"Brusio","Buseno":"Buseno","Calanca":"Calanca","Cama":"Cama","Castaneda":"Castaneda","Cazis":"Cazas","Celerina/Schlarigna":"Schlarigna","Chur":"Cuira","Churwalden":"Churwalden","Conters im Prättigau":"Conters","Davos":"Tavau","Disentis/Mustér":"Mustér","Domat/Ems":"Domat","Domleschg":"Tumleastga","Falera":"Falera","Felsberg":"Favugn","Ferrera":"Farera","Fideris":"Fideris","Fläsch":"Fläsch","Flerden":"Flerden","Flims":"Flem","Furna":"Furna","Fürstenau":"Farschno","Grono":"Grono","Grüsch":"Grüsch","Ilanz/Glion":"Glion","Jenaz":"Jenaz","Jenins":"Jenins","Klosters":"Claustra","Küblis":"Küblis","La Punt Chamues-ch":"La Punt Chamues-ch","Laax":"Laax","Landquart":"Landquart","Lantsch/Lenz":"Lantsch","Lostallo":"Lostallo","Lumnezia":"Lumnezia","Luzein":"Luzein","Madulain":"Madulain","Maienfeld":"Maiavilla","Malans":"Malans","Masein":"Masein","Medel (Lucmagn)":"Medel (Lucmagn)","Mesocco":"Mesocco","Muntogna da Schons":"Muntogna da Schons","Obersaxen Mundaun":"Sursaissa Mundaun","Pontresina":"Puntraschigna","Poschiavo":"Poschiavo","Rhäzüns":"Razén","Rheinwald":"Valragn","Rongellen":"Rongellen","Rossa":"Rossa","Rothenbrunnen":"Giuvaulta","Roveredo (GR)":"Roveredo","Safiental":"Stussavgia","Sagogn":"Sagogn","Samedan":"Samedan","Samnaun":"Samignun","San Vittore":"San Vittore","Santa Maria in Calanca":"Santa Maria in Calanca","S-chanf":"S-chanf","Scharans":"Scharans","Schiers":"Schiers","Schluein":"Schluein","Schmitten (GR)":"Ferrera (Schmitten)","Scuol":"Scuol","Seewis im Prättigau":"Seewis","Sils im Domleschg":"Seglias","Sils im Engadin/Segl":"Segl","Silvaplana":"Silvaplauna","Soazza":"Soazza","St. Moritz":"San Murezzan","Sufers":"Sufers","Sumvitg":"Sumvitg","Surses":"Surses","Tamins":"Tumein","Thusis":"Tusaun","Trimmis":"Trimmis","Trin":"Trin","Trun":"Trun","Tschappina":"Tschappina","Tujetsch":"Tujetsch","Untervaz":"Untervaz","Urmein":"Urmein","Val Müstair":"Val Müstair","Vals":"Val Son Pieder","Valsot":"Valsot","Vaz/Obervaz":"Vaz","Zernez":"Zernez","Zillis-Reischen":"Ziràn-Reschen","Zizers":"Zizers","Zuoz":"Zuoz"};
   var munName = function (n) { return n ? RM[n.de] || n.rm || n.de || '' : ''; };
-  var byId = {}, byCode = {};
+  var SVGT = null;
+  /* Titel einer Vorlage (Antwort des Workers: title = {de,fr,it,rm}, sub = alt|tb) */
   function titles(i, lg) {
     lg = lg || L; var X = D[lg];
-    var m = i.poll_info && i.poll_info.main_poll_id ? byId[i.poll_info.main_poll_id] || i : i, st = i.poll_info && i.poll_info.subtype;
-    var sub = st === 'alternative_draft' ? X.alt : st === 'tie_break' ? X.tb : '';
-    var h = m.type === 'poll_complex' ? (tr(m.title, lg) || tr(m.short_title, lg)) : (tr(m.short_title, lg) || tr(m.title, lg));
-    return { h: h, sub: sub };
+    return { h: tr(i.title, lg), sub: i.sub === 'alt' ? X.alt : i.sub === 'tb' ? X.tb : '' };
   }
 
   /* ---------- Einbettung ---------- */
@@ -532,15 +526,10 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
           if (showUpd && Q.get('ts')) $('eU').textContent = T.upd + ' ' + Q.get('ts');
           busy = false; return;
         }
-        var coded = !/^\d+$/.test(EMB), id = coded ? 0 : +EMB, issue = coded ? byCode[EMB] : byId[id];
-        if (!issue) { // Liste nur einmal pro Aufruf laden; die Auto-Aktualisierung holt nur noch die Daten der Vorlage
-          var d = await getJ(API + 'days');
-          d.j.data.forEach(function (day) { day.issues.forEach(function (i) { byId[i.id] = i; if (i.frontend_id) byCode[vcode(day.date, i)] = i; if (i.id === id) issue = i; }); });
-          if (coded) issue = byCode[EMB];
-        }
-        if (issue) id = issue.id;
-        if (!issue) throw new Error('id');
-        var c = await getJ(API + 'cc/' + id), cc = c.j.data || c.j, ti = titles(issue);
+        if (!/^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(EMB)) throw new Error('id');
+        var c = await getJ(API + 'data/' + EMB);
+        if (!SVGT) SVGT = await fetch('/lab/gr-gemeinden-umrisse.svg').then(function (r) { if (!r.ok) throw new Error('svg'); return r.text(); });
+        var cc = c.j.cc || { records: [], totals: {} }, ti = c.j.pending ? { h: '', sub: '' } : titles(c.j.issue); // pending: Datei von VoteInfo gibt es erst am Abstimmungssonntag
         setT('eT', ti.h); setT('eS', ti.sub);
         var tot = cc.totals || {}, pr = tot.progress || {}, pd = (tot.results || {}).poll_data;
         var fin = pr.number_of_finished_counting_circles, all = pr.total_number_of_counting_circles;
@@ -549,7 +538,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
           $('eR').innerHTML = '<span class="yes"><b>' + esc(T.yes) + ' ' + fmtPct(pd.yes_votes_percentage) + '</b></span><span class="no"><b>' + esc(T.no) + ' ' + fmtPct(pd.no_votes_percentage) + '</b></span>' +
             '<span>' + (fin === all ? esc(T.fin) : fin + ' / ' + all + ' ' + esc(T.part)) + '</span>' + (tot.results.participation != null ? '<span>' + esc(T.pa) + ' ' + fmtPct(tot.results.participation) + '</span>' : '');
         } else $('eR').textContent = T.wait;
-        $('map').innerHTML = cc.map || '';
+        $('map').innerHTML = SVGT.slice(SVGT.indexOf('<svg'));
         color(cc); if (selBfs) showTip();
         if (showUpd) $('eU').textContent = T.upd + ' ' + new Date(c.t).toLocaleTimeString(L === 'de' ? 'de-CH' : L === 'it' ? 'it-CH' : 'de-CH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       } catch (e) { (document.getElementById('eR') || $('map')).innerHTML = '<span class="err">' + esc(T.err) + '</span>'; }
@@ -587,7 +576,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     });
     addEventListener('keydown', function (e) { if (e.key === 'Escape') { selBfs = null; hovBfs = null; showTip(); } });
 
-    /* Färbung wie auf VeWork: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
+    /* Färbung: Klassen 0–9 nach Ja-Anteil, schraffiert solange die Gemeinde nicht fertig ist */
     var color = function (cc) {
       var svg = $('map').querySelector('svg'); if (!svg) return;
       var NS = 'http://www.w3.org/2000/svg', defs = document.createElementNS(NS, 'defs');
@@ -623,7 +612,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     setInterval(function () {
       if (document.hidden) return;
       var n = zh(); if (n.h < 12 || n.h >= 17) return;
-      var live = voteDays.indexOf(n.d) >= 0 || Object.keys(byId).some(function (k) { return byId[k].date === n.d; }); // VeWork-Liste gilt ebenfalls
+      var live = voteDays.indexOf(n.d) >= 0;
       if (live) load();
     }, 60000);
     return;
@@ -645,20 +634,33 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     if ($('gPrev').getAttribute('src') !== url) $('gPrev').setAttribute('src', url);
     var cu = API + 'csv/' + ch.getAttribute('data-c'); $('gCsv').value = cu; $('gCsvOpen').href = cu;
   }
+  var listTok = 0;
   function fillList() {
-    var d = days.filter(function (x) { return x.date === $('gDay').value; })[0]; if (!d) return;
-    var polls = d.issues.filter(isPoll).sort(function (a, b) { return (a.sort_key || 0) - (b.sort_key || 0) || a.id - b.id; });
-    $('list').innerHTML = polls.map(function (i, k) {
-      var t = titles(i, $('gLang').value);
-      var cd = i.frontend_id ? vcode(d.date, i) : String(i.id);
-      return '<label><input type="radio" name="iss" value="' + i.id + '" data-c="' + esc(cd) + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + ' <small>(' + esc(cd) + ')</small></label>';
-    }).join('') || 'Naginas votaziuns.';
-    code();
+    var dv = $('gDay').value; if (!dv) return;
+    var tok = ++listTok, d8 = dv.replace(/-/g, '');
+    $('list').textContent = 'Chargel …';
+    getJ(API + 'vi/' + d8).then(function (r) {
+      if (tok !== listTok) return;
+      var iss = r.j.issues || [], pre = '';
+      if (!iss.length) { /* Datei von VoteInfo gibt es erst am Abstimmungssonntag: Kennungen trotzdem vorbereiten */
+        iss = []; for (var a = 1; a <= 5; a++) iss.push({ code: d8 + '_e' + a, title: { rm: 'Votaziun federala ' + a, de: 'Eidgenössische Vorlage ' + a, it: 'Votazione federale ' + a }, sub: '' });
+        for (var b = 1; b <= 3; b++) iss.push({ code: d8 + '_gr' + b, title: { rm: 'Votaziun chantunala ' + b, de: 'Kantonale Vorlage ' + b, it: 'Votazione cantonale ' + b }, sub: '' });
+        pre = '<p class="note" style="margin:0 0 8px">Las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes (e1, e2 … federal, gr1, gr2 … chantunal) suondan l\'ordinaziun da VoteInfo – suenter la publicaziun controllar qua il titel.</p>';
+      }
+      $('list').innerHTML = pre + iss.map(function (i, k) {
+        var t = titles(i, $('gLang').value);
+        return '<label><input type="radio" name="iss" value="' + esc(i.code) + '" data-c="' + esc(i.code) + '" data-t="' + esc(t.h + (t.sub ? ' – ' + t.sub : '')) + '"' + (k === 0 ? ' checked' : '') + '> ' + (t.sub ? '<span style="color:var(--muted)">' + esc(t.sub) + ' · </span>' : '') + esc(t.h) + ' <small>(' + esc(i.code) + ')</small></label>';
+      }).join('');
+      code();
+    }).catch(function () { if (tok === listTok) { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; code(); } });
   }
-  getJ(API + 'days').then(function (r) {
-    days = r.j.data.filter(function (d) { return d.issues.some(isPoll); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    days.forEach(function (d) { d.issues.forEach(function (i) { byId[i.id] = i; }); });
-    $('gDay').innerHTML = days.map(function (d) { var p = d.date.split('-'); return '<option value="' + d.date + '">' + p[2] + '.' + p[1] + '.' + p[0] + '</option>'; }).join('');
+  /* Abstimmungstage vom Worker (Bundeskanzlei, gr.ch, opendata.swiss); vorgewählt wird der Tag, der heute am nächsten liegt */
+  getJ(API + 'dates').then(function (r) {
+    var now = Date.now(), lim = now + 400 * 864e5;
+    var ds = (r.j.dates || []).filter(function (d) { return Date.parse(d) <= lim; }).sort().reverse(); days = ds;
+    if (!ds.length) throw new Error('dates');
+    var near = ds.reduce(function (b, d) { return Math.abs(Date.parse(d) - now) < Math.abs(Date.parse(b) - now) ? d : b; }, ds[0]);
+    $('gDay').innerHTML = ds.map(function (d) { var p = d.split('-'); return '<option value="' + d + '"' + (d === near ? ' selected' : '') + '>' + p[2] + '.' + p[1] + '.' + p[0] + '</option>'; }).join('');
     fillList();
     document.dispatchEvent(new Event('gday'));
   }).catch(function () { $('list').textContent = 'Las datas n\'han betg pudì vegnir chargiadas.'; });
