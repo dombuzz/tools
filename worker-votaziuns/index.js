@@ -95,6 +95,18 @@ async function veworkCsv(id, env, ctx) {
   return new Response('\uFEFF' + rows.join('\n') + '\n', { headers: hdr });
 }
 
+// VoteInfo (OpenData.swiss): reicht die JSON-Dateien von ogd-static.voteinfo-app.ch mit CORS durch, 60 s im Cache. Nur feste Adresse, nur Datum + eidg/kant.
+async function voteinfo(date, kind, ctx) {
+  const key = new Request('https://vework-cache.dombuzz.ch/vi/' + date + kind), cache = caches.default;
+  const hdr = t => ({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Fetched', 'X-Fetched': String(t) });
+  const hit = await cache.match(key);
+  if (hit) return new Response(await hit.text(), { headers: hdr(hit.headers.get('X-Fetched') || Date.now()) });
+  const r = await fetch('https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-' + date + '-' + (kind === 'eidg' ? 'eidgAbstimmung' : 'kantAbstimmung') + '.json', { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
+  if (!r.ok) return new Response(JSON.stringify({ error: 'voteinfo', status: r.status }), { status: r.status === 404 ? 404 : 502, headers: hdr(Date.now()) });
+  const body = await r.text(), t = Date.now();
+  ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Cache-Control': 'public, max-age=60', 'X-Fetched': String(t) } })));
+  return new Response(body, { headers: hdr(t) });
+}
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*', 'Access-Control-Expose-Headers': 'X-Fetched' };
 export default {
   async fetch(request, env, ctx) {
@@ -103,6 +115,7 @@ export default {
     const parts = new URL(request.url).pathname.split('/').filter(Boolean);
     if (parts[0] === 'vework') parts.shift();
     try {
+      if (parts.length === 3 && parts[0] === 'vi' && /^\d{8}$/.test(parts[1]) && (parts[2] === 'eidg' || parts[2] === 'kant')) return voteinfo(parts[1], parts[2], ctx);
       if (parts.length === 1 && parts[0] === 'dates') return veworkDates(env, ctx);
       if (parts.length === 1 && parts[0] === 'days') return veworkData(['vework', 'days'], ctx);
       if (parts.length === 2 && parts[0] === 'cc' && /^\d{1,6}$/.test(parts[1])) return veworkData(['vework', 'cc', parts[1]], ctx);
@@ -110,7 +123,7 @@ export default {
     } catch (e) {
       return new Response(JSON.stringify({ error: 'worker', message: String(e).slice(0, 120) }), { status: 502, headers: { 'Content-Type': 'application/json', ...CORS } });
     }
-    if (parts.length === 0) return new Response('votaziuns: /days, /cc/<id>, /csv/<id>, /dates\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS } });
+    if (parts.length === 0) return new Response('votaziuns: /days, /cc/<id>, /csv/<id>, /dates, /vi/<YYYYMMDD>/<eidg|kant>\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS } });
     return new Response('Not found', { status: 404, headers: CORS });
   }
 };

@@ -160,6 +160,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label class="f">Dumengia da votaziun<select id="h_dsel" hidden></select><input type="date" id="h_d"></label>
     </div>
     <p class="note" id="h_dsrc" style="margin:0 0 10px">Chargel la glista da datas …</p>
+    <p style="margin:0 0 8px"><button type="button" class="btn" id="h_auto">Chargiar automaticamain (federal + chantunal)</button> <small class="note" id="h_autost"></small></p>
     <ul class="links" id="h_links"></ul>
     <p class="note" style="margin:6px 0 16px">Avrir la colliaziun e memorisar il file (sin il computer Ctrl/Cmd + S, sin il telefonin menu → Telechargiar) u cliccar directamain sin il segnapagina sutvart. Lura cuntinuar cun il proxim pass.</p>
     <p style="margin:0 0 8px"><b>Chargiar file(s) a maun</b></p>
@@ -394,6 +395,15 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     $('links').innerHTML = [['Votaziuns federalas', 'eidgAbstimmung'], ['Votaziuns chantunalas', 'kantAbstimmung']].map(function (x) { return '<li>' + x[0] + ': <a href="' + u(x[1]) + '" target="_blank" rel="noopener">' + u(x[1]).replace('https://', '') + '</a></li>'; }).join('');
   }
   $('d').onchange = showLinks; showLinks();
+  /* Beide VoteInfo-Dateien des gewählten Tages über den Worker laden (ohne Speichern/Lesezeichen) */
+  $('auto').onclick = function () {
+    var d = $('d').value.replace(/-/g, ''), st = $('autost'), ok = 0;
+    if (!/^\d{8}$/.test(d)) { st.textContent = 'Data nunvalida.'; return; }
+    st.textContent = 'Chargia …';
+    Promise.all(['eidg', 'kant'].map(function (k) {
+      return fetch(WORKER + 'vi/' + d + '/' + k).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { ingest(t, 'VoteInfo ' + k + ' ' + d); ok++; }).catch(function () {});
+    })).then(function () { st.textContent = ok ? ok + ' file(s) chargiads.' : 'Nagins files anc disponibels per questa data.'; });
+  };
   if (window.top === window) Promise.all([
     getJ(WORKER + 'dates').then(function (j) { (j.dates || []).forEach(function (d) { addD(d, 'bk.admin.ch / gr.ch (Worker)'); }); }).catch(function () {}),
     getJ(WORKER + 'days').then(function (j) { (j.data || []).forEach(function (x) { addD(x.date, 'VeWork (Chantun Grischun)'); }); }).catch(function () {}),
