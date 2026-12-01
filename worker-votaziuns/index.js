@@ -151,16 +151,51 @@ async function viLoad(date, ctx) {
   await Promise.all(['eidg', 'kant'].map(async k => { const f = await viGet(date, k, ctx); if (f.status === 200) { try { files[k] = JSON.parse(f.body); ts[k] = f.t; } catch (e) {} } }));
   return { items: viIssues(date, files), t: Math.max(0, ...Object.values(ts).map(Number)) || Date.now() };
 }
+// ---------- Vorschau aus admin.ch (deutsche Titel), solange VoteInfo für den Tag noch keine Datei hat ----------
+const DE_MON = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
+const htmlTxt = h => String(h).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/\s+/g, ' ').trim();
+// Seite «Künftige Abstimmungstermine»: Link «Volksabstimmung vom D. Monat YYYY» -> Medienmitteilung mit nummerierter Liste der Vorlagen
+async function adminPreview(date, ctx) {
+  const key = new Request('https://vework-cache.dombuzz.ch/admin' + date), cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return JSON.parse(await hit.text());
+  let titles = [];
+  try {
+    const H = { headers: { 'User-Agent': 'dombuzz-tools', 'Accept': 'text/html' } };
+    const idx = await (await fetch('https://www.admin.ch/de/abstimmungstermine', H)).text();
+    const re = /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi; let m, url = null;
+    while ((m = re.exec(idx))) {
+      const d = htmlTxt(m[2]).match(/Volksabstimmung vom\s+(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})/i);
+      if (!d || !DE_MON[d[2].toLowerCase()]) continue;
+      const iso = d[3] + String(DE_MON[d[2].toLowerCase()]).padStart(2, '0') + String(+d[1]).padStart(2, '0');
+      if (iso === date) { url = new URL(m[1].replace(/&amp;/g, '&'), 'https://www.admin.ch/'); break; }
+    }
+    if (url && url.hostname === 'www.admin.ch') {
+      const pg = await (await fetch(url.href, H)).text(), ol = pg.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/i);
+      if (ol) titles = [...ol[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(x => htmlTxt(x[1]).replace(/\s*\(BBl[^)]*\)\s*$/, '')).filter(Boolean);
+    }
+  } catch (e) { titles = []; }
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 900) } })));
+  return titles;
+}
 const DATE8 = s => /^\d{8}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)));
 // /vi/<YYYYMMDD>: Liste der Vorlagen des Tages
 async function viList(date, ctx) {
   const d = await viLoad(date, ctx);
-  return new Response(JSON.stringify({ date, issues: d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })) }), { headers: JSONH(d.t) });
+  let issues = d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })), source = 'voteinfo';
+  if (!issues.length) { // VoteInfo hat die Datei erst am Abstimmungssonntag: Titel (deutsch) von admin.ch
+    const t = await adminPreview(date, ctx);
+    issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch';
+  }
+  return new Response(JSON.stringify({ date, source, issues }), { headers: JSONH(d.t) });
 }
 // /data/<code>: eine Vorlage für die Karte. Gibt es die Datei noch nicht (vor dem Abstimmungssonntag), kommt pending:true statt eines Fehlers.
 async function viData(code, ctx) {
   const date = code.slice(0, 8), d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
-  if (!it) return new Response(JSON.stringify({ pending: true, code }), { headers: JSONH(Date.now()) });
+  if (!it) { // vor dem Sonntag: nur der (deutsche) Titel von admin.ch, soweit bekannt
+    const m = code.match(/^\d{8}_e(\d+)$/), t = m && !d.items.length ? (await adminPreview(date, ctx))[+m[1] - 1] : null;
+    return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: { de: t }, sub: '', kind: 'eidg' } : null }), { headers: JSONH(Date.now()) });
+  }
   return new Response(JSON.stringify({ code, issue: { title: it.title, sub: it.sub, kind: it.kind }, cc: viCc(it) }), { headers: JSONH(d.t) });
 }
 async function viCsv(code, env, ctx) {
