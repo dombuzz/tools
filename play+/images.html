@@ -33,7 +33,11 @@ input[type=range]{accent-color:var(--accent)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
 .cnt{font-variant-numeric:tabular-nums}
 .cnt.bad{color:var(--warn)}
-.drop{border:1.5px dashed var(--line);border-radius:12px;padding:22px 16px;text-align:center;color:var(--muted);cursor:pointer}
+.top{display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+.top>.card{min-width:0}
+.c1{flex:2 1 520px}
+.c2{flex:1 1 320px}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;word-break:break-word;text-align:center;color:var(--muted);cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--accent);color:var(--text)}
 .drop b{color:var(--text);font-weight:600}
 .drop small{display:block;margin-top:3px;font-size:.78rem}
@@ -81,14 +85,15 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
   </div>
   <p class="lead">Ina maletg, tut ils formats: Content Image, Cover Landscape e Cover Portrait per Play+. Maletg chargiar, tschernair la sort da l'emissiun, scriver il titel e scursanir il maletg en mintga format.</p>
 
-  <div class="card">
+  <div class="top">
+  <div class="card c1">
     <h2><span class="n">1</span>Emissiun e titel</h2>
     <div class="row">
-      <div class="col" style="flex:0 1 280px">
+      <div class="col" style="flex:0 1 240px">
         <label for="show">Emissiun</label>
         <select id="show"></select>
       </div>
-      <div class="col" style="flex:2 1 360px">
+      <div class="col" style="flex:2 1 300px">
         <label for="title">Titel (cumpara en ils covers)</label>
         <textarea id="title" rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea>
         <div class="hint"><span id="cnt" class="cnt">0</span> segns · 10–35 recumandads · – e «…» vegnan messas automaticamain</div>
@@ -107,13 +112,15 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card c2">
     <h2><span class="n">2</span>Maletg</h2>
     <div class="drop" id="drop"><b>Trair qua il maletg</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px (4K ideal) · sa remplazza era cun Ctrl+V</small></div>
     <div id="lowwarn" hidden style="margin-top:10px;color:var(--accent);font-size:.88rem;font-weight:600"></div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="fontbar" id="fontbar" style="margin-top:12px"></div>
     <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+  </div>
+
   </div>
 
   <div class="card">
