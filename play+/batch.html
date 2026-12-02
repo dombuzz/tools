@@ -130,7 +130,7 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
       <button id="addbtn">+ Episoda</button>
       <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
     </div>
-    <div class="note" style="margin:8px 0 14px">Trair plirs maletgs en la glista (ina episoda per maletg, il titel vegn prendì dal num dal file). Cliccar en la preview metta il focus dal maletg.</div>
+    <div class="note" style="margin:8px 0 14px">Trair plirs maletgs en la glista (ina episoda per maletg). Cliccar en la preview metta il focus dal maletg.</div>
     <div class="drop big" id="drop"><b>Trair qua blers maletgs</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px</small></div>
     <input type="file" id="files" accept="image/*" multiple hidden>
     <div id="prog" class="note" style="margin-top:10px" hidden></div>
@@ -455,11 +455,10 @@ function pick(e){
   inp.onchange = ()=>{ if(inp.files[0]) loadInto(e, inp.files[0]); };
   inp.click();
 }
-const titleFromName = n => n.replace(/\.[^.]+$/, '').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
 async function addFiles(files){
   const imgs = [...files].filter(f=>/^image\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   for(const f of imgs){
-    const e = newEp(titleFromName(f.name)); eps.push(e); mount(e); await loadInto(e, f);
+    const e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); await loadInto(e, f);
   }
   renumber();
 }
