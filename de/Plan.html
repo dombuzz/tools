@@ -262,7 +262,7 @@ document.documentElement.lang="rm";
 const $=id=>document.getElementById(id);
 
 // Telefonnummern gehoeren zum Dienst (Quelle: SharePoint «Numers da telefon»)
-const SVTEL={"Tecnicist dal di radio":"058 136 32 10","Tecnicist dal di TV":"058 136 32 20","Dispo":"058 136 31 00","Helpdesk":"058 136 32 00"};
+const SVTEL={"Tecnicist dal di radio":"058 136 32 10","Tecnicist dal di TV":"058 136 32 20","Dispo":"058 136 31 00","Helpdesk":"058 136 32 00","Prod radio 1":"058 136 31 01","Prod radio 2":"058 136 31 01","TSG producziun":"058 136 31 02"};
 let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
 let plan=null, weeks=1; const sources={}, others={};
 
@@ -366,7 +366,7 @@ function render(){
       // «Tecnicista» statt «Tecnicist», wenn in dieser Woche nur Elina Preisig diesen Dienst hat
       const wp=days.flatMap(d=>(map[iso(d)]||{})[sv]||[]);
       const lab=sv==="Tecnicist dal di TV"&&wp.length&&wp.every(p=>/^Preisig,\s*Elina/i.test(p))?"Tecnicista dal di TV":sv;
-      const nr=sparte==='support'&&SVTEL[sv]; // Nummer unter dem Dienstnamen
+      const nr=(sparte==='support'||sparte==='producers')&&SVTEL[sv]; // Nummer unter dem Dienstnamen
       let r=`<tr><th translate="no">${lab.replace(/</g,'&lt;')}${nr?`<a class="tel" href="tel:${nr.replace(/\s/g,'')}">${nr}</a>`:''}</th>`;
       days.forEach((d,i)=>{
         const k=iso(d), we=d.getDay()%6===0;
