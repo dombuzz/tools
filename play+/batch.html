@@ -69,6 +69,10 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1 1 90px;min-width:70px}
 .ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.exc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;background:var(--mono)}
+.exc .tag{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.exc .t{font-size:.84rem;color:var(--muted)}
+.exc label.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;margin:0;color:var(--text);cursor:pointer}
 .seg{display:inline-flex;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px}
 .seg button{background:transparent;color:var(--muted);border:none;padding:8px 16px;border-radius:7px;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -390,7 +394,7 @@ function buildEp(e){
     <div class="pvs"></div>
     <div class="side">
       <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea></div>
-      <div><label>Grondezza dal titel</label><span class="seg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span></div>
+      <div class="exc"><span class="tag">EXCEPZIUN</span><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox">Text pitschen</label></div>
       <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
       <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
       <div class="acts"><button class="chg">Midar maletg</button><button class="dup">Duplitgar</button><button class="del">Stizzar</button></div>
@@ -419,10 +423,8 @@ function buildEp(e){
     drawEp(e);
   };
   ta.addEventListener('input', upd); upd();
-  el.querySelectorAll('.seg button').forEach(b=>{
-    b.setAttribute('aria-pressed', b.dataset.v===e.size);
-    b.onclick = ()=>{ e.size = b.dataset.v; el.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed', x===b)); upd(); };
-  });
+  const cb = el.querySelector('.exc input'); cb.checked = e.size==='small';
+  cb.onchange = ()=>{ e.size = cb.checked ? 'small' : 'def'; upd(); };
   el.querySelector('.chg').onclick = ()=>pick(e);
   el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), size:e.size, img:e.img, iw:e.iw, ih:e.ih, cx:e.cx, cy:e.cy}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
   el.querySelector('.del').onclick = ()=>{ eps.splice(eps.indexOf(e),1); el.remove(); renumber(); };

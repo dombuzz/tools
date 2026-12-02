@@ -70,6 +70,10 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1 1 90px;min-width:70px}
 .ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.exc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;background:var(--mono)}
+.exc .tag{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.exc .t{font-size:.84rem;color:var(--muted)}
+.exc label.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;margin:0;color:var(--text);cursor:pointer}
 .seg{display:inline-flex;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px}
 .seg button{background:transparent;color:var(--muted);border:none;padding:8px 16px;border-radius:7px;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -103,8 +107,7 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     </div>
     <div class="row" style="margin-top:12px;align-items:center">
       <div class="bar">
-        <label style="margin:0">Grondezza dal titel</label>
-        <span class="seg" id="tsizeseg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span>
+        <div class="exc"><span class="tag">EXCEPZIUN</span><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox" id="tsmall">Text pitschen</label></div>
         <input type="hidden" id="tsize" value="def">
       </div>
     </div>
@@ -526,13 +529,12 @@ function buildCards(){
     drawAll();
   };
   $('title').addEventListener('input', upd);
-  document.querySelectorAll('#tsizeseg button').forEach(b=>b.onclick = ()=>{
-    const t = normTitle($('title').value), old = $('tsize').value;
-    $('tsize').value = b.dataset.v;
-    if(t && maxLines(t)>2){ $('tsize').value = old; $('twarn').hidden = false; return; }
-    document.querySelectorAll('#tsizeseg button').forEach(x=>x.setAttribute('aria-pressed', x===b));
-    lastSize = b.dataset.v; $('twarn').hidden = true; drawAll();
-  });
+  $('tsmall').onchange = ()=>{
+    const t = normTitle($('title').value), old = $('tsize').value, v = $('tsmall').checked ? 'small' : 'def';
+    $('tsize').value = v;
+    if(t && maxLines(t)>2){ $('tsize').value = old; $('tsmall').checked = old==='small'; $('twarn').hidden = false; return; }
+    lastSize = v; $('twarn').hidden = true; drawAll();
+  };
   const applySafe = ()=>{ $('cards').classList.toggle('safeon', $('safe').checked); try{localStorage.setItem('play-images.safe', $('safe').checked?'1':'0');}catch(e){} };
   try{ $('safe').checked = localStorage.getItem('play-images.safe')==='1'; }catch(e){}
   $('safe').onchange = applySafe; applySafe();
