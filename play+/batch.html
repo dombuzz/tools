@@ -33,10 +33,10 @@ input[type=range]{accent-color:var(--accent)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
 .cnt{font-variant-numeric:tabular-nums}
 .cnt.bad{color:var(--warn)}
-.top{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;align-items:start;padding:0}
+.top{display:grid;grid-template-columns:260px 560px;width:fit-content;max-width:100%;align-self:flex-start;gap:0;align-items:start;padding:0}
 .top>.sec{padding:20px;min-width:0}
 .top>.sec+.sec{border-left:1px solid var(--line)}
-@media(max-width:1100px){.top{grid-template-columns:1fr}.top>.sec+.sec{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:800px){.top{grid-template-columns:1fr;width:auto;align-self:stretch}.top>.sec+.sec{border-left:0;border-top:1px solid var(--line)}}
 button,.btn{font:inherit;font-size:.88rem;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);padding:7px 13px;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--accent)}
 .pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -84,6 +84,8 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ep .pvs{display:flex;gap:10px;align-items:flex-start;flex:0 0 auto;cursor:crosshair}
 .ep .pvs canvas{display:block;border-radius:8px;background:#222}
 .ep .pvs .ph{display:flex;align-items:center;justify-content:center;width:480px;height:270px;max-width:100%;border:1.5px dashed var(--accent);border-radius:8px;color:var(--muted);font-size:.85rem;cursor:pointer;text-align:center;padding:10px}
+.ep .pvs .ph b{color:var(--text);font-weight:600}
+.ep .pvs .ph small{display:block;margin-top:4px;font-size:.78rem}
 .ep .pvs .ph:hover,.ep .pvs.over .ph{color:var(--text);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .ep .pvs.over{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .ep .side{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -126,7 +128,7 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
       <button id="addbtn">+ Episoda</button>
       <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
     </div>
-    <div class="note" style="margin:8px 0 14px">Maletg en l'episoda trair u cliccar (PNG u JPG, minimum 1920 × 1080 px). Maletg en la preview scursanir (rullar) e spustar.</div>
+    <div class="note" style="margin:8px 0 14px">Maletg en la preview scursanir (rullar) e spustar.</div>
     <div id="prog" class="note" style="margin-top:10px" hidden></div>
   </div>
   </div>
@@ -383,10 +385,12 @@ function drawEp(e){
   for(const k of ['landscape','portrait']){
     const cv = e.el.querySelector('canvas.'+(k==='landscape'?'l':'p'));
     paintEp(cv.getContext('2d'), e, FORMATS[k], cv.width/FORMATS[k].W);
+    const f = FORMATS[k], vw = cropRect(e, f).vw, lr = cv.parentNode.querySelector('.lr');
+    lr.hidden = vw >= f.W; lr.textContent = 'Resoluziun bassa ('+Math.round(vw)+' px)';
   }
-  const low = e.iw<1920 || e.ih<1080;
-  e.el.querySelector('.low').hidden = !low;
-  e.el.querySelector('.low').textContent = low ? 'Resoluziun bassa ('+e.iw+' × '+e.ih+' px)' : '';
+  const low = e.iw<1920 || e.ih<1080, lw = e.el.querySelector('.lw');
+  lw.hidden = !low;
+  if(low) lw.textContent = 'Attenziun: il maletg ('+e.iw+' × '+e.ih+' px) è pli pitschen che la resoluziun minimala da 1920 × 1080 px. Ti pos cuntinuar, ma la qualitad dals covers po vegnir pli flaivla.';
 }
 function renumber(){
   eps.forEach((e,i)=>{ e.el.querySelector('.num').textContent = String(i+1).padStart(2,'0'); });
@@ -402,13 +406,14 @@ function buildEp(e){
       <div class="srow"><div><label>Emissiun</label><select class="showsel"></select></div>
       <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox">Text pitschen</label></details></div>
       <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
-      <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
+      <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads </div>
+      <div class="lw" hidden style="color:var(--accent);font-size:.88rem;font-weight:600"></div>
       <div class="acts"><button class="chg">Midar maletg</button><button class="dup">Duplitgar</button><button class="del">Stizzar</button></div>
     </div>`;
   const pvs = el.querySelector('.pvs'), ta = el.querySelector('textarea');
   ta.value = e.title;
   const showImg = ()=>{
-    pvs.innerHTML = ['landscape','portrait'].map(k=>`<div class="pcol"><canvas class="${k==='landscape'?'l':'p'}" width="${PV[k].w}" height="${PV[k].h}"></canvas><input type="range" class="zs" data-k="${k}" min="100" max="500" value="100" aria-label="Zoom"></div>`).join('')+'<button class="rs" title="Reposiziunar">⟲</button>';
+    pvs.innerHTML = ['landscape','portrait'].map(k=>`<div class="pcol"><canvas class="${k==='landscape'?'l':'p'}" width="${PV[k].w}" height="${PV[k].h}"></canvas><input type="range" class="zs" data-k="${k}" min="100" max="500" value="100" aria-label="Zoom"><span class="pill warn lr" hidden></span></div>`).join('')+'<button class="rs" title="Reposiziunar">⟲</button>';
     for(const k of ['landscape','portrait']){
       const f = FORMATS[k], cv = pvs.querySelector('canvas.'+(k==='landscape'?'l':'p')), zs = pvs.querySelector('.zs[data-k="'+k+'"]');
       const redraw = ()=>{ zs.value = Math.round(e.views[k].z*100); drawEp(e); };
@@ -434,12 +439,13 @@ function buildEp(e){
     pvs.querySelector('.rs').onclick = ()=>{ e.views = newViews(); pvs.querySelectorAll('.zs').forEach(z=>z.value=100); drawEp(e); };
   };
   const ph = ()=>{
-    pvs.innerHTML = '<div class="ph">Clicca per tscherner in maletg</div>';
+    pvs.innerHTML = '<div class="ph"><div><b>Trair qua il maletg</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px (4K ideal) · sa remplazza era cun Ctrl+V</small></div></div>';
     pvs.firstChild.onclick = ()=>pick(e);
   };
   pvs.addEventListener('dragover', ev=>{ ev.preventDefault(); pvs.classList.add('over'); });
   pvs.addEventListener('dragleave', ()=>pvs.classList.remove('over'));
   pvs.addEventListener('drop', ev=>{ ev.preventDefault(); ev.stopPropagation(); pvs.classList.remove('over'); fillFiles(e, ev.dataTransfer.files); });
+  el.addEventListener('pointerdown', ()=>{ activeEp = e; }); el.addEventListener('focusin', ()=>{ activeEp = e; });
   e.showImg = showImg;
   if(e.img) showImg(); else ph();
   const upd = ()=>{
@@ -478,6 +484,14 @@ function loadInto(e, file){
     im.src = url;
   });
 }
+let activeEp = null;
+document.addEventListener('paste', ev=>{
+  const it = [...(ev.clipboardData?.items||[])].find(x=>x.type.startsWith('image/')); if(!it) return;
+  if(/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName) && !ev.clipboardData.files.length) return;
+  let e = activeEp && eps.includes(activeEp) ? activeEp : eps.find(x=>!x.img);
+  if(!e){ e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); renumber(); }
+  fillFiles(e, [it.getAsFile()]);
+});
 const isImg = f => /^image\//.test(f.type);
 /* erstes Bild füllt diese Episode, weitere Bilder legen neue Episoden dahinter an */
 async function fillFiles(e, files){
