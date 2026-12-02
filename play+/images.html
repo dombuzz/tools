@@ -65,6 +65,8 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .pv canvas.drag{cursor:grabbing}
 .pv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:.85rem;cursor:pointer;padding:10px}
 .pv.has .ph{display:none}
+.pv .safe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.safeon .pv .safe{display:block}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1 1 90px;min-width:70px}
 .ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
@@ -103,6 +105,9 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
       <div class="bar">
         <label style="margin:0" for="tsize">Grondezza dal titel</label>
         <select id="tsize" style="width:auto"><option value="def">Default</option><option value="small">Pitschen</option></select>
+      </div>
+      <div class="bar">
+        <label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="safe">Mussar zonas segiras (safe areas) – be en la preview, betg en l'export</label>
       </div>
       <div class="bar" id="weightbar" style="display:none">
         <label style="margin:0">Stil dal titel</label>
@@ -482,7 +487,7 @@ function buildCards(){
     const card = document.createElement('div'); card.className = 'fc '+(f.key==='portrait'?'port':'land');
     card.innerHTML = `
       <div class="ch"><b>${f.label}</b><span class="pill">${f.ratio}</span><span class="pill">${f.W} × ${f.H}</span><span class="pill warn lowres" style="display:none"></span></div>
-      <div class="pv"><canvas width="${f.pw}" height="${f.ph}"></canvas><div class="ph">Trair qua in maletg<br>u cliccar</div></div>
+      <div class="pv"><canvas width="${f.pw}" height="${f.ph}"></canvas>${f.text?`<img class="safe" src="/play+/safe-${f.key}.png" alt="" draggable="false">`:''}<div class="ph">Trair qua in maletg<br>u cliccar</div></div>
       <div class="ctl"><span class="note">Zoom</span><input type="range" class="zoom" min="100" max="500" value="100" disabled><span class="z">100%</span></div>
       <div class="ctl"><button class="rs" disabled>Reposiziunar</button><button class="pri dl" disabled>Telechargiar</button><span class="pill info" style="display:none"></span></div>`;
     host.appendChild(card);
@@ -511,6 +516,9 @@ function buildCards(){
   };
   $('title').addEventListener('input', upd);
   $('tsize').onchange = ()=>drawAll();
+  const applySafe = ()=>{ $('cards').classList.toggle('safeon', $('safe').checked); try{localStorage.setItem('play-images.safe', $('safe').checked?'1':'0');}catch(e){} };
+  try{ $('safe').checked = localStorage.getItem('play-images.safe')==='1'; }catch(e){}
+  $('safe').onchange = applySafe; applySafe();
   $('weight').onchange = ()=>{ titleKind = $('weight').value; layoutCache.clear(); drawAll(); };
   document.querySelectorAll('#fmtseg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fmtseg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); });
   $('zipbtn').onclick = downloadZip;
