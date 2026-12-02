@@ -98,6 +98,7 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
       <div class="col" style="flex:2 1 300px">
         <label for="title">Titel (cumpara en ils covers)</label>
         <textarea id="title" rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea>
+        <div class="hint" id="twarn" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias – il titel è memia lung u la grondezza «Default» n'è betg pussaivla.</div>
         <div class="hint"><span id="cnt" class="cnt">0</span> segns · 10–35 recumandads · – e «…» vegnan messas automaticamain</div>
       </div>
     </div>
@@ -108,10 +109,6 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
       </div>
       <div class="bar">
         <label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="safe">Mussar zonas segiras (safe areas) – be en la preview, betg en l'export</label>
-      </div>
-      <div class="bar" id="weightbar" style="display:none">
-        <label style="margin:0">Stil dal titel</label>
-        <select id="weight" style="width:auto"></select>
       </div>
     </div>
   </div>
@@ -131,11 +128,9 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     <div class="bar">
       <h2 style="margin:0"><span class="n">3</span>Formats</h2>
       <span class="sp"></span>
-      <span class="note">Format</span>
-      <span class="seg" id="fmtseg"><button data-f="auto" class="on">Auto</button><button data-f="png">PNG</button><button data-f="jpg">JPG</button></span>
       <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
     </div>
-    <div class="note" style="margin:8px 0 14px">Trair il maletg per al spustar, roda da mieur u 2 dets per zoom. Mintga format ha sia atgna sligiaziun. Covers max. 3 MB, Content Image max. 10 MB – cun «Auto» vegn il JPG utilisà sch'il PNG è memia grond.</div>
+    <div class="note" style="margin:8px 0 14px">Trair il maletg per al spustar, roda da mieur u 2 dets per zoom. Mintga format ha sia atgna sligiaziun. Export: PNG en in ZIP cun tut las 3 maletgs.</div>
     <div class="cards" id="cards"></div>
   </div>
 </div>
@@ -165,9 +160,9 @@ const SHOWS = {
    Gemeinsamer Speicher mit /social, /votaziuns usw.: IndexedDB «vischnanca», Store «prefs»
    (font = Bold, fontLt = Light). Zusätzlich hier: fontMd = Medium, fontRg = Regular. */
 const FNAMES = {bold:'SRG SSR Type Bold', light:'SRG SSR Type Light', medium:'SRG SSR Type Medium', regular:'SRG SSR Type Regular'};
-const FKEYS = {bold:'font', light:'fontLt', medium:'fontMd', regular:'fontRg'};
+const FKEYS = {medium:'fontMd'};
 const FLABEL = {bold:'Bold', light:'Light', medium:'Medium', regular:'Regular'};
-const have = {bold:false, light:false, medium:false, regular:false};
+const have = {medium:false};
 let titleKind = 'medium', fontVer = 0;
 const fontCss = (k, px) => `${k==='bold'?700:400} ${px}px "${FNAMES[k]}", ${FALLBACK}`;
 let dbp = null;
@@ -213,26 +208,15 @@ async function loadFonts(){
   for(const k of Object.keys(FKEYS)){ try{ const buf = await prefGet(FKEYS[k]); if(buf) await useFont(buf,k); }catch(e){} }
   updateFontUI();
 }
-function pickKind(){
-  const sel = $('weight').value;
-  if(sel && have[sel]) return sel;
-  return ['medium','regular','bold','light'].find(k=>have[k]) || 'regular';
-}
 function updateFontUI(){
   fontVer++;
-  const ks = Object.keys(have).filter(k=>have[k]), bar = $('fontbar');
-  const sel = $('weight'), keep = sel.value;
-  sel.innerHTML = ks.map(k=>`<option value="${k}">${FLABEL[k]}</option>`).join('');
-  sel.value = ks.includes(keep) ? keep : '';
-  if(!sel.value && ks.length) sel.value = ['medium','regular','bold','light'].find(k=>have[k]);
-  titleKind = pickKind();
-  $('weightbar').style.display = ks.length>1 ? '' : 'none';
-  if(!have.bold && !ks.length){
+  const bar = $('fontbar');
+  if(!have.medium){
     bar.className = 'fontbar warn';
-    bar.innerHTML = 'Las scrittiras SRG SSR Type n\'èn betg chargiadas – il titel vegn mussà cun ina scrittira da substituziun.<button id="fontbtn">Chargiar scrittiras</button><span>Ils files chattas ti sut C:\\Windows\\Fonts.</span>';
+    bar.innerHTML = 'La scrittira SRG SSR Type Medium n\'è betg chargiada – il titel vegn mussà cun ina scrittira da substituziun.<button id="fontbtn">Chargiar «Medium»</button><span>Il file (SRGSSRType-Medium) chattas ti sut C:\\Windows\\Fonts.</span>';
   }else{
-    bar.className = 'fontbar'+(have.medium||have.regular?' ok':'');
-    bar.innerHTML = (have.medium||have.regular?'✓ ':'')+'Scrittiras SRG SSR Type chargiadas: '+ks.map(k=>FLABEL[k]).join(', ')+(have.medium||have.regular?'':' – per il titel è «Medium» u «Regular» il meglier')+'<button id="fontbtn">Chargiar auters</button><span>Ils files chattas ti sut C:\\Windows\\Fonts.</span>';
+    bar.className = 'fontbar ok';
+    bar.innerHTML = '✓ Scrittira SRG SSR Type Medium chargiada<button id="fontbtn">Remplazzar</button>';
   }
   $('fontbtn').onclick = ()=>$('fontfile').click();
   layoutCache.clear(); drawAll();
@@ -395,14 +379,7 @@ function exportCanvas(f){
 }
 const toBlob = (c, type, q) => new Promise(r=>c.toBlob(r, type, q));
 async function makeBlob(f){
-  const c = exportCanvas(f), mode = document.querySelector('#fmtseg .on').dataset.f, limit = f.maxMB*1048576;
-  let blob, ext;
-  if(mode!=='jpg'){ blob = await toBlob(c,'image/png'); ext = 'png'; }
-  if(mode==='jpg' || (mode==='auto' && blob.size>limit)){
-    // JPG kann keine Transparenz – hier gibt es ohnehin immer ein Vollbild
-    for(let q=.95; q>=.6; q-=.05){ blob = await toBlob(c,'image/jpeg',q); ext = 'jpg'; if(blob.size<=limit) break; }
-  }
-  return {blob, ext};
+  return {blob: await toBlob(exportCanvas(f),'image/png'), ext:'png'};
 }
 function fileName(f, ext){
   const t = slugify(normTitle($('title').value));
@@ -418,12 +395,6 @@ function setInfo(f, ext, size){
   f.info.textContent = ext.toUpperCase()+' · '+fmtBytes(size)+(over?' · surpassa '+f.maxMB+' MB':'');
   f.info.style.display = '';
 }
-async function downloadOne(key){
-  const f = FORMATS[key]; if(!img) return;
-  const {blob, ext} = await makeBlob(f);
-  setInfo(f, ext, blob.size); saveBlob(blob, fileName(f, ext));
-}
-/* ZIP (ohne Kompression) */
 const CRC = (()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
 function makeZip(files){
@@ -489,13 +460,12 @@ function buildCards(){
       <div class="ch"><b>${f.label}</b><span class="pill">${f.ratio}</span><span class="pill">${f.W} × ${f.H}</span><span class="pill warn lowres" style="display:none"></span></div>
       <div class="pv"><canvas width="${f.pw}" height="${f.ph}"></canvas>${f.text?`<img class="safe" src="/play+/safe-${f.key}.png" alt="" draggable="false">`:''}<div class="ph">Trair qua in maletg<br>u cliccar</div></div>
       <div class="ctl"><span class="note">Zoom</span><input type="range" class="zoom" min="100" max="500" value="100" disabled><span class="z">100%</span></div>
-      <div class="ctl"><button class="rs" disabled>Reposiziunar</button><button class="pri dl" disabled>Telechargiar</button><span class="pill info" style="display:none"></span></div>`;
+      <div class="ctl"><button class="rs" disabled>Reposiziunar</button><span class="pill info" style="display:none"></span></div>`;
     host.appendChild(card);
     f.canvas = card.querySelector('canvas'); f.pv = card.querySelector('.pv');
     f.zoom = card.querySelector('.zoom'); f.zv = card.querySelector('.z'); f.lowres = card.querySelector('.lowres'); f.info = card.querySelector('.info'); f.dim = {textContent:''};
-    f.btns = [card.querySelector('.rs'), card.querySelector('.dl')];
+    f.btns = [card.querySelector('.rs')];
     card.querySelector('.rs').onclick = ()=>resetView(f.key);
-    card.querySelector('.dl').onclick = ()=>downloadOne(f.key);
     f.zoom.oninput = ()=>{ const z = f.zoom.value/100; zoomAt(f.key, z/views[f.key].z, .5, .5); };
     card.querySelector('.ph').onclick = ()=>$('file').click();
     bindCanvas(f.key);
@@ -509,18 +479,31 @@ function buildCards(){
   buildCards();
 
   sel.onchange = ()=>{ try{localStorage.setItem('play-images.show', sel.value);}catch(e){} drawAll(); };
+  const maxLines = txt => Math.max(...['landscape','portrait'].map(k=>wrapAt(txt, SIZES[$('tsize').value], FORMATS[k].maxW).length));
+  let lastGood = '', lastSize = 'def';
   const upd = ()=>{
+    const ta = $('title');
+    // Titel auf höchstens 2 Zeilen begrenzen: zu langen Text wortweise zurückkürzen
+    if(normTitle(ta.value) && maxLines(normTitle(ta.value))>2){
+      let v = ta.value;
+      while(v && maxLines(normTitle(v))>2) v = v.replace(/\s*\S+\s*$/, '');
+      if(!v || maxLines(normTitle(v))>2) v = lastGood;
+      ta.value = v; $('twarn').hidden = false;
+    }else $('twarn').hidden = true;
+    lastGood = ta.value;
     const n = normTitle($('title').value).replace(/\n/g,'').length, c = $('cnt');
     c.textContent = n; c.classList.toggle('bad', n>0 && (n<10||n>35));
     drawAll();
   };
   $('title').addEventListener('input', upd);
-  $('tsize').onchange = ()=>drawAll();
+  $('tsize').onchange = ()=>{
+    const t = normTitle($('title').value);
+    if(t && maxLines(t)>2){ $('tsize').value = lastSize; $('twarn').hidden = false; return; }
+    lastSize = $('tsize').value; $('twarn').hidden = true; drawAll();
+  };
   const applySafe = ()=>{ $('cards').classList.toggle('safeon', $('safe').checked); try{localStorage.setItem('play-images.safe', $('safe').checked?'1':'0');}catch(e){} };
   try{ $('safe').checked = localStorage.getItem('play-images.safe')==='1'; }catch(e){}
   $('safe').onchange = applySafe; applySafe();
-  $('weight').onchange = ()=>{ titleKind = $('weight').value; layoutCache.clear(); drawAll(); };
-  document.querySelectorAll('#fmtseg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fmtseg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); });
   $('zipbtn').onclick = downloadZip;
 
   const drop = $('drop'), file = $('file');
@@ -537,13 +520,13 @@ function buildCards(){
       try{
         const buf = await f.arrayBuffer(), nm = (fontNames(buf)+' '+f.name).toLowerCase();
         if(/italic|oblique|_?bdit/.test(nm)){ bad++; continue; }
-        const kind = /light|_lt/.test(nm)?'light':/medium|_md/.test(nm)?'medium':/regular|_rg/.test(nm)?'regular':/bold|_bd/.test(nm)?'bold':null;
-        if(!kind){ bad++; continue; }
+        if(!/medium|_md/.test(nm)){ bad++; continue; }
+        const kind = 'medium';
         await useFont(buf,kind); try{ await prefSet(FKEYS[kind],buf); }catch(_){}
       }catch(err){ bad++; }
     }
     updateFontUI();
-    if(bad) $('fontbar').insertAdjacentHTML('beforeend','<span style="color:var(--warn)">'+bad+(bad===1?' file n\'è betg':' files n\'èn betg')+' «Bold», «Medium», «Regular» u «Light» da la SRG SSR Type.</span>');
+    if(bad) $('fontbar').insertAdjacentHTML('beforeend','<span style="color:var(--warn)">'+bad+(bad===1?' file n\'è betg':' files n\'èn betg')+' «Medium» da la SRG SSR Type.</span>');
   };
   await loadFonts();
   upd();
