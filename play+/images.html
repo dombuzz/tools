@@ -430,6 +430,11 @@ function makeZip(files){
   end.setUint32(12,csize,true); end.setUint32(16,off,true);
   return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], {type:'application/zip'});
 }
+async function downloadOne(key){
+  const f = FORMATS[key]; if(!img) return;
+  const {blob, ext} = await makeBlob(f);
+  setInfo(f, ext, blob.size); saveBlob(blob, fileName(f, ext));
+}
 async function downloadZip(){
   if(!img) return;
   $('zipbtn').disabled = true;
@@ -471,11 +476,12 @@ function buildCards(){
       <div class="ch"><b>${f.label}</b><span class="pill">${f.ratio}</span><span class="pill">${f.W} × ${f.H}</span><span class="pill warn lowres" style="display:none"></span></div>
       <div class="pv"><canvas width="${f.pw}" height="${f.ph}"></canvas>${f.text?`<img class="safe" src="/play+/safe-${f.key}.png" alt="" draggable="false">`:''}<div class="ph">Trair qua in maletg<br>u cliccar</div></div>
       <div class="ctl"><span class="note">Zoom</span><input type="range" class="zoom" min="100" max="500" value="100" disabled><span class="z">100%</span></div>
-      <div class="ctl"><button class="rs" disabled>Reposiziunar</button><span class="pill info" style="display:none"></span></div>`;
+      <div class="ctl"><button class="rs" disabled>Reposiziunar</button><button class="pri dl" disabled>Telechargiar</button><span class="pill info" style="display:none"></span></div>`;
     host.appendChild(card);
     f.canvas = card.querySelector('canvas'); f.pv = card.querySelector('.pv');
     f.zoom = card.querySelector('.zoom'); f.zv = card.querySelector('.z'); f.lowres = card.querySelector('.lowres'); f.info = card.querySelector('.info'); f.dim = {textContent:''};
-    f.btns = [card.querySelector('.rs')];
+    f.btns = [card.querySelector('.rs'), card.querySelector('.dl')];
+    card.querySelector('.dl').onclick = ()=>downloadOne(f.key);
     card.querySelector('.rs').onclick = ()=>resetView(f.key);
     f.zoom.oninput = ()=>{ const z = f.zoom.value/100; zoomAt(f.key, z/views[f.key].z, .5, .5); };
     card.querySelector('.ph').onclick = ()=>$('file').click();
