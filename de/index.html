@@ -106,7 +106,7 @@
   a.mg.mglab { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 0; text-decoration: none; }
   a.mg.mglab:focus-visible { outline: 1px dashed var(--lab); outline-offset: 2px; border-radius: 4px; }
   a.mg.mgplay { display: flex; align-items: center; width: fit-content; padding: 6px 0 4px; text-decoration: none; }
-  a.mg.mgplay img { height: 20px; width: auto; display: block; }
+  a.mg.mgplay img { height: 15px; width: auto; display: block; }
   a.mg.mgplay:focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 4px; }
   :root[data-theme="light"] a.mg.mgplay img { filter: invert(1); }
   .mg.mglab { background-image: none; color: var(--lab); -webkit-text-fill-color: var(--lab); }
@@ -285,7 +285,9 @@
     // Play+ mit dem Logo statt Text, direkt über dem Lab
     const pl = document.createElement('a'); pl.className = 'mg mgt mgplay'; pl.href = '/play+/images'; pl.setAttribute('role', 'menuitem'); pl.setAttribute('aria-label', 'Play+');
     const pi = document.createElement('img'); pi.src = '/play+/logo.png'; pi.alt = 'Play+'; pl.append(pi);
-    sep.append(pl, h); menu.append(sep);
+    // Trennlinie unter dem Play+-Logo, Lab steht in einem eigenen Abschnitt
+    const sep2 = document.createElement('div'); sep2.className = 'mgsep';
+    sep.append(pl); sep2.append(h); menu.append(sep, sep2);
   }
 
   // Favurits: ☆ bei jedem Tool im Dropdown, «★ Mes favurits» als Kacheln unter dem Dropdown (nur in diesem Browser gespeichert)
