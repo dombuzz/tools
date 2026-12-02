@@ -76,7 +76,7 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 <body data-shader-set="soA,soT,labA,soK" data-shader-default="soA">
 <div class="wrap">
   <div>
-    <a class="homelink" href="/play+/">← Play+</a>
+    <a class="homelink" href="/">← Tools</a>
     <h1><span class="acc">Play+</span> Images</h1>
   </div>
   <p class="lead">Ina maletg, tut ils formats: Content Image, Cover Landscape e Cover Portrait per Play+. Maletg chargiar, tschernair la sort da l'emissiun, scriver il titel e scursanir il maletg en mintga format.</p>
@@ -109,7 +109,8 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 
   <div class="card">
     <h2><span class="n">2</span>Maletg</h2>
-    <div class="drop" id="drop"><b>Trair qua il maletg</b> u cliccar per tscherner<small>PNG u JPG, il pli grond pussaivel (4K ideal) · sa remplazza era cun Ctrl+V</small></div>
+    <div class="drop" id="drop"><b>Trair qua il maletg</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px (4K ideal) · sa remplazza era cun Ctrl+V</small></div>
+    <div id="lowwarn" hidden style="margin-top:10px;color:var(--accent);font-size:.88rem;font-weight:600"></div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="fontbar" id="fontbar" style="margin-top:12px"></div>
     <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
@@ -485,6 +486,9 @@ function loadImage(file){
     img = im; iw = im.naturalWidth; ih = im.naturalHeight;
     Object.keys(FORMATS).forEach(k=>{ views[k] = {z:1,cx:.5,cy:.5}; FORMATS[k].pv.classList.add('has'); FORMATS[k].btns.forEach(b=>b.disabled=false); FORMATS[k].zoom.disabled=false; FORMATS[k].info.style.display='none'; FORMATS[k].dim.textContent = ''; });
     $('zipbtn').disabled = false;
+    const lw = $('lowwarn'), low = iw < 1920 || ih < 1080;
+    lw.hidden = !low;
+    if(low) lw.textContent = 'Attenziun: il maletg ('+iw+' × '+ih+' px) è pli pitschen che la resoluziun minimala da 1920 × 1080 px. Ti pos cuntinuar, ma la qualitad dals covers po vegnir pli flaivla.';
     $('drop').innerHTML = '<b>'+(file.name||'Maletg')+'</b> · '+iw+' × '+ih+' px<small>Cliccar u trair in auter maletg per al remplazzar</small>';
     drawAll();
   };

@@ -282,7 +282,7 @@
     const t = document.createElement('span'); t.textContent = 'Lab';
     h.append(t);
     // Play+ mit dem Logo statt Text, direkt über dem Lab
-    const pl = document.createElement('a'); pl.className = 'mg mgt mgplay'; pl.href = '/play+/'; pl.setAttribute('role', 'menuitem'); pl.setAttribute('aria-label', 'Play+');
+    const pl = document.createElement('a'); pl.className = 'mg mgt mgplay'; pl.href = '/play+/images'; pl.setAttribute('role', 'menuitem'); pl.setAttribute('aria-label', 'Play+');
     const pi = document.createElement('img'); pi.src = '/play+/logo.png'; pi.alt = 'Play+'; pl.append(pi);
     sep.append(pl, h); menu.append(sep);
   }
