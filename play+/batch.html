@@ -33,9 +33,10 @@ input[type=range]{accent-color:var(--accent)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
 .cnt{font-variant-numeric:tabular-nums}
 .cnt.bad{color:var(--warn)}
-.top{display:grid;grid-template-columns:250px 270px minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:1100px){.top{grid-template-columns:1fr}}
-.top>.card{min-width:0}
+.top{display:grid;grid-template-columns:230px 260px minmax(0,1fr);gap:0;align-items:start;padding:0}
+.top>.sec{padding:20px;min-width:0}
+.top>.sec+.sec{border-left:1px solid var(--line)}
+@media(max-width:1100px){.top{grid-template-columns:1fr}.top>.sec+.sec{border-left:0;border-top:1px solid var(--line)}}
 .drop{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;word-break:break-word;text-align:center;color:var(--muted);cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--accent);color:var(--text)}
 .drop b{color:var(--text);font-weight:600}
@@ -105,8 +106,8 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
   </div>
   <p class="lead">Ina emissiun, blers episodas: mintga episoda survegn in maletg ed in titel. Il tool fa per mintga episoda Content Image, Cover Landscape e Cover Portrait e relascha tut en in ZIP (ina mappa per episoda).</p>
 
-  <div class="top">
-  <div class="card c1">
+  <div class="card top">
+  <div class="sec">
     <h2><span class="n">1</span>Emissiun</h2>
     <div class="row">
       <div class="col" style="flex:1 1 200px">
@@ -115,13 +116,13 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
       </div>
     </div>
   </div>
-  <div class="card c2">
+  <div class="sec">
     <h2><span class="n">2</span>Scrittira</h2>
     <div class="fontbar" id="fontbar"></div>
     <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
   </div>
 
-  <div class="card c3">
+  <div class="sec">
     <div class="bar">
       <h2 style="margin:0"><span class="n">3</span>Episodas</h2>
       <span class="note" id="count"></span>
@@ -396,7 +397,7 @@ function buildEp(e){
   el.innerHTML = `<div class="num"></div>
     <div class="pvs"></div>
     <div class="side">
-      <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea></div>
+      <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="Qua vegn tes titel"></textarea></div>
       <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox">Text pitschen</label></details>
       <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
       <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
@@ -493,7 +494,7 @@ async function downloadZip(){
   const sel = $('show');
   sel.innerHTML = Object.entries(SHOWS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
   sel.onchange = ()=>drawAll();
-  $('addbtn').onclick = ()=>{ const e = newEp(''); eps.push(e); mount(e); renumber(); };
+  $('addbtn').onclick = ()=>{ const e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); renumber(); };
   $('zipbtn').onclick = downloadZip;
   const drop = $('drop'), files = $('files');
   drop.onclick = ()=>files.click();
