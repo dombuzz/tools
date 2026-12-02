@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:40px 16px 64px}
-.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:1560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
 .homelink:hover,.homelink:focus-visible{color:var(--accent)}
 h1{font-size:1.4rem;margin:0;font-weight:700}
@@ -33,10 +33,9 @@ input[type=range]{accent-color:var(--accent)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
 .cnt{font-variant-numeric:tabular-nums}
 .cnt.bad{color:var(--warn)}
-.top{display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+.top{display:grid;grid-template-columns:250px 270px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.top{grid-template-columns:1fr}}
 .top>.card{min-width:0}
-.c1{flex:2 1 520px}
-.c2{flex:1 1 320px}
 .drop{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;word-break:break-word;text-align:center;color:var(--muted);cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--accent);color:var(--text)}
 .drop b{color:var(--text);font-weight:600}
@@ -96,7 +95,7 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
 <div class="wrap">
   <div>
     <a class="homelink" href="/">← Tools</a>
-    <h1><span class="acc">Play+</span> Images Batch <span class="pill warn" style="vertical-align:middle">Prototyp</span></h1>
+    <h1><span class="acc">Play+</span> Images Batch</h1>
   </div>
   <p class="lead">Ina emissiun, blers episodas: mintga episoda survegn in maletg ed in titel. Il tool fa per mintga episoda Content Image, Cover Landscape e Cover Portrait e relascha tut en in ZIP (ina mappa per episoda).</p>
 
@@ -104,15 +103,9 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
   <div class="card c1">
     <h2><span class="n">1</span>Emissiun</h2>
     <div class="row">
-      <div class="col" style="flex:0 1 240px">
+      <div class="col" style="flex:1 1 200px">
         <label for="show">Emissiun</label>
         <select id="show"></select>
-      </div>
-      <div class="col" style="flex:1 1 300px">
-        <label>Grondezza dal titel</label>
-        <span class="seg" id="tsizeseg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span>
-        <input type="hidden" id="tsize" value="def">
-        <div class="hint">Vala per tut las episodas.</div>
       </div>
     </div>
   </div>
@@ -121,9 +114,8 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
     <div class="fontbar" id="fontbar"></div>
     <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
   </div>
-  </div>
 
-  <div class="card">
+  <div class="card c3">
     <div class="bar">
       <h2 style="margin:0"><span class="n">3</span>Episodas</h2>
       <span class="note" id="count"></span>
@@ -136,6 +128,7 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
     <input type="file" id="files" accept="image/*" multiple hidden>
     <div class="eps" id="eps" style="margin-top:14px"></div>
     <div id="prog" class="note" style="margin-top:10px" hidden></div>
+  </div>
   </div>
 </div>
 <script>
@@ -290,8 +283,8 @@ function layoutTitle(f, text, sizeKey){
   layoutCache.set(key, res);
   return res;
 }
-function drawTitle(ctx, f, text){
-  const L = layoutTitle(f, text, $('tsize').value);
+function drawTitle(ctx, f, text, size){
+  const L = layoutTitle(f, text, size||'def');
   if(!L) return;
   const z = L.z, first = f.baseline - (L.lines.length-1)*z.lh;
   ctx.save(); ctx.fillStyle='#fff'; ctx.font = tFont(z.px); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
@@ -335,12 +328,12 @@ const eps = [];               // {id, title, img, iw, ih, cx, cy, name}
 let nextId = 1;
 const PV = {landscape:{w:480,h:270}, portrait:{w:180,h:270}};
 const drawAll = () => eps.forEach(drawEp);
-function maxLines(txt){ return Math.max(...['landscape','portrait'].map(k=>wrapAt(txt, SIZES[$('tsize').value], FORMATS[k].maxW).length)); }
-function limitTitle(ta){
+function maxLines(txt, size){ return Math.max(...['landscape','portrait'].map(k=>wrapAt(txt, SIZES[size||'def'], FORMATS[k].maxW).length)); }
+function limitTitle(ta, size){
   const t = normTitle(ta.value);
-  if(!t || maxLines(t)<=2) return false;
+  if(!t || maxLines(t,size)<=2) return false;
   let v = ta.value;
-  while(v && maxLines(normTitle(v))>2) v = v.replace(/\s*\S+\s*$/, '');
+  while(v && maxLines(normTitle(v),size)>2) v = v.replace(/\s*\S+\s*$/, '');
   ta.value = v; return true;
 }
 /* Zuschnitt: zentriert (cx, cy = Bildmitte als Anteil), Ausschnitt in jedem Seitenverhältnis maximal */
@@ -358,7 +351,7 @@ function paintEp(ctx, e, f, s){
   ctx.drawImage(e.img, c.x, c.y, c.vw, c.vh, 0, 0, f.W*s, f.H*s);
   if(f.text){
     ctx.save(); ctx.scale(s,s);
-    drawTitle(ctx, f, normTitle(e.title));
+    drawTitle(ctx, f, normTitle(e.title), e.size);
     SHOWS[$('show').value].draw(ctx, f.W, f.H);
     ctx.restore();
   }
@@ -384,6 +377,7 @@ function buildEp(e){
     <div class="pvs"></div>
     <div class="side">
       <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea></div>
+      <div><label>Grondezza dal titel</label><span class="seg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span></div>
       <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
       <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
       <div class="acts"><button class="chg">Midar maletg</button><button class="dup">Duplitgar</button><button class="del">Stizzar</button></div>
@@ -405,19 +399,23 @@ function buildEp(e){
   e.showImg = showImg;
   if(e.img) showImg(); else ph();
   const upd = ()=>{
-    const cut = limitTitle(ta); e.title = ta.value;
+    const cut = limitTitle(ta, e.size); e.title = ta.value;
     el.querySelector('.tw').hidden = !cut;
     const n = normTitle(e.title).replace(/\n/g,'').length, c = el.querySelector('.cnt');
     c.textContent = n; c.classList.toggle('bad', n>0 && (n<10||n>35));
     drawEp(e);
   };
   ta.addEventListener('input', upd); upd();
+  el.querySelectorAll('.seg button').forEach(b=>{
+    b.setAttribute('aria-pressed', b.dataset.v===e.size);
+    b.onclick = ()=>{ e.size = b.dataset.v; el.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed', x===b)); upd(); };
+  });
   el.querySelector('.chg').onclick = ()=>pick(e);
-  el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), img:e.img, iw:e.iw, ih:e.ih, cx:e.cx, cy:e.cy}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
+  el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), size:e.size, img:e.img, iw:e.iw, ih:e.ih, cx:e.cx, cy:e.cy}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
   el.querySelector('.del').onclick = ()=>{ eps.splice(eps.indexOf(e),1); el.remove(); renumber(); };
   return el;
 }
-const newEp = title => ({id:nextId++, title:title||'', img:null, iw:0, ih:0, cx:.5, cy:.5});
+const newEp = title => ({id:nextId++, size:'def', title:title||'', img:null, iw:0, ih:0, cx:.5, cy:.5});
 function mount(e, after){
   const el = buildEp(e);
   if(after) after.after(el); else $('eps').append(el);
@@ -475,12 +473,6 @@ async function downloadZip(){
   const sel = $('show');
   sel.innerHTML = Object.entries(SHOWS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
   sel.onchange = ()=>drawAll();
-  document.querySelectorAll('#tsizeseg button').forEach(b=>b.onclick = ()=>{
-    $('tsize').value = b.dataset.v;
-    document.querySelectorAll('#tsizeseg button').forEach(x=>x.setAttribute('aria-pressed', x===b));
-    eps.forEach(e=>{ const ta = e.el.querySelector('textarea'); if(limitTitle(ta)){ e.title = ta.value; e.el.querySelector('.tw').hidden = false; } });
-    drawAll();
-  });
   $('addbtn').onclick = ()=>{ const e = newEp(''); eps.push(e); mount(e); renumber(); };
   $('zipbtn').onclick = downloadZip;
   const drop = $('drop'), files = $('files');
