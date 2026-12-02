@@ -111,7 +111,10 @@ const SPARTEN={
   producers:{name:"Producers",blocks:[[
     ["Prod radio 1",["p1","p1_s"]],["Prod radio 2",["p2","pV2"]],
     ["Prod Online",["pOn"]],
-    ["TSG producziun",["pTSG"]],["MSG producziun",["pMSG"]]]]}
+    ["TSG producziun",["pTSG"]],["MSG producziun",["pMSG"]]]]},
+  support:{name:"Support",blocks:[[
+    ["Tecnicist dal di TV",["TV_t"]],["Tecnicist dal di radio",["1TN","1TNV"]],
+    ["Helpdesk",["IS"]],["Dispo",["disp"]]]]}
 };
 const SVC=[...new Set(Object.values(SPARTEN).flatMap(s=>s.blocks.flat().flatMap(r=>r[1])))];
 const SVCL=new Set(SVC.map(c=>c.toLowerCase()));
@@ -171,7 +174,7 @@ async function pdfEntries(file){
 // Ausserhalb von SharePoint fuehrt der Klick zuerst zum Arbeitsplan auf SharePoint.
 // Hinweis: Chrome dekodiert javascript:-URLs einmal -> '%' im Quelltext als %25 schreiben (hier nur in LIST).
 const BM_LIST="https://srgssr.sharepoint.com/sites/intranet-rtr-content-docs/DL003/Forms/AllItems.aspx?id=%252Fsites%252Fintranet%252Drtr%252Dcontent%252Ddocs%252FDL003%252F1%255Fradio%255Fonline%252Epdf&parent=%252Fsites%252Fintranet%252Drtr%252Dcontent%252Ddocs%252FDL003";
-const BM_SRC="(()=>{\nif(location.hostname!=='srgssr.sharepoint.com'){location.href='@LIST@';return}\nconst T='https://tools.dombuzz.ch',P='@PATH@',B='https://srgssr.sharepoint.com/sites/intranet-rtr-content-docs/DL003/',F=['1_radio_online.pdf','2_televisiun_ondemand.pdf','3_tecnica.pdf'];\nlet res=null,ready=false,sent=false,tgt=null,ov=null,fb=false;\nconst t0=document.title;let tt=P==='/Plan'?'Plans da teams':'Persunal',ti=null;const rs=()=>{clearInterval(ti);document.title=t0};const meta=m=>{if(m.title){tt=String(m.title);document.title=tt}};\nconst go=()=>{if(sent||!ready||!res)return;sent=true;const files=res.filter(x=>x.buf),errs=res.filter(x=>x.err).map(x=>x.name+': '+x.err);tgt.postMessage({type:'planonline-pdfs',files,errs},T,files.map(x=>x.buf));removeEventListener('message',h);document.removeEventListener('securitypolicyviolation',v)};\nconst h=e=>{if(e.origin===T&&tgt&&e.source===tgt){if(e.data&&e.data.type==='planonline-meta')meta(e.data);else if(e.data==='planonline-ready'){ready=true;go()}}};\nconst pop=()=>{if(fb||ready)return;fb=true;rs();if(ov){ov.remove();ov=null}const w=window.open(T+P+'#sharepoint','plan');if(!w){alert('PlanOnline: il browser ha blocc\u00e0 la nova fanestra. Permetta fanestras pop-up per SharePoint.');return}tgt=w};\nconst v=e=>{if(/frame|child/.test(e.violatedDirective))pop()};\naddEventListener('message',h);document.addEventListener('securitypolicyviolation',v);\ntry{ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121214';const f=document.createElement('iframe');f.src=T+P+'#sharepoint';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';const x=document.createElement('button');x.textContent='\u2715';x.setAttribute('aria-label','Serrar');x.style.cssText='position:absolute;bottom:14px;right:14px;z-index:1;font:18px/1 system-ui;width:36px;height:36px;border-radius:18px;border:1px solid #555;background:#26262a;color:#fff;cursor:pointer';x.onclick=()=>{fb=true;rs();ov.remove();removeEventListener('message',h)};ov.append(f,x);document.body.append(ov);tgt=f.contentWindow;document.title=tt;ti=setInterval(()=>{if(document.title!==tt)document.title=tt},500);setTimeout(pop,6000)}catch(e){pop()}\nPromise.all(F.map(n=>fetch(B+n,{credentials:'include',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(buf=>({name:n,buf}),e=>({name:n,err:String(e.message||e)})))).then(r=>{res=r;go()})\n})()";
+const BM_SRC="(()=>{\nif(location.hostname!=='srgssr.sharepoint.com'){location.href='@LIST@';return}\nconst T='https://tools.dombuzz.ch',P='@PATH@',B='https://srgssr.sharepoint.com/sites/intranet-rtr-content-docs/DL003/',F=['1_radio_online.pdf','2_televisiun_ondemand.pdf','3_tecnica.pdf'];\nlet res=null,ready=false,sent=false,tgt=null,ov=null,fb=false;const tel={};\nconst t0=document.title;let tt=P==='/Plan'?'Plans da teams':'Persunal',ti=null;const rs=()=>{clearInterval(ti);document.title=t0};const meta=m=>{if(m.title){tt=String(m.title);document.title=tt}};\nconst go=()=>{if(sent||!ready||!res)return;sent=true;const files=res.filter(x=>x.buf),errs=res.filter(x=>x.err).map(x=>x.name+': '+x.err);tgt.postMessage({type:'planonline-pdfs',files,errs,tel},T,files.map(x=>x.buf));removeEventListener('message',h);document.removeEventListener('securitypolicyviolation',v)};\nconst h=e=>{if(e.origin===T&&tgt&&e.source===tgt){if(e.data&&e.data.type==='planonline-meta')meta(e.data);else if(e.data==='planonline-ready'){ready=true;go()}}};\nconst pop=()=>{if(fb||ready)return;fb=true;rs();if(ov){ov.remove();ov=null}const w=window.open(T+P+'#sharepoint','plan');if(!w){alert('PlanOnline: il browser ha blocc\u00e0 la nova fanestra. Permetta fanestras pop-up per SharePoint.');return}tgt=w};\nconst v=e=>{if(/frame|child/.test(e.violatedDirective))pop()};\naddEventListener('message',h);document.addEventListener('securitypolicyviolation',v);\ntry{ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121214';const f=document.createElement('iframe');f.src=T+P+'#sharepoint';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0';const x=document.createElement('button');x.textContent='\u2715';x.setAttribute('aria-label','Serrar');x.style.cssText='position:absolute;bottom:14px;right:14px;z-index:1;font:18px/1 system-ui;width:36px;height:36px;border-radius:18px;border:1px solid #555;background:#26262a;color:#fff;cursor:pointer';x.onclick=()=>{fb=true;rs();ov.remove();removeEventListener('message',h)};ov.append(f,x);document.body.append(ov);tgt=f.contentWindow;document.title=tt;ti=setInterval(()=>{if(document.title!==tt)document.title=tt},500);setTimeout(pop,6000)}catch(e){pop()}\nconst q=String.fromCharCode(39),TP='/sites/intranet-rtr-content-persunal/SitePages/Numers-da-telefon.aspx';\nconst telP=fetch('/sites/intranet-rtr-content-persunal/_api/web/GetFileByServerRelativeUrl('+q+TP+q+')/ListItemAllFields?$select=CanvasContent1',{credentials:'include',headers:{Accept:'application/json;odata=nometadata'}}).then(r=>r.ok?r.json():Promise.reject('HTTP '+r.status)).then(j=>{tel.json=j.CanvasContent1||''}).catch(e=>{tel.e1=String(e&&e.message||e)}).then(()=>fetch(TP,{credentials:'include'}).then(r=>r.ok?r.text():Promise.reject('HTTP '+r.status)).then(t=>{tel.html=t.slice(0,1500000)}).catch(e=>{tel.e2=String(e&&e.message||e)}));\nPromise.all([Promise.all(F.map(n=>fetch(B+n,{credentials:'include',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(buf=>({name:n,buf}),e=>({name:n,err:String(e.message||e)})))),telP]).then(a=>{res=a[0];go()})\n})()";
 function bookmarkletHref(path){
   let src=BM_SRC.replace(/\n/g,"").replace("@LIST@",BM_LIST);
   if(DE){ // deutsche Fassung: Zielseite unter /de/, Titel und Meldungen auf Deutsch
@@ -182,8 +185,38 @@ function bookmarkletHref(path){
   }
   return "javascript:"+src.replace("@PATH@",path)}
 
+// Telefonnummern aus der SharePoint-Seite «Numers da telefon»: Zeilen/Absaetze mit Schweizer Nummern sammeln
+function phoneRecords(canvasJson,pageHtml){
+  const docs=[], out=[], seen=new Set();
+  try{ const walk=o=>{ if(o&&typeof o==="object") for(const v of Object.values(o)){ if(typeof v==="string"&&/<[a-z]/i.test(v)) docs.push(v); else walk(v) } }; walk(JSON.parse(canvasJson)) }catch(e){}
+  if(pageHtml) docs.push(pageHtml);
+  const re=/(?:\+\s?41|0041|\b0)[\s().-]*\d{1,2}[\s().-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/g;
+  for(const h of docs){
+    let d; try{ d=new DOMParser().parseFromString(h,"text/html") }catch(e){ continue }
+    d.querySelectorAll("script,style").forEach(n=>n.remove());
+    d.querySelectorAll("td,th,br,p,li,div").forEach(n=>n.after(" ")); // Zellen nicht zusammenkleben
+    d.querySelectorAll("tr,li,p").forEach(el=>{
+      const t=el.textContent.replace(/\s+/g," ").trim(); if(!t||t.length>400||seen.has(t)) return;
+      const nums=[...new Set((t.match(re)||[]).map(x=>x.replace(/\s+/g," ").trim()))];
+      if(nums.length){ seen.add(t); out.push({text:t,nums}) }
+    });
+  }
+  return out;
+}
+const _nrm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+// Nummern einer Person («Nachname, Vorname» wie im Plan): Zeile muss Nach- und Vornamen enthalten
+function phonesFor(name,recs){
+  const [l,f]=String(name).split(",").map(s=>_nrm(s.trim())); if(!l||!f) return [];
+  const f1=f.split(/\s+/)[0], has=(t,w)=>new RegExp("(^|[^a-z])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z])").test(t);
+  const out=[];
+  for(const r of recs||[]){ const t=_nrm(r.text); if(has(t,l)&&has(t,f1)) for(const n of r.nums) if(!out.includes(n)) out.push(n) }
+  return out;
+}
+
 // Plan mitnehmen: Plans da teams und Persunal reichen den gelesenen Plan ueber sessionStorage weiter (nur in diesem Tab, nicht dauerhaft).
-const HANDOFF="planonline-handoff";
+const HANDOFF="planonline-handoff", TELKEY="planonline-tel";
+function saveTel(recs){try{sessionStorage.setItem(TELKEY,JSON.stringify(recs))}catch(e){}}
+function loadTel(){try{return JSON.parse(sessionStorage.getItem(TELKEY)||"[]")||[]}catch(e){return[]}}
 function saveHandoff(sources,others){try{sessionStorage.setItem(HANDOFF,JSON.stringify({sources,others}))}catch(e){}}
 function loadHandoff(){try{const j=JSON.parse(sessionStorage.getItem(HANDOFF)||"null");return j&&j.sources&&Object.keys(j.sources).length?j:null}catch(e){return null}}
 
