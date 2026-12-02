@@ -80,7 +80,8 @@ const HTML = `<div class="dbz-like" id="dbz-like">
   // Tool-Kennung aus der Adresse: /Resizer2000 → Resizer2000, /lab/csv → lab-csv
   const segs = location.pathname.replace(/\.html?$/i, '').split('/').filter(Boolean);
   if (segs[0] === 'de') segs.shift(); // deutsche Spiegelung (/de/…) zählt unter demselben Tool
-  const tool0 = (segs[0] === 'lab' && segs.length > 1 ? 'lab-' : segs[0] === 'social' && segs.length > 1 ? 'social-' : '') + (segs.at(-1) || 'index');
+  if (segs[0] === 'play%2B' || segs[0] === 'play+') segs[0] = 'play'; // Ordner «play+» (Play+-Tools)
+  const tool0 = (segs[0] === 'lab' && segs.length > 1 ? 'lab-' : segs[0] === 'social' && segs.length > 1 ? 'social-' : segs[0] === 'play' && segs.length > 1 ? 'play-' : '') + (segs.at(-1) || 'index');
   const tool = tool0 === 'UTstudio' ? 'studio' : tool0; // Seite heisst UTstudio, Zähler und Likes bleiben unter «studio»
   let wasUsed = false; try { wasUsed = !!localStorage.getItem('dbz-visit-' + tool); } catch (e) {}
   try { localStorage.setItem('dbz-visit-' + tool, Date.now()); } catch (e) {} // für «nov» auf der Startseite

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Tools per cuntegns sin Play+.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Play+">
+<meta property="og:description" content="Tools per cuntegns sin Play+.">
+<meta property="og:url" content="https://tools.dombuzz.ch/play+/">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark light">
+<title>Play+</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff4d64' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:40px 16px 64px;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+h1 .acc{color:var(--accent)}
+.sub{color:var(--muted);font-size:.9rem;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+a.tool{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;min-height:112px}
+a.tool:hover,a.tool:focus-visible{border-color:var(--accent);outline:none}
+a.tool:hover svg,a.tool:focus-visible svg{stroke:#fff}
+a.tool:hover span,a.tool:focus-visible span{color:#fff}
+a.tool:hover em.beta,a.tool:focus-visible em.beta{color:#fff;border-color:#fff}
+a.tool svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+a.tool b{font-size:1rem}
+a.tool em.beta{font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.08em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px;vertical-align:2px}
+a.tool span{font-size:.82rem;color:var(--muted);line-height:1.4}
+a.tool span{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}a.tool{padding:13px;min-height:0}a.tool span{font-size:.78rem}}
+</style>
+<script src="/shader.js" defer></script>
+<style>html.dbz-sh a.tool{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}</style>
+</head>
+<body data-shader-set="soA,soT,labA,soK" data-shader-default="soA">
+<div class="wrap">
+  <div>
+    <a class="homelink" href="/">← Tools</a>
+    <h1><span class="acc">Play+</span></h1>
+    <p class="sub">Tools per cuntegns sin Play+ – tscherner il tool.</p>
+  </div>
+  <div class="grid" id="g"></div>
+</div>
+
+<script>
+/* Neues Tool: ein Eintrag hier (id = Dateiname in /play+) */
+const TOOLS = [
+  { id: 'images', t: 'Images', d: 'Content Image, Cover Landscape e Cover Portrait or d\u2019ina maletg – cun titel e logo da l\u2019emissiun.', i: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/>' }
+];
+for (const t of TOOLS) {
+  const a = document.createElement('a'); a.className = 'tool'; a.href = '/play+/' + t.id;
+  a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.i + '</svg><b></b><span></span>';
+  a.querySelector('b').textContent = t.t; a.querySelector('span').textContent = t.d;
+  document.getElementById('g').appendChild(a);
+}
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>
