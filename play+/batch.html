@@ -33,7 +33,7 @@ input[type=range]{accent-color:var(--accent)}
 .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
 .cnt{font-variant-numeric:tabular-nums}
 .cnt.bad{color:var(--warn)}
-.top{display:grid;grid-template-columns:230px 260px minmax(0,1fr);gap:0;align-items:start;padding:0}
+.top{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;align-items:start;padding:0}
 .top>.sec{padding:20px;min-width:0}
 .top>.sec+.sec{border-left:1px solid var(--line)}
 @media(max-width:1100px){.top{grid-template-columns:1fr}.top>.sec+.sec{border-left:0;border-top:1px solid var(--line)}}
@@ -90,6 +90,15 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ep textarea{min-height:64px}
 .ep .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 @media(max-width:760px){.ep .pvs canvas.l{width:100%;height:auto}.ep .pvs{flex-wrap:wrap}}
+.ep .srow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.ep .srow select{min-width:140px}
+.ep .srow .exc{margin-left:auto;text-align:right}
+.ep .srow .exc summary{display:block;text-align:right;list-style-position:inside}
+.ep .srow .exc .t,.ep .srow .exc label.chk{text-align:right;justify-content:flex-end}
+.ep .pvs .pcol{display:flex;flex-direction:column;gap:6px}
+.ep .pvs .pcol canvas{touch-action:none;cursor:grab}
+.ep .pvs .zs{width:100%;accent-color:var(--accent)}
+.ep .pvs .rs{align-self:flex-start;padding:2px 8px}
 </style>
 <script src="/shader.js" defer></script>
 <style>html.dbz-sh .card{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}</style>
@@ -104,29 +113,20 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
 
   <div class="card top">
   <div class="sec">
-    <h2><span class="n">1</span>Emissiun</h2>
-    <div class="row">
-      <div class="col" style="flex:1 1 200px">
-        <label for="show">Emissiun</label>
-        <select id="show"></select>
-      </div>
-    </div>
-  </div>
-  <div class="sec">
-    <h2><span class="n">2</span>Scrittira</h2>
+    <h2><span class="n">1</span>Scrittira</h2>
     <div class="fontbar" id="fontbar"></div>
     <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
   </div>
 
   <div class="sec">
     <div class="bar">
-      <h2 style="margin:0"><span class="n">3</span>Episodas</h2>
+      <h2 style="margin:0"><span class="n">2</span>Episodas</h2>
       <span class="note" id="count"></span>
       <span class="sp"></span>
       <button id="addbtn">+ Episoda</button>
       <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
     </div>
-    <div class="note" style="margin:8px 0 14px">Maletg en l'episoda trair u cliccar (PNG u JPG, minimum 1920 × 1080 px). Cliccar en la preview metta il focus dal maletg.</div>
+    <div class="note" style="margin:8px 0 14px">Maletg en l'episoda trair u cliccar (PNG u JPG, minimum 1920 × 1080 px). Maletg en la preview scursanir (rullar) e spustar.</div>
     <div id="prog" class="note" style="margin-top:10px" hidden></div>
   </div>
   </div>
@@ -351,13 +351,20 @@ function limitTitle(ta, size){
   while(v && maxLines(normTitle(v),size)>2) v = v.replace(/\s*\S+\s*$/, '');
   ta.value = v; return true;
 }
-/* Zuschnitt: zentriert (cx, cy = Bildmitte als Anteil), Ausschnitt in jedem Seitenverhältnis maximal */
+/* Ansicht pro Format (Content Image teilt sich die Ansicht mit Landscape): z = Zoom, cx/cy = Bildmitte als Anteil */
+const vkey = f => f.key==='portrait' ? 'portrait' : 'landscape';
 function cropRect(e, f){
-  const r = f.W/f.H;
+  const v = e.views[vkey(f)], r = f.W/f.H;
   let vw, vh;
   if(e.iw/e.ih > r){ vh = e.ih; vw = vh*r; } else { vw = e.iw; vh = vw/r; }
-  const x = Math.min(Math.max(e.cx*e.iw - vw/2, 0), e.iw-vw), y = Math.min(Math.max(e.cy*e.ih - vh/2, 0), e.ih-vh);
+  vw /= v.z; vh /= v.z;
+  const x = Math.min(Math.max(v.cx*e.iw - vw/2, 0), e.iw-vw), y = Math.min(Math.max(v.cy*e.ih - vh/2, 0), e.ih-vh);
   return {x, y, vw, vh};
+}
+function setView(e, k, z, cx, cy, f){
+  const v = e.views[k]; v.z = Math.min(5, Math.max(1, z));
+  const c = cropRect({...e, views:{...e.views,[k]:{z:v.z,cx,cy}}}, f);
+  v.cx = (c.x+c.vw/2)/e.iw; v.cy = (c.y+c.vh/2)/e.ih;
 }
 function paintEp(ctx, e, f, s){
   ctx.clearRect(0,0,f.W*s,f.H*s);
@@ -367,7 +374,7 @@ function paintEp(ctx, e, f, s){
   if(f.text){
     ctx.save(); ctx.scale(s,s);
     drawTitle(ctx, f, normTitle(e.title), e.size);
-    SHOWS[$('show').value].draw(ctx, f.W, f.H);
+    SHOWS[e.show].draw(ctx, f.W, f.H);
     ctx.restore();
   }
 }
@@ -392,7 +399,8 @@ function buildEp(e){
     <div class="pvs"></div>
     <div class="side">
       <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="Qua vegn tes titel"></textarea></div>
-      <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox">Text pitschen</label></details>
+      <div class="srow"><div><label>Emissiun</label><select class="showsel"></select></div>
+      <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox">Text pitschen</label></details></div>
       <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
       <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
       <div class="acts"><button class="chg">Midar maletg</button><button class="dup">Duplitgar</button><button class="del">Stizzar</button></div>
@@ -400,12 +408,30 @@ function buildEp(e){
   const pvs = el.querySelector('.pvs'), ta = el.querySelector('textarea');
   ta.value = e.title;
   const showImg = ()=>{
-    pvs.innerHTML = `<canvas class="l" width="${PV.landscape.w}" height="${PV.landscape.h}"></canvas><canvas class="p" width="${PV.portrait.w}" height="${PV.portrait.h}"></canvas>`;
-    pvs.querySelectorAll('canvas').forEach(cv=>cv.onclick = ev=>{
-      const r = cv.getBoundingClientRect(), k = cv.classList.contains('l') ? 'landscape' : 'portrait', f = FORMATS[k], c = cropRect(e, f);
-      e.cx = (c.x + (ev.clientX-r.left)/r.width*c.vw)/e.iw; e.cy = (c.y + (ev.clientY-r.top)/r.height*c.vh)/e.ih;
-      drawAll();
-    });
+    pvs.innerHTML = ['landscape','portrait'].map(k=>`<div class="pcol"><canvas class="${k==='landscape'?'l':'p'}" width="${PV[k].w}" height="${PV[k].h}"></canvas><input type="range" class="zs" data-k="${k}" min="100" max="500" value="100" aria-label="Zoom"></div>`).join('')+'<button class="rs" title="Reposiziunar">⟲</button>';
+    for(const k of ['landscape','portrait']){
+      const f = FORMATS[k], cv = pvs.querySelector('canvas.'+(k==='landscape'?'l':'p')), zs = pvs.querySelector('.zs[data-k="'+k+'"]');
+      const redraw = ()=>{ zs.value = Math.round(e.views[k].z*100); drawEp(e); };
+      zs.oninput = ()=>{ const v = e.views[k]; setView(e,k,zs.value/100,v.cx,v.cy,f); redraw(); };
+      cv.addEventListener('wheel', ev=>{
+        ev.preventDefault();
+        const r = cv.getBoundingClientRect(), px = (ev.clientX-r.left)/r.width, py = (ev.clientY-r.top)/r.height, c = cropRect(e,f), v = e.views[k];
+        const ix = c.x+px*c.vw, iy = c.y+py*c.vh, nz = Math.min(5,Math.max(1,v.z*(ev.deltaY<0?1.1:1/1.1)));
+        const nvw = c.vw*v.z/nz, nvh = c.vh*v.z/nz;
+        setView(e,k,nz,(ix-px*nvw+nvw/2)/e.iw,(iy-py*nvh+nvh/2)/e.ih,f); redraw();
+      },{passive:false});
+      let drag = null;
+      cv.addEventListener('pointerdown', ev=>{ drag = {x:ev.clientX,y:ev.clientY}; cv.setPointerCapture(ev.pointerId); cv.style.cursor='grabbing'; });
+      cv.addEventListener('pointermove', ev=>{
+        if(!drag) return;
+        const r = cv.getBoundingClientRect(), c = cropRect(e,f), v = e.views[k];
+        const dx = (ev.clientX-drag.x)/r.width*c.vw, dy = (ev.clientY-drag.y)/r.height*c.vh; drag = {x:ev.clientX,y:ev.clientY};
+        setView(e,k,v.z,(c.x+c.vw/2-dx)/e.iw,(c.y+c.vh/2-dy)/e.ih,f); drawEp(e);
+      });
+      const end = ()=>{ drag = null; cv.style.cursor=''; };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    }
+    pvs.querySelector('.rs').onclick = ()=>{ e.views = newViews(); pvs.querySelectorAll('.zs').forEach(z=>z.value=100); drawEp(e); };
   };
   const ph = ()=>{
     pvs.innerHTML = '<div class="ph">Clicca per tscherner in maletg</div>';
@@ -424,16 +450,21 @@ function buildEp(e){
     drawEp(e);
   };
   ta.addEventListener('input', upd); upd();
+  const ss = el.querySelector('.showsel');
+  ss.innerHTML = Object.entries(SHOWS).map(([k,x])=>`<option value="${k}">${x.name}</option>`).join('');
+  ss.value = e.show; ss.onchange = ()=>{ e.show = ss.value; lastShow = e.show; drawEp(e); };
   const cb = el.querySelector('.exc input'); cb.checked = e.size==='small'; if(cb.checked) el.querySelector('.exc').open = true;
   const dt = el.querySelector('.exc');
   dt.querySelector('summary').addEventListener('click', ev=>{ if(cb.checked) ev.preventDefault(); });
   cb.onchange = ()=>{ e.size = cb.checked ? 'small' : 'def'; if(cb.checked) dt.open = true; upd(); };
   el.querySelector('.chg').onclick = ()=>pick(e);
-  el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), size:e.size, img:e.img, iw:e.iw, ih:e.ih, cx:e.cx, cy:e.cy}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
+  el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), size:e.size, show:e.show, img:e.img, iw:e.iw, ih:e.ih, views:JSON.parse(JSON.stringify(e.views))}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
   el.querySelector('.del').onclick = ()=>{ eps.splice(eps.indexOf(e),1); el.remove(); renumber(); };
   return el;
 }
-const newEp = title => ({id:nextId++, size:'def', title:title||'', img:null, iw:0, ih:0, cx:.5, cy:.5});
+const newViews = () => ({landscape:{z:1,cx:.5,cy:.5}, portrait:{z:1,cx:.5,cy:.5}});
+let lastShow = Object.keys(SHOWS)[0];
+const newEp = title => ({id:nextId++, size:'def', show:lastShow, title:title||'', img:null, iw:0, ih:0, views:newViews()});
 function mount(e, after){
   const el = buildEp(e);
   if(after) after.after(el); else $('eps').append(el);
@@ -442,7 +473,7 @@ function mount(e, after){
 function loadInto(e, file){
   return new Promise(res=>{
     const url = URL.createObjectURL(file), im = new Image();
-    im.onload = ()=>{ e.img = im; e.iw = im.naturalWidth; e.ih = im.naturalHeight; e.cx = e.cy = .5; e.showImg(); drawEp(e); renumber(); res(); };
+    im.onload = ()=>{ e.img = im; e.iw = im.naturalWidth; e.ih = im.naturalHeight; e.views = newViews(); e.showImg(); drawEp(e); renumber(); res(); };
     im.onerror = ()=>{ URL.revokeObjectURL(url); res(); };
     im.src = url;
   });
@@ -475,9 +506,9 @@ async function downloadZip(){
   const list = eps.filter(e=>e.img); if(!list.length) return;
   $('zipbtn').disabled = true; const prog = $('prog'); prog.hidden = false;
   try{
-    const files = [], show = $('show').value, d = today();
+    const files = [], d = today();
     for(let i=0;i<list.length;i++){
-      const e = list[i], slug = slugify(normTitle(e.title)) || 'episoda', num = String(i+1).padStart(2,'0');
+      const e = list[i], show = e.show, slug = slugify(normTitle(e.title)) || 'episoda', num = String(i+1).padStart(2,'0');
       prog.textContent = 'Fabritgar episoda '+(i+1)+' da '+list.length+' …';
       for(const k of Object.keys(FORMATS)){
         const f = FORMATS[k], c = document.createElement('canvas'); c.width = f.W; c.height = f.H;
@@ -486,15 +517,12 @@ async function downloadZip(){
         files.push({name:num+'_'+slug+'/'+['images',show,slug,f.slug,d].join('_')+'.png', data:new Uint8Array(await blob.arrayBuffer())});
       }
     }
-    saveBlob(makeZip(files), ['images-batch',show,d].join('_')+'.zip');
+    saveBlob(makeZip(files), ['images-batch',d].join('_')+'.zip');
     prog.textContent = list.length+(list.length===1?' episoda':' episodas')+' exportadas.';
   } finally { $('zipbtn').disabled = false; }
 }
 
 (async function init(){
-  const sel = $('show');
-  sel.innerHTML = Object.entries(SHOWS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
-  sel.onchange = ()=>drawAll();
   $('addbtn').onclick = ()=>{ const e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); renumber(); };
   $('zipbtn').onclick = downloadZip;
   /* Bilder, die neben eine Episode fallen, sollen die Seite nicht verlassen */
