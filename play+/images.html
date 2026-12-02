@@ -282,7 +282,20 @@ function wrapAt(text, z, maxW){
 function layoutTitle(f, text, sizeKey){
   const key = [f.key, text, sizeKey, titleKind, fontVer].join('|');
   if(layoutCache.has(key)) return layoutCache.get(key);
-  const res = text ? {z:SIZES[sizeKey], lines:wrapAt(text, SIZES[sizeKey], f.maxW)} : null;
+  let res = null;
+  if(text){
+    /* Ausnahme: nur wenn ein Wort schon in «Default»/«Pitschen» nicht in die Safe Area passt, wird die Schrift proportional verkleinert */
+    let z = SIZES[sizeKey], lines = wrapAt(text, z, f.maxW);
+    for(let i=0;i<6;i++){
+      mctx.font = tFont(z.px); setSpacing(mctx, z.ls);
+      const wide = Math.max(...lines.map(l=>mctx.measureText(l).width));
+      if(wide <= f.maxW) break;
+      const k = f.maxW/wide*0.995;
+      z = {px:z.px*k, ls:z.ls*k, lh:z.lh*k};
+      lines = wrapAt(text, z, f.maxW);
+    }
+    res = {z, lines};
+  }
   layoutCache.set(key, res);
   return res;
 }
