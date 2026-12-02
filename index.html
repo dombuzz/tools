@@ -104,6 +104,10 @@
   .mgsep { margin: 8px 0 0; border-top: 1px solid var(--line); padding-top: 4px; }
   a.mg.mglab { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 0; text-decoration: none; }
   a.mg.mglab:focus-visible { outline: 1px dashed var(--lab); outline-offset: 2px; border-radius: 4px; }
+  a.mg.mgplay { display: flex; align-items: center; width: fit-content; padding: 6px 0 4px; text-decoration: none; }
+  a.mg.mgplay img { height: 20px; width: auto; display: block; }
+  a.mg.mgplay:focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 4px; }
+  :root[data-theme="light"] a.mg.mgplay img { filter: invert(1); }
   .mg.mglab { background-image: none; color: var(--lab); -webkit-text-fill-color: var(--lab); }
   .mi.lab { color: var(--lab); font-weight: 500; margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; padding-top: 12px; }
   .msg { color: var(--muted); margin-top: 16px; }
@@ -198,7 +202,6 @@
     'rtr-picture.html':    'RTR Picture-downloader',
     'visual.html':         'Magazin / Il di',
     'social.html':         'Social',
-    'play+':               'Play+',
     'maletgs.html':        'Colurar, rotar e cumbinar',
     'colurs.html':         'Clerezza + colurs',
     'rotar.html':          'Rotar + drizzar',
@@ -215,7 +218,7 @@
   // Gruppen und Reihenfolge im Dropdown.
   const GROUPS = [
     // Ein Eintrag [Name, [...]] innerhalb einer Gruppe wird zur aufklappbaren Untergruppe.
-    ['Maletgs',           ['rtr-picture.html', 'visual.html', 'maletgs.html', 'Resizer2000.html', 'social.html', 'play+']],
+    ['Maletgs',           ['rtr-picture.html', 'visual.html', 'maletgs.html', 'Resizer2000.html', 'social.html']],
     ['Redacziun',         ['Plan.html', 'artitgel.html']],
     ['Audio e suttitels', ['audio-recorder.html', 'srt2ttml.html', 'UTstudio.html']],
     ['Grafica',           ['data.html', 'votaziuns.html']]
@@ -277,7 +280,11 @@
     const sep = document.createElement('div'); sep.className = 'mgsep';
     const h = document.createElement('a'); h.className = 'mg mgt mglab'; h.href = '/lab/'; h.setAttribute('role', 'menuitem');
     const t = document.createElement('span'); t.textContent = 'Lab';
-    h.append(t); sep.append(h); menu.append(sep);
+    h.append(t);
+    // Play+ mit dem Logo statt Text, direkt über dem Lab
+    const pl = document.createElement('a'); pl.className = 'mg mgt mgplay'; pl.href = '/play+/'; pl.setAttribute('role', 'menuitem'); pl.setAttribute('aria-label', 'Play+');
+    const pi = document.createElement('img'); pi.src = '/play+/logo.png'; pi.alt = 'Play+'; pl.append(pi);
+    sep.append(pl, h); menu.append(sep);
   }
 
   // Favurits: ☆ bei jedem Tool im Dropdown, «★ Mes favurits» als Kacheln unter dem Dropdown (nur in diesem Browser gespeichert)
