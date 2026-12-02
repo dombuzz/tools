@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark light">
+<title>Play+ Images Batch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff4d64' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2.5'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-8 9'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;--accent-dark:#d93a50;--ok:#4caf6f;--warn:#ffb86b;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:40px 16px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0;font-weight:700}
+h1 .acc{color:var(--accent)}
+.lead{font-size:.9rem;color:var(--muted);margin:4px 0 0;max-width:760px}
+.card{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--line)}
+.card h2{font-size:.95rem;margin:0 0 14px;font-weight:600}
+.card h2 .n{color:var(--accent);margin-right:6px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:0 0 4px}
+select,textarea{width:100%;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:.92rem}
+textarea{min-height:84px;resize:vertical;line-height:1.4}
+select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[type=range]{accent-color:var(--accent)}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.row>.col{flex:1 1 260px;min-width:0}
+.hint{font-size:.78rem;color:var(--muted);margin-top:5px}
+.cnt{font-variant-numeric:tabular-nums}
+.cnt.bad{color:var(--warn)}
+.top{display:flex;gap:18px;flex-wrap:wrap;align-items:stretch}
+.top>.card{min-width:0}
+.c1{flex:2 1 520px}
+.c2{flex:1 1 320px}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;word-break:break-word;text-align:center;color:var(--muted);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--text)}
+.drop b{color:var(--text);font-weight:600}
+.drop small{display:block;margin-top:3px;font-size:.78rem}
+button,.btn{font:inherit;font-size:.88rem;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);padding:7px 13px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--accent)}
+.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;pointer-events:none}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar .sp{flex:1}
+.fontbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:var(--muted)}
+.fontbar.warn{color:var(--warn)}
+.fontbar.ok{color:var(--ok)}
+.cards{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.fc{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px;flex:1 1 360px;min-width:0}
+.fc.port{flex:0 1 300px}
+html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.ch b{font-size:.95rem}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pv{position:relative;border-radius:8px;overflow:hidden;background:#222}
+.pv canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.pv canvas.drag{cursor:grabbing}
+.pv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:.85rem;cursor:pointer;padding:10px}
+.pv.has .ph{display:none}
+.pv .safe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.safeon .pv .safe{display:block}
+.ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ctl input[type=range]{flex:1 1 90px;min-width:70px}
+.ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{background:transparent;color:var(--muted);border:none;padding:8px 16px;border-radius:7px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.note{font-size:.78rem;color:var(--muted)}
+
+.eps{display:flex;flex-direction:column;gap:14px}
+.ep{display:flex;gap:16px;flex-wrap:wrap;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px;align-items:flex-start}
+html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
+.ep .num{font-size:1.1rem;font-weight:700;color:var(--accent);min-width:1.6em;padding-top:2px}
+.ep .pvs{display:flex;gap:10px;align-items:flex-start;flex:0 0 auto;cursor:crosshair}
+.ep .pvs canvas{display:block;border-radius:8px;background:#222}
+.ep .pvs .ph{display:flex;align-items:center;justify-content:center;width:480px;height:270px;max-width:100%;border:1.5px dashed var(--line);border-radius:8px;color:var(--muted);font-size:.85rem;cursor:pointer;text-align:center;padding:10px}
+.ep .pvs .ph:hover{border-color:var(--accent);color:var(--text)}
+.ep .side{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ep textarea{min-height:64px}
+.ep .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drop.big{padding:22px}
+@media(max-width:760px){.ep .pvs canvas.l{width:100%;height:auto}.ep .pvs{flex-wrap:wrap}}
+</style>
+<script src="/shader.js" defer></script>
+<style>html.dbz-sh .card{background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}</style>
+</head>
+<body data-shader-set="soA,soT,labA,soK" data-shader-default="soA">
+<div class="wrap">
+  <div>
+    <a class="homelink" href="/">← Tools</a>
+    <h1><span class="acc">Play+</span> Images Batch <span class="pill warn" style="vertical-align:middle">Prototyp</span></h1>
+  </div>
+  <p class="lead">Ina emissiun, blers episodas: mintga episoda survegn in maletg ed in titel. Il tool fa per mintga episoda Content Image, Cover Landscape e Cover Portrait e relascha tut en in ZIP (ina mappa per episoda).</p>
+
+  <div class="top">
+  <div class="card c1">
+    <h2><span class="n">1</span>Emissiun</h2>
+    <div class="row">
+      <div class="col" style="flex:0 1 240px">
+        <label for="show">Emissiun</label>
+        <select id="show"></select>
+      </div>
+      <div class="col" style="flex:1 1 300px">
+        <label>Grondezza dal titel</label>
+        <span class="seg" id="tsizeseg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span>
+        <input type="hidden" id="tsize" value="def">
+        <div class="hint">Vala per tut las episodas.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card c2">
+    <h2><span class="n">2</span>Scrittira</h2>
+    <div class="fontbar" id="fontbar"></div>
+    <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+  </div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <h2 style="margin:0"><span class="n">3</span>Episodas</h2>
+      <span class="note" id="count"></span>
+      <span class="sp"></span>
+      <button id="addbtn">+ Episoda</button>
+      <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
+    </div>
+    <div class="note" style="margin:8px 0 14px">Trair plirs maletgs en la glista (ina episoda per maletg, il titel vegn prendì dal num dal file). Cliccar en la preview metta il focus dal maletg.</div>
+    <div class="drop big" id="drop"><b>Trair qua blers maletgs</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px</small></div>
+    <input type="file" id="files" accept="image/*" multiple hidden>
+    <div class="eps" id="eps" style="margin-top:14px"></div>
+    <div id="prog" class="note" style="margin-top:10px" hidden></div>
+  </div>
+</div>
+<script>
+/* ───────── Configuraziun ───────── */
+const CLIC_PATH = "M8958.333,2378.668C8613.708,2378.668 8333.333,2098.293 8333.333,1753.668C8333.333,1409.039 8613.708,1128.668 8958.333,1128.668C9302.958,1128.668 9583.333,1409.039 9583.333,1753.668C9583.333,2098.293 9302.958,2378.668 8958.333,2378.668M3229.168,6458.332C2793.506,6458.332 2370.548,6372.865 1972.039,6204.311C1587.435,6041.64 1242.16,5808.894 945.802,5512.536C649.443,5216.173 416.693,4870.903 254.018,4486.298C85.464,4087.786 0.002,3664.828 0.002,3229.169C0.002,2793.507 85.464,2370.548 254.018,1972.036C416.693,1587.436 649.443,1242.161 945.802,945.798C1242.16,649.44 1587.435,416.694 1972.035,254.019C2370.548,85.465 2793.506,0.003 3229.168,0.003L3229.168,1250.003C2137.848,1250.003 1250.002,2137.848 1250.002,3229.169C1250.002,4320.482 2137.848,5208.332 3229.168,5208.332C4320.481,5208.332 5208.335,4320.482 5208.335,3229.169L5208.335,2795.336C5208.335,2612.798 5244.222,2435.394 5315.01,2268.04C5383.239,2106.711 5480.798,1961.957 5604.96,1837.794C5729.123,1713.632 5873.877,1616.078 6035.206,1547.84C6202.556,1477.061 6379.96,1441.169 6562.502,1441.169C6745.035,1441.169 6922.443,1477.061 7089.798,1547.84C7251.123,1616.078 7395.877,1713.632 7520.039,1837.794C7644.202,1961.957 7741.756,2106.711 7809.993,2268.04C7880.777,2435.394 7916.668,2612.798 7916.668,2795.336L7916.668,5087.003C7916.668,5144.44 7963.393,5191.169 8020.835,5191.169C8078.273,5191.169 8125.002,5144.44 8125.002,5087.003L8125.002,3837.003C8125.002,3377.503 8498.831,3003.669 8958.335,3003.669C9417.835,3003.669 9791.668,3377.503 9791.668,3837.003C9791.668,4009.315 9931.852,4149.503 10104.168,4149.503C10274.923,4149.503 10414.131,4011.844 10416.635,3841.669C10416.918,3691.894 10434.493,3544.082 10469.085,3399.582C10504.827,3249.598 10558.548,3104.236 10629.393,2966.303C10705.789,2816.928 10800.664,2679.278 10912.91,2555.003C11033.073,2421.594 11171.164,2305.978 11323.668,2211.036C11411.381,2156.403 11503.71,2108.757 11600.218,2068.382C11600.306,2068.344 11600.393,2068.307 11600.485,2068.273C11601.102,2068.011 11601.702,2067.765 11602.318,2067.507C11602.339,2067.494 11602.423,2067.461 11602.443,2067.453C11603.064,2067.194 11603.685,2066.932 11604.31,2066.678C11604.439,2066.623 11604.593,2066.561 11604.722,2066.503C11605.343,2066.244 11605.968,2065.986 11606.593,2065.727C11842.189,1968.14 12089.985,1918.698 12343.323,1918.698C12343.814,1918.694 12344.289,1918.694 12344.789,1918.698C12598.139,1918.698 12845.906,1968.136 13081.518,2065.727L12603.168,3220.582C12600.652,3219.536 12598.135,3218.515 12595.61,3217.503C12595.485,3217.448 12595.398,3217.415 12595.268,3217.365C12595.218,3217.344 12595.152,3217.319 12595.106,3217.298C12252.064,3080.248 11860.273,3244.761 11718.514,3587.015C11693.043,3648.511 11676.943,3712.286 11670.222,3776.682C11668.077,3797.498 11666.881,3818.548 11666.668,3839.773C11666.66,3843.153 11666.643,3846.532 11666.614,3849.911C11667.106,3936.428 11684.402,4022.89 11718.51,4105.232C11787.723,4272.315 11917.86,4402.457 12084.943,4471.665C12224.293,4529.39 12375.431,4538.973 12518.702,4500.415C12547.223,4492.74 12575.423,4483.157 12603.164,4471.669C12770.252,4402.457 12900.385,4272.319 12969.597,4105.232L14124.448,4583.586C14024.998,4823.682 13881.239,5037.373 13697.173,5218.719C13519.622,5393.644 13312.489,5530.844 13081.518,5626.515C12850.543,5722.186 12607.064,5771.636 12357.831,5773.498C12353.006,5773.528 12348.148,5773.548 12343.327,5773.548C12089.973,5773.553 11842.206,5724.107 11606.593,5626.515C11366.493,5527.065 11152.802,5383.307 10971.456,5199.236C10958.985,5186.582 10946.718,5173.79 10934.635,5160.836C10864.135,5205.086 10789.998,5243.698 10712.552,5276.457C10519.518,5358.103 10314.827,5399.503 10104.168,5399.503C9893.506,5399.503 9688.814,5358.103 9495.781,5276.457C9452.448,5258.128 9410.152,5237.965 9368.952,5216.011C9356.002,5353.161 9322.314,5486.657 9268.327,5614.298C9200.089,5775.623 9102.535,5920.382 8978.377,6044.54C8854.21,6168.703 8709.456,6266.257 8548.127,6334.494C8380.777,6405.278 8203.368,6441.169 8020.835,6441.169C7838.298,6441.169 7660.889,6405.278 7493.539,6334.494C7332.214,6266.257 7187.456,6168.703 7063.293,6044.54C6939.131,5920.382 6841.577,5775.623 6773.343,5614.298C6702.556,5446.948 6666.668,5269.536 6666.668,5087.003L6666.668,2795.336C6666.668,2737.898 6619.935,2691.169 6562.502,2691.169C6505.06,2691.169 6458.335,2737.898 6458.335,2795.336L6458.335,3229.169C6458.335,3664.828 6372.868,4087.786 6204.31,4486.298C6041.639,4870.903 5808.893,5216.173 5512.531,5512.536C5216.173,5808.894 4870.898,6041.64 4486.293,6204.311C4087.785,6372.865 3664.827,6458.332 3229.168,6458.332";
+const CLIC_W = 14124.448, CLIC_H = 6458.332;
+
+const FORMATS = {
+  content:   {key:'content',   label:'Content Image',   ratio:'16:9', W:3840, H:2160, pw:960, ph:540, text:false, maxMB:10, slug:'content-image'},
+  landscape: {key:'landscape', label:'Cover Landscape', ratio:'16:9', W:1920, H:1080, pw:960, ph:540, text:true,  maxMB:3,  slug:'cover-landscape', left:100,   baseline:520,  maxW:1100},
+  portrait:  {key:'portrait',  label:'Cover Portrait',  ratio:'2:3',  W:1280, H:1920, pw:640, ph:960, text:true,  maxMB:3,  slug:'cover-portrait',  left:96.61, baseline:1360, maxW:1087}
+};
+/* Titelgrössen laut SVG-Vorlagen: Default (174 px, Laufweite -0,02 em, Zeilenabstand 182) und Pitschen (138 px, Zeilenabstand 142) */
+const SIZES = {def:{px:174, ls:-3.48, lh:182}, small:{px:138, ls:0, lh:142}};
+const FALLBACK = '"Segoe UI",Roboto,Arial,sans-serif';
+
+/* Neue Sendung = ein Eintrag mehr. draw(ctx, W, H) zeichnet das Logo in Basisgrösse (Pixel des fertigen Covers). */
+const SHOWS = {
+  clic: {name:'Clic', draw: drawClic},
+  cuntrasts: {name:'RTR Cuntrasts', draw: drawCuntrasts},
+  fifty: {name:'50/50', draw: drawFifty}
+};
+
+/* ───────── Schriften ─────────
+   Gemeinsamer Speicher mit /social, /votaziuns usw.: IndexedDB «vischnanca», Store «prefs»
+   (font = Bold, fontLt = Light). Zusätzlich hier: fontMd = Medium, fontRg = Regular. */
+const FNAMES = {bold:'SRG SSR Type Bold', light:'SRG SSR Type Light', medium:'SRG SSR Type Medium', regular:'SRG SSR Type Regular'};
+const FKEYS = {medium:'fontMd'};
+const FLABEL = {bold:'Bold', light:'Light', medium:'Medium', regular:'Regular'};
+const have = {medium:false};
+let titleKind = 'medium', fontVer = 0;
+const fontCss = (k, px) => `${k==='bold'?700:400} ${px}px "${FNAMES[k]}", ${FALLBACK}`;
+let dbp = null;
+function db(){
+  if(dbp) return dbp;
+  dbp = new Promise((res,rej)=>{
+    try{
+      const r = indexedDB.open('vischnanca',1);
+      r.onupgradeneeded = ()=>{ const d=r.result; d.createObjectStore('parcadi',{keyPath:'id',autoIncrement:true}); d.createObjectStore('prefs'); };
+      r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  return dbp;
+}
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((res,rej)=>{ const t=d.transaction(store,mode), st=t.objectStore(store), q=fn(st); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); });
+}
+const prefGet = k => tx('prefs','readonly',st=>st.get(k));
+const prefSet = (k,v) => tx('prefs','readwrite',st=>st.put(v,k));
+function fontNames(buf){
+  const v = new DataView(buf), n = v.getUint16(4), out = [];
+  for(let i=0;i<n;i++){
+    const o = 12+16*i, tag = String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+    if(tag!=='name') continue;
+    const off = v.getUint32(o+8), cnt = v.getUint16(off+2), so = off+v.getUint16(off+4);
+    for(let j=0;j<cnt;j++){
+      const r = off+6+12*j, pid = v.getUint16(r), nid = v.getUint16(r+6), len = v.getUint16(r+8), p = so+v.getUint16(r+10);
+      if(nid!==4 && nid!==2) continue;
+      let s = '';
+      if(pid===3||pid===0) for(let k=0;k<len;k+=2) s += String.fromCharCode(v.getUint16(p+k));
+      else for(let k=0;k<len;k++) s += String.fromCharCode(v.getUint8(p+k));
+      out.push(s);
+    }
+  }
+  return out.join(' ');
+}
+async function useFont(buf, kind){
+  const ff = new FontFace(FNAMES[kind], buf, {weight: kind==='bold'?'700':'400', style:'normal'});
+  await ff.load(); document.fonts.add(ff); have[kind] = true;
+}
+async function loadFonts(){
+  for(const k of Object.keys(FKEYS)){ try{ const buf = await prefGet(FKEYS[k]); if(buf) await useFont(buf,k); }catch(e){} }
+  updateFontUI();
+}
+function updateFontUI(){
+  fontVer++;
+  const bar = $('fontbar');
+  if(!have.medium){
+    bar.className = 'fontbar warn';
+    bar.innerHTML = 'La scrittira SRG SSR Type Medium n\'è betg chargiada – il titel vegn mussà cun ina scrittira da substituziun.<button id="fontbtn">Chargiar «Medium»</button><span>Il file (SRGSSRType-Medium) chattas ti sut C:\\Windows\\Fonts.</span>';
+  }else{
+    bar.className = 'fontbar ok';
+    bar.innerHTML = '✓ Scrittira SRG SSR Type Medium chargiada<button id="fontbtn">Remplazzar</button>';
+  }
+  $('fontbtn').onclick = ()=>$('fontfile').click();
+  layoutCache.clear(); drawAll();
+}
+
+/* ───────── Hilfsfunktionen ───────── */
+const $ = id => document.getElementById(id);
+const fmtBytes = b => b>=1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.round(b/1024)+' KB';
+const slugify = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+function normTitle(t){
+  return String(t||'').replace(/\s+-\s+/g,' – ').replace(/"([^"\n]*)"/g,'«$1»').replace(/“([^”\n]*)”/g,'«$1»').replace(/[ \t]+$/gm,'').replace(/^\s+|\s+$/g,'');
+}
+function today(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');}
+
+/* ───────── Logos ───────── */
+let clicPath = null;
+function drawClic(ctx, W, H){
+  clicPath = clicPath || new Path2D(CLIC_PATH);
+  const w = 612, s = w/CLIC_W, h = CLIC_H*s;
+  ctx.save(); ctx.translate(100, H-100-h); ctx.scale(s,s); ctx.fillStyle='#fff'; ctx.fill(clicPath,'nonzero'); ctx.restore();
+}
+const mctx = document.createElement('canvas').getContext('2d');
+/* Logo RTR Cuntrasts: Original-PNG (weiss, transparent), 882 px breit wie in den SVG-Vorlagen, linker Rand 101 px, unterer Rand 100 px */
+const cuntrastsImg = new Image();
+cuntrastsImg.onload = ()=>drawAll();
+cuntrastsImg.src = '/play+/logo-cuntrasts.png';
+function drawCuntrasts(ctx, W, H){
+  if(!cuntrastsImg.complete || !cuntrastsImg.naturalWidth) return;
+  const w = 882, h = w*cuntrastsImg.naturalHeight/cuntrastsImg.naturalWidth;
+  ctx.drawImage(cuntrastsImg, 101, H-100-h, w, h);
+}
+
+/* Sendung 50/50: Logo (PNG, 757 px breit, 100 px Abstand links/unten) und Deko-Element oben rechts (aus den SVG-Vorlagen gerendert) */
+const img5050 = {logo:new Image(), landscape:new Image(), portrait:new Image()};
+img5050.logo.src = '/play+/logo-5050.png';
+img5050.landscape.src = '/play+/deco-5050-landscape.png';
+img5050.portrait.src = '/play+/deco-5050-portrait.png';
+Object.values(img5050).forEach(i=>i.onload = ()=>drawAll());
+function drawFifty(ctx, W, H){
+  const k = H>W ? 'portrait' : 'landscape', d = img5050[k], l = img5050.logo;
+  if(l.complete && l.naturalWidth){ const w = 757, h = w*l.naturalHeight/l.naturalWidth; ctx.drawImage(l, 100.5, H-100-h, w, h); }
+  if(d.complete && d.naturalWidth){ const pos = k==='portrait' ? [80,0] : [580,0]; ctx.drawImage(d, pos[0], pos[1]); }
+}
+
+/* ───────── Titel-Layout ───────── */
+const layoutCache = new Map();
+const tFont = px => fontCss(titleKind, px);
+function setSpacing(c, ls){ if('letterSpacing' in c) c.letterSpacing = ls+'px'; }
+function wrapAt(text, z, maxW){
+  mctx.font = tFont(z.px); setSpacing(mctx, z.ls);
+  const out = [];
+  for(const para of text.split('\n')){
+    const words = para.split(/\s+/).filter(Boolean);
+    if(!words.length){ out.push(''); continue; }
+    let line = '';
+    for(const w of words){
+      const t = line ? line+' '+w : w;
+      if(!line || mctx.measureText(t).width <= maxW) line = t; else { out.push(line); line = w; }
+    }
+    out.push(line);
+  }
+  return out;
+}
+function layoutTitle(f, text, sizeKey){
+  const key = [f.key, text, sizeKey, titleKind, fontVer].join('|');
+  if(layoutCache.has(key)) return layoutCache.get(key);
+  const res = text ? {z:SIZES[sizeKey], lines:wrapAt(text, SIZES[sizeKey], f.maxW)} : null;
+  layoutCache.set(key, res);
+  return res;
+}
+function drawTitle(ctx, f, text){
+  const L = layoutTitle(f, text, $('tsize').value);
+  if(!L) return;
+  const z = L.z, first = f.baseline - (L.lines.length-1)*z.lh;
+  ctx.save(); ctx.fillStyle='#fff'; ctx.font = tFont(z.px); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+  const native = 'letterSpacing' in ctx; setSpacing(ctx, z.ls);
+  L.lines.forEach((l,i)=>{
+    const y = first+i*z.lh;
+    if(native || !z.ls) ctx.fillText(l, f.left, y);
+    else { let x = f.left; for(const ch of l){ ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + z.ls; } }
+  });
+  ctx.restore();
+  return L;
+}
+
+const CRC = (()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for(const f of files){
+    const nb = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint16(10,0,true); lh.setUint16(12,33,true); lh.setUint32(14,crc,true); lh.setUint32(18,n,true); lh.setUint32(22,n,true);
+    lh.setUint16(26,nb.length,true); lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer), nb, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true);
+    ch.setUint16(12,0,true); ch.setUint16(14,33,true); ch.setUint32(16,crc,true); ch.setUint32(20,n,true); ch.setUint32(24,n,true);
+    ch.setUint16(28,nb.length,true); ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer), nb);
+    off += 30+nb.length+n;
+  }
+  const csize = cen.reduce((a,b)=>a+b.length,0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true);
+  end.setUint32(12,csize,true); end.setUint32(16,off,true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], {type:'application/zip'});
+}
+
+/* ───────── Batch: Episoden ───────── */
+const eps = [];               // {id, title, img, iw, ih, cx, cy, name}
+let nextId = 1;
+const PV = {landscape:{w:480,h:270}, portrait:{w:180,h:270}};
+const drawAll = () => eps.forEach(drawEp);
+function maxLines(txt){ return Math.max(...['landscape','portrait'].map(k=>wrapAt(txt, SIZES[$('tsize').value], FORMATS[k].maxW).length)); }
+function limitTitle(ta){
+  const t = normTitle(ta.value);
+  if(!t || maxLines(t)<=2) return false;
+  let v = ta.value;
+  while(v && maxLines(normTitle(v))>2) v = v.replace(/\s*\S+\s*$/, '');
+  ta.value = v; return true;
+}
+/* Zuschnitt: zentriert (cx, cy = Bildmitte als Anteil), Ausschnitt in jedem Seitenverhältnis maximal */
+function cropRect(e, f){
+  const r = f.W/f.H;
+  let vw, vh;
+  if(e.iw/e.ih > r){ vh = e.ih; vw = vh*r; } else { vw = e.iw; vh = vw/r; }
+  const x = Math.min(Math.max(e.cx*e.iw - vw/2, 0), e.iw-vw), y = Math.min(Math.max(e.cy*e.ih - vh/2, 0), e.ih-vh);
+  return {x, y, vw, vh};
+}
+function paintEp(ctx, e, f, s){
+  ctx.clearRect(0,0,f.W*s,f.H*s);
+  const c = cropRect(e, f);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(e.img, c.x, c.y, c.vw, c.vh, 0, 0, f.W*s, f.H*s);
+  if(f.text){
+    ctx.save(); ctx.scale(s,s);
+    drawTitle(ctx, f, normTitle(e.title));
+    SHOWS[$('show').value].draw(ctx, f.W, f.H);
+    ctx.restore();
+  }
+}
+function drawEp(e){
+  if(!e.img || !e.el) return;
+  for(const k of ['landscape','portrait']){
+    const cv = e.el.querySelector('canvas.'+(k==='landscape'?'l':'p'));
+    paintEp(cv.getContext('2d'), e, FORMATS[k], cv.width/FORMATS[k].W);
+  }
+  const low = e.iw<1920 || e.ih<1080;
+  e.el.querySelector('.low').hidden = !low;
+  e.el.querySelector('.low').textContent = low ? 'Resoluziun bassa ('+e.iw+' × '+e.ih+' px)' : '';
+}
+function renumber(){
+  eps.forEach((e,i)=>{ e.el.querySelector('.num').textContent = String(i+1).padStart(2,'0'); });
+  $('count').textContent = eps.length ? eps.length+(eps.length===1?' episoda':' episodas') : '';
+  $('zipbtn').disabled = !eps.some(e=>e.img);
+}
+function buildEp(e){
+  const el = document.createElement('div'); el.className = 'ep'; e.el = el;
+  el.innerHTML = `<div class="num"></div>
+    <div class="pvs"></div>
+    <div class="side">
+      <div><label>Titel (cumpara en ils covers)</label><textarea rows="2" placeholder="p.ex. ICF – tranter cretta e critica"></textarea></div>
+      <div class="hint tw" hidden style="color:var(--accent);font-weight:600">Maximalmain 2 lingias.</div>
+      <div class="hint"><span class="cnt">0</span> segns · 10–35 recumandads <span class="pill warn low" hidden></span></div>
+      <div class="acts"><button class="chg">Midar maletg</button><button class="dup">Duplitgar</button><button class="del">Stizzar</button></div>
+    </div>`;
+  const pvs = el.querySelector('.pvs'), ta = el.querySelector('textarea');
+  ta.value = e.title;
+  const showImg = ()=>{
+    pvs.innerHTML = `<canvas class="l" width="${PV.landscape.w}" height="${PV.landscape.h}"></canvas><canvas class="p" width="${PV.portrait.w}" height="${PV.portrait.h}"></canvas>`;
+    pvs.querySelectorAll('canvas').forEach(cv=>cv.onclick = ev=>{
+      const r = cv.getBoundingClientRect(), k = cv.classList.contains('l') ? 'landscape' : 'portrait', f = FORMATS[k], c = cropRect(e, f);
+      e.cx = (c.x + (ev.clientX-r.left)/r.width*c.vw)/e.iw; e.cy = (c.y + (ev.clientY-r.top)/r.height*c.vh)/e.ih;
+      drawAll();
+    });
+  };
+  const ph = ()=>{
+    pvs.innerHTML = '<div class="ph">Clicca per tscherner in maletg</div>';
+    pvs.firstChild.onclick = ()=>pick(e);
+  };
+  e.showImg = showImg;
+  if(e.img) showImg(); else ph();
+  const upd = ()=>{
+    const cut = limitTitle(ta); e.title = ta.value;
+    el.querySelector('.tw').hidden = !cut;
+    const n = normTitle(e.title).replace(/\n/g,'').length, c = el.querySelector('.cnt');
+    c.textContent = n; c.classList.toggle('bad', n>0 && (n<10||n>35));
+    drawEp(e);
+  };
+  ta.addEventListener('input', upd); upd();
+  el.querySelector('.chg').onclick = ()=>pick(e);
+  el.querySelector('.dup').onclick = ()=>{ const n = {...newEp(e.title), img:e.img, iw:e.iw, ih:e.ih, cx:e.cx, cy:e.cy}; eps.splice(eps.indexOf(e)+1,0,n); mount(n, el); renumber(); };
+  el.querySelector('.del').onclick = ()=>{ eps.splice(eps.indexOf(e),1); el.remove(); renumber(); };
+  return el;
+}
+const newEp = title => ({id:nextId++, title:title||'', img:null, iw:0, ih:0, cx:.5, cy:.5});
+function mount(e, after){
+  const el = buildEp(e);
+  if(after) after.after(el); else $('eps').append(el);
+  if(e.img){ e.showImg(); drawEp(e); }
+}
+function loadInto(e, file){
+  return new Promise(res=>{
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = ()=>{ e.img = im; e.iw = im.naturalWidth; e.ih = im.naturalHeight; e.cx = e.cy = .5; e.showImg(); drawEp(e); renumber(); res(); };
+    im.onerror = ()=>{ URL.revokeObjectURL(url); res(); };
+    im.src = url;
+  });
+}
+function pick(e){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = ()=>{ if(inp.files[0]) loadInto(e, inp.files[0]); };
+  inp.click();
+}
+const titleFromName = n => n.replace(/\.[^.]+$/, '').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+async function addFiles(files){
+  const imgs = [...files].filter(f=>/^image\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  for(const f of imgs){
+    const e = newEp(titleFromName(f.name)); eps.push(e); mount(e); await loadInto(e, f);
+  }
+  renumber();
+}
+
+/* ───────── Export ───────── */
+const toBlob = (c, type, q) => new Promise(r=>c.toBlob(r, type, q));
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+async function downloadZip(){
+  const list = eps.filter(e=>e.img); if(!list.length) return;
+  $('zipbtn').disabled = true; const prog = $('prog'); prog.hidden = false;
+  try{
+    const files = [], show = $('show').value, d = today();
+    for(let i=0;i<list.length;i++){
+      const e = list[i], slug = slugify(normTitle(e.title)) || 'episoda', num = String(i+1).padStart(2,'0');
+      prog.textContent = 'Fabritgar episoda '+(i+1)+' da '+list.length+' …';
+      for(const k of Object.keys(FORMATS)){
+        const f = FORMATS[k], c = document.createElement('canvas'); c.width = f.W; c.height = f.H;
+        paintEp(c.getContext('2d'), e, f, 1);
+        const blob = await toBlob(c,'image/png');
+        files.push({name:num+'_'+slug+'/'+['images',show,slug,f.slug,d].join('_')+'.png', data:new Uint8Array(await blob.arrayBuffer())});
+      }
+    }
+    saveBlob(makeZip(files), ['images-batch',show,d].join('_')+'.zip');
+    prog.textContent = list.length+(list.length===1?' episoda':' episodas')+' exportadas.';
+  } finally { $('zipbtn').disabled = false; }
+}
+
+(async function init(){
+  const sel = $('show');
+  sel.innerHTML = Object.entries(SHOWS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');
+  sel.onchange = ()=>drawAll();
+  document.querySelectorAll('#tsizeseg button').forEach(b=>b.onclick = ()=>{
+    $('tsize').value = b.dataset.v;
+    document.querySelectorAll('#tsizeseg button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    eps.forEach(e=>{ const ta = e.el.querySelector('textarea'); if(limitTitle(ta)){ e.title = ta.value; e.el.querySelector('.tw').hidden = false; } });
+    drawAll();
+  });
+  $('addbtn').onclick = ()=>{ const e = newEp(''); eps.push(e); mount(e); renumber(); };
+  $('zipbtn').onclick = downloadZip;
+  const drop = $('drop'), files = $('files');
+  drop.onclick = ()=>files.click();
+  files.onchange = ()=>{ addFiles(files.files); files.value=''; };
+  ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>document.addEventListener(ev, e=>{ e.preventDefault(); if(ev==='drop' || e.target===document.documentElement) drop.classList.remove('over'); }));
+  document.addEventListener('drop', e=>{ if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+  $('fontfile').onchange = async ev=>{
+    const fs = [...ev.target.files]; ev.target.value=''; let bad = 0;
+    for(const f of fs){
+      try{
+        const buf = await f.arrayBuffer(), nm = (fontNames(buf)+' '+f.name).toLowerCase();
+        if(/italic|oblique|_?bdit/.test(nm)){ bad++; continue; }
+        if(!/medium|_md/.test(nm)){ bad++; continue; }
+        const kind = 'medium';
+        await useFont(buf,kind); try{ await prefSet(FKEYS[kind],buf); }catch(_){}
+      }catch(err){ bad++; }
+    }
+    updateFontUI();
+    if(bad) $('fontbar').insertAdjacentHTML('beforeend','<span style="color:var(--warn)">'+bad+(bad===1?' file n\'è betg':' files n\'èn betg')+' «Medium» da la SRG SSR Type.</span>');
+  };
+  await loadFonts();
+})();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>
