@@ -37,10 +37,6 @@ input[type=range]{accent-color:var(--accent)}
 .top>.sec{padding:20px;min-width:0}
 .top>.sec+.sec{border-left:1px solid var(--line)}
 @media(max-width:1100px){.top{grid-template-columns:1fr}.top>.sec+.sec{border-left:0;border-top:1px solid var(--line)}}
-.drop{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;word-break:break-word;text-align:center;color:var(--muted);cursor:pointer}
-.drop:hover,.drop.over{border-color:var(--accent);color:var(--text)}
-.drop b{color:var(--text);font-weight:600}
-.drop small{display:block;margin-top:3px;font-size:.78rem}
 button,.btn{font:inherit;font-size:.88rem;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);padding:7px 13px;cursor:pointer}
 button:hover,.btn:hover{border-color:var(--accent)}
 .pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -87,12 +83,12 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ep .num{font-size:1.1rem;font-weight:700;color:var(--accent);min-width:1.6em;padding-top:2px}
 .ep .pvs{display:flex;gap:10px;align-items:flex-start;flex:0 0 auto;cursor:crosshair}
 .ep .pvs canvas{display:block;border-radius:8px;background:#222}
-.ep .pvs .ph{display:flex;align-items:center;justify-content:center;width:480px;height:270px;max-width:100%;border:1.5px dashed var(--line);border-radius:8px;color:var(--muted);font-size:.85rem;cursor:pointer;text-align:center;padding:10px}
-.ep .pvs .ph:hover{border-color:var(--accent);color:var(--text)}
+.ep .pvs .ph{display:flex;align-items:center;justify-content:center;width:480px;height:270px;max-width:100%;border:1.5px dashed var(--accent);border-radius:8px;color:var(--muted);font-size:.85rem;cursor:pointer;text-align:center;padding:10px}
+.ep .pvs .ph:hover,.ep .pvs.over .ph{color:var(--text);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ep .pvs.over{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
 .ep .side{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .ep textarea{min-height:64px}
 .ep .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.drop.big{padding:22px}
 @media(max-width:760px){.ep .pvs canvas.l{width:100%;height:auto}.ep .pvs{flex-wrap:wrap}}
 </style>
 <script src="/shader.js" defer></script>
@@ -130,9 +126,7 @@ html.dbz-sh .ep{background:color-mix(in srgb,var(--field) 70%,transparent)}
       <button id="addbtn">+ Episoda</button>
       <button class="pri" id="zipbtn" disabled>Telechargiar tut (ZIP)</button>
     </div>
-    <div class="note" style="margin:8px 0 14px">Trair plirs maletgs en la glista (ina episoda per maletg). Cliccar en la preview metta il focus dal maletg.</div>
-    <div class="drop big" id="drop"><b>Trair qua blers maletgs</b> u cliccar per tscherner<small>PNG u JPG, minimum 1920 × 1080 px</small></div>
-    <input type="file" id="files" accept="image/*" multiple hidden>
+    <div class="note" style="margin:8px 0 14px">Maletg en l'episoda trair u cliccar (PNG u JPG, minimum 1920 × 1080 px). Cliccar en la preview metta il focus dal maletg.</div>
     <div id="prog" class="note" style="margin-top:10px" hidden></div>
   </div>
   </div>
@@ -417,6 +411,9 @@ function buildEp(e){
     pvs.innerHTML = '<div class="ph">Clicca per tscherner in maletg</div>';
     pvs.firstChild.onclick = ()=>pick(e);
   };
+  pvs.addEventListener('dragover', ev=>{ ev.preventDefault(); pvs.classList.add('over'); });
+  pvs.addEventListener('dragleave', ()=>pvs.classList.remove('over'));
+  pvs.addEventListener('drop', ev=>{ ev.preventDefault(); ev.stopPropagation(); pvs.classList.remove('over'); fillFiles(e, ev.dataTransfer.files); });
   e.showImg = showImg;
   if(e.img) showImg(); else ph();
   const upd = ()=>{
@@ -450,17 +447,22 @@ function loadInto(e, file){
     im.src = url;
   });
 }
-function pick(e){
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = ()=>{ if(inp.files[0]) loadInto(e, inp.files[0]); };
-  inp.click();
-}
-async function addFiles(files){
-  const imgs = [...files].filter(f=>/^image\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  for(const f of imgs){
-    const e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); await loadInto(e, f);
+const isImg = f => /^image\//.test(f.type);
+/* erstes Bild füllt diese Episode, weitere Bilder legen neue Episoden dahinter an */
+async function fillFiles(e, files){
+  const imgs = [...files].filter(isImg).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!imgs.length) return;
+  await loadInto(e, imgs[0]);
+  let last = e;
+  for(const f of imgs.slice(1)){
+    const n = newEp('Qua vegn tes titel'); eps.splice(eps.indexOf(last)+1,0,n); mount(n, last.el); last = n; await loadInto(n, f);
   }
   renumber();
+}
+function pick(e){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = ()=>fillFiles(e, inp.files);
+  inp.click();
 }
 
 /* ───────── Export ───────── */
@@ -495,12 +497,9 @@ async function downloadZip(){
   sel.onchange = ()=>drawAll();
   $('addbtn').onclick = ()=>{ const e = newEp('Qua vegn tes titel'); eps.push(e); mount(e); renumber(); };
   $('zipbtn').onclick = downloadZip;
-  const drop = $('drop'), files = $('files');
-  drop.onclick = ()=>files.click();
-  files.onchange = ()=>{ addFiles(files.files); files.value=''; };
-  ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave','drop'].forEach(ev=>document.addEventListener(ev, e=>{ e.preventDefault(); if(ev==='drop' || e.target===document.documentElement) drop.classList.remove('over'); }));
-  document.addEventListener('drop', e=>{ if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+  /* Bilder, die neben eine Episode fallen, sollen die Seite nicht verlassen */
+  ['dragover','drop'].forEach(ev=>document.addEventListener(ev, e=>e.preventDefault()));
+  const first = newEp('Qua vegn tes titel'); eps.push(first); mount(first); renumber();
   $('fontfile').onchange = async ev=>{
     const fs = [...ev.target.files]; ev.target.value=''; let bad = 0;
     for(const f of fs){
