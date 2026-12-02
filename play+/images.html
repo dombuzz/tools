@@ -100,10 +100,9 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
       </div>
     </div>
     <div class="row" style="margin-top:12px;align-items:center">
-      <div class="bar" style="flex:1 1 300px">
-        <label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="autosize" checked>Grondezza dal text automatica</label>
-        <input type="range" id="fsize" min="70" max="170" value="150" style="accent-color:var(--acc);width:150px" disabled>
-        <span class="note cnt" id="fsizev"></span>
+      <div class="bar">
+        <label style="margin:0" for="tsize">Grondezza dal titel</label>
+        <select id="tsize" style="width:auto"><option value="def">Default</option><option value="small">Pitschen</option></select>
       </div>
       <div class="bar" id="weightbar" style="display:none">
         <label style="margin:0">Stil dal titel</label>
@@ -144,10 +143,11 @@ const CLIC_W = 14124.448, CLIC_H = 6458.332;
 
 const FORMATS = {
   content:   {key:'content',   label:'Content Image',   ratio:'16:9', W:3840, H:2160, pw:960, ph:540, text:false, maxMB:10, slug:'content-image'},
-  landscape: {key:'landscape', label:'Cover Landscape', ratio:'16:9', W:1920, H:1080, pw:960, ph:540, text:true,  maxMB:3,  slug:'cover-landscape', baseline:520,  maxW:1000},
-  portrait:  {key:'portrait',  label:'Cover Portrait',  ratio:'2:3',  W:1280, H:1920, pw:640, ph:960, text:true,  maxMB:3,  slug:'cover-portrait',  baseline:1365, maxW:1060}
+  landscape: {key:'landscape', label:'Cover Landscape', ratio:'16:9', W:1920, H:1080, pw:960, ph:540, text:true,  maxMB:3,  slug:'cover-landscape', left:100,   baseline:520,  maxW:1100},
+  portrait:  {key:'portrait',  label:'Cover Portrait',  ratio:'2:3',  W:1280, H:1920, pw:640, ph:960, text:true,  maxMB:3,  slug:'cover-portrait',  left:96.61, baseline:1360, maxW:1087}
 };
-const LEFT = 105, MAX_PX = 160, LH = 1.15;
+/* Titelgrössen laut SVG-Vorlagen: Default (174 px, Laufweite -0,02 em, Zeilenabstand 182) und Pitschen (138 px, Zeilenabstand 142) */
+const SIZES = {def:{px:174, ls:-3.48, lh:182}, small:{px:138, ls:0, lh:142}};
 const FALLBACK = '"Segoe UI",Roboto,Arial,sans-serif';
 
 /* Neue Sendung = ein Eintrag mehr. draw(ctx, W, H) zeichnet das Logo in Basisgrösse (Pixel des fertigen Covers). */
@@ -224,7 +224,7 @@ function updateFontUI(){
   $('weightbar').style.display = ks.length>1 ? '' : 'none';
   if(!have.bold && !ks.length){
     bar.className = 'fontbar warn';
-    bar.innerHTML = 'Las scrittiras SRG SSR Type n\'èn betg chargiadas – il titel vegn mussà cun ina scrittira da substituziun.<button id="fontbtn">Chargiar scrittiras</button><span>Ils files chattas ti sut C:\\Windows\\Fonts (Medium u Regular per il titel, Bold per il logo).</span>';
+    bar.innerHTML = 'Las scrittiras SRG SSR Type n\'èn betg chargiadas – il titel vegn mussà cun ina scrittira da substituziun.<button id="fontbtn">Chargiar scrittiras</button><span>Ils files chattas ti sut C:\\Windows\\Fonts.</span>';
   }else{
     bar.className = 'fontbar'+(have.medium||have.regular?' ok':'');
     bar.innerHTML = (have.medium||have.regular?'✓ ':'')+'Scrittiras SRG SSR Type chargiadas: '+ks.map(k=>FLABEL[k]).join(', ')+(have.medium||have.regular?'':' – per il titel è «Medium» u «Regular» il meglier')+'<button id="fontbtn">Chargiar auters</button><span>Ils files chattas ti sut C:\\Windows\\Fonts.</span>';
@@ -250,35 +250,22 @@ function drawClic(ctx, W, H){
   ctx.save(); ctx.translate(100, H-100-h); ctx.scale(s,s); ctx.fillStyle='#fff'; ctx.fill(clicPath,'nonzero'); ctx.restore();
 }
 const mctx = document.createElement('canvas').getContext('2d');
-function logoFont(px){
-  const k = have.bold ? 'bold' : (['medium','regular','light'].find(x=>have[x]) || 'bold');
-  return fontCss(k, px);
-}
-function fitText(ctx, txt, x, baseY, capH, width){
-  mctx.font = logoFont(100);
-  const asc = mctx.measureText('H').actualBoundingBoxAscent || 70;
-  const px = capH/asc*100;
-  mctx.font = logoFont(px);
-  const tw = mctx.measureText(txt).width;
-  ctx.save(); ctx.font = logoFont(px); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
-  ctx.translate(x, baseY); ctx.scale(width/tw, 1); ctx.fillText(txt, 0, 0); ctx.restore();
-}
+/* Logo RTR Cuntrasts: Original-PNG (weiss, transparent), 882 px breit wie in den SVG-Vorlagen, linker Rand 101 px, unterer Rand 100 px */
+const cuntrastsImg = new Image();
+cuntrastsImg.onload = ()=>drawAll();
+cuntrastsImg.src = '/play+/logo-cuntrasts.png';
 function drawCuntrasts(ctx, W, H){
-  const bh = 155, top = H-98-bh;
-  ctx.save();
-  ctx.fillStyle = '#af001d'; ctx.fillRect(101, top, 238, bh);
-  ctx.fillStyle = '#fff';
-  const cap = 80, base = top + (bh+cap)/2;
-  fitText(ctx, 'RTR', 129, base, cap, 190);
-  fitText(ctx, 'CUNTRASTS', 360, base, cap, 625);
-  ctx.restore();
+  if(!cuntrastsImg.complete || !cuntrastsImg.naturalWidth) return;
+  const w = 882, h = w*cuntrastsImg.naturalHeight/cuntrastsImg.naturalWidth;
+  ctx.drawImage(cuntrastsImg, 101, H-100-h, w, h);
 }
 
 /* ───────── Titel-Layout ───────── */
 const layoutCache = new Map();
 const tFont = px => fontCss(titleKind, px);
-function wrapAt(text, px, maxW){
-  mctx.font = tFont(px);
+function setSpacing(c, ls){ if('letterSpacing' in c) c.letterSpacing = ls+'px'; }
+function wrapAt(text, z, maxW){
+  mctx.font = tFont(z.px); setSpacing(mctx, z.ls);
   const out = [];
   for(const para of text.split('\n')){
     const words = para.split(/\s+/).filter(Boolean);
@@ -292,38 +279,24 @@ function wrapAt(text, px, maxW){
   }
   return out;
 }
-function fits(lines, px, maxW){
-  mctx.font = tFont(px);
-  return lines.every(l=>mctx.measureText(l).width <= maxW+0.5);
-}
-function layoutTitle(f, text, manualPx){
-  const key = [f.key, text, manualPx||0, titleKind, fontVer].join('|');
+function layoutTitle(f, text, sizeKey){
+  const key = [f.key, text, sizeKey, titleKind, fontVer].join('|');
   if(layoutCache.has(key)) return layoutCache.get(key);
-  let res = null;
-  if(text){
-    if(manualPx){
-      res = {px:manualPx, lines:wrapAt(text, manualPx, f.maxW)};
-    }else{
-      for(const [maxLines, minPx] of [[2,110],[3,90],[4,70]]){
-        for(let px=MAX_PX; px>=minPx && !res; px-=2){
-          const lines = wrapAt(text, px, f.maxW);
-          if(lines.length<=maxLines && fits(lines, px, f.maxW)) res = {px, lines};
-        }
-        if(res) break;
-      }
-      if(!res) res = {px:70, lines:wrapAt(text,70,f.maxW)};
-    }
-  }
+  const res = text ? {z:SIZES[sizeKey], lines:wrapAt(text, SIZES[sizeKey], f.maxW)} : null;
   layoutCache.set(key, res);
   return res;
 }
 function drawTitle(ctx, f, text){
-  const manual = $('autosize').checked ? 0 : +$('fsize').value;
-  const L = layoutTitle(f, text, manual);
+  const L = layoutTitle(f, text, $('tsize').value);
   if(!L) return;
-  const lh = L.px*LH, first = f.baseline - (L.lines.length-1)*lh;
-  ctx.save(); ctx.fillStyle='#fff'; ctx.font = tFont(L.px); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
-  L.lines.forEach((l,i)=>ctx.fillText(l, LEFT, first+i*lh));
+  const z = L.z, first = f.baseline - (L.lines.length-1)*z.lh;
+  ctx.save(); ctx.fillStyle='#fff'; ctx.font = tFont(z.px); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+  const native = 'letterSpacing' in ctx; setSpacing(ctx, z.ls);
+  L.lines.forEach((l,i)=>{
+    const y = first+i*z.lh;
+    if(native || !z.ls) ctx.fillText(l, f.left, y);
+    else { let x = f.left; for(const ch of l){ ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + z.ls; } }
+  });
   ctx.restore();
   return L;
 }
@@ -537,9 +510,7 @@ function buildCards(){
     drawAll();
   };
   $('title').addEventListener('input', upd);
-  $('autosize').onchange = ()=>{ $('fsize').disabled = $('autosize').checked; sizeLabel(); drawAll(); };
-  const sizeLabel = ()=>{ $('fsizev').textContent = $('autosize').checked ? '' : $('fsize').value+' px'; };
-  $('fsize').oninput = ()=>{ sizeLabel(); drawAll(); };
+  $('tsize').onchange = ()=>drawAll();
   $('weight').onchange = ()=>{ titleKind = $('weight').value; layoutCache.clear(); drawAll(); };
   document.querySelectorAll('#fmtseg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#fmtseg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); });
   $('zipbtn').onclick = downloadZip;
