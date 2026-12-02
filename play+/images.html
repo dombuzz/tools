@@ -70,8 +70,10 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1 1 90px;min-width:70px}
 .ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
-.exc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;background:var(--mono)}
-.exc .tag{font-size:.7rem;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.exc{padding:8px 12px;border:1px dashed var(--border);border-radius:10px;background:var(--mono)}
+.exc summary{cursor:pointer;font-size:.88rem;font-weight:600;color:var(--accent);list-style-position:inside}
+.exc[open] summary{margin-bottom:6px}
+.exc .t{display:block;margin-bottom:6px}
 .exc .t{font-size:.84rem;color:var(--muted)}
 .exc label.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;margin:0;color:var(--text);cursor:pointer}
 .seg{display:inline-flex;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px}
@@ -107,7 +109,7 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     </div>
     <div class="row" style="margin-top:12px;align-items:center">
       <div class="bar">
-        <div class="exc"><span class="tag">EXCEPZIUN</span><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox" id="tsmall">Text pitschen</label></div>
+        <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox" id="tsmall">Text pitschen</label></details>
         <input type="hidden" id="tsize" value="def">
       </div>
     </div>
