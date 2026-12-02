@@ -70,10 +70,9 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
 .ctl{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctl input[type=range]{flex:1 1 90px;min-width:70px}
 .ctl .z{font-size:.78rem;color:var(--muted);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;border-radius:0;padding:5px 12px;font-size:.82rem}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--accent);color:#fff}
+.seg{display:inline-flex;background:var(--mono);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{background:transparent;color:var(--muted);border:none;padding:8px 16px;border-radius:7px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .note{font-size:.78rem;color:var(--muted)}
 </style>
 <script src="/shader.js" defer></script>
@@ -104,8 +103,9 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     </div>
     <div class="row" style="margin-top:12px;align-items:center">
       <div class="bar">
-        <label style="margin:0" for="tsize">Grondezza dal titel</label>
-        <select id="tsize" style="width:auto"><option value="def">Default</option><option value="small">Pitschen</option></select>
+        <label style="margin:0">Grondezza dal titel</label>
+        <span class="seg" id="tsizeseg" role="group" aria-label="Grondezza dal titel"><button type="button" data-v="def" aria-pressed="true">Default</button><button type="button" data-v="small" aria-pressed="false">Pitschen</button></span>
+        <input type="hidden" id="tsize" value="def">
       </div>
     </div>
   </div>
@@ -151,7 +151,8 @@ const FALLBACK = '"Segoe UI",Roboto,Arial,sans-serif';
 /* Neue Sendung = ein Eintrag mehr. draw(ctx, W, H) zeichnet das Logo in Basisgrösse (Pixel des fertigen Covers). */
 const SHOWS = {
   clic: {name:'Clic', draw: drawClic},
-  cuntrasts: {name:'RTR Cuntrasts', draw: drawCuntrasts}
+  cuntrasts: {name:'RTR Cuntrasts', draw: drawCuntrasts},
+  fifty: {name:'50/50', draw: drawFifty}
 };
 
 /* ───────── Schriften ─────────
@@ -245,6 +246,18 @@ function drawCuntrasts(ctx, W, H){
   if(!cuntrastsImg.complete || !cuntrastsImg.naturalWidth) return;
   const w = 882, h = w*cuntrastsImg.naturalHeight/cuntrastsImg.naturalWidth;
   ctx.drawImage(cuntrastsImg, 101, H-100-h, w, h);
+}
+
+/* Sendung 50/50: Logo (PNG, 757 px breit, 100 px Abstand links/unten) und Deko-Element oben rechts (aus den SVG-Vorlagen gerendert) */
+const img5050 = {logo:new Image(), landscape:new Image(), portrait:new Image()};
+img5050.logo.src = '/play+/logo-5050.png';
+img5050.landscape.src = '/play+/deco-5050-landscape.png';
+img5050.portrait.src = '/play+/deco-5050-portrait.png';
+Object.values(img5050).forEach(i=>i.onload = ()=>drawAll());
+function drawFifty(ctx, W, H){
+  const k = H>W ? 'portrait' : 'landscape', d = img5050[k], l = img5050.logo;
+  if(l.complete && l.naturalWidth){ const w = 757, h = w*l.naturalHeight/l.naturalWidth; ctx.drawImage(l, 100.5, H-100-h, w, h); }
+  if(d.complete && d.naturalWidth){ const pos = k==='portrait' ? [80,0] : [580,0]; ctx.drawImage(d, pos[0], pos[1]); }
 }
 
 /* ───────── Titel-Layout ───────── */
@@ -494,11 +507,13 @@ function buildCards(){
     drawAll();
   };
   $('title').addEventListener('input', upd);
-  $('tsize').onchange = ()=>{
-    const t = normTitle($('title').value);
-    if(t && maxLines(t)>2){ $('tsize').value = lastSize; $('twarn').hidden = false; return; }
-    lastSize = $('tsize').value; $('twarn').hidden = true; drawAll();
-  };
+  document.querySelectorAll('#tsizeseg button').forEach(b=>b.onclick = ()=>{
+    const t = normTitle($('title').value), old = $('tsize').value;
+    $('tsize').value = b.dataset.v;
+    if(t && maxLines(t)>2){ $('tsize').value = old; $('twarn').hidden = false; return; }
+    document.querySelectorAll('#tsizeseg button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    lastSize = b.dataset.v; $('twarn').hidden = true; drawAll();
+  });
   const applySafe = ()=>{ $('cards').classList.toggle('safeon', $('safe').checked); try{localStorage.setItem('play-images.safe', $('safe').checked?'1':'0');}catch(e){} };
   try{ $('safe').checked = localStorage.getItem('play-images.safe')==='1'; }catch(e){}
   $('safe').onchange = applySafe; applySafe();
