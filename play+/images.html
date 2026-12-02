@@ -109,7 +109,7 @@ html.dbz-sh .fc{background:color-mix(in srgb,var(--field) 70%,transparent)}
     </div>
     <div class="row" style="margin-top:12px;align-items:center">
       <div class="bar">
-        <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox" id="tsmall">Text pitschen</label></details>
+        <details class="exc"><summary>Excepziun</summary><span class="t">Memia bler text? Per cas excepziunals sas er activar il text pitschen.</span><label class="chk"><input type="checkbox" id="tsmall" autocomplete="off">Text pitschen</label></details>
         <input type="hidden" id="tsize" value="def">
       </div>
     </div>
@@ -145,9 +145,9 @@ const CLIC_PATH = "M8958.333,2378.668C8613.708,2378.668 8333.333,2098.293 8333.3
 const CLIC_W = 14124.448, CLIC_H = 6458.332;
 
 const FORMATS = {
-  content:   {key:'content',   label:'Content Image',   ratio:'16:9', W:3840, H:2160, pw:960, ph:540, text:false, maxMB:10, slug:'content-image'},
-  landscape: {key:'landscape', label:'Cover Landscape', ratio:'16:9', W:1920, H:1080, pw:960, ph:540, text:true,  maxMB:3,  slug:'cover-landscape', left:100,   baseline:520,  maxW:1100},
-  portrait:  {key:'portrait',  label:'Cover Portrait',  ratio:'2:3',  W:1280, H:1920, pw:640, ph:960, text:true,  maxMB:3,  slug:'cover-portrait',  left:96.61, baseline:1360, maxW:1087}
+  content:   {key:'content',   label:'Content Image',   ratio:'16:9', W:3840, H:2160, pw:960, ph:540, text:false, slug:'content-image'},
+  landscape: {key:'landscape', label:'Cover Landscape', ratio:'16:9', W:1920, H:1080, pw:960, ph:540, text:true,  slug:'cover-landscape', left:100,   baseline:520,  maxW:1100},
+  portrait:  {key:'portrait',  label:'Cover Portrait',  ratio:'2:3',  W:1280, H:1920, pw:640, ph:960, text:true,  slug:'cover-portrait',  left:96.61, baseline:1360, maxW:1087}
 };
 /* Titelgrössen laut SVG-Vorlagen: Default (174 px, Laufweite -0,02 em, Zeilenabstand 182) und Pitschen (138 px, Zeilenabstand 142) */
 const SIZES = {def:{px:174, ls:-3.48, lh:182}, small:{px:138, ls:0, lh:142}};
@@ -419,9 +419,8 @@ function saveBlob(blob, name){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
 }
 function setInfo(f, ext, size){
-  const over = size > f.maxMB*1048576;
-  f.info.className = 'pill '+(over?'warn':'ok');
-  f.info.textContent = ext.toUpperCase()+' · '+fmtBytes(size)+(over?' · surpassa '+f.maxMB+' MB':'');
+  f.info.className = 'pill ok';
+  f.info.textContent = ext.toUpperCase()+' · '+fmtBytes(size);
   f.info.style.display = '';
 }
 const CRC = (()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -531,10 +530,14 @@ function buildCards(){
     drawAll();
   };
   $('title').addEventListener('input', upd);
+  $('tsmall').checked = false;
+  const exc = document.querySelector('.exc');
+  exc.querySelector('summary').addEventListener('click', ev=>{ if($('tsmall').checked) ev.preventDefault(); });
   $('tsmall').onchange = ()=>{
     const t = normTitle($('title').value), old = $('tsize').value, v = $('tsmall').checked ? 'small' : 'def';
     $('tsize').value = v;
     if(t && maxLines(t)>2){ $('tsize').value = old; $('tsmall').checked = old==='small'; $('twarn').hidden = false; return; }
+    if($('tsmall').checked) exc.open = true;
     lastSize = v; $('twarn').hidden = true; drawAll();
   };
   const applySafe = ()=>{ $('cards').classList.toggle('safeon', $('safe').checked); try{localStorage.setItem('play-images.safe', $('safe').checked?'1':'0');}catch(e){} };
