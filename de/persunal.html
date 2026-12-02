@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus persunal.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=407a561d"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=e77d1a28"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -228,11 +228,11 @@ $("bmlink").href=bookmarkletHref("/persunal");
 const NA=new Set(["0130","0135","0120","?","vaca"]); // Zelltexte (Kleinschreibung), die «Betg disponibel» bedeuten; «vaca» = vacanzas
 // Glossar: Zelltexte im Plan, die kein Dienst-Code aus Plans da teams sind, aber eine feste Bedeutung haben (Kleinschreibung -> Anzeige).
 // Gilt fuer alle Personen. Neue Eintraege einfach hier ergaenzen.
-const GLOSSAR={"hock":"Hockey Livestream","futu":"Di da futur","plan":"Plan da lavur","disp":"Dispo","adve":"Advent I2DN","lesa":"Les Autres"};
+const GLOSSAR={"hock":"Hockey Livestream","futu":"Di da futur","plan":"Plan da lavur","adve":"Advent I2DN","lesa":"Les Autres"};
 
 let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
 const LABEL={}, ORDER={}; let ord=0;
-for(const k of ["newsdesk","radio","televisiun","ondemand"]) for(const [lab,cs] of SPARTEN[k].blocks.flat()){
+for(const k of ["newsdesk","radio","televisiun","ondemand","support"]) for(const [lab,cs] of SPARTEN[k].blocks.flat()){
   if(!(lab in ORDER)) ORDER[lab]=ord++;
   for(const c of cs) if(!(c.toLowerCase() in LABEL)) LABEL[c.toLowerCase()]=lab;
 }
@@ -352,7 +352,8 @@ function setPlan(entries,other,label){
   const byName={}, dates=new Set(), names=new Set();
   const cell=(n,d)=>{names.add(n);dates.add(d);return ((byName[n]??={})[d]??={svc:[],raw:[],na:false})};
   for(const [date,svc,name] of entries){
-    const lab=LABEL[svc.toLowerCase()]; if(!lab) continue;
+    let lab=LABEL[svc.toLowerCase()]; if(!lab) continue;
+    if(lab==="Tecnicist dal di TV"&&/^Preisig,\s*Elina/i.test(name)){ lab="Tecnicista dal di TV"; if(!(lab in ORDER)) ORDER[lab]=ORDER["Tecnicist dal di TV"] }
     const c=cell(name,date); if(!c.svc.includes(lab)) c.svc.push(lab);
   }
   for(const o of other||[]){ // Text im Plan, der keinem Dienst zugeordnet ist: unveraendert anzeigen

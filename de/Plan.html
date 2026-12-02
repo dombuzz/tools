@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus Plan.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=407a561d"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=e77d1a28"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -136,6 +136,8 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
 .bm{border-top:1px solid var(--border);padding-top:14px}
 .bm[open] summary{margin-bottom:14px}
 .bm .note{margin-top:14px}
+.p .tel{display:block;font-size:.74rem;font-weight:400;color:var(--muted);text-decoration:none;white-space:nowrap}
+.p .tel:hover{color:var(--text);text-decoration:underline}
 .sparte-note{text-transform:none;letter-spacing:0;font-weight:400;font-size:.8rem;width:0;min-width:100%}
 .notes{text-align:center;margin:28px auto 0}
 .notes .note{max-width:none;margin:0 auto}
@@ -203,8 +205,10 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
           <button type="button" data-s="televisiun">Televisiun</button>
           <button type="button" data-s="ondemand">On demand</button>
           <button type="button" data-s="producers">Producers</button>
+          <button type="button" data-s="support">Support</button>
         </div>
         <p class="note sparte-note">Anc èsi da far il fine-tunen ils servetschs per redacziun.</p>
+        <p class="note sparte-note" id="telnote" hidden></p>
       </div>
       <label class="field" for="from">A partir da
         <input type="date" id="from">
@@ -258,6 +262,8 @@ let sparte="newsdesk";
 document.documentElement.lang="rm";
 const $=id=>document.getElementById(id);
 
+let telRecs=loadTel(); const telCache={};
+const phones=n=>telCache[n]??=phonesFor(n,telRecs);
 let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
 let plan=null, weeks=1; const sources={}, others={};
 
@@ -341,6 +347,10 @@ function render(){
   const sp=SPARTEN[sparte];
   document.querySelectorAll("#sparte button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===sparte)));
   $("note-nd").hidden=sparte!=="newsdesk";
+  { const tn=$("telnote"); tn.hidden=sparte!=="support";
+    if(!tn.hidden){
+      const ps=plan?[...(plan.people.support||[])]:[], k=ps.filter(p=>phones(p).length).length;
+      tn.textContent=!telRecs.length?"Numers da telefon vegnan chargiads cun il segnapagina da SharePoint.":ps.length?`Numers da telefon: ${k} da ${ps.length} persunas chattadas.`:"Numers da telefon chargiads."; } }
   const out=$("out"); out.innerHTML="";
   if(!plan){out.innerHTML='<p class="empty">Chargia l\'actual plan da lavur (PDF) per vesair ils servetschs.</p>';return}
   if(!render.liked){render.liked=true; setTimeout(()=>dispatchEvent(new Event('dbz-success')),20000)}
@@ -358,7 +368,10 @@ function render(){
     const head='<thead><tr><th>Servetsch</th>'+days.map(d=>{const c=[d.getDay()%6===0?'we':'',iso(d)===todayIso?'today':'',fromIso&&iso(d)<fromIso?'past':''].join(' ');return `<th class="${c}">${DAYS[(d.getDay()+6)%7]}<small>${fmt(d)}</small></th>`}).join('')+'</tr></thead>';
     const rowHtml=sv=>{
       const rule=sp.need&&sp.need[sv];
-      let r=`<tr><th translate="no">${sv.replace(/</g,'&lt;')}</th>`;
+      // «Tecnicista» statt «Tecnicist», wenn in dieser Woche nur Elina Preisig diesen Dienst hat
+      const wp=days.flatMap(d=>(map[iso(d)]||{})[sv]||[]);
+      const lab=sv==="Tecnicist dal di TV"&&wp.length&&wp.every(p=>/^Preisig,\s*Elina/i.test(p))?"Tecnicista dal di TV":sv;
+      let r=`<tr><th translate="no">${lab.replace(/</g,'&lt;')}</th>`;
       days.forEach((d,i)=>{
         const k=iso(d), we=d.getDay()%6===0;
         const c=[we?'we':'',k===todayIso?'today':'',fromIso&&k<fromIso?'past':''].join(' ');
@@ -371,7 +384,7 @@ function render(){
           else r+=`<td class="${c} none">–</td>`;
           return;
         }
-        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.short[p]}</span>`}).join('')+'</td>';
+        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;const tl=sparte==='support'?phones(p).map(x=>`<a class="tel" href="tel:${x.replace(/[^\d+]/g,'')}">${x}</a>`).join(''):'';return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.short[p]}${tl}</span>`}).join('')+'</td>';
       });
       return r+'</tr>';
     };
@@ -532,6 +545,7 @@ window.addEventListener("message",e=>{
   } else if(e.data.type==="planonline-pdfs"&&Array.isArray(e.data.files)){
     const fs=e.data.files.filter(x=>x&&x.buf instanceof ArrayBuffer).map(x=>new File([x.buf],x.name||"plan.pdf",{type:"application/pdf"}));
     const errs=(e.data.errs||[]).map(m=>"SharePoint: "+m+" – es ti annunzià?");
+    if(e.data.tel&&typeof e.data.tel==="object"){ try{ const r=phoneRecords(e.data.tel.json||"",e.data.tel.html||""); if(r.length){telRecs=r; for(const k in telCache) delete telCache[k]; saveTel(r)} }catch(_){} }
     readPdfs(fs,errs);
     if(location.hash) history.replaceState(null,"",location.pathname);
   } else if(e.data.type==="planonline-error"){
