@@ -456,10 +456,10 @@ h1 .acc{color:var(--accent)}
     // Artikelseite: nach kurzer Tippschreibpause automatisch laden.
     if (/^https?:\/\//i.test(val)) {
       reset();
-      statusEl.textContent = 'Controllel il link…';
+      statusEl.textContent = 'Controllai il link…';
       statusEl.className = '';
       result.hidden = false;
-      previewWrap.innerHTML = '<span class="placeholder">Controllel il link…</span>';
+      previewWrap.innerHTML = '<span class="placeholder">Controllai il link…</span>';
       downloadBtn.disabled = true;
       const myToken = singleRequestToken;
       singleDebounceTimer = setTimeout(function(){
