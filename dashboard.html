@@ -54,7 +54,7 @@
   .lock .err{color:var(--accent);min-height:1.4em;margin:10px 0 0;font-size:.88rem}
   .locked .wrap>:not(.lock){display:none}
   html:not(.locked) .lock{display:none}
-  .row.m,.hdrow{display:grid;grid-template-columns:18px 1fr 34px 26px 32px 40px 74px;gap:6px;align-items:center;padding:10px 12px}
+  .row.m,.hdrow{display:grid;grid-template-columns:18px 1fr 34px 30px 26px 32px 40px 74px;gap:6px;align-items:center;padding:10px 12px}
   .row.m{border-top:1px solid var(--line)}
   .row.m .name{font-size:.9rem}
   .row.m .c{text-align:right;font-variant-numeric:tabular-nums;font-size:.88rem;color:var(--muted)}
@@ -448,16 +448,17 @@
   const OTHER = { 'index': 'Survista (tools.dombuzz.ch)', 'game': 'Game (pagina /game)', 'top-popup': 'top Tools (clics sin il pop-up)', 'top': 'Cifras (pagina /cifras)', 'social': 'Social (survista)', 'play': 'Play+ (survista)', 'play-images': 'Play+ · Images', 'lab-index': 'Lab (survista)', '404': 'Pagina betg chattada (404)' };
   // Eine Rangliste zeichnen (Standard: nach Nutzungen, dann Likes); gibt die Summen zurück
   const showZero = {};
-  const HEAD = [['n', 'Duvrà'], ['h', '<span class="hrt">♥</span>'], ['v', EYE], ['p', '%'], ['s', 'Temp spargnà']];
+  const USR = '<svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+  const HEAD = [['n', 'Duvrà'], ['u', USR], ['h', '<span class="hrt">♥</span>'], ['v', EYE], ['p', '%'], ['s', 'Temp spargnà']];
   // Zeitersparnis: Minuten → «12 min» / «1 h 24 min»; ohne Schätzwert «–»
   const dur = m => { if (!m) return '–'; if (m < 1) return '<1 min'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
-  const TITLES = { n: 'Duvrà', h: 'Gea (♥)', v: 'Visitas', p: 'Duvrà per 100 visitas', s: 'Temp spargnà (stimaziun): giadas duvrà × minutas spargnadas per giada' };
+  const TITLES = { n: 'Duvrà', u: 'Visitaders (apparats/navigaturs differents che han duvrà il tool)', h: 'Gea (♥)', v: 'Visitas', p: 'Duvrà per 100 visitas', s: 'Temp spargnà (stimaziun): giadas duvrà × minutas spargnadas per giada' };
   const arrow = k => k !== sortKey ? '' : `<span class="arr">${(k === 'rank' ? sortAsc : !sortAsc) ? '↑' : '↓'}</span>`;
   const header = () => `<div class="hdrow"><button class="hd first${sortKey === 'rank' ? ' on' : ''}" data-k="rank">Rang${arrow('rank')}</button>`
     + HEAD.map(([k, l]) => `<button class="hd${k === 's' ? ' sv' : ''}${sortKey === k ? ' on' : ''}" data-k="${k}" title="${TITLES[k]}">${l}${arrow(k)}</button>`).join('') + '</div>';
-  function draw(el, names, uses, likes, belongs, href, views = {}, saved = {}) {
+  function draw(el, names, uses, likes, belongs, href, views = {}, saved = {}, users = {}) {
     const tools = [...new Set([...Object.keys(names), ...Object.keys(uses).filter(belongs), ...Object.keys(likes).filter(belongs)])]
-      .map(t => ({ t, n: uses[t] || 0, h: likes[t] || 0, v: views[t] || 0, s: saved[t] || 0 }))
+      .map(t => ({ t, n: uses[t] || 0, h: likes[t] || 0, v: views[t] || 0, s: saved[t] || 0, u: users[t] || 0 }))
       .sort((a, b) => b.n - a.n || b.h - a.h || (names[a.t] || a.t).localeCompare(names[b.t] || b.t, 'de'));
     const sum = { n: tools.reduce((s, x) => s + x.n, 0), h: tools.reduce((s, x) => s + x.h, 0), s: tools.reduce((s, x) => s + x.s, 0) };
     // Rang nach Standardreihenfolge (Nutzungen, Likes) vergeben, danach nach Wunsch sortieren
@@ -472,7 +473,7 @@
     const max = Math.max(1, ...tools.map(x => x[mk]));
     const row = x => `<div class="row m${x.n ? '' : ' zero'}" data-t="${esc(x.t)}"><span class="rank">${x.n ? x.r : '–'}</span>
         <div class="name"><a href="${href(x.t)}">${esc(names[x.t] || x.t)}</a><div class="bar" style="width:${x[mk] / max * 100}%"></div></div>
-        <span class="c n${sortKey === 'n' ? ' act' : ''}" data-f="n">${fmt(x.n)}</span><span class="c${sortKey === 'h' ? ' act' : ''}" data-f="h">${fmt(x.h)}</span>
+        <span class="c n${sortKey === 'n' ? ' act' : ''}" data-f="n">${fmt(x.n)}</span><span class="c${sortKey === 'u' ? ' act' : ''}" data-f="u" title="${fmt(x.u)} visitaders">${x.n ? fmt(x.u) : '–'}</span><span class="c${sortKey === 'h' ? ' act' : ''}" data-f="h">${fmt(x.h)}</span>
         <span class="c${sortKey === 'v' ? ' act' : ''}" data-f="v">${fmt(x.v)}</span><span class="c${sortKey === 'p' ? ' act' : ''}" title="${fmt(x.n)} giadas duvrà · ${fmt(x.v)} visitas">${x.p < 0 ? '–' : Math.round(x.p) + '%'}</span><span class="c sv${sortKey === 's' ? ' act' : ''}" title="${x.s ? fmt(Math.round(x.s)) + ' minutas (stimaziun)' : 'Nagina stimaziun per quest tool'}">${dur(x.s)}</span></div>`;
     const open = !!showZero[el.id];
     el.innerHTML = header() + active.map(row).join('') + (open ? zero.map(row).join('') : '')
@@ -874,10 +875,11 @@
       const isSoc = t => t.startsWith('social-'), socK = Object.keys(NAMES).filter(isSoc);
       const sumOf = m => Object.keys(m).filter(isSoc).reduce((a, t) => a + (m[t] || 0), 0);
       const mUses = { ...uses, 'tools-social': sumOf(uses) }, mLikes = { ...likes, 'tools-social': sumOf(likes) }, mViews = { ...views, 'tools-social': sumOf(views) };
+      const us = Object.fromEntries((d.uses || []).map(i => [i.tool, i.users || 0]));
       const sv = d.saved || {}, mSaved = { ...sv, 'tools-social': sumOf(sv) };
-      const main = draw(document.getElementById(ids[0]), Object.fromEntries(Object.entries(NAMES).filter(([t]) => !isSoc(t))), mUses, mLikes, t => !isLab(t) && !isSoc(t) && t !== 'social', t => t === 'tools-social' ? '#' + ids[5] : t === 'social' ? '/social/' : '/' + t, mViews, mSaved);
-      const soc = draw(document.getElementById(ids[5]), Object.fromEntries(socK.map(t => [t, NAMES[t]])), uses, likes, isSoc, t => '/social/' + t.slice(7), views, sv);
-      const lab = draw(document.getElementById(ids[2]), LAB, uses, likes, isLab, t => '/lab/' + t.slice(4), views);
+      const main = draw(document.getElementById(ids[0]), Object.fromEntries(Object.entries(NAMES).filter(([t]) => !isSoc(t))), mUses, mLikes, t => !isLab(t) && !isSoc(t) && t !== 'social', t => t === 'tools-social' ? '#' + ids[5] : t === 'social' ? '/social/' : '/' + t, mViews, mSaved, us);
+      const soc = draw(document.getElementById(ids[5]), Object.fromEntries(socK.map(t => [t, NAMES[t]])), uses, likes, isSoc, t => '/social/' + t.slice(7), views, sv, us);
+      const lab = draw(document.getElementById(ids[2]), LAB, uses, likes, isLab, t => '/lab/' + t.slice(4), views, {}, us);
       const hrefs = { index: '/', social: '/social/', game: '/game', 'top-popup': '/', top: '/cifras', 'lab-index': '/lab/', '404': '/404' };
       if (ids[0] === 'list') { // Favurits: ★ gesetzt im Zeitraum, darunter wie viele es aktuell markiert haben
         const fv = d.favs || {}, now = d.favsNow || {};

@@ -18,7 +18,7 @@
 //   (geschützt: /ranking, /hourly, /usage, /insights, /export nur mit Authorization: Bearer <FEEDBACK_PASSWORD>; öffentlich: GET /top?range=month|30d|all|week|today, inkl. views pro Tool)
 //   GET  /ranking?range=all     -> Rangliste: all | today | week | 30d | month | lastmonth | YYYY-MM (Kalendermonat, UTC) (optional &scope=main|lab)
 //                                  {range, from, to, total, items:[Likes], usesTotal, uses:[{tool, name, count, likes}]}
-//                                  uses = Nutzungen pro Tool mit Anzeigename und Herzen (likes) im selben Zeitraum,
+//                                  uses = Nutzungen pro Tool mit Anzeigename, Herzen (likes) und Besuchern (users = verschiedene Browser-Kennungen mit mindestens einer Nutzung) im selben Zeitraum,
 //                                  sortiert nach Nutzungen, dann Likes, dann Name (wie /stats)
 //                                  daily=1 -> zusätzlich daily:[{day, tool, uses, likes, views}] (Rohdaten pro Tag)
 //                                  favs = {tool: ☆ gesetzt im Zeitraum}, favsNow = {tool: aktuell markiert}, favsTotal
@@ -50,6 +50,8 @@ const NAMES = { 'info': 'Infus & datas',
 // «Subtitle Studio»: die früheren Einzeltools /spustar, /cumparegliar und /subs zählen zu /studio
 const GROUP = { 'vework-embed': 'votEmbed', PlanOnline: 'Plan', PlanNewsdesk: 'Plan', PlanRadio: 'Plan', PlanTelevisiun: 'Plan', PlanOnDemand: 'Plan', 'artitgel-beta': 'artitgel', mument: 'social-mument', 'lab-novitads': 'social-newsdaldi', 'social-novitads': 'social-newsdaldi', 'lab-profil': 'lab-hoehenprofil', layers: 'maletgs', collage: 'maletgs', colurs: 'maletgs', rotar: 'maletgs', ebenas: 'maletgs', spustar: 'studio', cumparegliar: 'studio', subs: 'studio' };
 const grp = t => GROUP[t] || t;
+// SQL-Ausdruck, der die Roh-Kennung der Seite auf ihre Gruppe abbildet (wie grp, für COUNT(DISTINCT …) über zusammengezählte Seiten)
+const GROUP_CASE = 'CASE tool ' + Object.entries(GROUP).map(([k, v]) => `WHEN '${k.replace(/'/g, "''")}' THEN '${v.replace(/'/g, "''")}'`).join(' ') + ' ELSE tool END';
 // Geschätzte Zeitersparnis pro Nutzung in Minuten (Dominiks Schätzung vom 12.11.2026: «vorher» minus «mit Tool»).
 // Schlüssel = Roh-Kennung der Seite; ohne eigenen Eintrag gilt der Wert der Gruppe (z. B. mument → visual).
 // «collage» = Exporte aus dem Tab Collascha in /maletgs (übrige Tabs von maletgs haben keinen Wert).
@@ -775,7 +777,7 @@ async function handle(request, env, ctx) {
         const p = period(range);
         const F = p?.from ?? '0', T = p?.to ?? '9999', pr = q => env.DB.prepare(q);
         // alle Abfragen in einem einzigen Aufruf an die Datenbank (statt nacheinander): deutlich schnellere Antwort
-        const [resultsRaw, usesRaw, viewRows, themeRows, toneRows, clientRows, retRows, nwRows, ucRows, favRows, favNowRows, fcRows, fpRows, shRows] = (await env.DB.batch([
+        const [resultsRaw, usesRaw, viewRows, themeRows, toneRows, clientRows, retRows, nwRows, ucRows, favRows, favNowRows, fcRows, fpRows, shRows, userRows, socUserRows] = (await env.DB.batch([
           p ? pr('SELECT tool, COUNT(*) AS count FROM clicks WHERE ts >= ?1 AND ts < ?2 GROUP BY tool ORDER BY count DESC').bind(p.from, p.to ?? '9999')
             : pr('SELECT tool, count FROM likes ORDER BY count DESC'),
           pr('SELECT tool, COUNT(*) AS count FROM uses WHERE ' + EX('uses') + ' AND ts >= ?1 AND ts < ?2 GROUP BY tool ORDER BY count DESC').bind(F, T),
@@ -799,17 +801,22 @@ async function handle(request, env, ctx) {
           pr('SELECT COUNT(DISTINCT cid) AS n FROM favs WHERE cid IS NOT NULL AND added = 1 AND COALESCE(sync, 0) = 0 AND ' + EX('favs') + ' AND ts >= ?1 AND ts < ?2').bind(F, T),
           // Hintergrund-Shader (Social): Aufrufe und Besucher je Variante
           pr('SELECT shader, COUNT(*) AS count, COUNT(DISTINCT cid) AS users FROM views WHERE shader IS NOT NULL AND ' + NO_STATS_SQL + ' AND ' + EX('views') + ' AND ts >= ?1 AND ts < ?2 GROUP BY shader').bind(F, T),
+          // Besucher (verschiedene Kennungen) pro Tool, Seiten einer Gruppe zusammen gezählt; Nutzungen ohne Kennung (ältere) fehlen hier
+          pr('SELECT ' + GROUP_CASE + ' AS g, COUNT(DISTINCT cid) AS users FROM uses WHERE cid IS NOT NULL AND ' + EX('uses') + ' AND ts >= ?1 AND ts < ?2 GROUP BY g').bind(F, T),
+          pr('SELECT COUNT(DISTINCT cid) AS users FROM uses WHERE ' + GROUP_CASE + " LIKE 'social-%' AND cid IS NOT NULL AND " + EX('uses') + ' AND ts >= ?1 AND ts < ?2').bind(F, T),
         ])).map(x => x.results);
         const results = merge(resultsRaw).sort((a, b) => b.count - a.count);
         const total = results.reduce((t, r) => t + r.count, 0);
         const heart = Object.fromEntries(results.map(r => [r.tool, r.count]));
         const useMap = Object.fromEntries(merge(usesRaw).map(r => [r.tool, r.count]));
+        const userMap = Object.fromEntries(userRows.filter(r => !NO_STATS.has(r.g)).map(r => [r.g, r.users]));
+        userMap['tools-social'] = socUserRows[0]?.users || 0; // Zeile «Tools social» im Dashboard
         // optional: scope=main (ohne Lab) oder scope=lab (nur Lab)
         const scope = url.searchParams.get('scope');
         const inScope = t => scope === 'main' ? !t.startsWith('lab-') : scope === 'lab' ? t.startsWith('lab-') : true;
         // wie auf der Statistikseite: Nutzungen, dann Likes (beide absteigend), dann Name
         const uses = [...new Set([...Object.keys(useMap), ...Object.keys(heart)])].filter(inScope)
-          .map(t => ({ tool: t, name: NAMES[t] || t, count: useMap[t] || 0, likes: heart[t] || 0 }))
+          .map(t => ({ tool: t, name: NAMES[t] || t, count: useMap[t] || 0, likes: heart[t] || 0, users: userMap[t] || 0 }))
           .filter(r => r.count || r.likes)
           .sort((a, b) => b.count - a.count || b.likes - a.likes || a.name.localeCompare(b.name, 'de'));
         const usesTotal = uses.reduce((t, r) => t + r.count, 0);
