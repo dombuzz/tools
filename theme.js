@@ -198,7 +198,7 @@
   }
   // Zahnrad: zeigt nach einem Klick Hell/Dunkel und den Tropfen (Zellteilung nach unten); schliesst nach 6 s ohne Bedienung oder per Klick aufs Zahnrad
   // Hintergrund-Shader (nur Seiten mit data-shader-set): schaltet durch die Auswahl und «aus»
-  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soM: '#ff4d64' }, BGN = { soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soM: 'Marmor ruber' };
+  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soU: '#1488ae', soM: '#ff4d64' }, BGN = { soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soU: 'Mar profunda', soM: 'Marmor ruber' };
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   // Shader-Knopf: Stern = Fund aus (Klick fächert die Auswahl 1, 2, … im Halbkreis nach links auf), ✕ = Fund an (Klick schaltet aus)
   function paintBg() {
@@ -264,12 +264,12 @@
   window.dbzXmas = function () { var t = new Date(); return /[?&]xmas(=|&|$)/.test(location.search) || (t.getMonth() === 11 && t.getDate() >= 24 && t.getDate() <= 26); };
   window.dbzBg = function () {
     var b = d.body; if (!b || b.hasAttribute('data-shader')) return '';
-    var set = (b.getAttribute('data-shader-set') || 'soA,soT,labA,soK,soS').split(','), v = '', x = ''; try { v = localStorage.getItem('dbz-bg') || ''; x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {}
+    var set = (b.getAttribute('data-shader-set') || 'soA,soT,labA,soK,soS,soU').split(','), v = '', x = ''; try { v = localStorage.getItem('dbz-bg') || ''; x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {}
     if (window.dbzXmas()) { set.push('soW'); if (v !== 'rnd' && x !== 'done') return 'soW'; }
     return v === 'off' || set.indexOf(v) >= 0 ? v : (b.getAttribute('data-shader-default') || 'off');
   };
   function mount() {
-    if (!/[?&]embed(=|&|$)/.test(location.search) && !d.body.hasAttribute('data-shader') && !d.body.hasAttribute('data-shader-set')) d.body.setAttribute('data-shader-set', 'soA,soT,labA,soK,soS');
+    if (!/[?&]embed(=|&|$)/.test(location.search) && !d.body.hasAttribute('data-shader') && !d.body.hasAttribute('data-shader-set')) d.body.setAttribute('data-shader-set', 'soA,soT,labA,soK,soS,soU');
     if (window.dbzShader && window.dbzShader.init && d.body.hasAttribute('data-shader-set')) window.dbzShader.init();
     if (d.body.hasAttribute('data-shader-set') && !window.dbzShader && !d.querySelector('script[src*="shader.js"]')) { var ss = d.createElement('script'); ss.src = '/shader.js'; d.head.appendChild(ss); }
     gbtn = d.createElement('button'); gbtn.type = 'button'; gbtn.className = 'themebtn gearbtn'; gbtn.innerHTML = GEAR;
@@ -295,8 +295,8 @@
         var rnd = i === nSet;
         var sb = d.createElement('button'); sb.type = 'button'; sb.className = 'themebtn subbtn' + (rnd ? ' rnd' : ''); sb.hidden = true; sb.textContent = rnd ? '?' : set0[i] === 'soW' ? '★' : i + 1; sb.rnd = rnd;
         // Halbkreis nach links um den Shader-Knopf: 1 oben, letzte Nummer unten (bei drei und vier Nummern von Hand gesetzte Lage)
-        var P3 = [[-41, -26], [-54, 10], [-33, 43]], P4 = [[-40, -29], [-56, 4], [-47, 39], [-22, 62]], P5 = P4.concat([[8, 70]]), P6 = [[-38, -34], [-57, -4], [-60, 31], [-47, 64], [-25, 89], [8, 99]], P7 = [[-40, -36], [-62, -8], [-72, 26], [-70, 61], [-55, 93], [-29, 116], [5, 128]], fx, fy;
-        if (nAll === 3) { fx = P3[i][0]; fy = P3[i][1]; } else if (nAll === 4) { fx = P4[i][0]; fy = P4[i][1]; } else if (nAll === 5) { fx = P5[i][0]; fy = P5[i][1]; } else if (nAll === 6) { fx = P6[i][0]; fy = P6[i][1]; } else if (nAll === 7) { fx = P7[i][0]; fy = P7[i][1]; } else { var an = nAll === 1 ? 0 : (-40 + 80 * i / (nAll - 1)) * Math.PI / 180; fx = -50 * Math.cos(an); fy = 50 * Math.sin(an) + 8; }
+        var P3 = [[-41, -26], [-54, 10], [-33, 43]], P4 = [[-40, -29], [-56, 4], [-47, 39], [-22, 62]], P5 = P4.concat([[8, 70]]), P6 = [[-38, -34], [-57, -4], [-60, 31], [-47, 64], [-25, 89], [8, 99]], P7 = [[-40, -36], [-62, -8], [-72, 26], [-70, 61], [-55, 93], [-29, 116], [5, 128]], P8 = [[-40, -36], [-66, -12], [-80, 20], [-84, 55], [-76, 89], [-58, 119], [-31, 141], [3, 152]], fx, fy;
+        if (nAll === 3) { fx = P3[i][0]; fy = P3[i][1]; } else if (nAll === 4) { fx = P4[i][0]; fy = P4[i][1]; } else if (nAll === 5) { fx = P5[i][0]; fy = P5[i][1]; } else if (nAll === 6) { fx = P6[i][0]; fy = P6[i][1]; } else if (nAll === 7) { fx = P7[i][0]; fy = P7[i][1]; } else if (nAll === 8) { fx = P8[i][0]; fy = P8[i][1]; } else { var an = nAll === 1 ? 0 : (-40 + 80 * i / (nAll - 1)) * Math.PI / 180; fx = -50 * Math.cos(an); fy = 50 * Math.sin(an) + 8; }
         var R = Math.hypot(fx, fy), ang = Math.atan2(fy, -fx);
         sb.style.setProperty('--fx', fx.toFixed(1) + 'px'); sb.style.setProperty('--fy', fy.toFixed(1) + 'px'); sb.style.setProperty('--i', i);
         sb.addEventListener('click', function () {

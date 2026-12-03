@@ -178,6 +178,55 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
+  // U «Mar profunda»: tief unter Wasser (Karibik) – weit oben bricht die Sonne durch die Wellen, darunter offenes, dunkler werdendes Blau
+  SH.soU = SOP + [
+    'float net(vec2 p,float t){',
+    ' p+=vec2(vn(p*.9+t*.35),vn(p*.9+7.3-t*.3))*.75;',
+    ' vec2 id=floor(p),f=fract(p);float d1=9.,d2=9.;',
+    ' for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){',
+    '  vec2 n=vec2(float(i),float(j));vec2 k=id+n;float a=h21(k),b=h21(k+31.);',
+    '  vec2 s=n+.5+.42*sin(t*(.6+a*.7)+6.2832*vec2(a,b))-f;',
+    '  float d=length(s);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;',
+    ' }',
+    ' return pow(1.-smoothstep(0.,.55,d2-d1),3.);',
+    '}',
+    'float wav(vec2 p,float t){return vn(p+vec2(t*.5,t*.2))+.5*vn(p*2.1-vec2(t*.4,-t*.55))+.25*vn(p*4.3+t*.7);}',
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime*.45;float asp=uCss.x/uCss.y;',
+    ' float calm=calmP(px);',
+    ' vec3 c=mix(vec3(.001,.010,.032),vec3(.0,.052,.115),smoothstep(0.,.55,uv.y));',
+    ' c=mix(c,vec3(.0,.17,.26),smoothstep(.45,1.,uv.y));',
+    ' vec3 cl=mix(vec3(.25,.53,.72),vec3(.38,.70,.83),smoothstep(0.,.55,uv.y));',
+    ' cl=mix(cl,vec3(.62,.90,.93),smoothstep(.5,1.,uv.y));',
+    ' c=mix(c,cl,uLight);',
+    ' vec3 sky=mix(vec3(.17,.70,.74),vec3(.95,1.,.99),uLight);',
+    ' vec2 sun=vec2((uv.x-.62)*asp,uv.y-.97);',
+    ' vec2 d=vec2((uv.x-.64)*asp,uv.y-1.3);float ang=atan(d.x,-d.y);',
+    ' float ray=pow(vn(vec2(ang*19.+t*.16,t*.07))*vn(vec2(ang*43.-t*.2,3.7))*1.7,2.);',
+    ' c+=sky*ray*pow(uv.y,1.7)*exp(-abs(ang)*.7)*mix(.34,.22,uLight)*mix(.5,1.,calm);',
+    ' float surf=smoothstep(.56,.97,uv.y);',
+    ' if(surf>0.){',
+    '  float persp=1./(1.17-uv.y);',
+    '  vec2 p=vec2((px.x-.5*uCss.x)/300.*persp,persp*2.6);',
+    '  float h=wav(p,t);vec2 n=vec2(wav(p+vec2(.09,0.),t)-h,wav(p+vec2(0.,.09),t)-h)*5.;',
+    '  float dist=length(sun*vec2(.85,1.7)+n*.07);',
+    '  float win=smoothstep(.62,.06,dist);',
+    '  c=mix(c,sky,win*surf*(.45+.55*smoothstep(-.5,.7,n.x+n.y))*.85*mix(.45,1.,calm));',
+    '  float gli=pow(1.-smoothstep(0.,.5,abs(h-.9+n.y*.12)),5.);',
+    '  c+=sky*gli*surf*.22*calm;',
+    '  c+=sky*net(p*1.3+n*.35,t*1.4)*surf*(.06+.36*win)*calm;',
+    '  c+=vec3(1.,.98,.86)*exp(-dist*dist*55.)*surf*mix(.55,.4,uLight)*calm;',
+    ' }',
+    ' for(int L=0;L<2;L++){',
+    '  float f=float(L);float cs=46.+f*40.;',
+    '  vec2 g=(px+vec2(sin(uTime*.12+f*2.)*16.+uTime*(2.+f*2.),uTime*(1.5+f*2.)))/cs;',
+    '  vec2 id=floor(g),q=fract(g)-.5;float h=h21(id+f*23.);',
+    '  if(h>.66){vec2 o2=(vec2(h21(id+3.),h21(id+8.))-.5)*.6;float rad=(.9+f*1.2)/cs;',
+    '   c=mix(c,vec3(.8,.96,.98),smoothstep(rad*1.9,rad*.2,length(q-o2))*(.12+.2*uv.y)*(.7+.3*sin(uTime*.8+h*40.))*calm);}',
+    ' }',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
   // Marmor (Giessfarbe mit Glitzer): verwirbelte Strömung, helle Schaumlinien, feine Glitzerpunkte entlang der Wirbel.
   // soM in den Seitenfarben (dunkel Rot/Schwarz, hell Weiss/Rot), soT als Referenz in Petrol und Gold.
   function marble(pal) { return SOP + [
@@ -443,7 +492,7 @@
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSW]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWU]$/.test(key), heavy = key === 'labA';
     bgItem = add(cv, key, {
       scale: key === 'soC' || key === 'soW' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
