@@ -2,7 +2,7 @@
 // Hintergrund (Canvas hinter der Seite, per Attribut am <body>):
 //   <body data-shader="labA">   Lab-Übersicht: orange Glut statt Millimeterpapier und Warnband
 //   <body data-shader="e4d">    404-Seite: Blockfehler
-//   <body data-shader="soA|soB|soC|soM|soT">   Social (Prototypen): seitenfüllend, dunkel Rot auf Schwarz, hell Rot auf Weiss – A «Nebelraster», B «Auflösung», C «Bokeh» (Nebel + Raster)
+//   <body data-shader="soA|soB|soC|soM|soT|soS">   Social (Prototypen): seitenfüllend, dunkel Rot auf Schwarz, hell Rot auf Weiss – A «Nebelraster», B «Auflösung», C «Bokeh» (Nebel + Raster)
 //   <body data-shader="rcE" data-shader-origin="rec">   Audio-Recorder: Blob um das Element mit dieser ID, folgt dem Pegel
 // Aufnahme-Pegel: dbzShader.level(0..1, übersteuert)  (0 = still, 1 = Vollausschlag)
 // Dank-Moment: dbzShader.spark(element)   (diffuser Schimmer um das Element, z. B. «Gea»-Herz)
@@ -112,6 +112,40 @@
     ' float fg=fogF(uv,t)*calmP(gl_FragCoord.xy/uDpr);',
     ' vec3 c=mix(K0(),RD(),clamp(fg*.5*mix(1.35,.85,uLight),0.,1.));',
     ' c=mix(c,mix(RD(),RH(),.5),dm*mix(.62,.5,uLight));',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
+  // S «Buglias da savun»: schillernde Seifenblasen steigen langsam auf, mit Glanzlichtern; Titelbereich oben links bleibt ruhig
+  SH.soS = SOP + [
+    'vec3 film(float x){return .5+.5*cos(6.28318*(x+vec3(0.,.33,.67)));}',
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;',
+    ' vec3 bg=mix(mix(vec3(.025,.028,.05),vec3(.07,.05,.11),uv.y),mix(vec3(.93,.95,.99),vec3(.99,.96,.98),uv.y),uLight);',
+    ' vec3 c=bg;float calm=calmP(px);',
+    ' float S=min(uCss.x,uCss.y);',
+    ' for(int i=0;i<16;i++){',
+    '  float f=float(i);float depth=h11(f*3.7+1.);',
+    '  float R=S*(.025+.15*depth*depth);',
+    '  float sp=9.+16.*h11(f*5.1);',
+    '  float y=mod(h11(f*9.3)*(uCss.y+2.*R)+t*sp,uCss.y+2.*R)-R;',
+    '  float x=fract(h11(f*2.3+4.)+.0)*uCss.x+sin(t*.18+f*2.1)*40.;',
+    '  vec2 p=(px-vec2(x,y))/R;',
+    '  float a=atan(p.y,p.x);',
+    '  p*=1.+.025*sin(a*2.+t*.9+f)+.015*sin(a*3.-t*.7);',
+    '  float r=length(p);if(r>1.06)continue;',
+    '  float ins=smoothstep(1.015,.985,r);',
+    '  float z=sqrt(max(0.,1.-r*r));',
+    '  float n=fbm(p*1.4+vec2(f*7.,t*.07)+fbm(p*2.1-t*.05)*1.6);',
+    '  vec3 col=film(n*1.7+(1.-z)*1.3+f*.13);',
+    '  col=mix(col,vec3(1.),.15);',
+    '  float rim=pow(1.-z,2.2);',
+    '  float al=(.04+.78*rim)*ins;',
+    '  float hl=exp(-dot(p-vec2(-.45,.52),p-vec2(-.45,.52))*38.)+.45*exp(-dot(p-vec2(.5,-.55),p-vec2(.5,-.55))*70.);',
+    '  float dim=(.45+.55*depth)*mix(.45,1.,calm);',
+    '  vec3 lc=mix(col,col*.82,uLight);',
+    '  c=mix(c,lc,al*dim*mix(.9,.75,uLight));',
+    '  c=mix(c,vec3(1.),clamp(hl*ins*dim,0.,.9));',
+    ' }',
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
@@ -380,7 +414,7 @@
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTK]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKS]$/.test(key), heavy = key === 'labA';
     bgItem = add(cv, key, {
       scale: key === 'soC' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
