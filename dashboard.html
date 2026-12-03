@@ -877,7 +877,7 @@
       const mUses = { ...uses, 'tools-social': sumOf(uses) }, mLikes = { ...likes, 'tools-social': sumOf(likes) }, mViews = { ...views, 'tools-social': sumOf(views) };
       const us = Object.fromEntries((d.uses || []).map(i => [i.tool, i.users || 0]));
       const sv = d.saved || {}, mSaved = { ...sv, 'tools-social': sumOf(sv) };
-      const main = draw(document.getElementById(ids[0]), Object.fromEntries(Object.entries(NAMES).filter(([t]) => !isSoc(t))), mUses, mLikes, t => !isLab(t) && !isSoc(t) && t !== 'social', t => t === 'tools-social' ? '#' + ids[5] : t === 'social' ? '/social/' : '/' + t, mViews, mSaved, us);
+      const main = draw(document.getElementById(ids[0]), Object.fromEntries(Object.entries(NAMES).filter(([t]) => !isSoc(t))), mUses, mLikes, t => !isLab(t) && !isSoc(t) && t !== 'social', t => t === 'tools-social' ? '#' + ids[5] : t === 'social' ? '/social/' : t === 'play' ? '/play+/' : t.startsWith('play-') ? '/play+/' + t.slice(5) : '/' + t, mViews, mSaved, us);
       const soc = draw(document.getElementById(ids[5]), Object.fromEntries(socK.map(t => [t, NAMES[t]])), uses, likes, isSoc, t => '/social/' + t.slice(7), views, sv, us);
       const lab = draw(document.getElementById(ids[2]), LAB, uses, likes, isLab, t => '/lab/' + t.slice(4), views, {}, us);
       const hrefs = { index: '/', social: '/social/', game: '/game', play: '/play+/', 'play-images': '/play+/images', 'top-popup': '/', top: '/cifras', 'lab-index': '/lab/', '404': '/404' };
