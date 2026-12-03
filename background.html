@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#121214">
+<script src="/theme.js"></script>
+<title>Fund</title>
+<!-- Leere Seite zum Betrachten der Hintergründe: bewusst ohne like.js (keine Statistik) und ohne Index-Eintrag; Link nur im Dashboard -->
+<style>
+  :root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;--line:#2f2f34;--accent:#ff4d64;color-scheme:dark}
+  :root[data-theme="light"]{--bg:#fff;--card:#fff;--field:#f1f1f4;--text:#18181c;--muted:#62626a;--line:#dcdce1;--accent:#d02843;color-scheme:light}
+  body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .5s}
+  nav a,nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;text-decoration:none;cursor:pointer}
+  nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  body.idle{cursor:none}
+  body.idle nav,body.idle .themebtn,body.idle .fanline{opacity:0!important;pointer-events:none;transition:opacity .5s}
+</style>
+</head>
+<body data-shader-set="soA,soT,soK,soS" data-shader-default="soA">
+<nav aria-label="Funds"><a href="/dashboard">← Dashboard</a></nav>
+<script>
+(function () {
+  var nav = document.querySelector('nav'), btns = {}, timer = 0;
+  function mark(k) { for (var i in btns) btns[i].setAttribute('aria-pressed', i === k ? 'true' : 'false'); }
+  // Auswahl hier zeigt den Hintergrund nur an, die gespeicherte Wahl (dbz-bg) bleibt unverändert; #soV öffnet direkt
+  function show(k) { window.dbzShader.setBg(k); mark(k); history.replaceState(null, '', '#' + k); }
+  function wake() {
+    document.body.classList.remove('idle'); clearTimeout(timer);
+    timer = setTimeout(function () { if (!nav.matches(':hover') && !nav.contains(document.activeElement)) document.body.classList.add('idle'); else wake(); }, 3500);
+  }
+  function init() {
+    if (!window.dbzShader) { setTimeout(init, 100); return; }
+    var names = window.dbzBgNames || {}, list = window.dbzShader.choices().concat(window.dbzRndOnly || []);
+    if (list.indexOf('soW') < 0) list.push('soW');
+    list.forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = names[k] || k; b.addEventListener('click', function () { show(k); });
+      btns[k] = b; nav.appendChild(b);
+    });
+    var h = location.hash.slice(1); if (btns[h]) show(h); else mark(window.dbzShader.current());
+    window.addEventListener('dbz-bg', function (e) { mark(e.detail); });
+    wake();
+  }
+  ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach(function (t) { document.addEventListener(t, wake, { passive: true }); });
+  if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
+})();
+</script>
+</body>
+</html>
