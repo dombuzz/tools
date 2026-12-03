@@ -72,11 +72,15 @@
 
   // A «Nebelraster»: Punktgrösse folgt der Nebeldichte – dichter Nebel = grosse Punkte, dazu ein leises Glühen
   SH.soA = SOP + [
+    // Hochformat (Handy): das Bild deckte weniger als eine Nebelzelle ab und blieb zeitweise ganz schwarz –
+    // dort feiner skalieren und eine zweite, gegenläufige Nebelschicht dazulegen. Querformat unverändert.
+    'float fogA(vec2 uv,float t){if(uCss.x>=uCss.y)return .15+.85*fogF(uv,t);',
+    ' return .2+.8*max(fogF(uv*2.,t),fogF(uv*1.7+vec2(2.3,4.1),7.-t*.8));}', // .2 = kleine Grundpunkte, nie leer
     'void main(){',
     ' vec2 uv=gl_FragCoord.xy/uRes;float t=uTime*.02;',
     ' vec2 f,cp;cellOf(14.,.38,f,cp);',
-    ' float fc=fogF(cp/uCss,t)*calmP(cp);',
-    ' float fg=fogF(uv,t)*calmP(gl_FragCoord.xy/uDpr);',
+    ' float fc=fogA(cp/uCss,t)*calmP(cp);',
+    ' float fg=fogA(uv,t)*calmP(gl_FragCoord.xy/uDpr);',
     ' float rad=clamp(fc*1.15,0.,1.)*.5;',
     ' float dm=smoothstep(rad+.07,rad-.07,length(f))*step(.04,rad);',
     ' vec3 c=mix(K0(),RD(),clamp(fg*.5*mix(1.35,.85,uLight),0.,1.));',

@@ -16,6 +16,7 @@
   nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .5s}
   nav a,nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;text-decoration:none;cursor:pointer}
   nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  html.dbz-test nav{bottom:64px}
   body.idle{cursor:none}
   body.idle nav,body.idle .themebtn,body.idle .fanline{opacity:0!important;pointer-events:none;transition:opacity .5s}
 </style>
@@ -32,6 +33,7 @@
     document.body.classList.remove('idle'); clearTimeout(timer);
     timer = setTimeout(function () { if (!nav.matches(':hover') && !nav.contains(document.activeElement)) document.body.classList.add('idle'); else wake(); }, 3500);
   }
+  if (window.dbzTest) document.documentElement.classList.add('dbz-test'); // Testmodus-Hinweis unten nicht verdecken
   function init() {
     if (!window.dbzShader) { setTimeout(init, 100); return; }
     var names = window.dbzBgNames || {}, list = window.dbzShader.choices().concat(window.dbzRndOnly || []);
