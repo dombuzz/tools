@@ -880,7 +880,7 @@
       const main = draw(document.getElementById(ids[0]), Object.fromEntries(Object.entries(NAMES).filter(([t]) => !isSoc(t))), mUses, mLikes, t => !isLab(t) && !isSoc(t) && t !== 'social', t => t === 'tools-social' ? '#' + ids[5] : t === 'social' ? '/social/' : '/' + t, mViews, mSaved, us);
       const soc = draw(document.getElementById(ids[5]), Object.fromEntries(socK.map(t => [t, NAMES[t]])), uses, likes, isSoc, t => '/social/' + t.slice(7), views, sv, us);
       const lab = draw(document.getElementById(ids[2]), LAB, uses, likes, isLab, t => '/lab/' + t.slice(4), views, {}, us);
-      const hrefs = { index: '/', social: '/social/', game: '/game', 'top-popup': '/', top: '/cifras', 'lab-index': '/lab/', '404': '/404' };
+      const hrefs = { index: '/', social: '/social/', game: '/game', play: '/play+/', 'play-images': '/play+/images', 'top-popup': '/', top: '/cifras', 'lab-index': '/lab/', '404': '/404' };
       if (ids[0] === 'list') { // Favurits: ★ gesetzt im Zeitraum, darunter wie viele es aktuell markiert haben
         const fv = d.favs || {}, now = d.favsNow || {};
         const ft = [...new Set([...Object.keys(fv), ...Object.keys(now)])].filter(t => fv[t] || now[t])
