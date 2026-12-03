@@ -115,7 +115,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // S «Buglias da savun»: schillernde Seifenblasen steigen langsam auf, mit Glanzlichtern; Titelbereich oben links bleibt ruhig
+  // S «Blubbers»: schillernde Seifenblasen steigen langsam auf, mit Glanzlichtern; Titelbereich oben links bleibt ruhig
   SH.soS = SOP + [
     'vec3 film(float x){return .5+.5*cos(6.28318*(x+vec3(0.,.33,.67)));}',
     'void main(){',
