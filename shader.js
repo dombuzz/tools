@@ -178,7 +178,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // U «Mar profunda» (Karibik): Wasseroberfläche von unten, gespiegelt – hell unten, dunkel oben (nur im Zufallsmodus)
+  // U «Mar profunda» (Karibik): Wasseroberfläche von unten, gespiegelt – dunkel oben, unten tief stehende Sonne im Abendrot (nur im Zufallsmodus)
   SH.soU = SOP + [
     'float net(vec2 p,float t){',
     ' p+=vec2(vn(p*.9+t*.35),vn(p*.9+7.3-t*.3))*.75;',
@@ -196,22 +196,24 @@
     ' float persp=1./(1.28-uv.y);',
     ' vec2 p=vec2((px.x-.5*uCss.x)/260.*persp,persp*3.1);',
     ' float h=wav(p,t);vec2 n=vec2(wav(p+vec2(.09,0.),t)-h,wav(p+vec2(0.,.09),t)-h)*5.;',
-    ' vec2 sun=vec2((px.x-.62*uCss.x)/uCss.y,uv.y-.82);',
-    ' float dist=length(sun*vec2(.9,1.15)+n*.13);',
-    ' float win=smoothstep(.78,.12,dist);',
-    ' vec3 deepD=vec3(.003,.045,.095),midD=vec3(.0,.22,.3),skyD=vec3(.22,.82,.8);',
-    ' vec3 deepL=vec3(.46,.74,.85),midL=vec3(.58,.88,.9),skyL=vec3(.93,1.,.98);',
-    ' vec3 deep=mix(deepD,deepL,uLight),mid=mix(midD,midL,uLight),sky=mix(skyD,skyL,uLight);',
-    ' vec3 c=mix(deep,mid,smoothstep(0.,.85,uv.y));',
+    ' vec2 sun=vec2((px.x-.62*uCss.x)/uCss.y,uv.y-.93);',
+    ' float dist=length(sun*vec2(.62,1.5)+n*.1);',
+    ' float win=smoothstep(.72,.05,dist);',
+    ' vec3 deep=mix(vec3(.004,.022,.066),vec3(.58,.68,.84),uLight);',
+    ' vec3 mid=mix(vec3(.075,.075,.19),vec3(.78,.67,.78),uLight);',
+    ' vec3 sky=mix(vec3(.74,.23,.15),vec3(1.,.77,.58),uLight);',
+    ' vec3 gold=mix(vec3(1.,.50,.20),vec3(1.,.64,.38),uLight);',
+    ' vec3 c=mix(deep,mid,smoothstep(0.,.72,uv.y));',
+    ' c=mix(c,mix(vec3(.29,.06,.13),vec3(.95,.68,.66),uLight),smoothstep(.5,1.,uv.y)*.75);',
     ' float calm=calmP(sp)*mix(.6,1.,smoothstep(0.,120.,sp.y));',
-    ' c=mix(c,sky,win*(.55+.45*smoothstep(-.5,.7,n.x+n.y))*mix(.45,1.,calm));',
-    ' float surf=smoothstep(.2,.75,uv.y);',
+    ' c=mix(c,sky,win*(.4+.45*smoothstep(-.5,.7,n.x+n.y))*.82*mix(.45,1.,calm));',
+    ' float surf=smoothstep(.2,.8,uv.y);',
     ' float gl=pow(1.-smoothstep(0.,.5,abs(h-.9+n.y*.12)),5.);',
-    ' c+=sky*gl*surf*.34*calm;',
+    ' c+=mix(vec3(.30,.20,.36),sky,smoothstep(.45,.9,uv.y))*gl*surf*mix(.24,.18,uLight)*calm;',
     ' float l=net(p*1.35+n*.35,t*1.4);',
-    ' c+=sky*l*surf*(.1+.42*win)*calm;',
-    ' c+=vec3(1.,.98,.86)*exp(-dist*dist*38.)*mix(.7,.45,uLight)*calm;',
-    ' c*=mix(mix(.45,1.,smoothstep(8.,130.,sp.y)),1.,uLight);',
+    ' c+=mix(vec3(.25,.19,.38),gold,win)*l*surf*(.07+.27*win)*mix(1.,.6,uLight)*calm;',
+    ' c=mix(c,gold,clamp(exp(-dist*dist*60.)*.72,0.,1.)*calm);',
+    ' c*=mix(mix(.36,1.,smoothstep(14.,140.,sp.y)),1.,uLight);',
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
