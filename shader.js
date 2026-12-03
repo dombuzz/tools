@@ -149,6 +149,35 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
+  // W «Glischs da Nadal»: unscharfe Christbaumlichter in Gold, Rot und Tannengrün; nur 24.–26. Dezember (siehe window.dbzXmas in theme.js)
+  SH.soW = SOP + [
+    'vec3 pal(float h){if(h<.45)return vec3(1.,.72,.28);if(h<.68)return vec3(.95,.18,.18);if(h<.86)return vec3(.12,.6,.34);return vec3(1.,.9,.7);}',
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;',
+    ' float neb=fbm(uv*vec2(uCss.x/uCss.y,1.)*2.+t*.012);',
+    ' vec3 dk=mix(vec3(.025,.035,.028),vec3(.11,.025,.028),smoothstep(.3,.8,neb));',
+    ' vec3 lt=mix(vec3(.995,.975,.94),vec3(.97,.91,.85),smoothstep(.3,.8,neb));',
+    ' vec3 c=mix(dk,lt,uLight);float calm=calmP(px);',
+    ' for(int L=0;L<3;L++){',
+    '  float f=float(L);float cs=70.+f*55.;',
+    '  vec2 g=(px+vec2(sin(t*.05+f)*30.,t*(2.+f*1.5)))/cs;vec2 id=floor(g),q=fract(g)-.5;',
+    '  float dens=.35+.65*smoothstep(.25,.75,fbm(g*.28+f*5.));',
+    '  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){',
+    '   vec2 n=vec2(float(i),float(j));vec2 k=id+n+f*53.;float h=h21(k);if(h<.52)continue;',
+    '   vec2 p=q-n-(vec2(h21(k+2.),h21(k+5.))-.5)*.8;',
+    '   float rad=.14+.28*h21(k+11.);float d=length(p)/rad;',
+    '   float disc=smoothstep(1.08,.86,d)*(.72+.28*smoothstep(.4,.95,d))+exp(-d*d*.9)*.28;',
+    '   float tw=.62+.38*sin(t*(.35+h21(k+13.))+h*40.);',
+    '   float a=disc*tw*dens*(.62-f*.1)*mix(.3,1.,calm);',
+    '   vec3 col=pal(h21(k+21.));',
+    '   vec3 add=c+col*a*.72;',
+    '   vec3 mx=mix(c,col,a*.6);',
+    '   c=mix(add,mx,uLight);',
+    '  }',
+    ' }',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
   // Marmor (Giessfarbe mit Glitzer): verwirbelte Strömung, helle Schaumlinien, feine Glitzerpunkte entlang der Wirbel.
   // soM in den Seitenfarben (dunkel Rot/Schwarz, hell Weiss/Rot), soT als Referenz in Petrol und Gold.
   function marble(pal) { return SOP + [
@@ -414,9 +443,9 @@
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKS]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSW]$/.test(key), heavy = key === 'labA';
     bgItem = add(cv, key, {
-      scale: key === 'soC' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
+      scale: key === 'soC' || key === 'soW' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
       active: function () {
         if (key === 'rcE') return AU.level > .003 || AU.target > .003 || AU.clearPending ? true : false;
@@ -506,14 +535,14 @@
     bg: bg,
     setBg: function (key) { if (bgItem) { kill(bgItem); bgItem = null; } if (key) bg(key); else root.classList.remove('dbz-sh'); },
     // Wählbarer Hintergrund: <body data-shader-set="soA,soT"> – Zahnrad-Menü (theme.js) schaltet durch die Liste und «aus»; Wahl in dbz-bg gespeichert
-    choices: function () { var v = d.body && d.body.getAttribute('data-shader-set'); return v ? v.split(',') : []; },
+    choices: function () { var v = d.body && d.body.getAttribute('data-shader-set'), s = v ? v.split(',') : []; if (s.length && xmas()) s.push('soW'); return s; },
     current: function () { return curBg; },
     // Zufallsmodus: bei jedem Seitenaufruf ein anderer Hintergrund aus dem Set (nie «off»), dazu ein zufälliger Zeit-Startwert; gespeichert als dbz-bg=rnd
     random: function () { return rndMode; },
     setRandom: function (on) {
       var set = window.dbzShader.choices();
-      if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} pickBg(randPick(set), false); }
-      else { rndMode = false; try { localStorage.setItem('dbz-bg', curBg); } catch (e) {} window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
+      if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} xmasStore('done'); pickBg(randPick(set), false); }
+      else { rndMode = false; keep(curBg); window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
     },
     pick: function (k) { pickBg(k, true); },
     init: function () { if (!bgItem) auto(); }, // nach dem Setzen von data-shader-set (theme.js) erneut auswerten
@@ -536,9 +565,19 @@
     var k = pool[Math.floor(Math.random() * pool.length)]; try { localStorage.setItem('dbz-bg-last', k); } catch (e) {}
     return k;
   }
+  // Weihnachtshintergrund «soW» (24.–26.12.): erscheint beim ersten Besuch in dieser Zeit von selbst. Merker dbz-xmas:
+  // leer = noch nicht abgewählt, 'on' = selbst gewählt, 'done' = abgewählt oder ersetzt (kommt nur noch im Zufallsmodus).
+  // soW wird nie in dbz-bg gespeichert, damit nach den Festtagen wieder die vorherige Wahl gilt.
+  function xmas() { return !!(window.dbzXmas && window.dbzXmas()); }
+  function xmasAuto() { var x = ''; try { x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {} return xmas() && x !== 'done'; }
+  function xmasStore(v) { if (!xmas() || /[?&]xmas(=|&|$)/.test(location.search)) return; try { localStorage.setItem('dbz-xmas', v); } catch (e) {} } // Vorschau ?xmas merkt nichts
+  function keep(k) {
+    xmasStore(k === 'soW' ? 'on' : 'done');
+    try { if (k !== 'soW') localStorage.setItem('dbz-bg', k); else if (localStorage.getItem('dbz-bg') === 'rnd') localStorage.removeItem('dbz-bg'); } catch (e) {}
+  }
   function pickBg(k, store) {
     curBg = k;
-    if (store) { rndMode = false; try { localStorage.setItem('dbz-bg', k); } catch (e) {} }
+    if (store) { rndMode = false; keep(k); }
     window.dbzShader.setBg(k === 'off' ? null : k);
     window.dispatchEvent(new CustomEvent('dbz-bg', { detail: k }));
   }
@@ -548,6 +587,7 @@
     if (set.length) {
       var sv = ''; try { sv = localStorage.getItem('dbz-bg') || ''; } catch (e) {}
       if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(set), false); return; }
+      if (xmasAuto()) { pickBg('soW', false); return; }
       pickBg(sv === 'off' ? 'off' : set.indexOf(sv) >= 0 ? sv : (d.body.getAttribute('data-shader-default') || 'off'), false);
       return;
     }
