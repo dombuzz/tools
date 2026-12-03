@@ -178,7 +178,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // U «Mar profunda» (Karibik): Wasseroberfläche von unten, gespiegelt – dunkel oben, unten tief stehende Sonne im Abendrot (nur im Zufallsmodus)
+  // U «Mar profunda» (Karibik): Wasseroberfläche von unten, um 180° gedreht – oben Abendrot mit Sonne, unten dunkel (nur im Zufallsmodus)
   SH.soU = SOP + [
     'float net(vec2 p,float t){',
     ' p+=vec2(vn(p*.9+t*.35),vn(p*.9+7.3-t*.3))*.75;',
@@ -192,7 +192,7 @@
     '}',
     'float wav(vec2 p,float t){return vn(p+vec2(t*.5,t*.2))+.5*vn(p*2.1-vec2(t*.4,-t*.55))+.25*vn(p*4.3+t*.7);}',
     'void main(){',
-    ' vec2 sp=gl_FragCoord.xy/uDpr;vec2 px=vec2(sp.x,uCss.y-sp.y);vec2 uv=px/uCss;float t=uTime*.55;',
+    ' vec2 sp=gl_FragCoord.xy/uDpr;vec2 px=vec2(uCss.x-sp.x,sp.y);vec2 uv=px/uCss;float t=uTime*.55;',
     ' float persp=1./(1.28-uv.y);',
     ' vec2 p=vec2((px.x-.5*uCss.x)/260.*persp,persp*3.1);',
     ' float h=wav(p,t);vec2 n=vec2(wav(p+vec2(.09,0.),t)-h,wav(p+vec2(0.,.09),t)-h)*5.;',
@@ -205,7 +205,7 @@
     ' vec3 gold=mix(vec3(1.,.50,.20),vec3(1.,.64,.38),uLight);',
     ' vec3 c=mix(deep,mid,smoothstep(0.,.72,uv.y));',
     ' c=mix(c,mix(vec3(.29,.06,.13),vec3(.95,.68,.66),uLight),smoothstep(.5,1.,uv.y)*.75);',
-    ' float calm=calmP(sp)*mix(.6,1.,smoothstep(0.,120.,sp.y));',
+    ' float calm=calmP(sp);',
     ' c=mix(c,sky,win*(.4+.45*smoothstep(-.5,.7,n.x+n.y))*.82*mix(.45,1.,calm));',
     ' float surf=smoothstep(.2,.8,uv.y);',
     ' float gl=pow(1.-smoothstep(0.,.5,abs(h-.9+n.y*.12)),5.);',
@@ -213,7 +213,7 @@
     ' float l=net(p*1.35+n*.35,t*1.4);',
     ' c+=mix(vec3(.25,.19,.38),gold,win)*l*surf*(.07+.27*win)*mix(1.,.6,uLight)*calm;',
     ' c=mix(c,gold,clamp(exp(-dist*dist*60.)*.72,0.,1.)*calm);',
-    ' c*=mix(mix(.36,1.,smoothstep(14.,140.,sp.y)),1.,uLight);',
+    ' ',
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
