@@ -647,11 +647,12 @@
     // Wählbarer Hintergrund: <body data-shader-set="soA,soT"> – Zahnrad-Menü (theme.js) schaltet durch die Liste und «aus»; Wahl in dbz-bg gespeichert
     choices: function () { var v = d.body && d.body.getAttribute('data-shader-set'), s = v ? v.split(',') : []; if (s.length && xmas()) s.push('soW'); return s; },
     pool: function () { var s = window.dbzShader.choices(); return s.length ? s.concat(window.dbzRndOnly || []) : s; }, // inkl. der Hintergründe ohne eigenen Knopf
+    rndPool: function () { return window.dbzShader.choices().length ? (window.dbzRndOnly || []).concat(xmas() ? ['soW'] : []) : []; }, // Zufall: nur Hintergründe ohne Nummernknopf (24.–26.12. zusätzlich soW)
     current: function () { return curBg; },
     // Zufallsmodus: bei jedem Seitenaufruf ein anderer Hintergrund aus dem Set (nie «off»), dazu ein zufälliger Zeit-Startwert; gespeichert als dbz-bg=rnd
     random: function () { return rndMode; },
     setRandom: function (on) {
-      var set = window.dbzShader.pool();
+      var set = window.dbzShader.rndPool();
       if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} xmasStore('done'); pickBg(randPick(set), false); }
       else { rndMode = false; keep(curBg); window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
     },
@@ -697,7 +698,7 @@
     var set = window.dbzShader.pool();
     if (set.length) {
       var sv = ''; try { sv = localStorage.getItem('dbz-bg') || ''; } catch (e) {}
-      if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(set), false); return; }
+      if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(window.dbzShader.rndPool()), false); return; }
       if (xmasAuto()) { pickBg('soW', false); return; }
       pickBg(sv === 'off' ? 'off' : set.indexOf(sv) >= 0 ? sv : (d.body.getAttribute('data-shader-default') || 'off'), false);
       return;
