@@ -288,6 +288,103 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
+  // G «Strivas dals onns 70»: grosse Welle quer durchs Bild, Bögen oben links und unten rechts (nur im Zufallsmodus)
+  var CALMC = `
+float calmC(vec2 px){float yt=uCss.y-px.y;float t=exp(-pow((px.x-.5*uCss.x)/360.,2.))*exp(-pow((yt-110.)/130.,2.));return mix(.6,1.,smoothstep(1.,.2,px.y/uCss.y))*(1.-.75*t);}
+`;
+  SH.soG = SOP + CALMC + `
+vec3 pal(int i){vec3 c=i==0?vec3(.97,.88,.64):i==1?vec3(.98,.68,.13):i==2?vec3(.93,.40,.09):i==3?vec3(.76,.16,.13):vec3(.48,.24,.13);if(uLight>.5&&i==0)c=vec3(.14,.48,.45);return c;}
+vec3 stripes(vec3 c,float k,float w,float vis){
+ if(k>=0.&&k<5.){int i=int(k);float f=fract(k);float e=smoothstep(0.,1.5/w,f)*smoothstep(.87,.87-1.5/w,f);
+  vec3 s=pal(i)*(1.+.07*(1.-abs(f-.43)*2.));c=mix(c,s,e*vis);}
+ return c;
+}
+void main(){
+ vec2 px=gl_FragCoord.xy/uDpr;float t=uTime;float m=min(uCss.x,uCss.y);float calm=calmC(px);
+ vec3 c=mix(vec3(.10,.063,.045),vec3(.97,.93,.85),uLight);
+ float vis=mix(.93,.96,uLight);
+ for(int s=0;s<2;s++){
+  vec2 o0=s==0?vec2(-.06*m,uCss.y*1.06):vec2(uCss.x*1.05,-.1*m);
+  vec2 d=px-o0;float a=atan(d.y,d.x);
+  float r=length(d)+sin(a*5.+t*.2+float(s)*2.)*m*.028+sin(a*9.-t*.14)*m*.01;
+  float R0=m*(s==0?.17:.13);float w=m*(s==0?.056:.05);
+  c=stripes(c,(r-R0)/w,w,vis*mix(.55,1.,calm));
+ }
+ float x=px.x/uCss.x;
+ float mid=uCss.y*(.13+.46*x)+sin(x*5.6+t*.16)*m*.11+sin(x*11.-t*.11)*m*.025;
+ float slope=(uCss.y*.46+cos(x*5.6+t*.16)*m*.62)/uCss.x;
+ float w=m*.076;
+ float k=(mid-px.y)/sqrt(1.+slope*slope)/w+2.5;
+ float edge=smoothstep(-.3,-.06,k)*smoothstep(5.25,5.0,k);
+ c=mix(c,mix(vec3(.10,.063,.045),vec3(.97,.93,.85),uLight),edge*calm);
+ c=stripes(c,k,w,vis*mix(.62,1.,calm));
+ c+=(h21(floor(px/1.5))-.5)*.045;
+ o=fin(c,gl_FragCoord.xy);
+}`;
+
+  // V «Videocassetta»: VHS-Bildstörung mit gezackten Farbsäulen, Bandriss und buntem Rauschen, gedämpft (nur im Zufallsmodus)
+  SH.soV = SOP + CALMC + `
+float n3(vec2 p){return vn(p)*.58+vn(p*2.07+3.1)*.28+vn(p*4.3+7.7)*.14;}
+float field(vec2 u,float t){
+ // senkrechte Farbsäulen mit gezackten, nach unten laufenden Kanten
+ float sc=abs(fract(u.y*5.3-t*.16+n3(vec2(u.x*1.3,t*.05))*.7)-.5);
+ float wav=sin(u.y*8.5-t*.55+sin(u.x*2.1)*1.6)*.115+sc*.17+(n3(vec2(u.y*3.4-t*.2,floor(u.x*1.6)))-.5)*.24;
+ float x=u.x+wav;
+ float col=sin(x*10.5+n3(vec2(x*1.4,u.y*.9-t*.07))*5.)*.5+.5;
+ float f=mix(col,n3(vec2(x*4.2,u.y*2.1-t*.11)),.46);
+ return clamp((f-.5)*1.12+.485,0.,1.);
+}
+vec3 ramp(float f){
+ vec3 c=mix(vec3(.0,.005,.04),vec3(.02,.08,.62),smoothstep(.30,.43,f));
+ c=mix(c,vec3(.02,.55,1.),smoothstep(.44,.55,f));
+ c=mix(c,vec3(.55,.96,1.),smoothstep(.57,.66,f));
+ c=mix(c,vec3(1.),smoothstep(.69,.76,f));
+ return c;
+}
+vec3 glitch(vec2 px,float t,out float jit){
+ vec2 uv=px/uCss;float asp=uCss.x/uCss.y;
+ float line=floor(px.y/3.);float fr=mod(floor(t*14.),512.);
+ float saw=vn(vec2(line*.55,t*6.))-.5;float fine=h11(line*1.7+fr)-.5;
+ float big=sin(uv.y*13.-t*1.1)*.018+sin(uv.y*31.+t*2.3)*.008;
+ // schräger Bandriss, wandert langsam
+ float ly=uv.y-(fract(.42+t*.028)*1.3-.15)-(uv.x-.5)*.17;
+ float rip=exp(-pow(ly*20.,2.));
+ float block=step(.82,h11(floor(uv.y*34.)+floor(t*5.)*7.))*(h11(floor(uv.y*34.)+fr)-.5);
+ jit=saw*.028+fine*.012+big+block*.07+rip*(.09+saw*.12)+smoothstep(.09,0.,uv.y)*(.1+saw*.2);
+ vec2 u=vec2((uv.x+jit)*min(asp,1.6),uv.y);
+ float ab=.045+rip*.05+abs(block)*.09;
+ float fR=field(u+vec2(ab,.012),t),fG=field(u,t),fB=field(u-vec2(ab,.012),t);
+ vec3 c=vec3(ramp(fR).r,ramp(fG).g,ramp(fB).b);
+ // orange-rote und magentafarbene Zonen
+ float hot=smoothstep(.54,.70,n3(vec2(u.x*1.9-t*.06,u.y*2.7+9.)));
+ c=mix(c,mix(vec3(1.,.22,.02),vec3(1.,.15,.75),smoothstep(.35,.65,vn(u*5.+t*.1)))*(smoothstep(.34,.62,fG)*1.1),hot*.85);
+ // Bandriss: schwarzer Spalt mit heller Kante
+ c*=1.-.92*exp(-pow(ly*75.,2.));
+ c+=vec3(.55,.9,1.)*exp(-pow((ly-.022)*120.,2.))*.7;
+ // Zeilenstreifen
+ float st=h11(line*3.1+floor(t*8.));
+ c*=.76+.46*smoothstep(.1,.9,vn(vec2(uv.x*2.+st*20.,line*.8)));
+ c=mix(c,c.brg,step(.965,st)*.8);
+ // buntes Rauschen
+ vec2 cell=floor(vec2(px.x/3.,px.y/2.))+fr*vec2(17.,31.);
+ vec3 n=vec3(h21(cell),h21(cell+5.3),h21(cell+11.9));
+ c+=(n-.5)*.30;
+ float sn=h21(vec2(floor(px.x/8.+h11(line)*9.),line+fr*13.));
+ c=mix(c,vec3(.95),step(.994-rip*.12,sn)*.85);
+ c*=.74+.26*step(.5,fract(px.y/3.));
+ return clamp(c,0.,1.);
+}
+void main(){
+ vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;float calm=calmC(px);float jit;
+ vec3 g=glitch(px,t,jit);
+ float l=dot(g,vec3(.3,.6,.1));
+ vec3 dk=g*.50*mix(.42,1.,calm);
+ vec3 lt=mix(vec3(.95,.95,.97),mix(vec3(l),g,1.35)*.8+.2,.40*mix(.4,1.,calm));
+ vec3 c=mix(dk,lt,uLight);
+ c*=mix(mix(.45,1.,smoothstep(8.,110.,px.y)),1.,uLight);
+ o=fin(c,gl_FragCoord.xy);
+}`;
+
   // Marmor (Giessfarbe mit Glitzer): verwirbelte Strömung, helle Schaumlinien, feine Glitzerpunkte entlang der Wirbel.
   // soM in den Seitenfarben (dunkel Rot/Schwarz, hell Weiss/Rot), soT als Referenz in Petrol und Gold.
   function marble(pal) { return SOP + [
@@ -553,7 +650,7 @@
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSWUNHR]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWUNHRGV]$/.test(key), heavy = key === 'labA';
     bgItem = add(cv, key, {
       scale: key === 'soC' || key === 'soW' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
