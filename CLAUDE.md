@@ -17,6 +17,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - `theme.js`: Hell/Dunkel, Farbstärke, Zahnrad-Menü, Shader-Fächer, Testmodus (`?test`), Milchglas-Regeln für Boxen, Felder und Zellen.
 - `shader.js`: WebGL-Hintergründe. Auswahl pro Seite über `<body data-shader-set="soA,soT,soK,soS">`. Wahl in `localStorage` unter `dbz-bg`; `window.dbzRndOnly` (theme.js) = Hintergründe ohne eigenen Knopf, nur im Zufallsmodus; `rnd` = Zufallsmodus (pro Aufruf ein anderer Hintergrund aus `dbzRndOnly`, an Weihnachten zusätzlich soW, nie «off», mit zufälligem Zeit-Startwert).
 - `motion.js`: Animationen, Hover-Effekte.
+- `eggs.js`: Easter Eggs (Geheimcode 8 Bit), von `theme.js` geladen. «Buglias platzen» steckt in `shader.js` (`bubbles()`). `background.html` zeigt alle Hintergründe und den Code.
 - `like.js`: Likes, Seitenaufrufe, Nutzung, Frage nach dem ersten Erfolg (Download, Kopie oder Event `dbz-success`). Teil-Tools melden sich über `window.dbzUseTool`.
 - `sw.js`: Offline-Cache. **Bei jeder Änderung an einer gemeinsamen Datei die Version `dbz-vN` hochzählen**, sonst sehen Nutzer:innen alte Dateien.
 - Jede Änderung an diesen Dateien kann viele Seiten verändern: danach den Smoke-Test laufen lassen.

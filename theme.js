@@ -198,7 +198,7 @@
   }
   // Zahnrad: zeigt nach einem Klick Hell/Dunkel und den Tropfen (Zellteilung nach unten); schliesst nach 6 s ohne Bedienung oder per Klick aufs Zahnrad
   // Hintergrund-Shader (nur Seiten mit data-shader-set): schaltet durch die Auswahl und «aus»
-  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soN: '#2fd08a', soH: '#c99a5b', soR: '#ff3d8a', soU: '#e0603c', soG: '#f0861c', soV: '#3a6cff', soM: '#ff4d64' }, BGN = { soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soU: 'Mar profunda', soN: 'Glisch dal nord', soH: 'Curvas d’autezza', soR: 'Orizont retro', soG: 'Strivas dals onns 70', soV: 'Videocassetta', soM: 'Marmor ruber' };
+  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soN: '#2fd08a', soH: '#c99a5b', soR: '#ff3d8a', soU: '#e0603c', soG: '#f0861c', soV: '#3a6cff', soF: '#e8566a', soM: '#ff4d64' }, BGN = { soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soU: 'Mar profunda', soN: 'Glisch dal nord', soH: 'Curvas d’autezza', soR: 'Orizont retro', soG: 'Strivas dals onns 70', soV: 'Videocassetta', soF: 'Collascha da colurs', soM: 'Marmor ruber' };
   window.dbzBgNames = BGN; // für die Ansichtsseite /background
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   // Shader-Knopf: Stern = Fund aus (Klick fächert die Auswahl 1, 2, … im Halbkreis nach links auf), ✕ = Fund an (Klick schaltet aus)
@@ -264,7 +264,7 @@
   // Weihnachtszeit für den Hintergrund «Glischs da Nadal»: 24.–26. Dezember (Gerätedatum); ?xmas zeigt ihn zur Vorschau
   window.dbzXmas = function () { var t = new Date(); return /[?&]xmas(=|&|$)/.test(location.search) || (t.getMonth() === 11 && t.getDate() >= 24 && t.getDate() <= 26); };
   // Hintergründe ohne eigenen Nummernknopf: kommen nur über «Fund casual» (?) ins Spiel. Wer den Zufall dort ausschaltet, behält den gezeigten.
-  window.dbzRndOnly = ['labA', 'soU', 'soN', 'soH', 'soR', 'soG', 'soV'];
+  window.dbzRndOnly = ['labA', 'soU', 'soN', 'soH', 'soR', 'soG', 'soV', 'soF'];
   window.dbzBg = function () {
     var b = d.body; if (!b || b.hasAttribute('data-shader')) return '';
     var set = (b.getAttribute('data-shader-set') || 'soA,soT,soK,soS').split(','), v = '', x = ''; try { v = localStorage.getItem('dbz-bg') || ''; x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {}
@@ -275,6 +275,7 @@
   function mount() {
     if (!/[?&]embed(=|&|$)/.test(location.search) && !d.body.hasAttribute('data-shader') && !d.body.hasAttribute('data-shader-set')) d.body.setAttribute('data-shader-set', 'soA,soT,soK,soS');
     if (window.dbzShader && window.dbzShader.init && d.body.hasAttribute('data-shader-set')) window.dbzShader.init();
+    if (!/[?&]embed(=|&|$)/.test(location.search) && !window.dbz8bit) { var eg = d.createElement('script'); eg.src = '/eggs.js'; d.head.appendChild(eg); } // Easter Eggs
     if (d.body.hasAttribute('data-shader-set') && !window.dbzShader && !d.querySelector('script[src*="shader.js"]')) { var ss = d.createElement('script'); ss.src = '/shader.js'; d.head.appendChild(ss); }
     gbtn = d.createElement('button'); gbtn.type = 'button'; gbtn.className = 'themebtn gearbtn'; gbtn.innerHTML = GEAR;
     gbtn.addEventListener('click', function () { if (tOpen) closeMenu(); else openMenu(); });

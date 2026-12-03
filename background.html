@@ -17,6 +17,9 @@
   nav a,nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;text-decoration:none;cursor:pointer}
   nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
   html.dbz-test nav{bottom:64px}
+  nav button.code b{font-weight:400;opacity:.45;margin-left:3px}
+  nav button.code b.on{opacity:1;color:#5dfc7a;font-weight:700}
+  html,body{overscroll-behavior:none;touch-action:none}
   body.idle{cursor:none}
   body.idle nav,body.idle .themebtn,body.idle .fanline{opacity:0!important;pointer-events:none;transition:opacity .5s}
 </style>
@@ -42,6 +45,12 @@
       var b = document.createElement('button'); b.type = 'button'; b.textContent = names[k] || k; b.addEventListener('click', function () { show(k); });
       btns[k] = b; nav.appendChild(b);
     });
+    // Geheimcode: Zeichenfolge anzeigen, bereits eingegebene Zeichen leuchten; Klick löst direkt aus
+    var code = document.createElement('button'); code.type = 'button'; code.className = 'code'; code.title = 'Cumbinaziun: tastas u stritgar 8× e smatgar 2×';
+    code.innerHTML = '8-Bit ' + ['↑', '↑', '↓', '↓', '←', '→', '←', '→', 'B', 'A'].map(function (c) { return '<b>' + c + '</b>'; }).join('');
+    code.addEventListener('click', function () { if (window.dbz8bit) window.dbz8bit(); });
+    nav.appendChild(code);
+    window.addEventListener('dbz-code', function (e) { [].forEach.call(code.querySelectorAll('b'), function (b, i) { b.classList.toggle('on', i < e.detail); }); wake(); });
     var h = location.hash.slice(1); if (btns[h]) show(h); else mark(window.dbzShader.current());
     window.addEventListener('dbz-bg', function (e) { mark(e.detail); });
     wake();

@@ -121,19 +121,28 @@
 
   // S «Blubbers»: schillernde Seifenblasen steigen langsam auf, mit Glanzlichtern; Titelbereich oben links bleibt ruhig
   SH.soS = SOP + [
+    // Lage der Blasen kommt aus bubbles() (unten): uB = x, y (von unten), Radius (0 = weg), Platz-Fortschritt (<0 = ganz)
+    'uniform vec4 uB[48];',
     'vec3 film(float x){return .5+.5*cos(6.28318*(x+vec3(0.,.33,.67)));}',
     'void main(){',
     ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;',
     ' vec3 bg=mix(mix(vec3(.025,.028,.05),vec3(.07,.05,.11),uv.y),mix(vec3(.93,.95,.99),vec3(.99,.96,.98),uv.y),uLight);',
     ' vec3 c=bg;float calm=calmP(px);',
     ' float S=min(uCss.x,uCss.y);',
-    ' for(int i=0;i<16;i++){',
-    '  float f=float(i);float depth=h11(f*3.7+1.);',
-    '  float R=S*(.025+.15*depth*depth);',
-    '  float sp=9.+16.*h11(f*5.1);',
-    '  float y=mod(h11(f*9.3)*(uCss.y+2.*R)+t*sp,uCss.y+2.*R)-R;',
-    '  float x=fract(h11(f*2.3+4.)+.0)*uCss.x+sin(t*.18+f*2.1)*40.;',
-    '  vec2 p=(px-vec2(x,y))/R;',
+    ' for(int i=0;i<48;i++){',
+    '  vec4 B=uB[i];if(B.z<=0.)continue;',
+    '  float f=float(i);float R=B.z;float depth=sqrt(clamp((R/S-.025)/.15,0.,1.));',
+    '  vec2 p=(px-B.xy)/R;',
+    '  if(B.w>=0.){',
+    // Platzen: auseinanderlaufender Ring und Tröpfchen
+    '   float k=B.w,l=length(p);if(l>2.8)continue;float q=1.-k;',
+    '   float ring=smoothstep(.09*q+.5/R,0.,abs(l-1.-k*.75));',
+    '   float an=atan(p.y,p.x)/6.28318*11.+f*.37;float id=floor(an);',
+    '   vec2 dp=vec2((fract(an)-.5)*6.28318/11.*l,l-1.-k*(.9+.8*h11(id+f*7.)));',
+    '   float drop=smoothstep(.13*q,.13*q-1.5/R,length(dp));',
+    '   c=mix(c,mix(film(an*.13+f*.2),vec3(1.),.35*(1.-uLight)),clamp((ring+drop)*q,0.,1.)*mix(.45,1.,calm));',
+    '   continue;',
+    '  }',
     '  float a=atan(p.y,p.x);',
     '  p*=1.+.025*sin(a*2.+t*.9+f)+.015*sin(a*3.-t*.7);',
     '  float r=length(p);if(r>1.06)continue;',
@@ -389,6 +398,109 @@ void main(){
  o=fin(c,gl_FragCoord.xy);
 }`;
 
+  // F «Collascha da colurs»: Aquarellflächen, Kreisbüschel, Spritzer, Strahlen und breite Diagonalstreifen (nur im Zufallsmodus)
+  SH.soF = SOP + CALMC + `
+float n3(vec2 p){return vn(p)*.56+vn(p*2.13+3.7)*.29+vn(p*4.51+8.1)*.15;}
+vec3 ramp(float h,float warm){
+ vec3 c[6];
+ if(warm>.5){c[0]=vec3(.30,.15,.05);c[1]=vec3(.90,.20,.26);c[2]=vec3(.96,.48,.10);c[3]=vec3(.98,.74,.10);c[4]=vec3(.99,.88,.34);c[5]=vec3(.86,.30,.40);}
+ else{c[0]=vec3(.12,.10,.38);c[1]=vec3(.05,.30,.68);c[2]=vec3(.02,.58,.60);c[3]=vec3(.36,.66,.18);c[4]=vec3(.96,.86,.20);c[5]=vec3(.72,.07,.42);}
+ float x=fract(h)*6.;int i=int(x);return mix(c[i],c[(i+1)%6],smoothstep(.28,.72,fract(x)));
+}
+vec3 paint(vec2 px,float t,float warm,float m){
+ vec2 p=px/m;
+ vec2 w=vec2(n3(p*2.1+t*.018),n3(p*2.1+7.3-t*.015));
+ vec2 q=p+(w-.5)*.85;
+ float h=n3(q*1.35+2.)*2.5-.55+warm*.12;
+ vec3 c=ramp(h,warm);
+ // Aquarellflächen mit dunklen Trockenrändern
+ float a=n3(q*3.3+11.);float rim=smoothstep(.035,.0,abs(a-.56));
+ c=mix(c,ramp(h+.34,warm),smoothstep(.55,.62,a)*.8);
+ c*=1.-rim*.28;
+ float d=n3(q*2.4+31.);c=mix(c,c*vec3(.30,.22,.24),smoothstep(.62,.72,d)*.85);
+ float l=n3(q*2.9+53.);c=mix(c,vec3(.99,.94,.66),smoothstep(.64,.76,l)*.75);
+ // Körnung und abgeriebene Stellen
+ float g=n3(px/7.);c*=.86+.28*g;
+ c=mix(c,vec3(.96,.92,.72),step(.80,n3(px/2.6+9.))*smoothstep(.35,.7,n3(p*4.+5.))*.55);
+ return c;
+}
+// Kreisbüschel: überlappende Ringe in Wolken
+vec3 rings(vec3 c,vec2 px,float t,float warm,float m){
+ float cs=m*.088;vec2 g=px/cs;vec2 id=floor(g);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 k=id+vec2(float(i),float(j));
+  float cl=n3(k*cs/(m*.30)+41.+warm*13.)+.20*smoothstep(.55,.0,k.y*cs/uCss.y)-.085;if(cl<.585)continue;
+  float h=h21(k+7.);if(h<.22)continue;
+  vec2 ctr=(k+.5+(vec2(h21(k+1.),h21(k+2.))-.5)*.9)*cs;
+  float R=cs*(.28+.75*h21(k+3.))*smoothstep(.585,.66,cl)*(1.+.045*sin(t*.8+h*40.));
+  float r=length(px-ctr);if(r>R+1.)continue;
+  float n=2.+floor(h21(k+4.)*3.);float s=fract(r/R*n);
+  vec3 a=ramp(h21(k+5.),warm),b=mix(vec3(.10,.06,.08),vec3(.98,.92,.58),step(.55,h21(k+6.)));
+  vec3 col=mix(a,b,smoothstep(.46,.52,s)*smoothstep(.98,.92,s));
+  if(r<R*.17)col=vec3(.98,.93,.62);
+  c=mix(c,col,smoothstep(R+1.,R-1.,r)*.93);
+ }
+ return c;
+}
+// Farbspritzer: unregelmässige Kleckse mit Tropfen
+vec3 splat(vec3 c,vec2 px,float cs,float seed,vec3 col,float prob){
+ vec2 g=px/cs+seed;vec2 id=floor(g);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 k=id+vec2(float(i),float(j));if(h21(k+seed)>prob)continue;
+  vec2 q=g-k-.5-(vec2(h21(k+1.),h21(k+2.))-.5)*.8;float a=atan(q.y,q.x);
+  float R=.07+.17*h21(k+3.);float edge=R*(.72+.62*vn(vec2(a*3.2+h21(k)*30.,k.x))+.4*pow(vn(vec2(a*8.5,k.y+3.)),4.));
+  float s=smoothstep(edge+.012,edge-.012,length(q));
+  for(int n=0;n<5;n++){float f=float(n);float an=h21(k+f*3.1)*6.283;float rr=R*(1.35+1.5*h21(k+f*5.7));
+   s=max(s,smoothstep(.012,-.006,length(q-vec2(cos(an),sin(an))*rr)-R*(.05+.11*h21(k+f))));}
+  c=mix(c,col,s*.92);
+ }
+ return c;
+}
+// Strahlenfächer
+vec3 fan(vec3 c,vec2 px,vec2 o,float R,float t,vec3 col){
+ vec2 d=px-o;float r=length(d)/R;if(r>1.)return c;float a=atan(d.y,d.x)+t*.012;
+ float s=smoothstep(.55,.8,abs(sin(a*38.+sin(r*14.)*.7)));
+ return mix(c,col,s*smoothstep(1.,.35,r)*smoothstep(.1,.28,r)*(.35+.65*n3(px/23.))*.75);
+}
+// schräge, abgewetzte Streifen
+vec3 bands(vec3 c,vec2 px,vec2 o,float ang,float W,float L){
+ vec2 d=px-o;vec2 q=vec2(cos(ang)*d.x+sin(ang)*d.y,-sin(ang)*d.x+cos(ang)*d.y);
+ float v=q.y/W;if(v<0.||v>4.)return c;
+ float k=floor(v);float len=L*(.65+.35*h11(k+L));
+ float s=smoothstep(.0,.04,fract(v))*smoothstep(.56,.52,fract(v));
+ s*=smoothstep(len+2.,len-2.,abs(q.x)+abs(fract(v)-.28)*W*.9);
+ float wear=smoothstep(.70,.80,n3(px/9.+k*5.));
+ return mix(c,vec3(.99,.93,.55),s*(1.-wear*.75)*.95);
+}
+vec3 collage(vec2 px,float t,float warm){
+ float m=max(min(uCss.x,uCss.y),520.);vec2 dr=vec2(sin(t*.021),t*.9);
+ vec2 P=px+vec2(sin(t*.05)*14.,cos(t*.041)*14.);
+ vec3 c=paint(P,t,warm,m);
+ c=fan(c,P,uCss*vec2(.80,.86),m*.62,t,vec3(.99,.93,.55));
+ vec2 sd=P-uCss*.5;float v=(sd.x*.60+sd.y*.80)/(m*.088)+.35*sin(t*.03);
+ float along=sd.x*.80-sd.y*.60;
+ float st=smoothstep(.0,.035,fract(v))*smoothstep(.50,.465,fract(v))*step(-4.6,v)*step(v,.4)*smoothstep(m*.95,m*.75,abs(along+m*.12)+vn(vec2(floor(v)*7.,1.))*m*.25);
+ c=mix(c,vec3(.98,.88,.42),st*(.92-.7*smoothstep(.62,.76,n3(P/11.+floor(v)*3.))));
+ c=bands(c,P,uCss*vec2(.80,.30),-.93,m*.022,m*.30);
+ c=rings(c,P,t,warm,m);
+ c=splat(c,P,m*.36,3.,vec3(.99,.94,.63),.34);
+ c=splat(c,P,m*.46,17.,vec3(.16,.08,.05),.34);
+ c=splat(c,P,m*.085,29.,vec3(.99,.97,.80),.12);
+ // gemeinsame Druckpatina über allem: Korn, Flecken, ausgeblichene Stellen
+ float pg=n3(P/3.2+19.);float wp=n3(P/95.+23.);
+ c*=.84+.32*pg;
+ c=mix(c,ramp(wp*3.+warm*.2,warm),.16*smoothstep(.45,.7,wp));
+ c=mix(c,vec3(.97,.91,.66),smoothstep(.66,.80,n3(P/2.1+71.))*smoothstep(.42,.68,wp)*.7);
+ return clamp(c,0.,1.);
+}
+void main(){
+ vec2 px=gl_FragCoord.xy/uDpr;float t=uTime;float calm=calmC(px);
+ vec3 g=collage(px,t,1.);
+ vec3 dk=g*.46*mix(.4,1.,calm);
+ vec3 lt=mix(vec3(.98,.95,.86),g,.46*mix(.35,1.,calm));
+ o=fin(mix(dk,lt,uLight),gl_FragCoord.xy);
+}`;
+
   // Marmor (Giessfarbe mit Glitzer): verwirbelte Strömung, helle Schaumlinien, feine Glitzerpunkte entlang der Wirbel.
   // soM in den Seitenfarben (dunkel Rot/Schwarz, hell Weiss/Rot), soT als Referenz in Petrol und Gold.
   function marble(pal) { return SOP + [
@@ -567,6 +679,7 @@ void main(){
     if (l === null) return;
     if (typeof v === 'number') gl.uniform1f(l, v);
     else if (name === 'uH') gl.uniform1fv(l, v);
+    else if (name === 'uB') gl.uniform4fv(l, v);
     else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
     else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);
     else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
@@ -584,7 +697,9 @@ void main(){
   function render(it, now) {
     var sz = it.size(); if (!sz) return false;
     var cw = sz[0], ch = sz[1]; if (cw < 1 || ch < 1) return false;
-    var dpr = Math.min(window.devicePixelRatio || 1, it.maxDpr) * it.scale;
+    var coarse = PIX && it === bgItem; // Geheimcode: Hintergrund in groben Pixeln
+    var dpr = coarse ? 1 / 6 : Math.min(window.devicePixelRatio || 1, it.maxDpr) * it.scale;
+    if (it === bgItem) it.cv.style.imageRendering = coarse ? 'pixelated' : '';
     var w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     var P = prog(it.key); if (!P) { kill(it); return false; }
     if (it.cv.width !== w || it.cv.height !== h) { it.cv.width = w; it.cv.height = h; }
@@ -643,8 +758,56 @@ void main(){
   }
   window.addEventListener('dbz-theme', function () { readTheme(); stillDirty(); });
 
+  /* ---------------- Buglias: Blasen zum Antippen (Easter Egg bei «soS») ---------------- */
+  // Nach zehn geplatzten Blasen gibt es einen Blasenregen. Positionen werden hier gerechnet, damit Antippen und Bild übereinstimmen.
+  function bubbles() {
+    var data = new Float32Array(192), popped = {}, rain = [], count = 0, view = [], now_ = 0, W = 0, H = 0, toast = null;
+    function h(p) { var f = Math.fround; p = f(p * .1031); p = f(p - Math.floor(p)); p = f(p * f(p + 33.33)); p = f(p * f(p + p)); return p - Math.floor(p); }
+    function step(t, w, hh) {
+      now_ = t; W = w; H = hh; view = []; data.fill(0);
+      var S = Math.min(W, H);
+      for (var i = 0; i < 16; i++) {
+        var depth = h(i * 3.7 + 1), R = S * (.025 + .15 * depth * depth), L = H + 2 * R, raw = h(i * 9.3) * L + t * (9 + 16 * h(i * 5.1)), cyc = Math.floor(raw / L);
+        var b = { x: h(i * 2.3 + 4) * W + Math.sin(t * .18 + i * 2.1) * 40, y: raw - cyc * L - R, R: R, s: -1, i: i, cyc: cyc }, p = popped[i];
+        if (p && p.cyc === cyc) { b.s = (t - p.t) / .5; b.x = p.x; b.y = p.y; if (b.s >= 1) continue; } // geplatzt: kommt erst im nächsten Umlauf wieder
+        view.push(b);
+      }
+      rain = rain.filter(function (r) {
+        var b = { x: r.x + Math.sin(t * 1.3 + r.ph) * 14, y: r.y - (t - r.t) * r.sp, R: r.R, s: -1, r: r };
+        if (r.pop !== undefined) { b.s = (t - r.pop) / .5; b.x = r.px; b.y = r.py; if (b.s >= 1) return false; }
+        if (b.y < -r.R) return false;
+        b.i = 16 + r.n; view.push(b); return true;
+      });
+      view.forEach(function (b) { data.set([b.x, b.y, b.R, b.s], b.i * 4); });
+      return data;
+    }
+    function shower() {
+      var S = Math.min(W, H);
+      rain = [];
+      for (var n = 0; n < 32; n++) rain.push({ n: n, x: (n + Math.random()) / 32 * W, y: H + 40 + Math.random() * H * .9, R: S * (.022 + .05 * Math.random() * Math.random()), sp: H * (.16 + .16 * Math.random()), ph: Math.random() * 6, t: now_ });
+      if (toast) toast.remove();
+      toast = d.createElement('div'); toast.textContent = 'Plievgia da buglias!';
+      toast.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10000;pointer-events:none;padding:10px 18px;border-radius:999px;background:#ff4d64;color:#fff;font:600 15px/1.2 system-ui,sans-serif;white-space:nowrap';
+      d.body.appendChild(toast); setTimeout(function () { if (toast) { toast.remove(); toast = null; } }, 2600);
+    }
+    function click(e) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (e.target.closest && e.target.closest('a,button,input,select,textarea,label,summary,dialog,nav,[role=button],[contenteditable]')) return;
+      var x = e.clientX, y = H - e.clientY;
+      for (var k = view.length - 1; k >= 0; k--) {
+        var b = view[k]; if (b.s >= 0 || Math.hypot(x - b.x, y - b.y) > b.R + 8) continue;
+        b.s = 0;
+        if (b.r) { b.r.pop = now_; b.r.px = b.x; b.r.py = b.y; }
+        else { popped[b.i] = { cyc: b.cyc, t: now_, x: b.x, y: b.y }; if (!rain.length && ++count >= 10) { count = 0; shower(); } }
+        return;
+      }
+    }
+    d.addEventListener('click', click);
+    return { step: step, end: function () { d.removeEventListener('click', click); if (toast) { toast.remove(); toast = null; } } };
+  }
+
   /* ---------------- Hintergrund ---------------- */
-  var bgItem = null;
+  var bgItem = null, PIX = false;
   function stillDirty() { if (bgItem && bgItem.still) { bgItem.need = 1; wake(); } }
   function bg(key) {
     if (bgItem || !SH[key] || !initGL()) return;
@@ -654,16 +817,19 @@ void main(){
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSWUNHRGV]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWUNHRGVF]$/.test(key), heavy = key === 'labA';
+    var bub = key === 'soS' ? bubbles() : null; // ohne Bewegung stehen die Blasen, dann auch kein Platzen nötig
     bgItem = add(cv, key, {
-      scale: key === 'soC' || key === 'soW' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
+      onKill: bub ? bub.end : null,
+      scale: key === 'soC' || key === 'soW' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
       active: function () {
         if (key === 'rcE') return AU.level > .003 || AU.target > .003 || AU.clearPending ? true : false;
         return still ? !!this.need : true;
       },
-      u: function () {
+      u: function (now, w, h) {
         if (this.need) this.need = 0;
+        if (bub) return { uB: bub.step(this.still ? 14 : (now - this.t0) / 1000 + this.seed, w, h) };
         if (key === 'rcE') {
           AU.clearPending = AU.level > .003;
           if (!orgEl) return {};
@@ -743,6 +909,7 @@ void main(){
       if (AU.target > .003) wake();
     },
     spark: spark,
+    pixel: function (on) { PIX = !!on; if (bgItem) { bgItem.need = 1; bgItem.last = 0; wake(); } },
     bg: bg,
     setBg: function (key) { if (bgItem) { kill(bgItem); bgItem = null; } if (key) bg(key); else root.classList.remove('dbz-sh'); },
     // Wählbarer Hintergrund: <body data-shader-set="soA,soT"> – Zahnrad-Menü (theme.js) schaltet durch die Liste und «aus»; Wahl in dbz-bg gespeichert
