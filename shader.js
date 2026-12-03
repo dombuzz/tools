@@ -178,7 +178,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // U «Mar profunda»: Blick nach oben (Karibik) – die Wasseroberfläche von unten, die Sonne bricht durch die Wellen
+  // U «Mar profunda» (Karibik): Wasseroberfläche von unten, gespiegelt – hell unten, dunkel oben (nur im Zufallsmodus)
   SH.soU = SOP + [
     'float net(vec2 p,float t){',
     ' p+=vec2(vn(p*.9+t*.35),vn(p*.9+7.3-t*.3))*.75;',
@@ -192,7 +192,7 @@
     '}',
     'float wav(vec2 p,float t){return vn(p+vec2(t*.5,t*.2))+.5*vn(p*2.1-vec2(t*.4,-t*.55))+.25*vn(p*4.3+t*.7);}',
     'void main(){',
-    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime*.55;',
+    ' vec2 sp=gl_FragCoord.xy/uDpr;vec2 px=vec2(sp.x,uCss.y-sp.y);vec2 uv=px/uCss;float t=uTime*.55;',
     ' float persp=1./(1.28-uv.y);',
     ' vec2 p=vec2((px.x-.5*uCss.x)/260.*persp,persp*3.1);',
     ' float h=wav(p,t);vec2 n=vec2(wav(p+vec2(.09,0.),t)-h,wav(p+vec2(0.,.09),t)-h)*5.;',
@@ -200,10 +200,10 @@
     ' float dist=length(sun*vec2(.9,1.15)+n*.13);',
     ' float win=smoothstep(.78,.12,dist);',
     ' vec3 deepD=vec3(.003,.045,.095),midD=vec3(.0,.22,.3),skyD=vec3(.22,.82,.8);',
-    ' vec3 deepL=vec3(.12,.56,.72),midL=vec3(.4,.82,.85),skyL=vec3(.93,1.,.98);',
+    ' vec3 deepL=vec3(.46,.74,.85),midL=vec3(.58,.88,.9),skyL=vec3(.93,1.,.98);',
     ' vec3 deep=mix(deepD,deepL,uLight),mid=mix(midD,midL,uLight),sky=mix(skyD,skyL,uLight);',
     ' vec3 c=mix(deep,mid,smoothstep(0.,.85,uv.y));',
-    ' float calm=calmP(px);',
+    ' float calm=calmP(sp)*mix(.6,1.,smoothstep(0.,120.,sp.y));',
     ' c=mix(c,sky,win*(.55+.45*smoothstep(-.5,.7,n.x+n.y))*mix(.45,1.,calm));',
     ' float surf=smoothstep(.2,.75,uv.y);',
     ' float gl=pow(1.-smoothstep(0.,.5,abs(h-.9+n.y*.12)),5.);',
@@ -211,6 +211,77 @@
     ' float l=net(p*1.35+n*.35,t*1.4);',
     ' c+=sky*l*surf*(.1+.42*win)*calm;',
     ' c+=vec3(1.,.98,.86)*exp(-dist*dist*38.)*mix(.7,.45,uLight)*calm;',
+    ' c*=mix(mix(.45,1.,smoothstep(8.,130.,sp.y)),1.,uLight);',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
+  // N «Glisch dal nord»: Nordlicht mit Sternen (nur im Zufallsmodus)
+  SH.soN = SOP + [
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;float asp=uCss.x/uCss.y;',
+    ' vec3 c=mix(mix(vec3(.012,.03,.06),vec3(.004,.008,.028),uv.y),mix(vec3(.86,.92,.97),vec3(.97,.98,1.),uv.y),uLight);',
+    ' float calm=calmP(px);',
+    ' vec2 g=floor(px/3.);float h=h21(g);',
+    ' c+=(1.-uLight)*step(.9972,h)*(.5+.5*sin(t*1.3+h*900.))*.7;',
+    ' for(int i=0;i<3;i++){',
+    '  float f=float(i);float x=uv.x*asp;',
+    '  float base=.34+f*.19+.15*(fbm(vec2(x*1.3+f*5.+t*.025,f*3.))-.5)*2.+.035*sin(x*5.+t*.17+f*2.);',
+    '  float d=uv.y-base;',
+    '  float curtain=exp(-max(d,0.)*(5.2-f))*smoothstep(-.035,.012,d);',
+    '  float str=.35+.65*pow(vn(vec2(x*26.+fbm(vec2(x*3.,t*.05))*9.,t*.11+f*7.)),1.5);',
+    '  float patch1=smoothstep(.25,.75,fbm(vec2(x*1.7-t*.03,f*11.)));',
+    '  vec3 col=mix(vec3(.1,.95,.55),vec3(.55,.25,.9),smoothstep(0.,.26,d));',
+    '  float k=curtain*str*(.35+.65*patch1)*(.78-f*.14)*mix(.45,1.,calm)*mix(1.,1.25,uLight);',
+    '  c=mix(c+col*k,mix(c,col*.8+.12,k*.8),uLight);',
+    ' }',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
+  // H «Curvas d’autezza»: sich langsam verformende Höhenlinien (nur im Zufallsmodus)
+  SH.soH = SOP + [
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;float t=uTime*.012;',
+    ' vec2 p=px/330.;',
+    ' float h=fbm(p+vec2(t,-t*.6)+fbm(p*.7-t*.5)*.9)*17.;',
+    ' float fw=max(fwidth(h),.001);',
+    ' float d=abs(fract(h-.5)-.5)/fw;',
+    ' float major=step(abs(mod(floor(h+.5),5.)),.5);',
+    ' float line=1.-smoothstep(.35+major*.65,1.35+major*.65,d);',
+    ' vec3 bg=mix(vec3(.06,.062,.058),vec3(.965,.95,.915),uLight);',
+    ' bg+=(floor(h)/17.-.4)*mix(.075,-.1,uLight);',
+    ' vec3 ink=mix(vec3(.80,.66,.44),vec3(.55,.36,.17),uLight);',
+    ' vec3 red=mix(vec3(1.,.30,.39),vec3(.82,.16,.26),uLight);',
+    ' float calm=calmP(px);',
+    ' vec3 c=mix(bg,mix(ink,red,major),line*(.34+.38*major)*mix(.35,1.,calm));',
+    ' o=fin(c,gl_FragCoord.xy);',
+    '}'].join('\n');
+
+  // R «Orizont retro»: Sonne und fahrendes Gitternetz (nur im Zufallsmodus)
+  SH.soR = SOP + [
+    'void main(){',
+    ' vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;',
+    ' float hor=.36;float calm=calmP(px);',
+    ' vec3 c;',
+    ' if(uv.y>hor){',
+    '  float y=(uv.y-hor)/(1.-hor);',
+    '  c=mix(mix(vec3(.30,.04,.28),vec3(.018,.012,.07),smoothstep(0.,.75,y)),mix(vec3(1.,.78,.72),vec3(.93,.91,1.),smoothstep(0.,.75,y)),uLight);',
+    '  vec2 s=px-vec2(.5*uCss.x,uCss.y*hor+min(uCss.x,uCss.y)*.13);',
+    '  float R=min(uCss.x,uCss.y)*.23;',
+    '  float disc=smoothstep(R+1.,R-1.,length(s));',
+    '  float sy=(s.y+R)/(2.*R);',
+    '  float cut=sy<.55?step(fract(sy*13.-t*.18),.28+sy*1.25):1.;',
+    '  vec3 sc=mix(vec3(1.,.16,.46),vec3(1.,.82,.28),sy);',
+    '  c+=vec3(1.,.2,.45)*exp(-max(length(s)-R,0.)/70.)*.28*(1.-uLight);',
+    '  c=mix(c,sc,disc*cut*mix(.8,.75,uLight)*mix(.4,1.,calm));',
+    ' }else{',
+    '  float dy=hor-uv.y;float z=.16/(dy+.004);',
+    '  vec2 g=vec2((uv.x-.5)*uCss.x/uCss.y*z*5.,z*3.+t*.55);',
+    '  vec2 w=fwidth(g);vec2 d=abs(fract(g)-.5);',
+    '  vec2 l=1.-smoothstep(vec2(0.),w*1.6,.5-d);',
+    '  float line=max(l.x,l.y)*smoothstep(0.,.07,dy);',
+    '  c=mix(mix(vec3(.025,.008,.06),vec3(.96,.93,.99),uLight),mix(vec3(.15,.85,1.),vec3(.45,.2,.75),uLight),line*.7);',
+    ' }',
+    ' c+=mix(vec3(1.,.3,.6),vec3(.2,0.,.1),uLight)*exp(-abs(uv.y-hor)*uCss.y/5.)*.55;',
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
@@ -479,7 +550,7 @@
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSWU]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWUNHR]$/.test(key), heavy = key === 'labA';
     bgItem = add(cv, key, {
       scale: key === 'soC' || key === 'soW' ? .5 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
@@ -572,11 +643,12 @@
     setBg: function (key) { if (bgItem) { kill(bgItem); bgItem = null; } if (key) bg(key); else root.classList.remove('dbz-sh'); },
     // Wählbarer Hintergrund: <body data-shader-set="soA,soT"> – Zahnrad-Menü (theme.js) schaltet durch die Liste und «aus»; Wahl in dbz-bg gespeichert
     choices: function () { var v = d.body && d.body.getAttribute('data-shader-set'), s = v ? v.split(',') : []; if (s.length && xmas()) s.push('soW'); return s; },
+    pool: function () { var s = window.dbzShader.choices(); return s.length ? s.concat(window.dbzRndOnly || []) : s; }, // inkl. der Hintergründe ohne eigenen Knopf
     current: function () { return curBg; },
     // Zufallsmodus: bei jedem Seitenaufruf ein anderer Hintergrund aus dem Set (nie «off»), dazu ein zufälliger Zeit-Startwert; gespeichert als dbz-bg=rnd
     random: function () { return rndMode; },
     setRandom: function (on) {
-      var set = window.dbzShader.choices();
+      var set = window.dbzShader.pool();
       if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} xmasStore('done'); pickBg(randPick(set), false); }
       else { rndMode = false; keep(curBg); window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
     },
@@ -619,7 +691,7 @@
   }
   function auto() {
     readTheme();
-    var set = window.dbzShader.choices();
+    var set = window.dbzShader.pool();
     if (set.length) {
       var sv = ''; try { sv = localStorage.getItem('dbz-bg') || ''; } catch (e) {}
       if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(set), false); return; }
