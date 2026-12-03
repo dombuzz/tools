@@ -1341,8 +1341,10 @@ function toCanvas(e){
   return [(e.clientX - fr.left) / f, (e.clientY - fr.top) / f];
 }
 stage.addEventListener('wheel', e => {
-  if (!active || !active.visible || active.locked) return; e.preventDefault();
-  const [px, py] = toCanvas(e); zoomAt(Math.exp(-e.deltaY * 0.0015), px, py);
+  if (!active || !active.visible || active.locked) return;
+  const [px, py] = toCanvas(e);
+  if (px < 0 || py < 0 || px > W || py > H) return;   // Cursor ausserhalb der roten Arbeitsfläche: Seite scrollt normal
+  e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), px, py);
 }, { passive:false });
 
 /* ---------- Ziehen, Ecken, Pinch (wirkt auf die aktive Ebene) ---------- */

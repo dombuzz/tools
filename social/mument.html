@@ -392,8 +392,10 @@ function toCanvas(e){
   return [(e.clientX - fr.left) / f, (e.clientY - fr.top) / f];
 }
 stage.addEventListener('wheel', e => {
-  if (!img) return; e.preventDefault();
-  const [px, py] = toCanvas(e); zoomAt(Math.exp(-e.deltaY * 0.0015), px, py);
+  if (!img) return;
+  const [px, py] = toCanvas(e);
+  if (px < 0 || py < 0 || px > W || py > H) return;   // Cursor ausserhalb der roten Arbeitsfläche: Seite scrollt normal
+  e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), px, py);
 }, { passive:false });
 
 /* ---------- Ziehen, Ecken, Pinch ---------- */
