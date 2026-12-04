@@ -321,6 +321,22 @@
   .archive::after{inset:-2px;padding:2px}
   .tabs.dbz-slide::before,.tab[aria-selected=true],.lock button,.fbl button{background-image:var(--rgrad)!important}
   .kv a{color:inherit}
+  /* Übersicht der Link-Erweiterungen zuunterst: zugeklappt nur eine feine Zeile */
+  .urls{margin:26px 0 0}
+  .urls>summary{list-style:none;cursor:pointer;width:max-content;max-width:100%;margin:0 auto;color:var(--muted);font-size:.75rem;opacity:.7;user-select:none}
+  .urls>summary::-webkit-details-marker{display:none}
+  .urls>summary:hover,.urls[open]>summary{opacity:1}
+  .urls>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  .urls .urlbody{margin-top:12px;padding:14px 16px;font-size:.8rem;line-height:1.45;text-align:left}
+  .urls p{margin:0;color:var(--muted)}
+  .urls h3{margin:18px 0 4px;font-size:.85rem}
+  .urls dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin:0}
+  .urls dt,.urls dd{margin:0;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+  .urls dt{padding-right:12px}
+  .urls dd{color:var(--muted)}
+  .urls code{font-family:var(--num);font-size:.95em}
+  .urls a{color:var(--accent)}
+  @media (max-width:520px){.urls dl{grid-template-columns:1fr}.urls dt{padding-bottom:0}.urls dd{border-top:0;padding-top:2px}}
 </style>
 </head>
 <body>
@@ -420,6 +436,51 @@
   </section>
 
   <div class="out"><button type="button" class="outbtn" id="logout"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sortir</button></div>
+
+  <details class="urls">
+    <summary>Extensiuns da links cun ?</summary>
+    <div class="card urlbody">
+      <p>Tut las adressas cumenzan cun <code>tools.dombuzz.ch</code>. Pliras extensiuns vegnan colliadas cun <code>&amp;</code>, p. ex. <code>/visual?fmt=ildi&amp;test</code>.</p>
+      <h3>Sin l’entira pagina</h3>
+      <dl>
+        <dt><a href="/?8bit"><code>?8bit</code></a></dt><dd>Look 8-Bit permanent</dd>
+        <dt><a href="/?8bit=0"><code>?8bit=0</code></a></dt><dd>Deactivar 8-Bit</dd>
+        <dt><a href="?test"><code>?test</code></a></dt><dd>Conturn da test: quest browser na dumbra betg en la statistica (era enavos). Resta memorisà.</dd>
+        <dt><a href="?test=0"><code>?test=0</code></a></dt><dd>Terminar il conturn da test</dd>
+        <dt><a href="/?xmas"><code>?xmas</code></a></dt><dd>Prevista dal modus da Nadal, na vegn betg memorisà</dd>
+        <dt><a href="/votgr?embed=1"><code>?embed</code></a></dt><dd>Vista per integrar, tranter auter senza buttun da lingua ed easter eggs</dd>
+      </dl>
+      <h3>Singuls tools</h3>
+      <dl>
+        <dt><a href="/visual?fmt=ildi"><code>/visual?fmt=magazin · ildi</code></a></dt><dd>Preselecziunar il format</dd>
+        <dt><a href="/visual?fmt=mument"><code>/visual?fmt=mument</code></a></dt><dd>Maina a /social/mument</dd>
+        <dt><a href="/maletgs?tab=collascha"><code>/maletgs?tab=colurs · rotar · layers · collascha</code></a></dt><dd>Directamain al tab</dd>
+        <dt><code>/data?url=… · ?id=…</code></dt><dd>Chargiar directamain ina grafica da Datawrapper</dd>
+        <dt><code>?img=…</code></dt><dd>Chargiar directamain in maletg (mo da rtr.ch, srf.ch, srgssr.ch) en /visual, /maletgs, /Resizer2000 e /social/mument</dd>
+        <dt><code>&amp;from=picture · maletgs</code></dt><dd>Mussa da tge tool ch’il maletg vegn (ensemen cun ?img)</dd>
+        <dt><code>?hand=idb</code></dt><dd>Intern: surdada da maletgs tranter ils tools</dd>
+      </dl>
+      <h3>Tschertga en l’archiv · /tschertga</h3>
+      <dl>
+        <dt><code>?q=…</code></dt><dd>Noziun da tschertga</dd>
+        <dt><code>&amp;from=2025-01-01 · &amp;to=2025-12-31</code></dt><dd>Perioda</dd>
+        <dt><code>&amp;section=…</code></dt><dd>Rubrica</dd>
+        <dt><code>&amp;sort=…</code></dt><dd>Sortaziun</dd>
+      </dl>
+      <h3>Charta da votaziun · /votEmbed (ils links fa il tool sez)</h3>
+      <dl>
+        <dt><code>?id=…</code></dt><dd>Charta live d’in project</dd>
+        <dt><code>?d=…</code></dt><dd>Fotografia dal mument cun las datas en il link</dd>
+        <dt><code>&amp;lang=rm · de · it</code></dt><dd>Lingua</dd>
+        <dt><code>&amp;theme=light · dark · auto</code></dt><dd>Preschentaziun</dd>
+        <dt><code>&amp;title=1 · &amp;res=1 · &amp;leg=1 · &amp;upd=1</code></dt><dd>Mussar titel, resultat, legenda, stadi</dd>
+        <dt><code>&amp;src=0</code></dt><dd>Zuppentar la funtauna</dd>
+        <dt><code>&amp;t= · &amp;tr= · &amp;ti= · &amp;tf=</code></dt><dd>Mo cun ?d: titel (general, rm, it, fr)</dd>
+        <dt><code>&amp;ja= · &amp;pa=</code></dt><dd>Mo cun ?d: part da gea e participaziun en dieschavels da pertschient (523 = 52,3 %)</dd>
+        <dt><code>&amp;fin=1 · &amp;ts=…</code></dt><dd>Mo cun ?d: resultat final, temp</dd>
+      </dl>
+    </div>
+  </details>
 
 </div>
 
