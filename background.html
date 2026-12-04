@@ -23,13 +23,32 @@
   nav label.code b.on{opacity:1;color:#5dfc7a;font-weight:700}
   body.idle .dbz-8bit-ov button{opacity:0;pointer-events:none}
   html,body{overscroll-behavior:none;touch-action:none}
+  .themebtn.fsbtn{right:52px}
+  .themebtn.fsbtn[hidden]{display:none}
   body.idle{cursor:none}
   body.idle nav,body.idle .themebtn,body.idle .fanline{opacity:0!important;pointer-events:none;transition:opacity .5s}
 </style>
 </head>
 <body data-shader-set="soA,soT,soK,soS" data-shader-default="soA">
 <nav aria-label="Funds"><a href="/dashboard">← Dashboard</a></nav>
+<button type="button" class="themebtn fsbtn" id="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
 <script>
+(function () {
+  // Vollbild: Knopf oben rechts neben dem Zahnrad. Wo der Browser das nicht kann (z. B. iPhone), bleibt er verborgen.
+  var fs = document.getElementById('fs'), root = document.documentElement;
+  var enter = root.requestFullscreen || root.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function paint() {
+    var on = isFull(), t = on ? 'Bandunar il maletg entir' : 'Maletg entir';
+    fs.title = t; fs.setAttribute('aria-label', t);
+    fs.querySelector('path').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  }
+  if (enter && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    fs.hidden = false; paint();
+    fs.addEventListener('click', function () { var p = isFull() ? exit.call(document) : enter.call(root); if (p && p.catch) p.catch(function () {}); fs.blur(); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, paint); });
+  }
+})();
 (function () {
   var nav = document.querySelector('nav'), btns = {}, timer = 0;
   function mark(k) { for (var i in btns) btns[i].setAttribute('aria-pressed', i === k ? 'true' : 'false'); }
