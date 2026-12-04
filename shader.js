@@ -699,7 +699,7 @@ void main(){
     var P = null;
     try {
       var p = gl.createProgram();
-      gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, PRE + SH[key])); gl.linkProgram(p);
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, key === 'gen' ? window.dbzGen.FS : PRE + SH[key])); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
       P = { p: p, loc: {} };
     } catch (e) { if (window.console) console.warn('dbzShader ' + key + ': ' + e.message); }
@@ -711,6 +711,7 @@ void main(){
     if (typeof v === 'number') gl.uniform1f(l, v);
     else if (name === 'uH') gl.uniform1fv(l, v);
     else if (name === 'uB') gl.uniform4fv(l, v);
+    else if (name === 'uP') gl.uniform3fv(l, v);
     else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
     else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);
     else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
@@ -841,18 +842,18 @@ void main(){
   var bgItem = null, PIX = !!window.dbzPixel;
   function stillDirty() { if (bgItem && bgItem.still) { bgItem.need = 1; wake(); } }
   function bg(key) {
-    if (bgItem || !SH[key] || !initGL()) return;
+    if (bgItem || !(SH[key] || (key === 'gen' && genRc)) || !initGL()) return;
     var still = RM.matches;
     if (key === 'rcE' && still) return; // Pegelanzeige ohne Bewegung: weglassen, die Balken zeigen den Pegel
     var cv = mkCanvas('position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block');
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSWUNHRGVFL]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWUNHRGVFL]$|^gen$/.test(key), heavy = key === 'labA';
     var bub = key === 'soS' ? bubbles() : null; // ohne Bewegung stehen die Blasen, dann auch kein Platzen nötig
     bgItem = add(cv, key, {
       onKill: bub ? bub.end : null,
-      scale: key === 'soC' || key === 'soW' || key === 'soL' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
+      scale: key === 'soC' || key === 'soW' || key === 'soL' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode && key !== 'gen' ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
       active: function () {
         if (key === 'rcE') return AU.level > .003 || AU.target > .003 || AU.clearPending ? true : false;
@@ -860,6 +861,7 @@ void main(){
       },
       u: function (now, w, h) {
         if (this.need) this.need = 0;
+        if (key === 'gen') return { uP: genRc.cols, uA: genRc.A, uB: genRc.B, uC: genRc.C, uD: genRc.D };
         if (bub) return { uB: bub.step(this.still ? 14 : (now - this.t0) / 1000 + this.seed, w, h) };
         if (key === 'rcE') {
           AU.clearPending = AU.level > .003;
@@ -955,7 +957,14 @@ void main(){
       if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} xmasStore('done'); pickBg(randPick(set), false); }
       else { rndMode = false; keep(curBg); window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
     },
-    pick: function (k) { pickBg(k, true); },
+    pick: function (k) { pickBg(k, !(curBg === 'gen' && k === 'off')); }, // Zufallsbild aus der Adresse ausschalten ändert die gespeicherte Wahl nicht
+    // Hintergrund aus einer Zahl (gen.js): nur anzeigen, nie speichern
+    gen: function (seed, done) {
+      loadGen(function (ok) {
+        if (ok) { genRc = window.dbzGen.recipe(String(seed)); rndMode = false; pickBg('gen', false); }
+        if (done) done(ok);
+      });
+    },
     init: function () { if (!bgItem) auto(); }, // nach dem Setzen von data-shader-set (theme.js) erneut auswerten
     cycle: function () {
       var set = window.dbzShader.choices(); if (!set.length) return;
@@ -965,6 +974,14 @@ void main(){
   };
 
   var curBg = 'off', rndMode = false, rndDone = false;
+  // «?Zahl» in der Adresse: gilt nur für diesen Aufruf (gleich beim Laden gelesen, bevor eine Seite die Adresse umschreibt)
+  var urlSeed = (/[?&](\d{1,18})=?(?=&|$)/.exec(location.search) || [])[1] || '', genRc = null;
+  function loadGen(cb) {
+    if (window.dbzGen) return cb(true);
+    var s = d.createElement('script'); s.src = '/gen.js';
+    s.onload = function () { cb(!!window.dbzGen); }; s.onerror = function () { cb(false); };
+    d.head.appendChild(s);
+  }
   // Zufälliger Zeit-Startwert (Sekunden), einmal pro Seitenaufruf; nur im Zufallsmodus. Bis 3600 s: bei den Zeitfaktoren der Shader
   // (0,0055 bis 0,05) verschiebt das das Feld um ca. 20 bis 180 Einheiten, und die Werte bleiben in highp (WebGL2 Pflicht) genau genug.
   var rndSeedV = -1;
@@ -996,6 +1013,11 @@ void main(){
     readTheme();
     var set = window.dbzShader.pool();
     if (set.length) {
+      if (urlSeed) {
+        var seed = urlSeed; urlSeed = ''; curBg = 'gen';
+        window.dbzShader.gen(seed, function (ok) { if (!ok) auto(); }); return;
+      }
+      if (curBg === 'gen') return;
       var sv = ''; try { sv = localStorage.getItem('dbz-bg') || ''; } catch (e) {}
       if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(window.dbzShader.rndPool()), false); return; }
       if (xmasAuto()) { pickBg('soW', false); return; }

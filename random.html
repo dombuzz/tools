@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#121214">
+<script src="/theme.js"></script>
+<title>Random – fund or d’ina cifra</title>
+<!-- Zufallshintergründe aus einer Zahl (gen.js). Nicht im Index und nirgends auf der Startseite verlinkt; like.js nur für die Statistik im Dashboard (Frage und Feedback ausgeblendet) -->
+<style>
+  :root{--bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#b4b4bc;--line:#2f2f34;--accent:#ff4d64;color-scheme:dark}
+  :root[data-theme="light"]{--bg:#fff;--card:#fff;--field:#f1f1f4;--text:#18181c;--muted:#4c4c55;--line:#dcdce1;--accent:#d02843;color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .dbz-like,.dbz-toast{display:none!important}
+  nav,#gal{border:1px solid var(--line);background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:16px;padding:10px}
+  nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;width:min(560px,calc(100% - 20px))}
+  html.dbz-test nav{bottom:64px}
+  .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.row:first-child{margin-top:0}
+  nav button,nav input,#gal button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:9px 10px}
+  nav button,#gal .row button{flex:1 1 auto;cursor:pointer}
+  nav input{flex:1 1 130px;min-width:0;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  button.main,#gal .row button.main,nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  #dice{flex-grow:2}
+  button:disabled{opacity:.4;cursor:default}
+  #info{margin:8px 2px 0;color:var(--muted);font-size:12.5px;min-height:1.4em;text-align:center}
+  #gal{position:fixed;inset:10px;z-index:60;overflow:auto}
+  #gal[hidden]{display:none}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+  #grid button{padding:0;overflow:hidden;display:block;cursor:pointer;font-variant-numeric:tabular-nums}
+  #grid canvas{display:block;width:100%;aspect-ratio:3/4}
+  #grid span{display:block;padding:5px;overflow:hidden;text-overflow:ellipsis}
+  #empty{color:var(--muted);text-align:center;padding:30px 10px}
+  html,body{overscroll-behavior:none}
+  body.bare nav,body.bare .themebtn,body.bare .fanline{opacity:0!important;pointer-events:none}
+</style>
+</head>
+<body data-shader="gen">
+<nav aria-label="Random">
+  <div class="row"><button type="button" id="prev" aria-label="Cifra minus in">−1</button><input id="seed" inputmode="numeric" maxlength="18" aria-label="Cifra"><button type="button" id="next" aria-label="Cifra plus in">+1</button><button type="button" id="dice" class="main">Bittar il dat</button></div>
+  <div class="row"><button type="button" id="back" disabled>Enavos</button><button type="button" id="fav" aria-pressed="false">☆ Memorisar</button><button type="button" id="copy">Copiar link</button></div>
+  <div class="row"><button type="button" id="galb">Galaria</button><button type="button" id="favb">Favurits</button><button type="button" id="bare">Mo il maletg</button></div>
+  <div id="info" aria-live="polite"></div>
+</nav>
+<div id="gal" role="dialog" aria-label="Galaria" hidden>
+  <div class="row"><button type="button" id="more" class="main">12 cifras novas</button><button type="button" id="copyall">Copiar la glista</button><button type="button" id="close">Serrar</button></div>
+  <div id="grid"></div>
+  <div id="empty" hidden>Anc nagins favurits. «☆ Memorisar» tegna ina cifra en quest navigatur.</div>
+</div>
+<script src="/gen.js"></script>
+<script src="/shader.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, G = window.dbzGen, inp = $('seed'), hist = [], cur = '', KEY = 'dbz-rnd-favs';
+  var rnd = function () { return String(Math.floor(1e7 + Math.random() * 9e8)); };
+  var link = function (s) { return 'https://tools.dombuzz.ch/?' + s; };
+  // Favoriten: nur in diesem Browser (localStorage), neueste zuerst
+  var mem = [];
+  function favs() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(a)) mem = a.filter(function (s) { return /^\d{1,18}$/.test(s); }); } catch (e) {} return mem; }
+  function saveFavs(a) { mem = a; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  function paintFav() { var on = favs().indexOf(cur) >= 0; $('fav').setAttribute('aria-pressed', on ? 'true' : 'false'); $('fav').textContent = on ? '★ Memorisà' : '☆ Memorisar'; }
+  // Adresse nachführen: ?Zahl vorne, übrige Zusätze (?test, ?8bit) bleiben
+  function url(s) {
+    var rest = location.search.slice(1).split('&').filter(function (p) { return p && !/^\d{1,18}=?$/.test(p); });
+    history.replaceState(null, '', '?' + [s].concat(rest).join('&'));
+  }
+  function set(s, keep) {
+    s = String(s).replace(/\D/g, '').slice(0, 18) || '0';
+    if (cur && !keep && s !== cur) hist.push(cur);
+    cur = s; inp.value = s; $('back').disabled = !hist.length; url(s); paintFav();
+    $('info').textContent = G.recipe(s).text;
+    window.dbzShader.gen(s);
+  }
+  function step(d) { var v = Number(cur); if (cur.length > 15 && window.BigInt) { var b = BigInt(cur) + BigInt(d); return String(b < BigInt(0) ? 0 : b); } return String(Math.max(0, v + d)); }
+  function copy(text, btn) {
+    var old = btn.textContent;
+    function done(ok) { btn.textContent = ok ? 'Copià!' : 'Betg reussì'; setTimeout(function () { btn.textContent = old; }, 1400); if (ok) window.dispatchEvent(new Event('dbz-success')); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); else done(false);
+  }
+  // Vorschaubilder mit eigenem kleinem WebGL-Kontext
+  var tc = document.createElement('canvas'), gl = null, U = {}; tc.width = 240; tc.height = 320;
+  function thumbInit() {
+    if (gl) return true;
+    gl = tc.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); if (!gl) return false;
+    function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }
+    var P = gl.createProgram();
+    gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}'));
+    gl.attachShader(P, sh(gl.FRAGMENT_SHADER, G.FS)); gl.linkProgram(P);
+    if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(P);
+    ['uCss', 'uDpr', 'uTime', 'uLight', 'uThumb', 'uP', 'uA', 'uB', 'uC', 'uD'].forEach(function (n) { U[n] = gl.getUniformLocation(P, n); });
+    return true;
+  }
+  function thumb(s, cv) {
+    if (!thumbInit()) return;
+    var r = G.recipe(s);
+    gl.viewport(0, 0, 240, 320);
+    gl.uniform2f(U.uCss, 390, 520); gl.uniform1f(U.uDpr, 240 / 390); gl.uniform1f(U.uTime, 6); gl.uniform1f(U.uThumb, 1);
+    gl.uniform1f(U.uLight, document.documentElement.dataset.theme === 'light' ? 1 : 0);
+    gl.uniform3fv(U.uP, r.cols); gl.uniform4fv(U.uA, r.A); gl.uniform4fv(U.uB, r.B); gl.uniform4fv(U.uC, r.C); gl.uniform4fv(U.uD, r.D);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    cv.getContext('2d').drawImage(tc, 0, 0);
+  }
+  var list = [], favView = false;
+  function gallery(fv, l) {
+    favView = fv; list = l; var g = $('grid'); g.textContent = ''; $('gal').hidden = false;
+    $('more').hidden = fv; $('copyall').hidden = !fv || !l.length; $('empty').hidden = !(fv && !l.length);
+    l.forEach(function (s) {
+      var b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span');
+      b.type = 'button'; c.width = 240; c.height = 320; n.textContent = s; b.title = G.recipe(s).text; b.append(c, n); g.append(b); thumb(s, c);
+      b.addEventListener('click', function () { $('gal').hidden = true; set(s); });
+    });
+  }
+  function fresh() { var l = []; for (var i = 0; i < 12; i++) l.push(rnd()); gallery(false, l); }
+  $('dice').addEventListener('click', function () { set(rnd()); });
+  $('prev').addEventListener('click', function () { set(step(-1)); });
+  $('next').addEventListener('click', function () { set(step(1)); });
+  $('back').addEventListener('click', function () { if (hist.length) set(hist.pop(), true); });
+  inp.addEventListener('change', function () { set(inp.value); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { set(inp.value); inp.blur(); } });
+  $('fav').addEventListener('click', function () {
+    var a = favs().slice(), i = a.indexOf(cur); if (i >= 0) a.splice(i, 1); else { a.unshift(cur); window.dispatchEvent(new Event('dbz-success')); }
+    saveFavs(a); paintFav();
+  });
+  $('copy').addEventListener('click', function () { copy(link(cur), this); });
+  $('galb').addEventListener('click', fresh);
+  $('more').addEventListener('click', fresh);
+  $('favb').addEventListener('click', function () { gallery(true, favs().slice()); });
+  $('copyall').addEventListener('click', function () { copy(list.map(function (s) { return s + ' – ' + G.recipe(s).text + ' – ' + link(s); }).join('\n'), this); });
+  $('close').addEventListener('click', function () { $('gal').hidden = true; });
+  $('bare').addEventListener('click', function (e) { e.stopPropagation(); this.blur(); document.body.classList.add('bare'); });
+  document.addEventListener('click', function () { document.body.classList.remove('bare'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('gal').hidden = true; document.body.classList.remove('bare'); } });
+  window.addEventListener('dbz-theme', function () { if (!$('gal').hidden) gallery(favView, list); });
+  if (window.dbzTest) document.documentElement.classList.add('dbz-test');
+  function init() { set(G.fromUrl(location.search) || rnd(), true); }
+  if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
+})();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>
