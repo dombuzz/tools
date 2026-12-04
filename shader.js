@@ -807,7 +807,7 @@ void main(){
   }
 
   /* ---------------- Hintergrund ---------------- */
-  var bgItem = null, PIX = false;
+  var bgItem = null, PIX = !!window.dbzPixel;
   function stillDirty() { if (bgItem && bgItem.still) { bgItem.need = 1; wake(); } }
   function bg(key) {
     if (bgItem || !SH[key] || !initGL()) return;
