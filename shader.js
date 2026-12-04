@@ -710,7 +710,7 @@ void main(){
     if (l === null) return;
     if (typeof v === 'number') gl.uniform1f(l, v);
     else if (name === 'uH') gl.uniform1fv(l, v);
-    else if (name === 'uB') gl.uniform4fv(l, v);
+    else if (name === 'uB' || name === 'uW') gl.uniform4fv(l, v);
     else if (name === 'uP') gl.uniform3fv(l, v);
     else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
     else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);
@@ -851,8 +851,9 @@ void main(){
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
     var so = /^so[A-C]$|^so[MTKSWUNHRGVFL]$|^gen$/.test(key), heavy = key === 'labA';
     var bub = key === 'soS' ? bubbles() : null; // ohne Bewegung stehen die Blasen, dann auch kein Platzen nötig
+    var wat = key === 'gen' && !still && window.dbzGen.water ? window.dbzGen.water() : null; // Zufallsbilder reagieren wie eine Wasserfläche
     bgItem = add(cv, key, {
-      onKill: bub ? bub.end : null,
+      onKill: bub ? bub.end : wat ? wat.end : null,
       scale: key === 'soC' || key === 'soW' || key === 'soL' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode && key !== 'gen' ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
       active: function () {
@@ -861,7 +862,11 @@ void main(){
       },
       u: function (now, w, h) {
         if (this.need) this.need = 0;
-        if (key === 'gen') return { uP: genRc.cols, uA: genRc.A, uB: genRc.B, uC: genRc.C, uD: genRc.D };
+        if (key === 'gen') {
+          var ug = { uP: genRc.cols, uA: genRc.A, uB: genRc.B, uC: genRc.C, uD: genRc.D };
+          if (wat) { var ws = wat.step(now, h); ug.uW = ws.uW; ug.uM = ws.uM; }
+          return ug;
+        }
         if (bub) return { uB: bub.step(this.still ? 14 : (now - this.t0) / 1000 + this.seed, w, h) };
         if (key === 'rcE') {
           AU.clearPending = AU.level > .003;

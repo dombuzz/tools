@@ -31,6 +31,7 @@ precision highp int;
 uniform vec2 uCss;uniform float uDpr,uTime,uLight,uThumb;
 uniform vec3 uP[5];
 uniform vec4 uA,uB,uC,uD;
+uniform vec4 uW[32],uM; // Wasser: Wellenpunkte (x,y,Alter,Stärke) und Zeiger (x,y,Zug); ohne Bewegung alles 0
 out vec4 o;
 #define PI 3.14159265
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -97,8 +98,17 @@ vec3 direct(int F,vec2 p,float t){
   c=mix(c,s*(1.-.35*smoothstep(.82,1.,d)),smoothstep(1.+w,1.-w,d));}
  return c;
 }
+// Wasserfläche: Ringwellen entlang der Spur des Zeigers, dazu ein träger Zug in Bewegungsrichtung
+vec2 water(vec2 px,out float shine){
+ vec2 d=vec2(0.);shine=0.;
+ for(int i=0;i<32;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 q=px-w.xy;float r=length(q)+.001;float width=26.+w.z*30.;float x=r-(14.+w.z*105.);if(abs(x)>width*2.6)continue;
+  float env=w.w*smoothstep(0.,.25,w.z)*pow(max(0.,1.-w.z/2.6),2.);float wv=sin(x/width*3.9)*exp(-x*x/(width*width))*env;d+=q/r*wv;shine+=wv*dot(q/r,vec2(-.6,.8));}
+ d*=27./(1.+length(d)*.5);shine/=1.+abs(shine)*.8;
+ vec2 q=px-uM.xy;d-=uM.zw*exp(-dot(q,q)/12000.);
+ return d;
+}
 void main(){
- vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime*uA.w+uD.w;
+ vec2 px=gl_FragCoord.xy/uDpr;float shine;px+=water(px,shine);vec2 uv=px/uCss;float t=uTime*uA.w+uD.w;
  vec2 p=(px-.5*uCss)/(.5*min(uCss.x,uCss.y));
  float an=uC.x*6.2832;mat2 R=mat2(cos(an),sin(an),-sin(an),cos(an));
  int F=int(uA.x),S=int(uA.y),Y=int(uC.y);
@@ -129,10 +139,37 @@ void main(){
  vec3 dk=mix(vec3(.045,.045,.058),c,mix(.56,.85,uThumb)*mix(.5,1.,calm));
  vec3 lt=mix(vec3(.97,.96,.955),c,mix(.55,.85,uThumb)*mix(.45,1.,calm));
  c=mix(dk,lt,uLight);
+ c+=shine*mix(.125,.085,uLight);
  c+=(h21(gl_FragCoord.xy)-.5)*.007;
  o=vec4(c,1.);
 }`;
   // Zahl aus der Adresse: ?23456789 (auch kombiniert, z. B. ?23456789&8bit)
   function fromUrl(q) { var m = /[?&](\d{1,18})=?(?=&|$)/.exec(q); return m ? m[1] : ''; }
-  window.dbzGen = { VERSION: 2, FS: FS, recipe: recipe, fromUrl: fromUrl };
+  // Wasserfläche: Maus (oder Finger) zieht träge eine Spur. Der nachlaufende Punkt hängt an einer gedämpften Feder.
+  function water() {
+    var N = 32, LIFE = 2.6, data = new Float32Array(N * 4), pts = [], next = 0, tx = null, ty = 0, x = 0, y = 0, vx = 0, vy = 0, last = 0, ex = 0, ey = 0, eT = 0;
+    function to(cx, cy) { if (tx === null) { x = ex = cx; y = ey = cy; } tx = cx; ty = cy; }
+    function mouse(e) { if (e.pointerType !== 'touch') to(e.clientX, e.clientY); }
+    function touch(e) { var p = e.touches[0]; if (p) { if (e.type === 'touchstart') tx = null; to(p.clientX, p.clientY); } }
+    var o = { passive: true };
+    window.addEventListener('pointermove', mouse, o); window.addEventListener('touchstart', touch, o); window.addEventListener('touchmove', touch, o);
+    return {
+      step: function (now, h) {
+        var t = now / 1000, dt = last ? Math.min(.05, t - last) : .016; last = t;
+        if (tx !== null) {
+          vx += ((tx - x) * 16 - vx * 7) * dt; vy += ((ty - y) * 16 - vy * 7) * dt; x += vx * dt; y += vy * dt;
+          var speed = Math.hypot(vx, vy);
+          if (Math.hypot(x - ex, y - ey) > 28 && t - eT > .08) { pts[next] = { x: x, y: y, t: t, s: Math.min(1, .4 + speed / 700) }; next = (next + 1) % N; ex = x; ey = y; eT = t; }
+        }
+        for (var i = 0; i < N; i++) {
+          var p = pts[i], age = p ? t - p.t : LIFE;
+          data.set(age < LIFE ? [p.x, h - p.y, age, p.s] : [0, 0, 0, 0], i * 4);
+        }
+        var k = Math.min(1, 38 / (Math.hypot(vx, vy) * .07 + .001)) * .07; // Zug höchstens 38 px
+        return { uW: data, uM: [x, h - y, vx * k, -vy * k] };
+      },
+      end: function () { window.removeEventListener('pointermove', mouse, o); window.removeEventListener('touchstart', touch, o); window.removeEventListener('touchmove', touch, o); }
+    };
+  }
+  window.dbzGen = { VERSION: 2, FS: FS, recipe: recipe, fromUrl: fromUrl, water: water };
 })();
