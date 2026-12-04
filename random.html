@@ -23,9 +23,13 @@
   nav button,nav input,#gal button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:9px 10px}
   nav button,#gal .row button{flex:1 1 auto;cursor:pointer}
   nav input{flex:1 1 130px;min-width:0;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.04em}
-  button.main,#gal .row button.main,nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
-  #dice{flex-grow:2}
-  button:disabled{opacity:.4;cursor:default}
+  #prev,#next{flex:0 0 22%}
+  .grid2,.grid3{display:grid;gap:6px;margin-top:6px}
+  .grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}
+  .grid2 button{padding:12px 10px;font-size:14px;font-weight:600}
+  nav #open.main{background:var(--accent);color:#fff}
+  nav #dice{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  nav #fav[aria-pressed="true"]{background:#f5a524;color:#221503;font-weight:600}
   #info{margin:8px 2px 0;color:var(--muted);font-size:12.5px;min-height:1.4em;text-align:center}
   #gal{position:fixed;inset:10px;z-index:60;overflow:auto}
   #gal[hidden]{display:none}
@@ -38,20 +42,21 @@
   #grid canvas{display:block;width:100%;aspect-ratio:3/4}
   #grid span{display:block;padding:5px;overflow:hidden;text-overflow:ellipsis}
   #empty{color:var(--muted);text-align:center;padding:30px 10px}
+  @media (max-width:360px){.grid3{grid-template-columns:1fr 1fr}.grid3 #bare{grid-column:1/-1}}
   html,body{overscroll-behavior:none}
   body.bare nav,body.bare .themebtn,body.bare .fanline{opacity:0!important;pointer-events:none}
 </style>
 </head>
 <body data-shader="gen">
 <nav aria-label="Random">
-  <div class="row"><button type="button" id="prev" aria-label="Cifra minus in">−1</button><input id="seed" inputmode="numeric" maxlength="18" aria-label="Cifra"><button type="button" id="next" aria-label="Cifra plus in">+1</button><button type="button" id="dice" class="main">Bittar il dat</button></div>
-  <div class="row"><button type="button" id="back" disabled>Enavos</button><button type="button" id="fav" aria-pressed="false">☆ Memorisar</button><button type="button" id="open">Avrir</button></div>
-  <div class="row"><button type="button" id="galb">Galaria</button><button type="button" id="favb">Favurits</button><button type="button" id="bare">Mo il maletg</button></div>
+  <div class="row"><button type="button" id="prev" aria-label="Cifra minus in">−1</button><input id="seed" inputmode="numeric" maxlength="18" aria-label="Cifra"><button type="button" id="next" aria-label="Cifra plus in">+1</button></div>
+  <div class="grid2"><button type="button" id="dice">Bittar il dat</button><button type="button" id="open" class="main">Avrir tools</button></div>
+  <div class="grid3"><button type="button" id="fav" aria-pressed="false">☆ Memorisar</button><button type="button" id="favb">Favurits</button><button type="button" id="bare">Mo il maletg</button></div>
   <div id="info" aria-live="polite"></div>
 </nav>
 <script src="/topbar.js" data-to="/background"></script>
 <div id="gal" role="dialog" aria-label="Galaria" hidden>
-  <div class="row"><button type="button" id="more" class="main">12 cifras novas</button><button type="button" id="copyall">Copiar la glista</button><button type="button" id="close">Serrar</button></div>
+  <div class="row"><button type="button" id="copyall">Copiar la glista</button><button type="button" id="close">Serrar</button></div>
   <div id="grid"></div>
   <div id="empty" hidden>Anc nagins favurits. «☆ Memorisar» tegna ina cifra en quest navigatur.</div>
 </div>
@@ -59,7 +64,7 @@
 <script src="/shader.js"></script>
 <script>
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, G = window.dbzGen, inp = $('seed'), hist = [], cur = '', KEY = 'dbz-rnd-favs';
+  var $ = function (i) { return document.getElementById(i); }, G = window.dbzGen, inp = $('seed'), cur = '', KEY = 'dbz-rnd-favs';
   var rnd = function () { return String(Math.floor(1e7 + Math.random() * 9e8)); };
   var link = function (s) { return 'https://tools.dombuzz.ch/?' + s; };
   // Favoriten: nur in diesem Browser (localStorage), neueste zuerst
@@ -72,10 +77,9 @@
     var rest = location.search.slice(1).split('&').filter(function (p) { return p && !/^\d{1,18}=?$/.test(p); });
     history.replaceState(null, '', '?' + [s].concat(rest).join('&'));
   }
-  function set(s, keep) {
+  function set(s) {
     s = String(s).replace(/\D/g, '').slice(0, 18) || '0';
-    if (cur && !keep && s !== cur) hist.push(cur);
-    cur = s; inp.value = s; $('back').disabled = !hist.length; url(s); paintFav();
+    cur = s; inp.value = s; url(s); paintFav();
     window.dbzShader.gen(s); paintInfo();
   }
   function paintInfo() { $('info').textContent = G.recipe(cur).text + (window.dbzShader.activeFav() === cur ? ' · fund sin tut las paginas' : ''); }
@@ -109,32 +113,29 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     cv.getContext('2d').drawImage(tc, 0, 0);
   }
-  var list = [], favView = false;
-  function gallery(fv, l) {
-    favView = fv; list = l; var g = $('grid'); g.textContent = ''; $('gal').hidden = false;
-    $('more').hidden = fv; $('copyall').hidden = !fv || !l.length; $('empty').hidden = !(fv && !l.length);
+  var list = [];
+  function gallery() { // Übersicht der Favoriten
+    var l = favs().slice(); list = l; var g = $('grid'); g.textContent = ''; $('gal').hidden = false;
+    $('copyall').hidden = !l.length; $('empty').hidden = !!l.length;
     l.forEach(function (s) {
       var b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span');
       b.type = 'button'; c.width = 240; c.height = 320; n.textContent = s; b.title = G.recipe(s).text; b.append(c, n);
       var cell = document.createElement('div'); cell.className = 'cell'; cell.append(b); g.append(cell); thumb(s, c);
-      if (fv) { // in der Favoritenübersicht: mit ✕ löschen
-        var x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.title = 'Stizzar'; x.setAttribute('aria-label', 'Stizzar ' + s);
-        x.addEventListener('click', function () { removeFav(s); });
-        cell.append(x);
-      }
-      b.addEventListener('click', function () { $('gal').hidden = true; set(s); if (fv) { window.dbzShader.useFav(s); paintInfo(); } });
+      // mit ✕ löschen
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.title = 'Stizzar'; x.setAttribute('aria-label', 'Stizzar ' + s);
+      x.addEventListener('click', function () { removeFav(s); });
+      cell.append(x);
+      b.addEventListener('click', function () { $('gal').hidden = true; set(s); window.dbzShader.useFav(s); paintInfo(); });
     });
   }
   function removeFav(s) {
     saveFavs(favs().filter(function (v) { return v !== s; }));
     window.dbzShader.dropFav(s); // war sie der aktive Hintergrund, gilt wieder die vorherige Wahl
-    var top = $('gal').scrollTop; gallery(true, favs().slice()); $('gal').scrollTop = top; paintFav(); paintInfo();
+    var top = $('gal').scrollTop; gallery(); $('gal').scrollTop = top; paintFav(); paintInfo();
   }
-  function fresh() { var l = []; for (var i = 0; i < 12; i++) l.push(rnd()); gallery(false, l); }
   $('dice').addEventListener('click', function () { set(rnd()); });
   $('prev').addEventListener('click', function () { set(step(-1)); });
   $('next').addEventListener('click', function () { set(step(1)); });
-  $('back').addEventListener('click', function () { if (hist.length) set(hist.pop(), true); });
   inp.addEventListener('change', function () { set(inp.value); });
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { set(inp.value); inp.blur(); } });
   $('fav').addEventListener('click', function () {
@@ -145,17 +146,15 @@
     paintFav(); paintInfo();
   });
   $('open').addEventListener('click', function () { window.dispatchEvent(new Event('dbz-success')); location.href = '/?' + cur; }); // Startseite mit diesem Hintergrund
-  $('galb').addEventListener('click', fresh);
-  $('more').addEventListener('click', fresh);
-  $('favb').addEventListener('click', function () { gallery(true, favs().slice()); });
+  $('favb').addEventListener('click', gallery);
   $('copyall').addEventListener('click', function () { copy(list.map(function (s) { return s + ' – ' + G.recipe(s).text + ' – ' + link(s); }).join('\n'), this); });
   $('close').addEventListener('click', function () { $('gal').hidden = true; });
   $('bare').addEventListener('click', function (e) { e.stopPropagation(); this.blur(); document.body.classList.add('bare'); });
   document.addEventListener('click', function () { document.body.classList.remove('bare'); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('gal').hidden = true; document.body.classList.remove('bare'); } });
-  window.addEventListener('dbz-theme', function () { if (!$('gal').hidden) gallery(favView, list); });
+  window.addEventListener('dbz-theme', function () { if (!$('gal').hidden) gallery(); });
   if (window.dbzTest) document.documentElement.classList.add('dbz-test');
-  function init() { set(G.fromUrl(location.search) || rnd(), true); }
+  function init() { set(G.fromUrl(location.search) || rnd()); }
   if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
 })();
 </script>
