@@ -1,6 +1,6 @@
 // Easter Eggs für tools.dombuzz.ch (von theme.js geladen). Keine Statistik, keine Töne.
 // Geheimcode ↑↑↓↓←→←→ B A: zehn Sekunden lang alles in 8 Bit. Auf dem Handy: achtmal wischen, dann zweimal tippen.
-// Dauerhaft (ganze Website, in localStorage «dbz-8bit»): Häkchen auf /background oder ?8bit in der Adresse. Aus: ?8bit=0 oder das ✕ oben.
+// Dauerhaft (ganze Website, in localStorage «dbz-8bit»): ?8bit in der Adresse. Aus: ?8bit=0 oder das ✕ oben.
 // Die Dauerfassung ist zurückhaltender, damit die Tools brauchbar bleiben: Vorschauen und Bilder werden nicht verpixelt.
 (function () {
   var d = document, root = d.documentElement;

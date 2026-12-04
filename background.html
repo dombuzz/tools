@@ -17,10 +17,6 @@
   nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;cursor:pointer}
   nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
   html.dbz-test nav{bottom:64px}
-  nav label.code{display:flex;align-items:center;font-size:13px;background:rgba(128,128,140,.18);border-radius:9px;padding:6px 10px;cursor:pointer}
-  nav label.code input{margin:0 6px 0 0;accent-color:var(--accent);cursor:pointer}
-  nav label.code b{font-weight:400;opacity:.45;margin-left:3px}
-  nav label.code b.on{opacity:1;color:#5dfc7a;font-weight:700}
   body.idle .dbz-8bit-ov button{opacity:0;pointer-events:none}
   html,body{overscroll-behavior:none;touch-action:none}
   body.idle{cursor:none}
@@ -44,7 +40,7 @@
   function init() {
     if (!window.dbzShader) { setTimeout(init, 100); return; }
     var names = window.dbzBgNames || {}, list = window.dbzShader.choices().concat(window.dbzRndOnly || []);
-    if (list.indexOf('soW') < 0) list.push('soW');
+    list = list.filter(function (k) { return k !== 'soW'; }); // Weihnachtshintergrund wird hier nicht aufgeführt
     list.forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = names[k] || k; b.addEventListener('click', function () { show(k); });
       btns[k] = b; nav.appendChild(b);
@@ -55,15 +51,6 @@
       b.addEventListener('click', function () { window.dbzShader.gen(n); });
       btns['gen:' + n] = b; nav.appendChild(b);
     });
-    // 8 Bit: Häkchen schaltet dauerhaft für die ganze Website; dahinter der Geheimcode, eingegebene Zeichen leuchten
-    var code = document.createElement('label'); code.className = 'code'; code.title = 'Activar per l’entira pagina (era cun ?8bit). Cumbinaziun: tastas u stritgar 8× e smatgar 2×';
-    code.innerHTML = '<input type="checkbox"> 8-Bit ' + ['↑', '↑', '↓', '↓', '←', '→', '←', '→', 'B', 'A'].map(function (c) { return '<b>' + c + '</b>'; }).join('');
-    var box = code.querySelector('input');
-    box.addEventListener('change', function () { if (window.dbz8bitStay) window.dbz8bitStay(box.checked); else box.checked = false; });
-    nav.appendChild(code);
-    box.checked = !!(window.dbz8bitOn && window.dbz8bitOn());
-    window.addEventListener('dbz-8bit', function (e) { box.checked = e.detail; });
-    window.addEventListener('dbz-code', function (e) { [].forEach.call(code.querySelectorAll('b'), function (b, i) { b.classList.toggle('on', i < e.detail); }); wake(); });
     var h = location.hash.slice(1); if (btns[h]) show(h); else mark(window.dbzShader.current());
     window.addEventListener('dbz-bg', function (e) { mark(e.detail); });
     wake();
