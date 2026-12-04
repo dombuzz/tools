@@ -504,24 +504,26 @@ void main(){
   // L «Glisch»: warme Lichtflecken wie Sonne durch Blätter, im Wind bewegt (nur im Zufallsmodus)
   SH.soL = SOP + CALMC + `
 float spots(vec2 p,float seed,float r,float soft){
+// Ruhig halten (auf grossen Bildschirmen wirkte schnelles Auf- und Abblenden wie Flackern); Radius höchstens .84, sonst Nähte an den Zellgrenzen
  vec2 g=p+seed;vec2 id=floor(g),q=fract(g);float s=0.;
  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
   vec2 n=vec2(float(i),float(j));vec2 k=id+n;float h=h21(k+seed);
-  vec2 o2=vec2(h21(k+2.),h21(k+5.))+.14*vec2(sin(uTime*(.5+h*.6)+h*30.),cos(uTime*(.4+h*.5)+h*50.));
+  vec2 o2=vec2(h21(k+2.),h21(k+5.))+.09*vec2(sin(uTime*(.16+h*.16)+h*30.),cos(uTime*(.13+h*.14)+h*50.));
   float R=r*(.45+.8*h21(k+9.));
-  float on=smoothstep(.15,.75,vn(vec2(h*40.,uTime*(.16+.2*h))));
-  s+=smoothstep(R*(1.+soft),R*(1.-soft),length((q-n-o2)*vec2(1.,1.18)))*on;
+  float on=.4+.6*smoothstep(.15,.85,vn(vec2(h*40.,uTime*(.035+.035*h))));
+  float r1=min(R*(1.+soft),.84),r0=min(R*(1.-soft),r1-.02);
+  s+=smoothstep(r1,r0,length((q-n-o2)*vec2(1.,1.18)))*on;
  }
  return s;
 }
 void main(){
  vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;float calm=calmC(px);
- float wind=sin(t*.31)+.5*sin(t*.83+2.);
- vec2 p=px+vec2(wind*16.,sin(t*.47)*7.);
- float dens=smoothstep(.28,.72,fbm(p/290.+vec2(t*.012,0.)+wind*.03)+(uv.x+uv.y-1.)*.2);
+ float wind=sin(t*.13)+.35*sin(t*.29+2.);
+ vec2 p=px+vec2(wind*9.,sin(t*.19)*4.);
+ float dens=smoothstep(.28,.72,fbm(p/290.+vec2(t*.005,0.)+wind*.012)+(uv.x+uv.y-1.)*.2);
  float a=spots(p/130.,3.,.36,.45)*.55;
- float b=spots((p+vec2(wind*11.,0.))/66.,17.,.31,.3)*.45;
- float c2=spots((p-vec2(wind*7.,0.))/230.,41.,.42,.8)*.5;
+ float b=spots((p+vec2(wind*5.,0.))/66.,17.,.31,.3)*.45;
+ float c2=spots((p-vec2(wind*3.,0.))/230.,41.,.42,.8)*.5;
  float l=clamp((a+b+c2)*dens*1.15+dens*.12,0.,1.);
  vec3 shade=mix(vec3(.040,.048,.050),vec3(.88,.80,.66),uLight);
  vec3 sun=mix(vec3(.40,.28,.12),vec3(1.,.975,.88),uLight);
