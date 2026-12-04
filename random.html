@@ -30,6 +30,10 @@
   #gal{position:fixed;inset:10px;z-index:60;overflow:auto}
   #gal[hidden]{display:none}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+  #grid .cell{position:relative;min-width:0}
+  #grid .cell>button:first-child{width:100%}
+  #gal #grid button.del{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;background:rgba(18,18,20,.72);color:#fff}
+  #gal #grid button.del:hover,#gal #grid button.del:focus-visible{background:var(--accent)}
   #grid button{padding:0;overflow:hidden;display:block;cursor:pointer;font-variant-numeric:tabular-nums}
   #grid canvas{display:block;width:100%;aspect-ratio:3/4}
   #grid span{display:block;padding:5px;overflow:hidden;text-overflow:ellipsis}
@@ -111,9 +115,20 @@
     $('more').hidden = fv; $('copyall').hidden = !fv || !l.length; $('empty').hidden = !(fv && !l.length);
     l.forEach(function (s) {
       var b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span');
-      b.type = 'button'; c.width = 240; c.height = 320; n.textContent = s; b.title = G.recipe(s).text; b.append(c, n); g.append(b); thumb(s, c);
+      b.type = 'button'; c.width = 240; c.height = 320; n.textContent = s; b.title = G.recipe(s).text; b.append(c, n);
+      var cell = document.createElement('div'); cell.className = 'cell'; cell.append(b); g.append(cell); thumb(s, c);
+      if (fv) { // in der Favoritenübersicht: mit ✕ löschen
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'del'; x.textContent = '×'; x.title = 'Stizzar'; x.setAttribute('aria-label', 'Stizzar ' + s);
+        x.addEventListener('click', function () { removeFav(s); });
+        cell.append(x);
+      }
       b.addEventListener('click', function () { $('gal').hidden = true; set(s); if (fv) { window.dbzShader.useFav(s); paintInfo(); } });
     });
+  }
+  function removeFav(s) {
+    saveFavs(favs().filter(function (v) { return v !== s; }));
+    window.dbzShader.dropFav(s); // war sie der aktive Hintergrund, gilt wieder die vorherige Wahl
+    var top = $('gal').scrollTop; gallery(true, favs().slice()); $('gal').scrollTop = top; paintFav(); paintInfo();
   }
   function fresh() { var l = []; for (var i = 0; i < 12; i++) l.push(rnd()); gallery(false, l); }
   $('dice').addEventListener('click', function () { set(rnd()); });
