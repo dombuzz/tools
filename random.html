@@ -41,7 +41,7 @@
 <body data-shader="gen">
 <nav aria-label="Random">
   <div class="row"><button type="button" id="prev" aria-label="Cifra minus in">−1</button><input id="seed" inputmode="numeric" maxlength="18" aria-label="Cifra"><button type="button" id="next" aria-label="Cifra plus in">+1</button><button type="button" id="dice" class="main">Bittar il dat</button></div>
-  <div class="row"><button type="button" id="back" disabled>Enavos</button><button type="button" id="fav" aria-pressed="false">☆ Memorisar</button><button type="button" id="copy">Copiar link</button></div>
+  <div class="row"><button type="button" id="back" disabled>Enavos</button><button type="button" id="fav" aria-pressed="false">☆ Memorisar</button><button type="button" id="open">Avrir</button></div>
   <div class="row"><button type="button" id="galb">Galaria</button><button type="button" id="favb">Favurits</button><button type="button" id="bare">Mo il maletg</button></div>
   <div id="info" aria-live="polite"></div>
 </nav>
@@ -129,7 +129,7 @@
     if (i >= 0) window.dbzShader.dropFav(cur); else { window.dbzShader.useFav(cur); window.dispatchEvent(new Event('dbz-success')); }
     paintFav(); paintInfo();
   });
-  $('copy').addEventListener('click', function () { copy(link(cur), this); });
+  $('open').addEventListener('click', function () { window.dispatchEvent(new Event('dbz-success')); location.href = '/?' + cur; }); // Startseite mit diesem Hintergrund
   $('galb').addEventListener('click', fresh);
   $('more').addEventListener('click', fresh);
   $('favb').addEventListener('click', function () { gallery(true, favs().slice()); });
