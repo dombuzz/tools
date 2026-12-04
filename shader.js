@@ -954,16 +954,31 @@ void main(){
     random: function () { return rndMode; },
     setRandom: function (on) {
       var set = window.dbzShader.rndPool();
+      urlNum('');
       if (on) { rndMode = true; rndDone = true; try { localStorage.setItem('dbz-bg', 'rnd'); } catch (e) {} xmasStore('done'); pickBg(randPick(set), false); }
       else { rndMode = false; keep(curBg); window.dispatchEvent(new CustomEvent('dbz-bg', { detail: curBg })); }
     },
-    pick: function (k) { pickBg(k, !(curBg === 'gen' && k === 'off')); }, // Zufallsbild aus der Adresse ausschalten ändert die gespeicherte Wahl nicht
-    // Hintergrund aus einer Zahl (gen.js): nur anzeigen, nie speichern
-    gen: function (seed, done) {
+    pick: function (k) { var keepIt = !(curBg === 'gen' && !genSaved && k === 'off'); urlNum(''); pickBg(k, keepIt); }, // Zufallsbild aus einem fremden Link ausschalten ändert die gespeicherte Wahl nicht
+    // Hintergrund aus einer Zahl (gen.js): anzeigen; gespeichert wird nur über useFav
+    gen: function (seed, done, saved) {
       loadGen(function (ok) {
-        if (ok) { genRc = window.dbzGen.recipe(String(seed)); rndMode = false; pickBg('gen', false); }
+        if (ok) { genSeed = String(seed); genSaved = !!saved || lsGet('dbz-bg') === 'gen:' + genSeed; genRc = window.dbzGen.recipe(genSeed); rndMode = false; pickBg('gen', false); }
         if (done) done(ok);
       });
+    },
+    seed: function () { return curBg === 'gen' ? genSeed : ''; },
+    // Gemerkte Zahlen aus /random (dbz-rnd-favs). Die aktive gilt als Hintergrund auf allen Seiten (dbz-bg = gen:Zahl) und wird an die Adresse gehängt
+    favs: favList,
+    activeFav: function () { var m = /^gen:(\d+)$/.exec(lsGet('dbz-bg')); return m && favList().indexOf(m[1]) >= 0 ? m[1] : ''; },
+    useFav: function (n) {
+      var list = favList(); n = String(n || lsGet('dbz-rnd-act') || list[0] || ''); if (list.indexOf(n) < 0) n = list[0]; if (!n) return;
+      storeFav(n); rndMode = false; rndDone = true; xmasStore('done');
+      if (window.dbzShader.pool().length) { urlNum(n); window.dbzShader.gen(n, null, true); }
+    },
+    dropFav: function (n) {
+      if (lsGet('dbz-rnd-act') === String(n)) lsSet('dbz-rnd-act', '');
+      if (lsGet('dbz-bg') !== 'gen:' + n) return;
+      lsSet('dbz-bg', lsGet('dbz-bg-prev') || null); genSaved = false;
     },
     init: function () { if (!bgItem) auto(); }, // nach dem Setzen von data-shader-set (theme.js) erneut auswerten
     cycle: function () {
@@ -975,7 +990,19 @@ void main(){
 
   var curBg = 'off', rndMode = false, rndDone = false;
   // «?Zahl» in der Adresse: gilt nur für diesen Aufruf (gleich beim Laden gelesen, bevor eine Seite die Adresse umschreibt)
-  var urlSeed = (/[?&](\d{1,18})=?(?=&|$)/.exec(location.search) || [])[1] || '', genRc = null;
+  var urlSeed = (/[?&](\d{1,18})=?(?=&|$)/.exec(location.search) || [])[1] || '', genRc = null, genSeed = '', genSaved = false;
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function favList() { try { var a = JSON.parse(lsGet('dbz-rnd-favs') || '[]'); return Array.isArray(a) ? a.filter(function (s) { return /^\d{1,18}$/.test(s); }) : []; } catch (e) { return []; } }
+  function storeFav(n) { var old = lsGet('dbz-bg'); if (!/^gen:/.test(old)) lsSet('dbz-bg-prev', old || null); lsSet('dbz-bg', 'gen:' + n); lsSet('dbz-rnd-act', n); }
+  // Zahl in der Adresse setzen oder (n = '') entfernen, übrige Zusätze bleiben. /background und eingebettete Ansichten bleiben unverändert
+  function urlNum(n) {
+    if (/[?&]embed(=|&|$)/.test(location.search) || (n && /\/background(\.html)?$/.test(location.pathname))) return;
+    var p = location.search.slice(1).split('&').filter(function (x) { return x && !/^\d{1,18}=?$/.test(x); });
+    if (n) p.push(n);
+    var q = p.length ? '?' + p.join('&') : '';
+    if (q !== location.search) try { history.replaceState(history.state, '', location.pathname + q + location.hash); } catch (e) {}
+  }
   function loadGen(cb) {
     if (window.dbzGen) return cb(true);
     var s = d.createElement('script'); s.src = '/gen.js';
@@ -1018,6 +1045,13 @@ void main(){
         window.dbzShader.gen(seed, function (ok) { if (!ok) auto(); }); return;
       }
       if (curBg === 'gen') return;
+      var favs = favList();
+      if (favs.length && localStorage.getItem('dbz-rnd-act') === null) storeFav(favs[0]); // vor dieser Funktion gemerkte Zahlen einmalig übernehmen
+      var fm = /^gen:(\d+)$/.exec(lsGet('dbz-bg'));
+      if (fm && favs.indexOf(fm[1]) >= 0) {
+        curBg = 'gen'; urlNum(fm[1]);
+        window.dbzShader.gen(fm[1], function (ok) { if (!ok) curBg = 'off'; }, true); return;
+      }
       var sv = ''; try { sv = localStorage.getItem('dbz-bg') || ''; } catch (e) {}
       if (sv === 'rnd') { if (rndDone) return; rndDone = true; rndMode = true; pickBg(randPick(window.dbzShader.rndPool()), false); return; }
       if (xmasAuto()) { pickBg('soW', false); return; }

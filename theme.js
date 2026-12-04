@@ -198,8 +198,9 @@
   }
   // Zahnrad: zeigt nach einem Klick Hell/Dunkel und den Tropfen (Zellteilung nach unten); schliesst nach 6 s ohne Bedienung oder per Klick aufs Zahnrad
   // Hintergrund-Shader (nur Seiten mit data-shader-set): schaltet durch die Auswahl und «aus»
-  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soN: '#2fd08a', soH: '#c99a5b', soR: '#ff3d8a', soU: '#e0603c', soG: '#f0861c', soV: '#3a6cff', soF: '#e8566a', soL: '#f2c56a', gen: '#8d7bd8', soM: '#ff4d64' }, BGN = { soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soU: 'Mar profunda', soN: 'Glisch dal nord', soH: 'Curvas d’autezza', soR: 'Orizont retro', soG: 'Strivlas dals 70', soV: 'Videocassetta', soF: 'Collascha da colurs', soL: 'Glisch', soM: 'Marmor ruber' };
+  var bbtn, sbtns = [], lines = [], bgOpen = false, BGC = { soA: '#ff4d64', soT: '#22b8aa', labA: '#ff9a3c', soK: '#8660ee', soS: '#58c4e8', soW: '#e8a62c', soN: '#2fd08a', soH: '#c99a5b', soR: '#ff3d8a', soU: '#e0603c', soG: '#f0861c', soV: '#3a6cff', soF: '#e8566a', soL: '#f2c56a', gen: '#8d7bd8', soM: '#ff4d64' }, BGN = { gen: 'Fund or d’ina cifra', soA: 'Rrrred', soT: 'Petrol ed aur', labA: 'Glut', soK: 'Tinte', soS: 'Blubbers', soW: 'Glischs da Nadal', soU: 'Mar profunda', soN: 'Glisch dal nord', soH: 'Curvas d’autezza', soR: 'Orizont retro', soG: 'Strivlas dals 70', soV: 'Videocassetta', soF: 'Collascha da colurs', soL: 'Glisch', soM: 'Marmor ruber' };
   window.dbzBgNames = BGN; // für die Ansichtsseite /background
+  var DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 8.5h.01M12 12h.01M15.5 15.5h.01" stroke-width="3"/></svg>';
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   // Shader-Knopf: Stern = Fund aus (Klick fächert die Auswahl 1, 2, … im Halbkreis nach links auf), ✕ = Fund an (Klick schaltet aus)
   function paintBg() {
@@ -211,6 +212,10 @@
     var set = window.dbzShader.choices();
     sbtns.forEach(function (b, i) {
       if (b.rnd) { var ro = window.dbzShader.random(), rt = ro ? 'Fund casual activ – cliccar per deactivar' : 'Fund casual: auter fund a mintga visita'; b.title = rt; b.setAttribute('aria-label', rt); b.setAttribute('aria-pressed', ro ? 'true' : 'false'); b.style.setProperty('--c', '#7a7a84'); if (lines[i]) lines[i].classList.toggle('on', ro); return; }
+      if (b.fav) {
+        var fn = window.dbzShader.activeFav(), fo = c === 'gen' && window.dbzShader.seed() === fn && !!fn, ft = fo ? 'Fund favurit ' + fn + (window.dbzShader.favs().length > 1 ? ' – cliccar per il proxim' : '') : 'Fund favurit (/random)';
+        b.title = ft; b.setAttribute('aria-label', ft); b.setAttribute('aria-pressed', fo ? 'true' : 'false'); b.style.setProperty('--c', BGC.gen); if (lines[i]) { lines[i].style.setProperty('--c', BGC.gen); lines[i].classList.toggle('on', fo); } return;
+      }
       var k = set[i], t = 'Fund ' + (k === 'soW' ? '★' : i + 1) + ': ' + (BGN[k] || k);
       b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', k === c ? 'true' : 'false');
       b.style.setProperty('--c', BGC[k] || '#ff4d64'); if (lines[i]) { lines[i].style.setProperty('--c', BGC[k] || '#ff4d64'); lines[i].classList.toggle('on', k === c); }
@@ -270,6 +275,7 @@
     var set = (b.getAttribute('data-shader-set') || 'soA,soT,soK,soS').split(','), v = '', x = ''; try { v = localStorage.getItem('dbz-bg') || ''; x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {}
     if (window.dbzXmas()) { set.push('soW'); if (v !== 'rnd' && x !== 'done') return 'soW'; }
     set = set.concat(window.dbzRndOnly);
+    var g = /^gen:(\d+)$/.exec(v); if (g) { try { if (JSON.parse(localStorage.getItem('dbz-rnd-favs') || '[]').indexOf(g[1]) >= 0) return 'gen'; } catch (e) {} }
     return v === 'off' || set.indexOf(v) >= 0 ? v : (b.getAttribute('data-shader-default') || 'off');
   };
   function mount() {
@@ -295,10 +301,11 @@
       });
       d.body.appendChild(bbtn);
       var set0 = d.body.getAttribute('data-shader-set').split(',').concat(window.dbzXmas() ? ['soW'] : []), nSet = set0.length;
-      var nAll = nSet + 1; // letzter Knopf = Zufall (kein eigener Shader)
+      var hasFav = false; try { hasFav = JSON.parse(localStorage.getItem('dbz-rnd-favs') || '[]').length > 0; } catch (e) {}
+      var nFav = hasFav ? nSet : -1, nAll = nSet + (hasFav ? 2 : 1); // Würfel = gemerkte Zahl aus /random, letzter Knopf = Zufall (kein eigener Shader)
       for (var i = 0; i < nAll; i++) (function (i) {
-        var rnd = i === nSet;
-        var sb = d.createElement('button'); sb.type = 'button'; sb.className = 'themebtn subbtn' + (rnd ? ' rnd' : ''); sb.hidden = true; sb.textContent = rnd ? '?' : set0[i] === 'soW' ? '★' : i + 1; sb.rnd = rnd;
+        var rnd = i === nAll - 1, fav = i === nFav;
+        var sb = d.createElement('button'); sb.type = 'button'; sb.className = 'themebtn subbtn' + (rnd ? ' rnd' : ''); sb.hidden = true; sb.textContent = rnd ? '?' : set0[i] === 'soW' ? '★' : i + 1; sb.rnd = rnd; sb.fav = fav; if (fav) sb.innerHTML = DICE;
         // Halbkreis nach links um den Shader-Knopf: 1 oben, letzte Nummer unten (bei drei und vier Nummern von Hand gesetzte Lage)
         var P3 = [[-41, -26], [-54, 10], [-33, 43]], P4 = [[-40, -29], [-56, 4], [-47, 39], [-22, 62]], P5 = P4.concat([[8, 70]]), P6 = [[-38, -34], [-57, -4], [-60, 31], [-47, 64], [-25, 89], [8, 99]], P7 = [[-40, -36], [-62, -8], [-72, 26], [-70, 61], [-55, 93], [-29, 116], [5, 128]], P8 = [[-40, -36], [-66, -12], [-80, 20], [-84, 55], [-76, 89], [-58, 119], [-31, 141], [3, 152]], fx, fy;
         if (nAll === 3) { fx = P3[i][0]; fy = P3[i][1]; } else if (nAll === 4) { fx = P4[i][0]; fy = P4[i][1]; } else if (nAll === 5) { fx = P5[i][0]; fy = P5[i][1]; } else if (nAll === 6) { fx = P6[i][0]; fy = P6[i][1]; } else if (nAll === 7) { fx = P7[i][0]; fy = P7[i][1]; } else if (nAll === 8) { fx = P8[i][0]; fy = P8[i][1]; } else { var an = nAll === 1 ? 0 : (-40 + 80 * i / (nAll - 1)) * Math.PI / 180; fx = -50 * Math.cos(an); fy = 50 * Math.sin(an) + 8; }
@@ -306,7 +313,9 @@
         sb.style.setProperty('--fx', fx.toFixed(1) + 'px'); sb.style.setProperty('--fy', fy.toFixed(1) + 'px'); sb.style.setProperty('--i', i);
         sb.addEventListener('click', function () {
           if (!window.dbzShader) return;
-          if (rnd) window.dbzShader.setRandom(!window.dbzShader.random()); else window.dbzShader.pick(set0[i]);
+          if (rnd) window.dbzShader.setRandom(!window.dbzShader.random());
+          else if (fav) { var fl = window.dbzShader.favs(), at = fl.indexOf(window.dbzShader.activeFav()); window.dbzShader.useFav(at >= 0 && window.dbzShader.seed() ? fl[(at + 1) % fl.length] : ''); } // erneuter Klick: nächste gemerkte Zahl
+          else window.dbzShader.pick(set0[i]);
           keepMenu();
         });
         var ln = d.createElement('span'); ln.className = 'fanline' + (rnd ? ' rnd' : ''); ln.hidden = true; ln.setAttribute('aria-hidden', 'true');

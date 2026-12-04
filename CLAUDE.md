@@ -17,6 +17,8 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - `theme.js`: Hell/Dunkel, Farbstärke, Zahnrad-Menü, Shader-Fächer, Testmodus (`?test`), Milchglas-Regeln für Boxen, Felder und Zellen.
 - `shader.js`: WebGL-Hintergründe. Auswahl pro Seite über `<body data-shader-set="soA,soT,soK,soS">`. Wahl in `localStorage` unter `dbz-bg`; `window.dbzRndOnly` (theme.js) = Hintergründe ohne eigenen Knopf, nur im Zufallsmodus; `rnd` = Zufallsmodus (pro Aufruf ein anderer Hintergrund aus `dbzRndOnly`, an Weihnachten zusätzlich soW, nie «off», mit zufälligem Zeit-Startwert).
 - `gen.js`: Zufallshintergründe aus einer Zahl (`/random`, `?Zahl` auf allen Seiten mit Hintergrund; shader.js lädt die Datei bei Bedarf, nur für diesen Aufruf, nichts wird gespeichert). **Version 1 ist eingefroren**: dieselbe Zahl muss immer dasselbe Bild geben; Änderungen am Aussehen nur als neue Version daneben.
+- `topbar.js`: Knöpfe oben rechts auf `/background` und `/random` (Vollbild, Link zur Schwesterseite).
+- Gemerkte Zahlen aus `/random` (`dbz-rnd-favs`): die aktive gilt als Hintergrund auf allen Seiten (`dbz-bg` = `gen:Zahl`, vorherige Wahl in `dbz-bg-prev`), `shader.js` hängt `?Zahl` an die Adresse; Würfel-Knopf im Shader-Fächer.
 - `motion.js`: Animationen, Hover-Effekte.
 - `eggs.js`: Easter Eggs (Geheimcode 8 Bit; dauerhaft per `localStorage` `dbz-8bit`, `?8bit` / `?8bit=0` oder Häkchen auf `/background`), von `theme.js` geladen. «Buglias platzen» steckt in `shader.js` (`bubbles()`). `background.html` zeigt alle Hintergründe und den Code.
 - `like.js`: Likes, Seitenaufrufe, Nutzung, Frage nach dem ersten Erfolg (Download, Kopie oder Event `dbz-success`). Teil-Tools melden sich über `window.dbzUseTool`.
