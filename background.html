@@ -14,7 +14,7 @@
   :root[data-theme="light"]{--bg:#fff;--card:#fff;--field:#f1f1f4;--text:#18181c;--muted:#62626a;--line:#dcdce1;--accent:#d02843;color-scheme:light}
   body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .5s}
-  nav a,nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;text-decoration:none;cursor:pointer}
+  nav button{font:inherit;font-size:13px;color:var(--text);background:rgba(128,128,140,.18);border:0;border-radius:9px;padding:6px 10px;cursor:pointer}
   nav button[aria-pressed="true"]{background:var(--accent);color:#fff}
   html.dbz-test nav{bottom:64px}
   nav label.code{display:flex;align-items:center;font-size:13px;background:rgba(128,128,140,.18);border-radius:9px;padding:6px 10px;cursor:pointer}
@@ -30,7 +30,7 @@
 </style>
 </head>
 <body data-shader-set="soA,soT,soK,soS" data-shader-default="soA">
-<nav aria-label="Funds"><a href="/dashboard">← Dashboard</a></nav>
+<nav aria-label="Funds"></nav>
 <button type="button" class="themebtn fsbtn" id="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
 <script>
 (function () {
