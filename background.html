@@ -19,6 +19,7 @@
   html.dbz-test nav{bottom:64px}
   nav button.code b{font-weight:400;opacity:.45;margin-left:3px}
   nav button.code b.on{opacity:1;color:#5dfc7a;font-weight:700}
+  nav button.code[aria-pressed="true"] b.on{color:#fff}
   html,body{overscroll-behavior:none;touch-action:none}
   body.idle{cursor:none}
   body.idle nav,body.idle .themebtn,body.idle .fanline{opacity:0!important;pointer-events:none;transition:opacity .5s}
@@ -45,10 +46,10 @@
       var b = document.createElement('button'); b.type = 'button'; b.textContent = names[k] || k; b.addEventListener('click', function () { show(k); });
       btns[k] = b; nav.appendChild(b);
     });
-    // Geheimcode: Zeichenfolge anzeigen, bereits eingegebene Zeichen leuchten; Klick löst direkt aus
-    var code = document.createElement('button'); code.type = 'button'; code.className = 'code'; code.title = 'Cumbinaziun: tastas u stritgar 8× e smatgar 2×';
+    // 8 Bit: Knopf schaltet dauerhaft ein und aus (gilt für jeden Hintergrund); daneben der Geheimcode, eingegebene Zeichen leuchten
+    var code = document.createElement('button'); code.type = 'button'; code.className = 'code'; code.title = 'Cumbinaziun: tastas u stritgar 8× e smatgar 2×'; code.setAttribute('aria-pressed', 'false');
     code.innerHTML = '8-Bit ' + ['↑', '↑', '↓', '↓', '←', '→', '←', '→', 'B', 'A'].map(function (c) { return '<b>' + c + '</b>'; }).join('');
-    code.addEventListener('click', function () { if (window.dbz8bit) window.dbz8bit(); });
+    code.addEventListener('click', function () { if (window.dbz8bitStay) code.setAttribute('aria-pressed', String(window.dbz8bitStay(code.getAttribute('aria-pressed') !== 'true'))); });
     nav.appendChild(code);
     window.addEventListener('dbz-code', function (e) { [].forEach.call(code.querySelectorAll('b'), function (b, i) { b.classList.toggle('on', i < e.detail); }); wake(); });
     var h = location.hash.slice(1); if (btns[h]) show(h); else mark(window.dbzShader.current());

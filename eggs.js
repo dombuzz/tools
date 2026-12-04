@@ -2,6 +2,7 @@
 // Geheimcode ↑↑↓↓←→←→ B A: zehn Sekunden lang alles in 8 Bit. Auf dem Handy: achtmal wischen, dann zweimal tippen.
 (function () {
   var d = document, root = d.documentElement;
+  var stay = false; // dauerhaft eingeschaltet (Schalter auf /background)
   var SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'], pos = 0, idle = 0, timer = 0, left = 0, ov = null;
   var KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
   function tell() { window.dispatchEvent(new CustomEvent('dbz-code', { detail: pos })); }
@@ -35,13 +36,15 @@
     clearInterval(timer); root.classList.remove('dbz-8bit'); if (ov) { ov.remove(); ov = null; }
     if (window.dbzShader && window.dbzShader.pixel) window.dbzShader.pixel(false);
   }
-  function run() {
+  function run() { if (!stay) start(10); }
+  function start(sec) {
     if (!d.getElementById('dbz-8bit-css')) { var s = d.createElement('style'); s.id = 'dbz-8bit-css'; s.textContent = css; d.head.appendChild(s); }
-    stop(); left = 10; root.classList.add('dbz-8bit');
+    stop(); left = sec; root.classList.add('dbz-8bit');
     ov = d.createElement('div'); ov.className = 'dbz-8bit-ov'; ov.setAttribute('aria-hidden', 'true'); ov.innerHTML = '<b></b>'; d.body.appendChild(ov);
-    var b = ov.firstChild; b.textContent = '8-BIT ' + left;
+    var b = ov.firstChild; b.textContent = sec ? '8-BIT ' + left : '8-BIT';
     if (window.dbzShader && window.dbzShader.pixel) window.dbzShader.pixel(true);
-    timer = setInterval(function () { left--; if (left <= 0) stop(); else b.textContent = '8-BIT ' + left; }, 1000);
+    if (sec) timer = setInterval(function () { left--; if (left <= 0) stop(); else b.textContent = '8-BIT ' + left; }, 1000);
   }
   window.dbz8bit = run;
+  window.dbz8bitStay = function (on) { stay = !!on; if (stay) start(0); else stop(); return stay; };
 })();

@@ -301,7 +301,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // G «Strivas dals onns 70»: grosse Welle quer durchs Bild, Bögen oben links und unten rechts (nur im Zufallsmodus)
+  // G «Strivlas dals 70»: grosse Welle quer durchs Bild, Bögen oben links und unten rechts (nur im Zufallsmodus)
   var CALMC = `
 float calmC(vec2 px){float yt=uCss.y-px.y;float t=exp(-pow((px.x-.5*uCss.x)/360.,2.))*exp(-pow((yt-110.)/130.,2.));return mix(.6,1.,smoothstep(1.,.2,px.y/uCss.y))*(1.-.75*t);}
 `;
