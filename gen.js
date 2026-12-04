@@ -4,7 +4,7 @@
 (function () {
   if (window.dbzGen) return;
 var PAL=[['Rendida dal sulegl','2b1055','7b2d8e','e8456b','ff9f45','ffd86b'],['Laguna','062a3a','0f6b73','27b4a6','a6e3c8','f2e8c9'],['Onns 70','3a1d0f','b3361f','ee7b23','f6b52e','f4e3b2'],['Notg','070a1c','1b2a6b','4b4fb8','9a6be0','f0a8d8'],['Prada da muntogna','1d3326','3f6b3a','8fae4a','e6d36a','f4efe0'],['Glatsch','0e1b2e','2f5d8a','6fa8cf','bfe0ee','ffffff'],['Neon','120426','d9387f','6c3ad6','2bb8c4','e6df8a'],['Terracotta','3b2420','a4533c','d98c5f','e9c4a0','7f9a8a'],['Pastel','b8a9d9','f3b6c2','fbd9b3','fdf1d6','a8d8cf'],['Corall RTR','17171c','7a1f33','ff4d64','ff9a8b','f7ece8'],['Stampa','16191f','e63946','f1faee','3a7ca5','ffb703'],['Mistgel ed aur','10140f','2f4030','6d7b45','c9a23f','efe0b0'],['Bagas','230a2e','5c1a5e','a3246f','e0567a','f7b267'],['Grisch e signal','202226','4a4e57','8d929c','d9dbe0','ff5a1f']];
-var V1={'181655038':1};
+var V1={'181655038':1,'33':1};
 var FN=['Colurs fluentas','Bindels undegiants','Rintgs','Cellas','Buglias che sa maschaidan','Lingias entortigliadas','Rasadas da culms','Raster da puncts','Spirala','Undas che s’inscuntran','Guttas sin l’aua','Marmel','Glisch dal nord','Glischettas','Favs d’avieuls','Triangels','Cubs','Mosaic','Tessanda','Stgaglias'];
 var SN=['lom','en surfatschas','sco lingias','glischant'];
 function rng(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}var a=h>>>0;return function(){a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -101,9 +101,9 @@ vec3 direct(int F,vec2 p,float t){
 // Wasserfläche: Ringwellen entlang der Spur des Zeigers, dazu ein träger Zug in Bewegungsrichtung
 vec2 water(vec2 px,out float shine){
  vec2 d=vec2(0.);shine=0.;
- for(int i=0;i<32;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 q=px-w.xy;float r=length(q)+.001;float width=26.+w.z*30.;float x=r-(14.+w.z*105.);if(abs(x)>width*2.6)continue;
-  float env=w.w*smoothstep(0.,.25,w.z)*pow(max(0.,1.-w.z/2.6),2.);float wv=sin(x/width*3.9)*exp(-x*x/(width*width))*env;d+=q/r*wv;shine+=wv*dot(q/r,vec2(-.6,.8));}
- d*=27./(1.+length(d)*.5);shine/=1.+abs(shine)*.8;
+ for(int i=0;i<32;i++){vec4 w=uW[i];if(w.w<=0.)continue;vec2 q=px-w.xy;float r=length(q)+.001;float width=32.+w.z*26.;float x=r-(14.+w.z*62.);if(abs(x)>width*2.6)continue;
+  float env=w.w*smoothstep(0.,.5,w.z)*pow(max(0.,1.-w.z/3.8),2.);float wv=sin(x/width*3.9)*exp(-x*x/(width*width))*env;d+=q/r*wv;shine+=wv*dot(q/r,vec2(-.6,.8));}
+ d*=15./(1.+length(d)*.5);shine/=1.+abs(shine)*.8;
  vec2 q=px-uM.xy;d-=uM.zw*exp(-dot(q,q)/12000.);
  return d;
 }
@@ -139,7 +139,7 @@ void main(){
  vec3 dk=mix(vec3(.045,.045,.058),c,mix(.56,.85,uThumb)*mix(.5,1.,calm));
  vec3 lt=mix(vec3(.97,.96,.955),c,mix(.55,.85,uThumb)*mix(.45,1.,calm));
  c=mix(dk,lt,uLight);
- c+=shine*mix(.125,.085,uLight);
+ c+=shine*mix(.07,.05,uLight);
  c+=(h21(gl_FragCoord.xy)-.5)*.007;
  o=vec4(c,1.);
 }`;
@@ -147,7 +147,7 @@ void main(){
   function fromUrl(q) { var m = /[?&](\d{1,18})=?(?=&|$)/.exec(q); return m ? m[1] : ''; }
   // Wasserfläche: Maus (oder Finger) zieht träge eine Spur. Der nachlaufende Punkt hängt an einer gedämpften Feder.
   function water() {
-    var N = 32, LIFE = 2.6, data = new Float32Array(N * 4), pts = [], next = 0, tx = null, ty = 0, x = 0, y = 0, vx = 0, vy = 0, last = 0, ex = 0, ey = 0, eT = 0;
+    var N = 32, LIFE = 3.8, data = new Float32Array(N * 4), pts = [], next = 0, tx = null, ty = 0, x = 0, y = 0, vx = 0, vy = 0, last = 0, ex = 0, ey = 0, eT = 0;
     function to(cx, cy) { if (tx === null) { x = ex = cx; y = ey = cy; } tx = cx; ty = cy; }
     function mouse(e) { if (e.pointerType !== 'touch') to(e.clientX, e.clientY); }
     function touch(e) { var p = e.touches[0]; if (p) { if (e.type === 'touchstart') tx = null; to(p.clientX, p.clientY); } }
@@ -157,15 +157,15 @@ void main(){
       step: function (now, h) {
         var t = now / 1000, dt = last ? Math.min(.05, t - last) : .016; last = t;
         if (tx !== null) {
-          vx += ((tx - x) * 16 - vx * 7) * dt; vy += ((ty - y) * 16 - vy * 7) * dt; x += vx * dt; y += vy * dt;
+          vx += ((tx - x) * 5 - vx * 4.3) * dt; vy += ((ty - y) * 5 - vy * 4.3) * dt; x += vx * dt; y += vy * dt;
           var speed = Math.hypot(vx, vy);
-          if (Math.hypot(x - ex, y - ey) > 28 && t - eT > .08) { pts[next] = { x: x, y: y, t: t, s: Math.min(1, .4 + speed / 700) }; next = (next + 1) % N; ex = x; ey = y; eT = t; }
+          if (Math.hypot(x - ex, y - ey) > 28 && t - eT > .12) { pts[next] = { x: x, y: y, t: t, s: Math.min(1, .35 + speed / 900) }; next = (next + 1) % N; ex = x; ey = y; eT = t; }
         }
         for (var i = 0; i < N; i++) {
           var p = pts[i], age = p ? t - p.t : LIFE;
           data.set(age < LIFE ? [p.x, h - p.y, age, p.s] : [0, 0, 0, 0], i * 4);
         }
-        var k = Math.min(1, 38 / (Math.hypot(vx, vy) * .07 + .001)) * .07; // Zug höchstens 38 px
+        var k = Math.min(1, 20 / (Math.hypot(vx, vy) * .06 + .001)) * .06; // Zug höchstens 20 px
         return { uW: data, uM: [x, h - y, vx * k, -vy * k] };
       },
       end: function () { window.removeEventListener('pointermove', mouse, o); window.removeEventListener('touchstart', touch, o); window.removeEventListener('touchmove', touch, o); }
