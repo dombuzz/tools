@@ -786,7 +786,7 @@ void main(){
       rain = [];
       for (var n = 0; n < 32; n++) rain.push({ n: n, x: (n + Math.random()) / 32 * W, y: H + 40 + Math.random() * H * .9, R: S * (.022 + .05 * Math.random() * Math.random()), sp: H * (.16 + .16 * Math.random()), ph: Math.random() * 6, t: now_ });
       if (toast) toast.remove();
-      toast = d.createElement('div'); toast.textContent = 'Plievgia da buglias!';
+      toast = d.createElement('div'); toast.textContent = 'Blubberdiblubblub!';
       toast.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:10000;pointer-events:none;padding:10px 18px;border-radius:999px;background:#ff4d64;color:#fff;font:600 15px/1.2 system-ui,sans-serif;white-space:nowrap';
       d.body.appendChild(toast); setTimeout(function () { if (toast) { toast.remove(); toast = null; } }, 2600);
     }
