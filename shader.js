@@ -501,6 +501,35 @@ void main(){
  o=fin(mix(dk,lt,uLight),gl_FragCoord.xy);
 }`;
 
+  // L «Glisch»: warme Lichtflecken wie Sonne durch Blätter, im Wind bewegt (nur im Zufallsmodus)
+  SH.soL = SOP + CALMC + `
+float spots(vec2 p,float seed,float r,float soft){
+ vec2 g=p+seed;vec2 id=floor(g),q=fract(g);float s=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 n=vec2(float(i),float(j));vec2 k=id+n;float h=h21(k+seed);
+  vec2 o2=vec2(h21(k+2.),h21(k+5.))+.14*vec2(sin(uTime*(.5+h*.6)+h*30.),cos(uTime*(.4+h*.5)+h*50.));
+  float R=r*(.45+.8*h21(k+9.));
+  float on=smoothstep(.15,.75,vn(vec2(h*40.,uTime*(.16+.2*h))));
+  s+=smoothstep(R*(1.+soft),R*(1.-soft),length((q-n-o2)*vec2(1.,1.18)))*on;
+ }
+ return s;
+}
+void main(){
+ vec2 px=gl_FragCoord.xy/uDpr;vec2 uv=px/uCss;float t=uTime;float calm=calmC(px);
+ float wind=sin(t*.31)+.5*sin(t*.83+2.);
+ vec2 p=px+vec2(wind*16.,sin(t*.47)*7.);
+ float dens=smoothstep(.28,.72,fbm(p/290.+vec2(t*.012,0.)+wind*.03)+(uv.x+uv.y-1.)*.2);
+ float a=spots(p/130.,3.,.36,.45)*.55;
+ float b=spots((p+vec2(wind*11.,0.))/66.,17.,.31,.3)*.45;
+ float c2=spots((p-vec2(wind*7.,0.))/230.,41.,.42,.8)*.5;
+ float l=clamp((a+b+c2)*dens*1.15+dens*.12,0.,1.);
+ vec3 shade=mix(vec3(.040,.048,.050),vec3(.88,.80,.66),uLight);
+ vec3 sun=mix(vec3(.40,.28,.12),vec3(1.,.975,.88),uLight);
+ vec3 c=mix(shade,sun,l*mix(.4,1.,calm)+ (1.-calm)*mix(0.,.45,uLight));
+ c+=(vn(px/2.)-.5)*.022;
+ o=fin(c,gl_FragCoord.xy);
+}`;
+
   // Marmor (Giessfarbe mit Glitzer): verwirbelte Strömung, helle Schaumlinien, feine Glitzerpunkte entlang der Wirbel.
   // soM in den Seitenfarben (dunkel Rot/Schwarz, hell Weiss/Rot), soT als Referenz in Petrol und Gold.
   function marble(pal) { return SOP + [
@@ -817,11 +846,11 @@ void main(){
     cv.style.visibility = 'hidden';
     d.body.insertBefore(cv, d.body.firstChild); root.classList.add('dbz-sh');
     var orgSel = d.body.getAttribute('data-shader-origin'), orgEl = orgSel && d.getElementById(orgSel);
-    var so = /^so[A-C]$|^so[MTKSWUNHRGVF]$/.test(key), heavy = key === 'labA';
+    var so = /^so[A-C]$|^so[MTKSWUNHRGVFL]$/.test(key), heavy = key === 'labA';
     var bub = key === 'soS' ? bubbles() : null; // ohne Bewegung stehen die Blasen, dann auch kein Platzen nötig
     bgItem = add(cv, key, {
       onKill: bub ? bub.end : null,
-      scale: key === 'soC' || key === 'soW' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
+      scale: key === 'soC' || key === 'soW' || key === 'soL' ? .5 : key === 'soF' ? .6 : so ? .75 : heavy ? .5 : 1, maxDpr: so ? 1 : 1.5, minDt: heavy || so ? 33 : 0, still: still, need: 1, seed: rndMode ? rndSeed() : 0,
       size: function () { return [window.innerWidth, window.innerHeight]; },
       active: function () {
         if (key === 'rcE') return AU.level > .003 || AU.target > .003 || AU.clearPending ? true : false;
