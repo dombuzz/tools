@@ -40,7 +40,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - Tool-Kennung kommt aus dem Pfad. Social-Tools: `social-<id>`. Namen und Gruppen stehen im Worker (`NAMES`, `GROUP`). Neue Tools dort eintragen, sonst erscheinen sie unbenannt im Dashboard.
 - Das Dashboard (`dashboard.html`) liest `/stats` vom Worker. Neue Messwerte brauchen Anpassungen in beiden Dateien.
 - Testmodus (`?test`) schickt nichts an den Worker.
-- Neue oder geänderte Link-Erweiterungen (`?…`) auch in der Übersicht zuunterst in `dashboard.html` (`details.urls`) nachtragen.
+- Neue oder geänderte Link-Erweiterungen (`?…`) auch in der Übersicht unten in `dashboard.html` (`details.urls`) nachtragen.
 
 ## Weiterleitungen
 - Kleine Stub-Seiten (unter 1,5 KB, mit `location.replace`) sind alte Adressen, z. B. `layers.html`, `studio.html`, `stats.html`. Nicht löschen, ohne zu wissen, dass niemand mehr alte Lesezeichen nutzt.
