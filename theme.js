@@ -213,7 +213,7 @@
     sbtns.forEach(function (b, i) {
       if (b.rnd) { var ro = window.dbzShader.random(), rt = ro ? 'Fund casual activ – cliccar per deactivar' : 'Fund casual: auter fund a mintga visita'; b.title = rt; b.setAttribute('aria-label', rt); b.setAttribute('aria-pressed', ro ? 'true' : 'false'); b.style.setProperty('--c', '#7a7a84'); if (lines[i]) lines[i].classList.toggle('on', ro); return; }
       if (b.fav) {
-        var fn = window.dbzShader.activeFav(), fo = c === 'gen' && window.dbzShader.seed() === fn && !!fn, ft = fo ? 'Fund favurit ' + fn + (window.dbzShader.favs().length > 1 ? ' – cliccar per il proxim' : '') : 'Fund favurit (/random)';
+        var fn = window.dbzShader.activeFav(), fc = window.dbzShader.favs().length, fo = c === 'gen' && window.dbzShader.seed() === fn && !!fn, ft = !fc ? 'Fund d’ina cifra: avrir /random' : (fo ? 'Fund favurit ' + fn + (fc > 1 ? ' – cliccar per il proxim' : '') : 'Fund favurit') + ' · clic dretg: /random';
         b.title = ft; b.setAttribute('aria-label', ft); b.setAttribute('aria-pressed', fo ? 'true' : 'false'); b.style.setProperty('--c', BGC.gen); if (lines[i]) { lines[i].style.setProperty('--c', BGC.gen); lines[i].classList.toggle('on', fo); } return;
       }
       var k = set[i], t = 'Fund ' + (k === 'soW' ? '★' : i + 1) + ': ' + (BGN[k] || k);
@@ -301,8 +301,7 @@
       });
       d.body.appendChild(bbtn);
       var set0 = d.body.getAttribute('data-shader-set').split(',').concat(window.dbzXmas() ? ['soW'] : []), nSet = set0.length;
-      var hasFav = false; try { hasFav = JSON.parse(localStorage.getItem('dbz-rnd-favs') || '[]').length > 0; } catch (e) {}
-      var nFav = hasFav ? nSet : -1, nAll = nSet + (hasFav ? 2 : 1); // Würfel = gemerkte Zahl aus /random, letzter Knopf = Zufall (kein eigener Shader)
+      var nFav = nSet, nAll = nSet + 2; // Würfel = gemerkte Zahl aus /random (rechte oder mittlere Maustaste: Seite /random), letzter Knopf = Zufall (kein eigener Shader)
       for (var i = 0; i < nAll; i++) (function (i) {
         var rnd = i === nAll - 1, fav = i === nFav;
         var sb = d.createElement('button'); sb.type = 'button'; sb.className = 'themebtn subbtn' + (rnd ? ' rnd' : ''); sb.hidden = true; sb.textContent = rnd ? '?' : set0[i] === 'soW' ? '★' : i + 1; sb.rnd = rnd; sb.fav = fav; if (fav) sb.innerHTML = DICE;
@@ -314,10 +313,15 @@
         sb.addEventListener('click', function () {
           if (!window.dbzShader) return;
           if (rnd) window.dbzShader.setRandom(!window.dbzShader.random());
-          else if (fav) { var fl = window.dbzShader.favs(), at = fl.indexOf(window.dbzShader.activeFav()); window.dbzShader.useFav(at >= 0 && window.dbzShader.seed() ? fl[(at + 1) % fl.length] : ''); } // erneuter Klick: nächste gemerkte Zahl
+          else if (fav) { var fl = window.dbzShader.favs(), at = fl.indexOf(window.dbzShader.activeFav()); if (!fl.length) { location.href = '/random'; return; } window.dbzShader.useFav(at >= 0 && window.dbzShader.seed() ? fl[(at + 1) % fl.length] : ''); } // erneuter Klick: nächste gemerkte Zahl; noch keine gemerkt: zu /random
           else window.dbzShader.pick(set0[i]);
           keepMenu();
         });
+        if (fav) {
+          sb.addEventListener('contextmenu', function (e) { e.preventDefault(); location.href = '/random'; });
+          sb.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); }); // kein Auto-Scrollen beim Drücken des Scrollrads
+          sb.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); window.open('/random', '_blank', 'noopener'); } });
+        }
         var ln = d.createElement('span'); ln.className = 'fanline' + (rnd ? ' rnd' : ''); ln.hidden = true; ln.setAttribute('aria-hidden', 'true');
         ln.style.setProperty('--r', R + 'px'); ln.style.setProperty('--a', (-ang).toFixed(4) + 'rad'); ln.style.setProperty('--i', i);
         d.body.appendChild(ln); lines.push(ln);
