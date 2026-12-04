@@ -327,7 +327,7 @@ async function fbMail(env, tool, name, text, page) {
   await Promise.allSettled(jobs);
 }
 
-import { SEARCH_ON, TSCHERTGA_BUDGET, readsToday, searchArt, artStatus, crawlStep, countArt, chattaOverview, chattaOpen, chattaRecheck, countArtMonth, challengeMonth } from './artsearch.js';
+import { SEARCH_ON, searchBudget, inNight, readsToday, searchArt, artStatus, crawlStep, countArt, chattaOverview, chattaOpen, chattaRecheck, countArtMonth, challengeMonth } from './artsearch.js';
 import { gameRoute, gameAggregate, gameAdminList, gameAdminDelete, gameAdminReset, gameMonthStats, gameDropCache } from './game.js';
 
 
@@ -495,9 +495,12 @@ export default {
     env = { ...env, DB: meterDB(raw, m) };
     try {
       if (event.cron === CRON_ART) {
-        // Tschertga (Nachprüfen geöffneter Artikel + Crawler) nur jeden zweiten Lauf, also alle 20 statt 10 Min. (spart gelesene Zeilen); die /game-Auswertung läuft weiter alle 10 Min.
-        if (new Date(event.scheduledTime).getUTCMinutes() % 20 < 10) { await chattaRecheck(env).catch(e => reportError(env, 'chatta recheck', e)); await crawlStep(env); }
-        await gameAggregate(env, GROUP).catch(e => reportError(env, 'game aggregate', e));
+        // Der Cron tickt alle 2 Min. Tschertga (Nachprüfen geöffneter Artikel + Crawler) wie bisher alle 20 Min. (spart gelesene Zeilen);
+        // im Nachtfenster (23:00–23:59 UTC, vor der Erneuerung des Kontingents) crawlt es bei jedem Tick. Die /game-Auswertung läuft weiter alle 10 Min.
+        const t = new Date(event.scheduledTime), min = t.getUTCMinutes();
+        if (min % 20 === 0) await chattaRecheck(env).catch(e => reportError(env, 'chatta recheck', e));
+        if (min % 20 === 0 || inNight(t)) await crawlStep(env);
+        if (min % 10 === 0) await gameAggregate(env, GROUP).catch(e => reportError(env, 'game aggregate', e));
       }
       else if (event.cron === CRON_MONTHLY) { await scanVoteDates(env).catch(e => reportError(env, 'votedates', e)); await monthlyReport(env, ctx); }
       else await hourlyChecks(env);
@@ -508,7 +511,7 @@ export default {
 
 // ===== Schutz, Datensicherung, Warnungen, Monatsbericht =====
 const PROTECTED = new Set(['ranking', 'hourly', 'usage', 'insights', 'export']);
-const CRON_MONTHLY = '3 6 1 * *', CRON_ART = '*/10 * * * *';
+const CRON_MONTHLY = '3 6 1 * *', CRON_ART = '*/2 * * * *';
 const DASH = 'https://tools.dombuzz.ch/dashboard';
 const ensureMeta = env => env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT, ts TEXT NOT NULL)').run();
 async function metaGet(env, k) { await ensureMeta(env); const { results: [r] } = await env.DB.prepare('SELECT v, ts FROM meta WHERE k = ?1').bind(k).all(); return r || null; }
@@ -722,14 +725,14 @@ async function handle(request, env, ctx) {
           const st = await artStatus(env);
           // Nur falls der Cron ausgefallen ist (letzter Lauf > 45 Min.): Aufruf der Seite stösst einen Crawl-Lauf an – sonst würde jeder Seitenaufruf zusätzlich crawlen
           if (!st.last || Date.now() - Date.parse(st.last.at) > 45 * 60e3) ctx.waitUntil(crawlStep(env).catch(() => {}));
-          st.used = await readsToday(env); st.budget = TSCHERTGA_BUDGET; // für die Anzeige «Contingent oz»
+          st.used = await readsToday(env); st.budget = searchBudget(); // für die Anzeige «Contingent oz»
           return json(st, request);
         }
         if (parts[1] === 'count') return json(await countArt(env), request);
         if (parts[1]) return json({ error: 'notfound' }, request, 404);
         if (!SEARCH_ON) return json({ disabled: true, items: [], total: 0 }, request, 503);
         // Tagesbudget: ab 20 % des Lesekontingents (alle Tools zusammen) pausiert die Suche bis 00:00 UTC
-        if (await readsToday(env) >= TSCHERTGA_BUDGET) return json({ paused: true, items: [], more: false, years: [], sections: [] }, request);
+        if (await readsToday(env) >= searchBudget()) return json({ paused: true, items: [], more: false, years: [], sections: [] }, request);
         const g = k => (url.searchParams.get(k) || '').slice(0, 200);
         const out = await searchArt(env, { q: g('q'), from: g('from'), to: g('to'), section: g('section'), sort: g('sort'), page: g('page'), size: g('size') });
         return json(out, request);

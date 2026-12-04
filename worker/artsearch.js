@@ -12,6 +12,12 @@ export const CRAWL_ON = true;
 // Die Artitgel-challenge (aktueller + Vormonat) läuft unabhängig davon immer weiter. Ganz ausschalten: SEARCH_ON / ARCHIVE_ON = false.
 export const SEARCH_ON = true, ARCHIVE_ON = true;
 export const QUOTA_READ = 5e6, TSCHERTGA_BUDGET = 0.20 * QUOTA_READ, ARCHIVE_BUDGET = 0.12 * QUOTA_READ;
+// NACHTFENSTER: Das Tageskontingent erneuert sich um 00:00 UTC (= 01:00 Winter-, 02:00 Sommerzeit). In der Stunde davor (23:00–23:59 UTC,
+// also 00:00–01:00 GMT+1) ist meist noch viel übrig und wird gleich verfallen: Da läuft der Crawler alle 2 statt alle 20 Min. und darf bis 85 %
+// der gelesenen bzw. 85 000 geschriebenen Zeilen gehen (sonst 12 % bzw. 70 000). Die Suche bleibt in dieser Stunde ebenfalls bis 85 % offen.
+export const NIGHT_HOUR_UTC = 23, NIGHT_BUDGET = 0.85 * QUOTA_READ, NIGHT_WRITE_PAUSE = 85000;
+export const inNight = (d = new Date()) => d.getUTCHours() === NIGHT_HOUR_UTC;
+export const searchBudget = d => inNight(d) ? NIGHT_BUDGET : TSCHERTGA_BUDGET;
 // heute gelesene Zeilen (alle Tools), aus der Tabelle «usage» des Workers
 export const readsToday = async env => { try { const { results: [u] } = await env.DB.prepare("SELECT r FROM usage WHERE day = date('now')").all(); return (u && u.r) || 0; } catch (e) { return 0; } };
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -146,7 +152,7 @@ async function dedupeOnce(env) {
 }
 
 // Ein Lauf: Sind Artikel vorgemerkt, werden bis zu PER_RUN davon geholt (neueste Monate zuerst).
-// Der Crawler läuft alle 20 Min. (jeden zweiten 10-Min.-Cron). Die Sitemap des aktuellen Monats wird bei jedem Lauf neu gelesen (neue Artikel kommen so zuvorderst in die Warteschlange);
+// Der Crawler läuft alle 20 Min. (im Nachtfenster alle 2 Min., siehe inNight). Die Sitemap des aktuellen Monats wird bei jedem Lauf neu gelesen (neue Artikel kommen so zuvorderst in die Warteschlange);
 // ist die Warteschlange leer, wird der nächste ältere Monat bis 2016 eingelesen.
 export async function crawlStep(env) {
   if (!CRAWL_ON) { await ensureArt(env); await dedupeOnce(env); return { paused: 'aus' }; } // nur die einmalige Bereinigung (rein in der Datenbank), kein Abruf
@@ -160,8 +166,9 @@ async function crawlInner(env) {
   await ensureArt(env);
   await dedupeOnce(env);
   const { results: [u] } = await env.DB.prepare("SELECT r, w FROM usage WHERE day = date('now')").all().catch(() => ({ results: [] }));
-  if (u && u.w > WRITE_PAUSE) return { paused: true };
-  const archive = ARCHIVE_ON && ((u && u.r) || 0) < ARCHIVE_BUDGET; // Archiv nur, solange das Tagesbudget reicht
+  const night = inNight();
+  if (u && u.w > (night ? NIGHT_WRITE_PAUSE : WRITE_PAUSE)) return { paused: true };
+  const archive = ARCHIVE_ON && ((u && u.r) || 0) < (night ? NIGHT_BUDGET : ARCHIVE_BUDGET); // Archiv nur, solange das Tagesbudget reicht
   // Aktueller Monat zuerst: dessen Sitemap alle CUR_EVERY neu lesen, auch wenn noch ältere Artikel in der Warteschlange sind
   let fresh = null;
   if (Date.now() - Number(await stGet(env, 'cur_ts') || 0) >= CUR_EVERY) fresh = await sitemapStep(env, true);
