@@ -269,7 +269,7 @@
   // Weihnachtszeit für den Hintergrund «Glischs da Nadal»: 24.–26. Dezember (Gerätedatum); ?xmas zeigt ihn zur Vorschau
   window.dbzXmas = function () { var t = new Date(); return /[?&]xmas(=|&|$)/.test(location.search) || (t.getMonth() === 11 && t.getDate() >= 24 && t.getDate() <= 26); };
   // Hintergründe ohne eigenen Nummernknopf: kommen nur über «Fund casual» (?) ins Spiel. Wer den Zufall dort ausschaltet, behält den gezeigten.
-  window.dbzRndOnly = ['labA', 'soU', 'soN', 'soH', 'soR', 'soG', 'soV', 'soF', 'soL'];
+  window.dbzRndOnly = ['labA', 'soU', 'soN', 'soH', 'soR', 'soG', 'soV', 'soF'];
   window.dbzBg = function () {
     var b = d.body; if (!b || b.hasAttribute('data-shader')) return '';
     var set = (b.getAttribute('data-shader-set') || 'soA,soT,soK,soS').split(','), v = '', x = ''; try { v = localStorage.getItem('dbz-bg') || ''; x = localStorage.getItem('dbz-xmas') || ''; } catch (e) {}
