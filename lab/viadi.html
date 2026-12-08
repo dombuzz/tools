@@ -325,8 +325,11 @@ async function detail(h) {
       seen.add(url);
       const link = document.createElement('a');
       link.href = url; link.target = '_blank'; link.rel = 'noopener';
-      link.textContent = /\.tif$/i.test(url) ? 'Original (TIF, grond)' : /\.pdf$/i.test(url) ? 'Fegl da datas detaglià' :
-        /\.csv$/i.test(url) ? 'Metadatas' : /smapshot/.test(url) ? 'smapshot' : a.textContent.trim() || 'Dapli';
+      // Luftbilder haben zusätzlich ein Orthofoto und teils ein Kamera-Kalibrierungsprotokoll
+      link.textContent = /_op_\d+\.tif$/i.test(url) ? 'Ortofoto (TIF, grond)' : /\.tif$/i.test(url) ? 'Original (TIF, grond)' :
+        /calibration.*\.pdf$/i.test(url) ? 'Calibraziun da la camera (PDF)' : /\.pdf$/i.test(url) ? 'Fegl da datas detaglià' :
+        /\.csv$/i.test(url) ? 'Metadatas' : /smapshot/.test(url) ? 'smapshot' :
+        /map\.geo\.admin\.ch.*\.tif/i.test(url) ? 'Mussar l\'ortofoto sin la charta' : a.textContent.trim() || 'Dapli';
       nodes.push(link);
     });
     box.replaceChildren(...nodes);
