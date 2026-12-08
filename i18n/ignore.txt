@@ -290,3 +290,6 @@ Shift
 Full\ HD
 Play\+
 Play\+\ Images
+Far
+Far 16:9
+16:9
