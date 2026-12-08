@@ -79,12 +79,13 @@ button.ghost:hover{color:var(--text);background:var(--field)}
 .shot span{display:block;padding:5px 7px;font-size:.75rem;line-height:1.35}
 .foot{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
 /* Detailfenster */
-dialog{width:min(1000px,94vw);max-height:94vh;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);color:var(--text)}
+dialog{width:min(520px,94vw);max-height:94vh;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 dialog h2{font-size:1.05rem;margin:12px 0 0}
 dialog img{max-width:100%;max-height:62vh;display:block;margin:10px auto;border-radius:8px}
 dialog p{color:var(--muted);font-size:.85rem}
-dialog a{margin:0 14px 6px 0;display:inline-block;color:var(--accent);font-size:.9rem}
+.links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+dialog a{color:var(--accent);font-size:.86rem}
 /* Leaflet-Bedienelemente an Hell und Dunkel anpassen */
 .leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important}
 .leaflet-bar a,.leaflet-bar a:hover{background:var(--card);color:var(--text);border-bottom-color:var(--line)}
@@ -318,6 +319,9 @@ async function detail(h) {
       c.textContent = `Lieu da fotografar: ${h.point[0].toFixed(5)}, ${h.point[1].toFixed(5)}`;
       nodes.push(c);
     }
+    // Zwei Zeilen: oben Dateien, unten die Links auf die Karte von swisstopo
+    const files = document.createElement('div'), maps = document.createElement('div');
+    files.className = maps.className = 'links';
     const seen = new Set();
     doc.querySelectorAll('a[href]').forEach(a => {
       const url = new URL(a.getAttribute('href'), API).href;
@@ -330,8 +334,9 @@ async function detail(h) {
         /calibration.*\.pdf$/i.test(url) ? 'Calibraziun da la camera (PDF)' : /\.pdf$/i.test(url) ? 'Fegl da datas detaglià' :
         /\.csv$/i.test(url) ? 'Metadatas' : /smapshot/.test(url) ? 'smapshot' :
         /map\.geo\.admin\.ch.*\.tif/i.test(url) ? 'Mussar l\'ortofoto sin la charta' : a.textContent.trim() || 'Dapli';
-      nodes.push(link);
+      (new URL(url).hostname === 'map.geo.admin.ch' ? maps : files).append(link);
     });
+    nodes.push(files, maps);
     box.replaceChildren(...nodes);
   } catch (e) {
     box.replaceChildren(head, 'Impussibel da chargiar ils detagls.');
