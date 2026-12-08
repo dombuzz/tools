@@ -16,6 +16,8 @@ style.textContent = `#farPane .drop{margin-bottom:16px}
 #farPane .f-opts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
 #farPane input[type=color]{width:44px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--mono);cursor:pointer}
 #farPane input[type=range]{width:180px;accent-color:var(--accent)}
+#farPane .f-reset{padding:4px 10px;margin-left:-12px}
+#farPane .f-reset:disabled{opacity:.35;cursor:default}
 #farPane input[type=checkbox]{accent-color:var(--accent)}
 `;
 document.head.append(style);
@@ -47,6 +49,7 @@ root.innerHTML = `<div class="drop" id="fDrop" tabindex="0" role="button" aria-l
       </div>
     </div>
     <label class="field f-pos">Posiziun <input type="range" id="fPos" min="0" max="100" value="50"></label>
+    <button type="button" class="ghost f-reset" id="fReset" title="Reposiziunar" aria-label="Reposiziunar">↺</button>
     <label class="field"><input type="checkbox" id="fFrame"> <span>Allontanar il rom satigl</span></label>
     <label class="field">Grondezza export
       <select id="fSize">
@@ -57,8 +60,8 @@ root.innerHTML = `<div class="drop" id="fDrop" tabindex="0" role="button" aria-l
     </label>
     <label class="field">Format
       <select id="fType">
-        <option value="image/jpeg">JPG</option>
         <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPG</option>
       </select>
     </label>
   </div>
@@ -203,6 +206,7 @@ function show(){
   root.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', cur.mode === 'color' && cur.color === b.dataset.c));
   $('fColor').value = cur.color && cur.color !== 'transparent' ? cur.color : hex(cur.sides[0].color);
   $('fPos').value = cur.pos * 100;
+  $('fReset').disabled = cur.pos === .5;
   $('fFrame').checked = cur.cut;
   $('fFrame').closest('label').hidden = !cur.found;
   $('fInfo').textContent = `${c.width} × ${c.height}` + (cur.mode === 'auto' ? ' · Auto: ' + { color:'Colur', stretch:'Stender', blur:'Blur' }[mode] : '');
@@ -218,6 +222,8 @@ $('fMode').onclick = e => { const m = e.target.closest('button')?.dataset.m; if 
 root.querySelectorAll('[data-c]').forEach(b => b.onclick = () => set({ mode: 'color', color: b.dataset.c }));
 $('fColor').oninput = e => set({ mode: 'color', color: e.target.value });
 $('fPos').oninput = e => set({ pos: e.target.value / 100 });
+// zurück in die Mitte: Knopf oder Doppelklick auf den Regler
+$('fReset').onclick = $('fPos').ondblclick = () => set({ pos: .5 });
 $('fFrame').onchange = e => { if (!cur) return; cur.cut = e.target.checked; cur.trimmed = null; analyse(cur); show(); };
 
 function setPick(on){ picking = on; $('fPick').setAttribute('aria-pressed', on); $('fStage').classList.toggle('pick', on); }
