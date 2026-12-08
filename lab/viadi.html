@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="rm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="description" content="Fotos istoricas da swisstopo sin la charta: tge han ins vis da lez temp, e tge fotos mussan in tschert lieu?">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dombuzz Tools">
+<meta property="og:title" content="Viadi istoric cun Swisstopo">
+<meta property="og:description" content="Fotos istoricas da swisstopo sin la charta: tge han ins vis da lez temp, e tge fotos mussan in tschert lieu?">
+<meta property="og:url" content="https://tools.dombuzz.ch/lab/viadi">
+<meta property="og:image" content="https://tools.dombuzz.ch/og-hexagon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark light">
+<title>Viadi istoric cun Swisstopo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5.2 5.2 89.6 89.6'%3E%3Cpath d='M12 32h18l8-12h24l8 12h18v50H12z' fill='%23ff4d64' fill-opacity='.35' stroke='%23ff4d64' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='56' r='15' fill='none' stroke='%23ff4d64' stroke-width='8'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<style>
+/* Layout: wie die übrigen Lab-Tools, aber breiter, damit die Karte gross bleibt */
+:root{
+  --bg:#121214;--card:#1c1c1f;--field:#26262a;--text:#ececef;--muted:#9a9aa2;
+  --line:#2f2f34;--accent:#ff4d64;--accent-dark:#d93a50;color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1600px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{padding-right:44px}
+.homelink{display:inline-block;margin:0 0 8px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+h1 .acc{color:var(--accent)}
+.labbadge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(255,77,100,.45);border-radius:999px;padding:2px 10px;margin:0 0 0 8px;vertical-align:1px}
+.lead{color:var(--muted);margin:0;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;height:max(700px,calc(100vh - 170px))}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.mapcard{padding:0;overflow:hidden;min-height:0}
+/* eigener Stapel, damit Leaflet nicht über die Knöpfe oben rechts ragt */
+#map{height:100%;width:100%;position:relative;z-index:0;background:var(--field);font-family:inherit}
+input,button{font:inherit}
+input[type=search],input[type=number]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font-size:.9rem}
+input[type=search]{flex:1;min-width:0}
+input[type=number]{width:86px}
+button{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:8px 12px;font-size:.86rem;font-weight:600;cursor:pointer}
+button:hover{background:var(--accent-dark)}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+button.ghost:hover{color:var(--text);background:var(--field)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls{display:flex;flex-direction:column;gap:10px;flex:none}
+#hits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted)}
+#hits:empty{display:none}
+#hits button{width:100%;text-align:left;font-weight:400}
+#types{display:grid;grid-template-columns:1fr;gap:3px;font-size:.86rem}
+#types label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#types input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+#types i{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--muted)}
+.years{color:var(--muted);font-size:.86rem}
+.years label{display:flex;gap:6px;align-items:center}
+.seg{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{flex:1;background:transparent;color:var(--text);padding:7px 8px;font-size:.82rem}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.results{display:flex;flex-direction:column;flex:1;min-height:0;padding:0;overflow:hidden}
+#status{padding:10px 14px;color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--line)}
+#list{overflow:auto;flex:1;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;grid-auto-rows:max-content}
+.shot{display:flex;flex-direction:column;justify-content:flex-start;padding:0;overflow:hidden;text-align:left;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;font-weight:400}
+.foot button{flex:none;padding:6px 10px;font-size:.78rem}
+.shot:hover{background:var(--field);border-color:var(--accent)}
+.shot img{width:100%;height:110px;object-fit:cover;display:block;background:var(--line)}
+.shot span{display:block;padding:5px 7px;font-size:.75rem;line-height:1.35}
+.foot{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
+/* Detailfenster */
+dialog{width:min(1000px,94vw);max-height:94vh;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{font-size:1.05rem;margin:12px 0 0}
+dialog img{max-width:100%;max-height:62vh;display:block;margin:10px auto;border-radius:8px}
+dialog p{color:var(--muted);font-size:.85rem}
+dialog a{margin:0 14px 6px 0;display:inline-block;color:var(--accent);font-size:.9rem}
+/* Leaflet-Bedienelemente an Hell und Dunkel anpassen */
+.leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--card);color:var(--text);border-bottom-color:var(--line)}
+.leaflet-bar a:hover{color:var(--accent)}
+.leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--muted)}
+.leaflet-container .leaflet-control-attribution a{color:var(--text)}
+#map.see{cursor:crosshair}
+@media(max-width:860px){
+  .app{display:flex;flex-direction:column;height:auto}
+  .mapcard{order:-1;height:55vh;min-height:320px;flex:none}
+  .results{overflow:visible}
+  #list{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="homelink" href="/lab/">← Lab</a>
+    <h1>Viadi istoric cun <span class="acc">Swisstopo</span><span class="labbadge">Labor</span></h1>
+    <p class="lead">Tge han ins vis da lez temp?</p>
+  </header>
+
+  <div class="app">
+    <div class="side">
+      <section class="card controls">
+        <form id="search" class="row">
+          <input type="search" id="q" placeholder="Lieu u num local, p. ex. Maladers" aria-label="Lieu u num local">
+          <button>Tschertgar</button>
+        </form>
+        <ul id="hits"></ul>
+        <div id="types"></div>
+        <div class="row years">
+          <label>da <input type="number" id="from" value="1890"></label>
+          <label>fin <input type="number" id="to" value="2026"></label>
+        </div>
+        <div class="seg">
+          <button type="button" id="mView" aria-pressed="true">Lieus da fotografar en la charta</button>
+          <button type="button" id="mSee" aria-pressed="false">Tgi ha vis quest punct?</button>
+        </div>
+      </section>
+
+      <section class="card results">
+        <div id="status" role="status"></div>
+        <div id="list"></div>
+        <div class="foot">
+          <span>Funtauna: Uffizi federal da topografia swisstopo</span>
+          <button type="button" class="ghost" id="csv">Resultats sco CSV</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="card mapcard"><div id="map"></div></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <button type="button" class="ghost" id="close">Serrar</button>
+  <div id="detail"></div>
+</dialog>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>
+const API = 'https://api3.geo.admin.ch/rest/services/api';
+const MAXREQ = 120, MAXCARDS = 300, RADIUS_KM = 10, MINZOOM = 11;
+const $ = id => document.getElementById(id);
+const TYPES = [
+  ['terrestrische_aufnahmen', 'Fotos terrestras', '#6a3fd6'],
+  ['luftbilder_schraegaufnahmen', 'Fotos aviaticas obliquas', '#e07b00'],
+  ['luftbilder_schwarzweiss', 'Fotos aviaticas nair-alv', '#0067b1'],
+  ['luftbilder_farbe', 'Fotos aviaticas da colur', '#1a8a3a'],
+  ['luftbilder_infrarot', 'Fotos aviaticas infracotschnas', '#b0006d']
+].map(([key, name, color]) => ({id: 'ch.swisstopo.lubis-' + key, name, color, oblique: key.includes('schraeg')}));
+TYPES.forEach(t => {
+  const label = document.createElement('label'), box = document.createElement('input'), dot = document.createElement('i');
+  box.type = 'checkbox'; box.checked = true; box.onchange = () => load();
+  dot.style.background = t.color;
+  label.append(box, dot, t.name);
+  $('types').append(label);
+  t.box = box;
+});
+
+const map = L.map('map', {zoomControl: false}).setView([46.8508, 9.5320], 12);
+L.control.zoom({zoomInTitle: 'Engrondir', zoomOutTitle: 'Empitschnir'}).addTo(map);
+L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
+  {maxZoom: 18, attribution: '© swisstopo'}).addTo(map);
+const canvas = L.canvas({padding: .3});
+const dots = L.layerGroup().addTo(map), shape = L.layerGroup().addTo(map), pin = L.layerGroup().addTo(map);
+
+let mode = 'view', target = null, shown = [], run = 0, ctrl = null;
+
+function parts(f) {
+  const g = f.geometry, list = g.type === 'GeometryCollection' ? g.geometries : [g];
+  const point = list.find(x => x.type === 'Point');
+  const polys = list.flatMap(x => x.type === 'Polygon' ? [x.coordinates] : x.type === 'MultiPolygon' ? x.coordinates : []);
+  return {point: point && [point.coordinates[1], point.coordinates[0]], polys};
+}
+function inRing(x, y, r) {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const sees = (polys, ll) => polys.some(p => inRing(ll.lng, ll.lat, p[0]) && !p.slice(1).some(h => inRing(ll.lng, ll.lat, h)));
+
+// Das Datumsfeld heisst je nach Layer anders
+function date(p) {
+  const d = String(p.flugdatum || p.flightdate || p.acquired || '');
+  const m = d.match(/^(\d{4})(\d{2})(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : d || String(p.bgdi_flugjahr || 'senza data');
+}
+const title = p => [p.station, p.ort].filter(Boolean).join(' · ') || 'Foto';
+
+// Blättern mit offset liefert bei swisstopo Doppelte und lässt Treffer aus.
+// Darum: bei vollem Ergebnis (200) den Ausschnitt vierteln und nach ID zusammenführen.
+async function query(type, bounds, signal) {
+  const found = new Map();
+  let queue = [[bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth(), 0]];
+  let requests = 0, capped = false;
+  while (queue.length) {
+    if (requests >= MAXREQ) { capped = true; break; }
+    const batch = queue.splice(0, 6);
+    requests += batch.length;
+    await Promise.all(batch.map(async ([w, s, e, n, depth]) => {
+      const bb = [w, s, e, n].map(v => v.toFixed(5)).join(',');
+      const u = `${API}/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=${bb}&sr=4326&layers=all:${type.id}` +
+        `&tolerance=0&mapExtent=${bb}&imageDisplay=1000,800,96&returnGeometry=true&geometryFormat=geojson&limit=200`;
+      const r = await fetch(u, {signal});
+      if (!r.ok) throw new Error('swisstopo respunda cun l\'errur ' + r.status);
+      const res = (await r.json()).results || [];
+      res.forEach(f => found.set(f.id, f));
+      if (res.length < 200) return;
+      if (depth >= 5) { capped = true; return; }
+      const mx = (w + e) / 2, my = (s + n) / 2, d = depth + 1;
+      queue.push([w, s, mx, my, d], [mx, s, e, my, d], [w, my, mx, n, d], [mx, my, e, n, d]);
+    }));
+  }
+  return {all: [...found.values()], capped};
+}
+
+async function load() {
+  const mine = ++run;
+  ctrl?.abort(); ctrl = new AbortController();
+  const clear = msg => { shown = []; dots.clearLayers(); shape.clearLayers(); $('list').replaceChildren(); $('status').textContent = msg; };
+  let bounds;
+  if (mode === 'see') {
+    if (!target) return clear('Clicca sin la charta: tge fotos mussan quest lieu?');
+    bounds = target.toBounds(RADIUS_KM * 2000);
+  } else {
+    if (map.getZoom() < MINZOOM) return clear('Zoomar pli datiers per chargiar fotos.');
+    bounds = map.getBounds();
+  }
+  // Schrägaufnahmen haben keine Bildfläche, nur einen Punkt
+  const types = TYPES.filter(t => t.box.checked && !(mode === 'see' && t.oblique));
+  if (!types.length) return clear('Tscherner almain ina sort da fotos.');
+  $('status').textContent = 'Chargel …';
+  try {
+    const results = await Promise.all(types.map(async type => ({type, ...await query(type, bounds, ctrl.signal)})));
+    const all = results.flatMap(r => r.all.map(f => ({f, type: r.type})));
+    const capped = results.some(r => r.capped);
+    if (mine !== run) return;
+    const from = +$('from').value || 0, to = +$('to').value || 9999;
+    shown = all.map(({f, type}) => ({f, type, ...parts(f)})).filter(h => {
+      const y = h.f.properties.bgdi_flugjahr;
+      return (!y || (y >= from && y <= to)) && (mode !== 'see' || sees(h.polys, target));
+    }).sort((a, b) => (a.f.properties.bgdi_flugjahr || 0) - (b.f.properties.bgdi_flugjahr || 0));
+    render(capped);
+  } catch (e) {
+    if (e.name !== 'AbortError' && mine === run) clear('Errur cun chargiar: ' + e.message);
+  }
+}
+
+function highlight(h) {
+  shape.clearLayers();
+  h.polys.forEach(p => L.polygon(p.map(r => r.map(c => [c[1], c[0]])), {color: '#d6002a', weight: 1, fillOpacity: .22, interactive: false}).addTo(shape));
+  if (h.point) L.circleMarker(h.point, {radius: 9, color: '#d6002a', weight: 3, fill: false, interactive: false}).addTo(shape);
+}
+
+function render(capped) {
+  dots.clearLayers(); shape.clearLayers();
+  // Karten gleichmässig auf die Typen verteilen, damit keiner den andern verdrängt
+  const per = {}, listed = new Set();
+  shown.forEach(h => (per[h.type.id] ||= []).push(h));
+  const queues = Object.values(per);
+  for (let i = 0; listed.size < Math.min(MAXCARDS, shown.length); i++) queues.forEach(q => { if (q[i] && listed.size < MAXCARDS) listed.add(q[i]); });
+  const cards = shown.map(h => {
+    const p = h.f.properties;
+    if (h.point) L.circleMarker(h.point, {renderer: canvas, radius: 5, color: '#fff', weight: 1, fillColor: h.type.color, fillOpacity: .85, bubblingMouseEvents: false})
+      .on('mouseover', () => highlight(h)).on('click', () => detail(h)).addTo(dots);
+    if (!listed.has(h)) return null;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'shot';
+    b.style.borderTop = `4px solid ${h.type.color}`;
+    const img = new Image();
+    img.loading = 'lazy'; img.alt = '';
+    img.src = `https://api3.geo.admin.ch/featureattachments/${h.type.id}/${h.f.id}/${h.f.id}.jpg`;
+    const s = document.createElement('span');
+    s.textContent = `${date(p)} · ${p.station || p.ort ? title(p) : h.type.name}`;
+    b.append(img, s);
+    b.onmouseenter = () => highlight(h);
+    b.onclick = () => detail(h);
+    return b;
+  });
+  $('list').replaceChildren(...cards.filter(Boolean));
+  $('status').textContent = `${shown.length} ${shown.length === 1 ? 'foto' : 'fotos'}` +
+    (mode === 'see' ? (shown.length === 1 ? ' che mussa quest punct' : ' che mussan quest punct') : '') +
+    (shown.length ? ': ' + queues.map(q => `${q.length} ${q[0].type.name}`).join(', ') : '') +
+    (shown.length > MAXCARDS ? `. La glista mussa ${MAXCARDS}, restrenscher ils onns u las sorts` : '') +
+    (capped ? ' (betg cumplet, zoomar pli datiers)' : '');
+}
+
+async function detail(h) {
+  highlight(h);
+  const p = h.f.properties, box = $('detail');
+  box.textContent = 'Chargel …';
+  $('dlg').showModal();
+  const head = document.createElement('h2');
+  head.textContent = `${p.station || p.ort ? title(p) : h.type.name}, ${date(p)}`;
+  try {
+    const r = await fetch(`${API}/MapServer/${h.type.id}/${h.f.id}/htmlPopup?lang=rm`);
+    if (!r.ok) throw new Error(r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const nodes = [head];
+    const src = doc.querySelector('img')?.getAttribute('src');
+    if (src) { const img = new Image(); img.alt = title(p); img.src = new URL(src, API).href; nodes.push(img); }
+    if (h.point) {
+      const c = document.createElement('p');
+      c.textContent = `Lieu da fotografar: ${h.point[0].toFixed(5)}, ${h.point[1].toFixed(5)}`;
+      nodes.push(c);
+    }
+    const seen = new Set();
+    doc.querySelectorAll('a[href]').forEach(a => {
+      const url = new URL(a.getAttribute('href'), API).href;
+      if (!url.startsWith('https://') || seen.has(url)) return;
+      seen.add(url);
+      const link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = /\.tif$/i.test(url) ? 'Original (TIF, grond)' : /\.pdf$/i.test(url) ? 'Fegl da datas detaglià' :
+        /\.csv$/i.test(url) ? 'Metadatas' : /smapshot/.test(url) ? 'smapshot' : a.textContent.trim() || 'Dapli';
+      nodes.push(link);
+    });
+    box.replaceChildren(...nodes);
+  } catch (e) {
+    box.replaceChildren(head, 'Impussibel da chargiar ils detagls.');
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  $('mView').setAttribute('aria-pressed', m === 'view');
+  $('mSee').setAttribute('aria-pressed', m === 'see');
+  $('map').classList.toggle('see', m === 'see');
+  if (m === 'view') { target = null; pin.clearLayers(); }
+  load();
+}
+$('mView').onclick = () => setMode('view');
+$('mSee').onclick = () => setMode('see');
+map.on('click', e => {
+  if (mode !== 'see') return;
+  target = e.latlng;
+  pin.clearLayers();
+  L.circleMarker(target, {radius: 8, color: '#fff', weight: 3, fillColor: '#d6002a', fillOpacity: 1, interactive: false}).addTo(pin);
+  load();
+});
+let timer;
+map.on('moveend', () => { if (mode === 'view') { clearTimeout(timer); timer = setTimeout(load, 350); } });
+['from', 'to'].forEach(id => $(id).onchange = load);
+$('close').onclick = () => $('dlg').close();
+
+$('search').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('q').value.trim();
+  if (!text) return;
+  try {
+    const r = await fetch(`${API}/SearchServer?type=locations&sr=4326&limit=5&searchText=${encodeURIComponent(text)}`);
+    const res = (await r.json()).results || [];
+    $('hits').replaceChildren(...res.map(x => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'ghost';
+      b.textContent = new DOMParser().parseFromString(x.attrs.label, 'text/html').body.textContent;
+      b.onclick = () => { $('hits').replaceChildren(); map.setView([x.attrs.lat, x.attrs.lon], 13); };
+      li.append(b); return li;
+    }));
+    if (!res.length) $('hits').textContent = 'Chattà nagut.';
+  } catch { $('hits').textContent = 'La tschertga na funcziuna betg.'; }
+};
+
+$('csv').onclick = () => {
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&")}"`;
+  const rows = [['id', 'sort', 'data', 'lieu', 'staziun', 'lat', 'lon'], ...shown.map(h => [h.f.id, h.type.name, date(h.f.properties), h.f.properties.ort, h.f.properties.station, h.point?.[0], h.point?.[1]])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\n')], {type: 'text/csv'}));
+  a.download = 'viadi-istoric.csv';
+  a.click();
+};
+load();
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>
