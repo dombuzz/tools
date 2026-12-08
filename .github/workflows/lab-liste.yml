@@ -1,0 +1,34 @@
+name: Lab-Liste
+# Erzeugt lab/liste.json (Liste für das Dropdown auf /lab) neu, wenn sich HTML-Dateien im Ordner lab ändern.
+on:
+  push:
+    branches: [main]
+    paths: ['lab/*.html']
+  workflow_dispatch:
+concurrency:
+  group: lab-liste
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: lab/liste.json erzeugen
+        run: python3 .github/scripts/lab-liste.py
+      - name: Änderung einchecken
+        run: |
+          if [ -n "$(git status --porcelain lab/liste.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lab/liste.json
+            git commit -m "Lab-Liste neu erzeugt"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "lab/liste.json ist aktuell"
+          fi

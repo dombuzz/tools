@@ -113,12 +113,22 @@
   const sel = document.getElementById('tools'), msg = document.getElementById('msg'), meta = document.getElementById('meta');
   const pretty = f => f.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 
+  // Liste: bevorzugt die fertige Datei liste.json (wird bei jedem Push per GitHub Action erzeugt, kein Limit).
+  // Ersatz, falls sie fehlt: GitHub-API (maximal 60 Anfragen pro Stunde und IP, danach HTTP 403).
+  async function fileList() {
+    try {
+      const r = await fetch(`/${FOLDER}/liste.json`, { cache: 'no-cache' });
+      if (r.ok) { const l = await r.json(); if (Array.isArray(l)) return l; }
+    } catch (e) { /* weiter mit dem Ersatz */ }
+    const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${FOLDER}?ref=${BRANCH}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return (await res.json()).filter(f => f.type === 'file');
+  }
+
   async function load() {
     try {
-      const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${FOLDER}?ref=${BRANCH}`);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const files = (await res.json())
-        .filter(f => f.type === 'file' && /\.html?$/i.test(f.name) && !HIDE.includes(f.name))
+      const files = (await fileList())
+        .filter(f => /\.html?$/i.test(f.name) && !HIDE.includes(f.name))
         .map(f => ({ url: f.name.replace(/\.html?$/i, ''), title: NAMES[f.name] || pretty(f.name), kb: Math.round(f.size / 1024) }))
         .sort((a, b) => a.title.localeCompare(b.title, 'de'));
 
