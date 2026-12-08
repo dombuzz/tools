@@ -361,9 +361,8 @@
     '/social/profil': ['Metter il maletg directamain en la surfatscha (trair, zoomar), endatar il citat, il num ed il text.', 'Exportar omaduas paginas sco PNG (1080 × 1350).'],
     '/social/newsdaldi': ['Metter il maletg directamain en la surfatscha (trair, zoomar), endatar ils texts e tscherner la colur.', 'Exportar sco PNG (1080 × 1350).'],
     '/social/mument': ['Trair la foto en la surfatscha, tscherner il visual e fixar il retagl.', 'Exportar sco PNG (1080 × 1350).'],
-    '/maletgs': ['«Clerezza + colurs» curregia clerezza e colurs, «Rotar + drizzar» drizza l’orizont e la perspectiva.', '«Collascha» unescha 2 u 3 maletgs en 16:9 u 1:1, «Layers» metta overlays e logos sur il maletg.', 'Tip: Ils maletgs chargiads restan en il «Parcadi» e stattan a disposiziun en tut ils tabs.'],
+    '/maletgs': ['«Clerezza + colurs» curregia clerezza e colurs, «Rotar + drizzar» drizza l’orizont e la perspectiva.', '«Collascha» unescha 2 u 3 maletgs en 16:9 u 1:1, «Layers» metta overlays e logos sur il maletg.', '«Far 16:9» fa 16:9 or d’in maletg senza tagliar: il funs vegn schlargià automaticamain u cun ina colur tschernida.', 'Tip: Ils maletgs chargiads restan en il «Parcadi» e stattan a disposiziun en tut ils tabs.'],
     '/Resizer2000': ['Trair in u plirs maletgs en la surfatscha u tutgar per tscherner.', 'Tscherner format e qualitad – ils maletgs vegnan reducids sin 2000 px a la vart lunga e telechargiads.', 'Tip: Maletgs che èn gia pli pitschens na vegnan betg engrondids.'],
-    '/far16-9': ['Trair in u plirs maletgs en la surfatscha: «Auto» tschertga sez co schlargiar il funs.', 'Midar a «Colur», «Stender» u «Blur»; cun la «Pipetta» pos ti prender ina colur ord il maletg.', 'Tip: Cun «Posiziun» spostas ti il maletg, per exempel per far plazza per in text.'],
     '/Plan': ['Chargiar il plan da lavur actual (PDF) – dal computer u cun il bookmarklet directamain da SharePoint.', 'Tscherner la redacziun e la perioda; opziunalmain marcar ina persuna per vesair ses servetschs.', 'Il plan na vegn betg memorisà – chargiar mintga giada la versiun actuala.'],
     '/artitgel': ['Integrar in link dal CMS, in link URN u l’URL d’in artitgel publitgà.', 'Il tool mussa ils auters links – era per artitgels che n’èn anc betg publitgads.', 'Tip: Uschia pos ti trametter links che funcziunan per il newsletter u social media gia avant la publicaziun.'],
     '/audio-recorder': ['Tscherner la funtauna: in tab dal browser, il tun dal sistem u in apparat audio, lura «Colliar la funtauna».', 'Mono u stereo tscherner e cumenzar la registraziun – ella vegn arcunada sco WAV (48 kHz, 16 bit).', 'Tip: Tar in tab dal browser en il dialog activar «Tab-Audio teilen» e betg serrar il tab durant la registraziun.'],
@@ -411,7 +410,7 @@ window.dbzCid = function () {
 // Sprachwahl Rumantsch ⇄ Deutsch: runder Knopf in der oberen Reihe neben dem Zahnrad (klappt mit den übrigen Knöpfen aus),
 // nur auf Seiten mit deutscher Fassung (/de/…). Die Liste muss mit i18n/pages.py übereinstimmen (build_de.py prüft das).
 (function () {
-  var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'far16-9', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
+  var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
   var d = document, p = location.pathname, isDe = /^\/de(\/|$)/.test(p);
   var rest = p.replace(/^\/de(?=\/|$)/, '') || '/', page = rest.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '') || 'index';
   if (DE_PAGES.indexOf(page) < 0) return;

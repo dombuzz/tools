@@ -31,7 +31,7 @@ const ALLOWED_ORIGINS = ['https://tools.dombuzz.ch'];
 const TOOL_NAME = /^[A-Za-z0-9_-]{1,40}$/;
 // Anzeigenamen (für Widgets); unbekannte Tools erscheinen mit ihrer Kennung
 const NAMES = { 'info': 'Infus & datas', 'random': 'Random (fund or d’ina cifra)',
-  'rtr-picture': 'RTR Picture-downloader', 'visual': 'Magazin / Il di', 'social': 'Social (survista)', 'play': 'Play+ (survista)', 'play-images': 'Play+ · Images', 'maletgs': 'Elavurar maletgs', 'Resizer2000': 'Resizer 2000', 'far16-9': 'Far 16:9',
+  'rtr-picture': 'RTR Picture-downloader', 'visual': 'Magazin / Il di', 'social': 'Social (survista)', 'play': 'Play+ (survista)', 'play-images': 'Play+ · Images', 'maletgs': 'Elavurar maletgs', 'Resizer2000': 'Resizer 2000',
   'Plan': 'Plans da teams', 'persunal': 'Persunal', 'segnapaginas': 'Segnapaginas', 'artitgel': "Links d'artitgels", 'artitgel-challenge': 'Artitgel-challenge', 'audio-recorder': 'Audio-Recorder', 'srt2ttml': 'SRT → TTML', 'studio': 'Subtitle Studio', 'social-verticals': 'Social · Verticals',
   'data': 'Memorisar grafica Datawrapper', 'votaziuns': 'Graficas dumengias da votaziuns', 'avis-votelec': 'Avis sin votaziuns ed elecziuns', 'votEmbed': 'Chartas embed (VeWork)', 'tschertga': 'Tschertga rtr.ch',
   'lab-csv': 'CSV-Analisa', 'lab-plan2geo': 'Plan → GeoJSON', 'lab-idioms': 'Pleds en ils idioms',
@@ -48,7 +48,7 @@ const NAMES = { 'info': 'Infus & datas', 'random': 'Random (fund or d’ina cifr
 // «Höhenprofil»: die Zahlen der früheren Adresse /lab/profil gehören zu /lab/hoehenprofil
 // «Elavurar maletgs»: die Einzeltools im Hintergrund (/colurs, /rotar, /ebenas) und die frühere Adresse /layers zählen zu /maletgs
 // «Subtitle Studio»: die früheren Einzeltools /spustar, /cumparegliar und /subs zählen zu /studio
-const GROUP = { 'vework-embed': 'votEmbed', PlanOnline: 'Plan', PlanNewsdesk: 'Plan', PlanRadio: 'Plan', PlanTelevisiun: 'Plan', PlanOnDemand: 'Plan', 'artitgel-beta': 'artitgel', mument: 'social-mument', 'lab-novitads': 'social-newsdaldi', 'social-novitads': 'social-newsdaldi', 'lab-profil': 'lab-hoehenprofil', layers: 'maletgs', collage: 'maletgs', colurs: 'maletgs', rotar: 'maletgs', ebenas: 'maletgs', spustar: 'studio', cumparegliar: 'studio', subs: 'studio' };
+const GROUP = { 'vework-embed': 'votEmbed', PlanOnline: 'Plan', PlanNewsdesk: 'Plan', PlanRadio: 'Plan', PlanTelevisiun: 'Plan', PlanOnDemand: 'Plan', 'artitgel-beta': 'artitgel', mument: 'social-mument', 'lab-novitads': 'social-newsdaldi', 'social-novitads': 'social-newsdaldi', 'lab-profil': 'lab-hoehenprofil', layers: 'maletgs', 'far16-9': 'maletgs', collage: 'maletgs', colurs: 'maletgs', rotar: 'maletgs', ebenas: 'maletgs', spustar: 'studio', cumparegliar: 'studio', subs: 'studio' };
 const grp = t => GROUP[t] || t;
 // SQL-Ausdruck, der die Roh-Kennung der Seite auf ihre Gruppe abbildet (wie grp, für COUNT(DISTINCT …) über zusammengezählte Seiten)
 const GROUP_CASE = 'CASE tool ' + Object.entries(GROUP).map(([k, v]) => `WHEN '${k.replace(/'/g, "''")}' THEN '${v.replace(/'/g, "''")}'`).join(' ') + ' ELSE tool END';

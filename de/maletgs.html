@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus maletgs.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=31849734"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=86f1aa37"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -326,7 +326,7 @@
 <div class="container">
   <a class="homelink" href="/">← Tools</a>
   <h1>Elavurar <span class="acc">maletgs</span></h1>
-  <p class="subtitle">Fin a 5 layers cun agens maletgs ed overlays. Successiun adattabla, rotar, drizzar, curreger la perspectiva e las colurs per layer. Collascha cun 2 fin 5 maletgs en 16:9 u 1:1. Export sco PNG en grondezza standard u en resoluziun originala.</p>
+  <p class="subtitle">Fin a 5 layers cun agens maletgs ed overlays. Successiun adattabla, rotar, drizzar, curreger la perspectiva e las colurs per layer. Collascha cun 2 fin 5 maletgs en 16:9 u 1:1. Export sco PNG en grondezza standard u en resoluziun originala. «Far 16:9» senza tagliar.</p>
 
   <div class="card">
     <div class="toolbar" id="colToolbar" hidden>
@@ -378,6 +378,7 @@
       <button type="button" role="tab" data-tab="1" aria-selected="false">Rotar <em>+</em> drizzar</button>
       <button type="button" role="tab" data-tab="3" aria-selected="false">Collascha</button>
       <button type="button" role="tab" data-tab="2" aria-selected="false">Layers <span class="tcount" id="tcount"></span></button>
+      <button type="button" role="tab" data-tab="4" aria-selected="false">Far <em>16:9</em></button>
     </div>
     <div class="histbar">
       <button type="button" class="ghost hb" id="undoBtn" title="Pass enavos (Ctrl/Cmd+Z)" aria-label="Pass enavos" disabled>↶ <span>Pass enavos</span></button>
@@ -385,6 +386,8 @@
       <button type="button" class="ghost hb" id="baBtn" aria-pressed="false" title="Tegnair smatgà per vesair il maletg avant l'elavuraziun (u tegnair smatgà la tasta A)" aria-label="Avant / suenter"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg> <span>Avant / suenter</span></button>
     </div>
     </div>
+
+    <div id="farPane" hidden></div>
 
     <div class="work" id="layWork">
       <div>
@@ -574,6 +577,7 @@
   <input type="file" id="cFile" accept="image/*,.heic,.heif" multiple hidden>
 </div>
 
+<script src="/far169.js"></script>
 <script>
 const MAX = 5;
 let before = false;   // «Avant / suenter»: Original zeigen, solange gedrückt
@@ -1201,6 +1205,7 @@ function hasAlpha(im){
   return false;
 }
 function addFile(file, label){
+  if (farOn()) return far169.handle([file]).then(() => true);
   return new Promise(res => {
     if (layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return res(false); }
     if (!file || !file.type.startsWith('image/')) { setMsg('Quai n\'è nagin file da maletg.', true); return res(false); }
@@ -1244,7 +1249,7 @@ stage.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; 
 document.addEventListener('paste', e => {
   if (e.target === urlInput) return;          // Einfügen ins Linkfeld normal behandeln
   const files = [...e.clipboardData.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
-  if (files.length) { if (colOn()) colAddFiles(files); else addFiles(files); return; }
+  if (files.length) { if (farOn()) far169.handle(files); else if (colOn()) colAddFiles(files); else addFiles(files); return; }
   const txt = (e.clipboardData.getData('text') || '').trim();
   if (/^https?:\/\//i.test(txt) || /^\/.*\/cms\/images\//i.test(txt)){ urlInput.value = txt; loadFromUrl(txt); }
 });
@@ -1303,7 +1308,7 @@ async function loadFromUrl(raw){
   const my = ++urlToken;
   const v = (raw || '').trim();
   if (!v) return;
-  if (!colOn() && layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return; }
+  if (!colOn() && !farOn() && layers.length >= MAX) { setMsg(`Maximalmain ${MAX} layers.`, true); return; }
   const say = colOn() ? colMsg : setMsg;
   let res = convertOne(v);
   say('Chargel il maletg…');
@@ -1539,7 +1544,24 @@ const tabBtns = [...document.querySelectorAll('.tabs [data-tab]')], panes = [...
 let curTab = 0;
 const colOn = () => curTab === 3;
 // Statistik: ein Export aus dem Tab Collascha zählt als «collage» (gehört zur Gruppe maletgs; dient der Zeitersparnis im Dashboard)
-window.dbzUseTool = () => colOn() ? 'collage' : null;
+window.dbzUseTool = () => colOn() ? 'collage' : farOn() ? 'far16-9' : null;
+const farOn = () => curTab === 4;
+// Aktiven Layer mit Bearbeitung (Drehen, Perspektive, Farben, Begradigen) für «Far 16:9» in voller Grösse
+function farFromLayers(){
+  const L = active;
+  if (!L) return;
+  const key = JSON.stringify([L.q, L.fh, L.fv, L.pv, L.ph, L.gq, L.col, rad(L)]);
+  const src = srcFull(L), [w, h] = dimsOf(src), a = rad(L);
+  // beim Begradigen: grösstes Rechteck ohne leere Ecken (gleiches Seitenverhältnis)
+  const co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a));
+  const k = Math.min(w / (w * co + h * si), h / (w * si + h * co));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const cx = c.getContext('2d', { willReadFrequently:true });
+  cx.imageSmoothingQuality = 'high';
+  cx.translate(c.width / 2, c.height / 2); cx.rotate(a); cx.drawImage(src, -w / 2, -h / 2, w, h);
+  if (!isNeutral(L.col)) cx.putImageData(process(cx.getImageData(0, 0, c.width, c.height), L.col), 0, 0);
+  far169.fromLayer(L.id, key, L.name, c);
+}
 // Bearbeitung («Clerezza + colurs», «Rotar + drizzar») gilt für den Layer oder – nach «Collascha» – für die gewählte Part
 let ectx = 'layers';
 const editTarget = () => ectx === 'collage' ? (typeof colSel === 'function' ? colSel() : null) : active;
@@ -1547,10 +1569,12 @@ const isCell = A => !!(A && A.orig);
 function setTab(i){
   curTab = i;
   if (i === 3) ectx = 'collage'; else if (i === 2) ectx = 'layers';
-  const colView = i === 3 || ectx === 'collage';
+  const far = i === 4, colView = !far && (i === 3 || ectx === 'collage');
   tabBtns.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === String(i)));
   panes.forEach(p => p.hidden = p.dataset.pane !== String(i));
-  ['layToolbar', 'layWork', 'layHint', 'layActions'].forEach(id => $(id).hidden = colView);
+  ['layToolbar', 'layWork', 'layHint', 'layActions'].forEach(id => $(id).hidden = colView || far);
+  $('farPane').hidden = !far;
+  document.querySelector('.histbar').hidden = far;
   $('colToolbar').hidden = !(i === 3);
   $('collage').hidden = !colView;
   $('baBtn').hidden = i === 3;   // «Avant / suenter» nicht in der Collascha-Ansicht
@@ -1562,6 +1586,7 @@ function setTab(i){
     else if (p.parentNode !== $('laySide')) $('laySide').insertBefore(p, p2);
   });
   if (i === 3 && window.colFromLayers) colFromLayers();
+  if (far) farFromLayers();
   if (typeof colSel === 'function') syncEdit();
   updateTabLink();
   try { localStorage.setItem('layers-tab', i); } catch(e){}
@@ -1579,9 +1604,9 @@ window.addEventListener('resize', updateTabLink);
 tabBtns.forEach(b => b.onclick = () => setTab(+b.dataset.tab));
 document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => setTab(ectx === 'collage' ? 3 : +b.dataset.goto));
 document.querySelectorAll('[data-etab]').forEach(b => b.onclick = () => setTab(+b.dataset.etab));
-try { const s = localStorage.getItem('layers-tab'); if (s !== null && /^[0-3]$/.test(s)) setTab(+s); } catch(e){}
+try { const s = localStorage.getItem('layers-tab'); if (s !== null && /^[0-4]$/.test(s)) setTab(+s); } catch(e){}
 // Direktlink auf einen Tab, z. B. /maletgs?tab=collascha (bzw. /collascha)
-{ const t = { colurs:0, rotar:1, layers:2, collascha:3 }[(new URLSearchParams(location.search).get('tab') || '').toLowerCase()]; if (t !== undefined) setTab(t); }
+{ const t = { colurs:0, rotar:1, layers:2, collascha:3, 'far16-9':4 }[(new URLSearchParams(location.search).get('tab') || '').toLowerCase()]; if (t !== undefined) setTab(t); }
 const vals0 = A => ({ ...newCol(), ...A.col });
 function syncEdit(){
   const A = editTarget(), on = !!A && !A.locked, col = ectx === 'collage';
@@ -2502,13 +2527,13 @@ const typing = t => t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y')){
-    if (typing(e.target)) return;
+    if (typing(e.target) || farOn()) return;
     e.preventDefault();
     if (!gModal.hidden){ if (k === 'z' && !e.shiftKey){ gLines.pop(); gDraw(); } return; }
     if (k === 'y' || e.shiftKey) redo(); else undo();
     return;
   }
-  if (k === 'a' && curTab !== 3 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !typing(e.target) && gModal.hidden) setBefore(true);
+  if (k === 'a' && curTab < 3 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !typing(e.target) && gModal.hidden) setBefore(true);
 });
 document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'a') setBefore(false); });
 histUI();
