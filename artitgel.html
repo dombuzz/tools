@@ -95,7 +95,7 @@ input.txt:focus{border-color:var(--accent)}
       <dl>
         <dt>Prevista</dt><dd>Prevista da l'artitgel en il CMS – be cun login dal CMS.</dd>
         <dt>Elavurar</dt><dd>L'artitgel en il CMS per elavurar – be cun login dal CMS.</dd>
-        <dt>URN-Link</dt><dd>Link permanent cun l'ID (rtr.ch/article/…). Cumpara empè dal «Link uffizial», uschè ditg che l'artitgel n'è anc betg publitgà – per newsletters e posts da social media planisads.</dd>
+        <dt>URN-Link</dt><dd>Link permanent cun l'ID (rtr.ch/article/… u srf.ch/article/…). Cumpara empè dal «Link uffizial», uschè ditg che l'artitgel n'è anc betg publitgà – per newsletters e posts da social media planisads.</dd>
         <dt>Link uffizial</dt><dd>La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà.</dd>
       </dl>
       <p>Cun ina URL publica sco input mussa il tool be «Prevista» ed «Elavurar».</p>
@@ -104,7 +104,7 @@ input.txt:focus{border-color:var(--accent)}
 </main>
 <script>
 (() => {
-  const NORA = 'https://nora.srfdigital.ch', RTR = 'https://www.rtr.ch', DEF = 'rtr_cultura';
+  const NORA = 'https://nora.srfdigital.ch', DEF = 'rtr_cultura';
   const API = 'https://fragrant-grass-c193.zappa-pfadi.workers.dev/artitgel';
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
   const SECRE = /\/ui\/([A-Za-z0-9_-]+)\/(?:articles|preview\/article)\//;
@@ -120,11 +120,11 @@ input.txt:focus{border-color:var(--accent)}
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
   let tab = get('dbz-artitgel-tab', 'text'); if (!HINT[tab] || tab === 'urn') tab = 'text';
-  let id = '', portal = DEF, text = '', textState = '', title = '', kind = '', seq = 0, lastErr = '';
+  let site = 'rtr', id = '', portal = DEF, text = '', textState = '', title = '', kind = '', seq = 0, lastErr = '';
 
   const link = k => {
     const s = encodeURIComponent(portal);
-    return k === 'edit' ? `${NORA}/ui/${s}/articles/${id}` : k === 'preview' ? `${NORA}/ui/${s}/preview/article/${id}` : k === 'text' ? text : `${RTR}/article/${id}`;
+    return k === 'edit' ? `${NORA}/ui/${s}/articles/${id}` : k === 'preview' ? `${NORA}/ui/${s}/preview/article/${id}` : k === 'text' ? text : `https://www.${site}.ch/article/${id}`;
   };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function say(html, warn) { const s = $('status'); s.innerHTML = html; s.classList.toggle('warn', !!warn); }
@@ -136,11 +136,12 @@ input.txt:focus{border-color:var(--accent)}
   async function lookup(q, my) {
     textState = 'wait'; paint();
     try {
-      const r = await fetch(API + '?u=' + encodeURIComponent(q));
+      const r = await fetch(API + '?u=' + encodeURIComponent(q) + (site === 'srf' ? '&s=srf' : ''));
       const d = await r.json();
       if (my !== seq) return null;
       if (!r.ok || d.error) { textState = 'none'; lastErr = d.error ? d.error + (d.status ? ' · HTTP ' + d.status : '') : 'HTTP ' + r.status; paint(); return null; }
       text = d.url || ''; title = d.title || ''; textState = text ? 'ok' : 'none';
+      if (d.site) site = d.site;
       if (d.portal && portal === DEF && kind === 'text') portal = d.portal; // Portal aus dem Artikel (für CMS-Links)
       return d;
     } catch (e) { if (my === seq) { textState = 'err'; paint(); } return null; }
@@ -149,11 +150,12 @@ input.txt:focus{border-color:var(--accent)}
   async function parse() {
     const my = ++seq;
     const t = $('inp').value.trim();
-    id = ''; text = ''; title = ''; textState = ''; portal = DEF;
+    id = ''; text = ''; title = ''; textState = ''; portal = DEF; site = 'rtr';
     if (!t) { say(''); $('result').hidden = true; return; }
     const m = UUID.exec(t);
     if (!m) {
-      if (/^https?:\/\/(www\.)?rtr\.ch\/./i.test(t)) { // URL cun text: ID via Worker aus dem Quelltext holen
+      if (/^https?:\/\/(www\.)?(rtr|srf)\.ch\/./i.test(t)) { // URL cun text: ID via Worker aus dem Quelltext holen
+        site = /srf\.ch/i.test(t.split('/')[2]) ? 'srf' : 'rtr';
         $('result').hidden = true;
         say('Tschertg l\'ID da l\'artitgel …');
         kind = 'text'; lastErr = '';
@@ -162,8 +164,8 @@ input.txt:focus{border-color:var(--accent)}
         if (!d || !d.id) { say("Chattà nagin artitgel sin questa URL. È l'artitgel gia publitgà?" + (lastErr ? ` <code>(${esc(lastErr)})</code>` : ''), true); return; }
         id = d.id; kind = 'text';
         // Portal fürs CMS: aus dem Artikel, sonst aus dem ersten Pfadteil (rtr.ch/novitads/… -> rtr_novitads)
-        const seg = (t.match(/rtr\.ch\/([a-z]+)\//i) || [])[1];
-        portal = d.portal || (seg && ['novitads', 'cultura', 'sport'].includes(seg.toLowerCase()) ? 'rtr_' + seg.toLowerCase() : DEF); if (!text) { text = t.split(/[?#]/)[0]; textState = 'ok'; }
+        const seg = (t.match(/(?:rtr|srf)\.ch\/([a-z]+)\//i) || [])[1];
+        portal = d.portal || (site === 'srf' ? 'srf_' + (seg || 'news').toLowerCase() : seg && ['novitads', 'cultura', 'sport'].includes(seg.toLowerCase()) ? 'rtr_' + seg.toLowerCase() : DEF); if (!text) { text = t.split(/[?#]/)[0]; textState = 'ok'; }
         status(); $('result').hidden = false; paint();
         window.dispatchEvent(new Event('dbz-success'));
         return;
@@ -176,6 +178,7 @@ input.txt:focus{border-color:var(--accent)}
     kind = /\/preview\//.test(t) ? 'preview' : /\/articles\//.test(t) ? 'edit' : /rtr\.ch\/article\//i.test(t) ? 'urn' : 'id';
     const sec = SECRE.exec(t);
     portal = sec ? sec[1] : DEF;
+    if (/^srf_/i.test(portal) || /srf\.ch\//i.test(t)) site = 'srf';
     status(); $('result').hidden = false; paint();
     window.dispatchEvent(new Event('dbz-success'));
     await lookup(id, my); // URL cun text nachladen (nur wenn publiziert)
@@ -195,7 +198,7 @@ input.txt:focus{border-color:var(--accent)}
     const unpub = tab === 'text' && (textState === 'none' || textState === 'err');
     // nicht publiziert: Tab heisst «URN-Link» statt «Link uffizial»
     document.querySelector('.tab[data-k=text]').textContent = textState === 'none' || textState === 'err' ? 'URN-Link' : 'Link uffizial';
-    const u = unpub ? `${RTR}/article/${id}` : link(tab);
+    const u = unpub ? `https://www.${site}.ch/article/${id}` : link(tab);
     const waiting = tab === 'text' && textState === 'wait';
     box.classList.toggle('wait', waiting);
     box.textContent = waiting ? 'Chargel …' : u;

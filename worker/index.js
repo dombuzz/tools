@@ -178,14 +178,19 @@ function metaContent(html, key) {
   return m ? m[1] : '';
 }
 const unesc = s => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-async function rtrArticle(input) {
-  let src;
+async function rtrArticle(input, siteHint) {
+  // rtr.ch und srf.ch laufen im selben CMS (urn:rtr:article:<ID> bzw. urn:srf:article:<ID>)
+  let src, site = siteHint === 'srf' ? 'srf' : 'rtr';
   const idIn = ART_UUID.exec(input);
-  if (idIn && !/^https?:\/\/(www\.)?rtr\.ch\/(?!article\/)/i.test(input)) src = 'https://www.rtr.ch/article/' + idIn[0].toLowerCase();
+  const hostIn = (input.match(/^https?:\/\/(?:www\.)?(rtr|srf)\.ch\//i) || [])[1];
+  if (hostIn) site = hostIn.toLowerCase();
+  if (idIn && !/^https?:\/\/(www\.)?(rtr|srf)\.ch\/(?!article\/)/i.test(input)) src = `https://www.${site}.ch/article/` + idIn[0].toLowerCase();
   else {
     let u; try { u = new URL(input); } catch (e) { return { error: 'url' }; }
-    if (!/^(www\.)?rtr\.ch$/i.test(u.hostname)) return { error: 'host' };
-    src = 'https://www.rtr.ch' + u.pathname;
+    const hm = /^(?:www\.)?(rtr|srf)\.ch$/i.exec(u.hostname);
+    if (!hm) return { error: 'host' };
+    site = hm[1].toLowerCase();
+    src = `https://www.${site}.ch` + u.pathname;
   }
   const r = await fetch(src, {
     redirect: 'follow',
@@ -198,14 +203,14 @@ async function rtrArticle(input) {
   const html = await r.text();
   // ID: meta «meta-srf:urn» / «meta-srf:content:id», sonst irgendwo im Quelltext «urn:rtr:article:<ID>»
   const urn = metaContent(html, 'meta-srf:urn'), cid = metaContent(html, 'meta-srf:content:id');
-  const any = html.match(/urn:rtr:article:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  const any = html.match(/urn:(?:rtr|srf):article:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
   const idm = ART_UUID.exec(/article/i.test(urn) ? urn : cid) || (any && [any[1]]) || (idIn && [idIn[0]]);
   if (!idm) return { error: 'noid', status: r.status, len: html.length };
   const canon = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i) || [])[1] || metaContent(html, 'og:url');
   let url = canon ? unesc(canon) : r.url;
   if (/\/article\//.test(url)) url = /\/article\//.test(r.url) ? '' : r.url; // nur eine Adresse mit Text zurückgeben
   const portal = (metaContent(html, 'meta-srf:portal:urn').match(/portal:([A-Za-z0-9_-]+)/) || [])[1] || '';
-  return { id: idm[0].toLowerCase(), url, title: unesc(metaContent(html, 'og:title') || ''), portal };
+  return { id: idm[0].toLowerCase(), url, title: unesc(metaContent(html, 'og:title') || ''), portal, site };
 }
 
 
@@ -738,11 +743,11 @@ async function handle(request, env, ctx) {
         return json(out, request);
       }
 
-      // «Links d'artitgels» (beta): /artitgel?u=<ID, URN-Link oder URL cun text>
+      // «Links d'artitgels» (beta): /artitgel?u=<ID, URN-Link oder URL cun text von rtr.ch oder srf.ch>[&s=srf bei blosser ID]
       if (request.method === 'GET' && parts[0] === 'artitgel' && parts.length === 1) {
         const u = (url.searchParams.get('u') || '').trim().slice(0, 500);
         if (!u) return json({ error: 'input' }, request, 400);
-        const res = await rtrArticle(u);
+        const res = await rtrArticle(u, url.searchParams.get('s') || '');
         return json(res, request, res.error ? (res.error === 'notfound' || res.error === 'noid' ? 404 : 400) : 200);
       }
 
