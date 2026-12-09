@@ -1182,7 +1182,17 @@
 "VoteInfo → Charta": "VoteInfo → Karte",
 "Transferescha il file JSON da VoteInfo (opendata.swiss) a «VoteInfo → Charta» e fa ina charta dal Grischun cun tabella e PNG.": "Übergibt die JSON-Datei von VoteInfo (opendata.swiss) an «VoteInfo → Karte» und erstellt eine Graubünden-Karte mit Tabelle und PNG.",
 "<b>Duvrar sin:</b> ogd-static.voteinfo-app.ch (file JSON avrì en il browser; lubir pop-ups)": "<b>Verwenden auf:</b> ogd-static.voteinfo-app.ch (im Browser geöffnete JSON-Datei; Pop-ups erlauben)",
-"↗ VoteInfo": "↗ VoteInfo"
+"↗ VoteInfo": "↗ VoteInfo",
+"Chargiar giu maletgs or da OpenMedia": "Bilder aus OpenMedia herunterladen",
+"Avrir foto en running correspundent": "Foto im entsprechenden Running öffnen",
+"Clic dretg → «Seitenquelltext anzeigen»": "Rechtsklick → «Seitenquelltext anzeigen»",
+"Copiar la part suenter « <img src=\" » fin e cun ....jpg": "Den Teil nach « <img src=\" » bis und mit ....jpg kopieren",
+"EXEMPEL: /images/cache/d853a898-c120-4d7d-89fc-1dd838023ec0.jpeg": "BEISPIEL: /images/cache/d853a898-c120-4d7d-89fc-1dd838023ec0.jpeg",
+"Seitenquelltext cun la part «/images/cache/….jpeg» marcada": "Seitenquelltext mit markiertem Teil «/images/cache/….jpeg»",
+"Cliccar per engrondir": "Zum Vergrössern anklicken",
+"OpenMedia (intern)": "OpenMedia (intern)",
+"RTR Picture-downloader: maletgs or da OpenMedia": "RTR Picture-downloader: Bilder aus OpenMedia",
+"L’RTR Picture-downloader enconuscha ussa era maletgs or da OpenMedia (audio): integrar il path «/images/cache/….jpeg» dal code da funtauna e la prevista cumpara. In dropdown cun instrucziun e screenshot mussa, co chattar quest path. Il download direct n’è betg pussaivel; il tool mussa alura il maletg en in nov tab per memorisar.": "Der RTR Picture-downloader erkennt jetzt auch Bilder aus OpenMedia (Audio): den Pfad «/images/cache/….jpeg» aus dem Quelltext einfügen, und die Vorschau erscheint. Ein Dropdown mit Anleitung und Screenshot zeigt, wo man diesen Pfad findet. Der direkte Download ist nicht möglich; das Tool zeigt das Bild dann in einem neuen Tab zum Speichern."
 },
 "pages": {
 "index": {
