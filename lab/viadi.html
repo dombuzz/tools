@@ -77,6 +77,23 @@ button.ghost:hover{color:var(--text);background:var(--field)}
 .shot:hover{background:var(--field);border-color:var(--accent)}
 .shot img{width:100%;height:110px;object-fit:cover;display:block;background:var(--line)}
 .shot span{display:block;padding:5px 7px;font-size:.75rem;line-height:1.35}
+.cell{position:relative;display:flex}
+.cell .shot{flex:1;min-width:0}
+.cell.on .shot{outline:2px solid var(--accent);outline-offset:-2px}
+.pick{position:absolute;top:10px;left:8px;width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer;z-index:1}
+.combine{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.combine span{flex:1;min-width:140px}
+.combine button{padding:6px 10px;font-size:.8rem}
+button:disabled{opacity:.5;cursor:default}
+/* Mosaik-Fenster */
+#mixdlg{width:min(1200px,96vw)}
+#mixdlg .bar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+#mixdlg .bar h2{margin:0 auto 0 0}
+#mixdlg select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit;font-size:.85rem}
+#mixview{position:relative;overflow:hidden;height:min(68vh,760px);margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#0d0d0f;touch-action:none;cursor:grab}
+#mixview:active{cursor:grabbing}
+#mixview canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#mixmsg{margin:8px 0 0;font-size:.82rem}
 .foot{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-top:1px solid var(--line);font-size:.72rem;color:var(--muted)}
 /* Detailfenster */
 dialog{width:min(520px,94vw);max-height:94vh;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);color:var(--text)}
@@ -130,6 +147,11 @@ dialog a{color:var(--accent);font-size:.86rem}
 
       <section class="card results">
         <div id="status" role="status"></div>
+        <div class="combine" id="combine" hidden>
+          <span id="selN"></span>
+          <button type="button" id="mix">Cumbinar</button>
+          <button type="button" class="ghost" id="selClear">Annullar</button>
+        </div>
         <div id="list"></div>
         <div class="foot">
           <span>Funtauna: Uffizi federal da topografia swisstopo</span>
@@ -145,6 +167,17 @@ dialog a{color:var(--accent);font-size:.86rem}
 <dialog id="dlg">
   <button type="button" class="ghost" id="close">Serrar</button>
   <div id="detail"></div>
+</dialog>
+
+<dialog id="mixdlg">
+  <div class="bar">
+    <h2>Fotos cumbinadas</h2>
+    <label class="meta">Resoluziun <select id="mixres"><option value="4096">Standard</option><option value="8192">Auta</option></select></label>
+    <button type="button" id="mixdl" disabled>Telechargiar (PNG)</button>
+    <button type="button" class="ghost" id="mixclose">Serrar</button>
+  </div>
+  <div id="mixview"></div>
+  <p id="mixmsg" class="meta"></p>
 </dialog>
 
 <script src="/vendor/leaflet/leaflet.js"></script>
@@ -290,7 +323,17 @@ function render(capped) {
     b.append(img, s);
     b.onmouseenter = () => highlight(h);
     b.onclick = () => detail(h);
-    return b;
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (sel.has(h.f.id) ? ' on' : '');
+    cell.append(b);
+    if (canMix(h)) {
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'pick'; cb.checked = sel.has(h.f.id);
+      cb.title = 'Cliccar per tscherner (cumbinar)'; cb.setAttribute('aria-label', cb.title);
+      cb.onchange = () => { toggle(h, cb.checked); cell.classList.toggle('on', cb.checked); };
+      cell.append(cb);
+    }
+    return cell;
   });
   $('list').replaceChildren(...cards.filter(Boolean));
   $('status').textContent = `${shown.length} ${shown.length === 1 ? 'foto' : 'fotos'}` +
@@ -321,6 +364,14 @@ async function detail(h) {
     }
     // Zwei Zeilen: oben Dateien, unten die Links auf die Karte von swisstopo
     const files = document.createElement('div'), maps = document.createElement('div');
+    if (canMix(h)) {
+      const pick = document.createElement('button');
+      pick.type = 'button'; pick.className = 'ghost';
+      const label = () => sel.has(h.f.id) ? '✓ Tschernì per cumbinar' : 'Tscherner per cumbinar';
+      pick.textContent = label();
+      pick.onclick = () => { toggle(h, !sel.has(h.f.id)); pick.textContent = label(); };
+      nodes.push(pick);
+    }
     files.className = maps.className = 'links';
     const seen = new Set();
     doc.querySelectorAll('a[href]').forEach(a => {
@@ -391,6 +442,167 @@ $('csv').onclick = () => {
   a.download = 'viadi-istoric.csv';
   a.click();
 };
+// ---------- Fotos cumbinar (Orthofotos zu einem Mosaik zusammensetzen) ----------
+// Nur Luftbilder haben ein Orthofoto (entzerrt, mit Koordinaten); es wird direkt von swisstopo geladen, nichts wird gespeichert.
+const MAXSEL = 16;
+const sel = new Map();
+const canMix = h => /lubis-luftbilder_(schwarzweiss|farbe|infrarot)$/.test(h.type.id);
+const orthoUrl = h => `https://data.geo.admin.ch/${h.type.id}/${h.f.id}/${h.f.id}_op_2056.tif`;
+function toggle(h, on) {
+  if (on && sel.size >= MAXSEL) { $('selN').textContent = `Maximum ${MAXSEL} fotos`; refreshSel(true); return; }
+  on ? sel.set(h.f.id, h) : sel.delete(h.f.id);
+  refreshSel();
+}
+function refreshSel(keepText) {
+  const n = sel.size;
+  $('combine').hidden = !n;
+  if (!keepText) $('selN').textContent = `${n} ${n === 1 ? 'foto tschernida' : 'fotos tschernidas'}` + (n < 2 ? ' · tscherner almain 2' : '');
+  $('mix').disabled = n < 2;
+}
+$('selClear').onclick = () => {
+  sel.clear(); refreshSel();
+  document.querySelectorAll('.cell.on').forEach(c => { c.classList.remove('on'); const i = c.querySelector('.pick'); if (i) i.checked = false; });
+};
+
+let mixRun = 0, mixCv = null;
+const view = $('mixview');
+let vs = 1, vx = 0, vy = 0;
+const applyView = () => { if (mixCv) mixCv.style.transform = `translate(${vx}px,${vy}px) scale(${vs})`; };
+function fitView() {
+  if (!mixCv) return;
+  const r = view.getBoundingClientRect();
+  vs = Math.min(r.width / mixCv.width, r.height / mixCv.height);
+  vx = (r.width - mixCv.width * vs) / 2; vy = (r.height - mixCv.height * vs) / 2;
+  applyView();
+}
+function zoomAt(mx, my, k) {
+  const ns = Math.min(Math.max(vs * k, 0.02), 12);
+  vx = mx - (mx - vx) * ns / vs; vy = my - (my - vy) * ns / vs; vs = ns; applyView();
+}
+view.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = view.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+}, {passive: false});
+const ptrs = new Map();
+let pinch = 0;
+view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+view.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) { vx += e.clientX - old[0]; vy += e.clientY - old[1]; applyView(); }
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = view.getBoundingClientRect();
+    if (pinch) zoomAt((a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, d / pinch);
+    pinch = d;
+  }
+});
+['pointerup', 'pointercancel'].forEach(t => view.addEventListener(t, e => { ptrs.delete(e.pointerId); pinch = 0; }));
+view.addEventListener('dblclick', fitView);
+
+async function loadGeoTiff() {
+  if (window.GeoTIFF) return;
+  await new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = '/vendor/geotiff/geotiff.js'; s.onload = ok; s.onerror = () => no(new Error('geotiff.js'));
+    document.head.append(s);
+  });
+}
+
+// Orthofotos nach ihren Koordinaten (LV95) in ein Bild setzen. Pro Foto wird die Übersicht gelesen,
+// die für die gewünschte Auflösung reicht (die Dateien sind «Cloud Optimized», das spart Daten).
+async function stitch(hits, maxPx, step, mine) {
+  const tiles = [], missing = [];
+  let done = 0;
+  await Promise.all(hits.map(async h => {
+    try {
+      const tif = await GeoTIFF.fromUrl(orthoUrl(h));
+      const full = await tif.getImage(0);
+      tiles.push({h, tif, full, bbox: full.getBoundingBox()});
+    } catch (e) { missing.push(h); }
+    step(++done, hits.length * 2);
+  }));
+  if (mine !== mixRun) return null;
+  if (!tiles.length) return {missing, tiles: 0};
+  const minX = Math.min(...tiles.map(t => t.bbox[0])), maxX = Math.max(...tiles.map(t => t.bbox[2]));
+  const minY = Math.min(...tiles.map(t => t.bbox[1])), maxY = Math.max(...tiles.map(t => t.bbox[3]));
+  const S = Math.max(Math.max(maxX - minX, maxY - minY) / maxPx, 0.25); // Meter pro Pixel im Mosaik
+  const W = Math.ceil((maxX - minX) / S), H = Math.ceil((maxY - minY) / S);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), img = cx.createImageData(W, H), px = img.data;
+  tiles.sort((a, b) => a.h.f.id < b.h.f.id ? -1 : 1);
+  for (const t of tiles) {
+    const count = await t.tif.getImageCount();
+    let pick = 0;
+    for (let i = 1; i < count; i++) {
+      const im = await t.tif.getImage(i);
+      if ((t.bbox[2] - t.bbox[0]) / im.getWidth() <= S) pick = i; else break;
+    }
+    const im = await t.tif.getImage(pick), w = im.getWidth(), h = im.getHeight(), spp = im.getSamplesPerPixel();
+    const data = await im.readRasters({interleave: true});
+    if (mine !== mixRun) return null;
+    const sc = data instanceof Uint16Array ? 256 : 1, nodVal = sc === 1 && data[0] === 255 ? 255 : 0; // Randwert (nicht belichtet): 0, selten 255
+    const rx = (t.bbox[2] - t.bbox[0]) / w, ry = (t.bbox[3] - t.bbox[1]) / h;
+    const x0 = Math.max(0, Math.floor((t.bbox[0] - minX) / S)), x1 = Math.min(W, Math.ceil((t.bbox[2] - minX) / S));
+    const y0 = Math.max(0, Math.floor((maxY - t.bbox[3]) / S)), y1 = Math.min(H, Math.ceil((maxY - t.bbox[1]) / S));
+    const ch = Math.min(spp, 3);
+    for (let y = y0; y < y1; y++) {
+      const sy = Math.min(h - 1, Math.max(0, Math.floor((t.bbox[3] - (maxY - (y + .5) * S)) / ry)));
+      for (let x = x0; x < x1; x++) {
+        const sx = Math.min(w - 1, Math.max(0, Math.floor(((minX + (x + .5) * S) - t.bbox[0]) / rx)));
+        const si = (sy * w + sx) * spp, o = (y * W + x) * 4;
+        let empty = true;
+        for (let c = 0; c < ch; c++) if (data[si + c] !== nodVal) { empty = false; break; }
+        if (empty) continue;   // Rand ohne Bild: Nachbarfoto bleibt sichtbar
+        px[o] = data[si] / sc; px[o + 1] = data[si + (ch > 1 ? 1 : 0)] / sc; px[o + 2] = data[si + (ch > 1 ? 2 : 0)] / sc; px[o + 3] = 255;
+      }
+    }
+    step(++done, hits.length * 2);
+    await new Promise(r => setTimeout(r));
+  }
+  cx.putImageData(img, 0, 0);
+  // Quellangabe ins Bild schreiben (Pflicht laut Nutzungsbedingungen)
+  const fs = Math.max(14, Math.round(W / 90));
+  cx.font = `${fs}px system-ui,sans-serif`; cx.textBaseline = 'bottom';
+  const label = 'Funtauna: Uffizi federal da topografia swisstopo';
+  cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0, H - fs * 1.8, cx.measureText(label).width + fs * 1.2, fs * 1.8);
+  cx.fillStyle = '#fff'; cx.fillText(label, fs * .6, H - fs * .4);
+  return {cv, S, tiles: tiles.length, missing};
+}
+
+async function openMix() {
+  const mine = ++mixRun, hits = [...sel.values()], maxPx = +$('mixres').value;
+  $('mixdlg').open || $('mixdlg').showModal();
+  view.replaceChildren(); mixCv = null; $('mixdl').disabled = true;
+  const msg = $('mixmsg');
+  msg.textContent = 'Chargel …';
+  try {
+    await loadGeoTiff();
+    const r = await stitch(hits, maxPx, (d, n) => { if (mine === mixRun) msg.textContent = `Chargel ${d} da ${n} …`; }, mine);
+    if (!r || mine !== mixRun) return;
+    const miss = r.missing.length ? ` · nagin ortofoto: ${r.missing.map(h => h.f.id.split('_').pop()).join(', ')}` : '';
+    if (!r.tiles) { msg.textContent = 'Nagin ortofoto chattà per las fotos tschernidas.' + miss; return; }
+    mixCv = r.cv; view.append(mixCv); fitView();
+    $('mixdl').disabled = false;
+    msg.textContent = `${r.tiles} ${r.tiles === 1 ? 'foto cumbinada' : 'fotos cumbinadas'} · ${r.S.toFixed(1)} m per pixel${miss} · Roda da mieur: zoomar · trair: spustar · 2 clics: tut ina vista`;
+  } catch (e) {
+    if (mine === mixRun) msg.textContent = 'Errur cun cumbinar: ' + e.message;
+  }
+}
+$('mix').onclick = openMix;
+$('mixres').onchange = () => { if ($('mixdlg').open) openMix(); };
+$('mixclose').onclick = () => $('mixdlg').close();
+$('mixdlg').addEventListener('close', () => { mixRun++; view.replaceChildren(); mixCv = null; });
+$('mixdl').onclick = () => {
+  if (!mixCv) return;
+  mixCv.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'viadi-mosaic.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }, 'image/png');
+};
+window.addEventListener('resize', () => { if ($('mixdlg').open) fitView(); });
+
 load();
 </script>
 <script src="/like.js" defer></script>
