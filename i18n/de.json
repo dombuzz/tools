@@ -1192,7 +1192,8 @@
 "Cliccar per engrondir": "Zum Vergrössern anklicken",
 "OpenMedia (intern)": "OpenMedia (intern)",
 "RTR Picture-downloader: maletgs or da OpenMedia": "RTR Picture-downloader: Bilder aus OpenMedia",
-"L’RTR Picture-downloader enconuscha ussa era maletgs or da OpenMedia (audio): integrar il path «/images/cache/….jpeg» dal code da funtauna e la prevista cumpara. In dropdown cun instrucziun e screenshot mussa, co chattar quest path. Il download direct n’è betg pussaivel; il tool mussa alura il maletg en in nov tab per memorisar.": "Der RTR Picture-downloader erkennt jetzt auch Bilder aus OpenMedia (Audio): den Pfad «/images/cache/….jpeg» aus dem Quelltext einfügen, und die Vorschau erscheint. Ein Dropdown mit Anleitung und Screenshot zeigt, wo man diesen Pfad findet. Der direkte Download ist nicht möglich; das Tool zeigt das Bild dann in einem neuen Tab zum Speichern."
+"L’RTR Picture-downloader enconuscha ussa era maletgs or da OpenMedia (audio): integrar il path «/images/cache/….jpeg» dal code da funtauna e la prevista cumpara. In dropdown cun instrucziun e screenshot mussa, co chattar quest path. Il download direct n’è betg pussaivel; il tool mussa alura il maletg en in nov tab per memorisar.": "Der RTR Picture-downloader erkennt jetzt auch Bilder aus OpenMedia (Audio): den Pfad «/images/cache/….jpeg» aus dem Quelltext einfügen, und die Vorschau erscheint. Ein Dropdown mit Anleitung und Screenshot zeigt, wo man diesen Pfad findet. Der direkte Download ist nicht möglich; das Tool zeigt das Bild dann in einem neuen Tab zum Speichern.",
+"Menu da clic dretg cun «Seitenquelltext anzeigen»": "Kontextmenü mit «Seitenquelltext anzeigen»"
 },
 "pages": {
 "index": {
