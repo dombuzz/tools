@@ -87,7 +87,7 @@ const SPARTEN={
     [["Social",["soc1"]]],
     [["Introducziun",["intr"]]]],
     // opt = Zeile nur in Wochen zeigen, in denen der Plan sie nennt
-    opt:["Introducziun"],
+    opt:["Introducziun","Online"],
     // all = jeden Tag besetzt, wd = nur Montag–Freitag (am Wochenende nicht geplant)
     need:{"Online 1":"all","Online 2":"wd","Online 3":"wd","Online 4":"all","Prod Online":"wd"},
     // frei = Wochentage (getDay: 0 So, 6 Sa), an denen der Dienst normalerweise nicht geplant ist; leer statt «–», ausser der Plan nennt dennoch jemanden
