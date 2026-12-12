@@ -81,7 +81,7 @@ function parsePlan(pages, SVC){
 
 const SPARTEN={
   newsdesk:{name:"Newsdesk",blocks:[
-    [["Online 1",["O1","O1So","O1Du"]],["Online 2",["O2"]],["Online 3",["O3"]],["Online 4",["O4"]],["Prod Online",["pOn"]]],
+    [["Online 1",["O1","O1So","O1Du"]],["Online 2",["O2"]],["Online 3",["O3"]],["Online 4",["O4"]],["Prod Online",["pOn"]],["Online",["Onli"]]],
     [["Novitads 1",["N1"]],["Novitads 2",["N2"]]],
     [["Grafica",["graf"]]],
     [["Social",["soc1"]]],
