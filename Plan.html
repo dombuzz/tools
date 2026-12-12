@@ -290,7 +290,7 @@ function setPlan(p,save){
   for(const [date,,name] of p.entries){months.add(date.slice(0,7)); names.add(name); dates.add(date)}
   const ds=[...dates].sort();
   autoCollapseS1(p.label||"");
-  plan={...p,maps,rows,people,months,short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
+  plan={...p,maps,rows,people,months,shortS:Object.fromEntries(Object.keys(SPARTEN).map(s=>[s,shortNames([...names].filter(n=>people[s]&&people[s].has(n)))])),short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
   $("wholist").dataset.k="";
   const mlist=[...months].sort().map(m=>{const [y,mo]=m.split("-");return MONTHS[mo-1]+" "+y});
   $("status").className="status ok";
@@ -329,10 +329,10 @@ const whoSet=new Set();
 { const s=store.get("who")||""; try{const a=JSON.parse(s); if(Array.isArray(a)) a.forEach(n=>whoSet.add(n)); else if(s) whoSet.add(s)}catch(e){ if(s) whoSet.add(s) } }
 const nz=n=>n+" servetsch"+(n===1?"":"s");
 function whoInfo(cnt){
-  const sel=[...whoSet].filter(n=>plan.short[n]&&plan.people[sparte].has(n));
+  const sel=[...whoSet].filter(n=>plan.shortS[sparte][n]&&plan.people[sparte].has(n));
   if(!sel.length) return "";
-  if(sel.length===1) return ` · ${plan.short[sel[0]]}: ${nz(cnt[sel[0]]||0)}`;
-  return " · "+sel.map(n=>`${plan.short[n]}: ${cnt[n]||0}`).join(", ");
+  if(sel.length===1) return ` · ${plan.shortS[sparte][sel[0]]}: ${nz(cnt[sel[0]]||0)}`;
+  return " · "+sel.map(n=>`${plan.shortS[sparte][n]}: ${cnt[n]||0}`).join(", ");
 }
 const fmtFull=d=>`${WD[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
 function syncWk(){
@@ -379,7 +379,7 @@ function render(){
           else r+=`<td class="${c} none">–</td>`;
           return;
         }
-        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.short[p]}</span>`}).join('')+'</td>';
+        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.shortS[sparte][p]||plan.short[p]}</span>`}).join('')+'</td>';
       });
       return r+'</tr>';
     };
