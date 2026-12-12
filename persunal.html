@@ -304,6 +304,8 @@ function filterWho(){
   const w=s=>" "+nrm(s).replace(/[,\-]+/g," ").replace(/\s+/g," ").trim(); // nur Wortanfaenge (Nachname oder Vorname)
   const q=w($("whosearch").value).trimEnd(); let n=0;
   $("wholist").querySelectorAll("label").forEach(l=>{const ok=q.trim()===""||w(l.textContent).includes(q); l.hidden=!ok; if(ok) n++});
+  // gewaehlte (fixierte) Personen zaehlen mit, sonst steht «Nagina persuna» trotz Treffer oben
+  $("whosel").querySelectorAll("label").forEach(l=>{if(q.trim()===""||w(l.textContent).includes(q)) n++});
   $("whonone").hidden=n>0||q.trim()==="";
 }
 function visWho(){return [...$("whosel").querySelectorAll("input"),...$("wholist").querySelectorAll("label:not([hidden]) input")]}
