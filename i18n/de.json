@@ -1193,7 +1193,15 @@
 "OpenMedia (intern)": "OpenMedia (intern)",
 "RTR Picture-downloader: maletgs or da OpenMedia": "RTR Picture-downloader: Bilder aus OpenMedia",
 "L’RTR Picture-downloader enconuscha ussa era maletgs or da OpenMedia (audio): integrar il path «/images/cache/….jpeg» dal code da funtauna e la prevista cumpara. In dropdown cun instrucziun e screenshot mussa, co chattar quest path. Il download direct n’è betg pussaivel; il tool mussa alura il maletg en in nov tab per memorisar.": "Der RTR Picture-downloader erkennt jetzt auch Bilder aus OpenMedia (Audio): den Pfad «/images/cache/….jpeg» aus dem Quelltext einfügen, und die Vorschau erscheint. Ein Dropdown mit Anleitung und Screenshot zeigt, wo man diesen Pfad findet. Der direkte Download ist nicht möglich; das Tool zeigt das Bild dann in einem neuen Tab zum Speichern.",
-"Menu da clic dretg cun «Seitenquelltext anzeigen»": "Kontextmenü mit «Seitenquelltext anzeigen»"
+"Menu da clic dretg cun «Seitenquelltext anzeigen»": "Kontextmenü mit «Seitenquelltext anzeigen»",
+"Nov tool en Social: Diala": "Neues Tool in Social (RM): Diala",
+"Trategia per concurrenzas sin Instagram e Facebook: in bookmarklet chargia e legia ils commentaris directamain dal post, u integrar ina glista copiada. Ils chanals vegnan cumbinads, mintga persuna dumbra ina giada, la diala decida per casualitad. Protocol da la trategia da copiar u telechargiar.": "Verlosung für Wettbewerbe auf Instagram und Facebook: Ein Bookmarklet lädt und liest die Kommentare direkt vom Beitrag, oder du fügst eine kopierte Liste ein. Die Kanäle werden kombiniert, jede Person zählt einmal, die Fee entscheidet per Zufall. Das Protokoll der Verlosung lässt sich kopieren oder herunterladen.",
+"ID da l'artitgel": "Artikel-ID",
+"Enconuschì: {kind} ·": "Erkannt: {kind} ·",
+"Enconuschì: {kind} · portal": "Erkannt: {kind} · Portal",
+"Publitgà": "Veröffentlicht",
+"Anc betg publitgà": "Noch nicht veröffentlicht",
+"Tschertg l'ID da l'artitgel …": "Suche die Artikel-ID …"
 },
 "pages": {
 "index": {
