@@ -96,10 +96,9 @@ body.dropping .drop{border-color:var(--accent)!important}
       <div class="card">
         <h2><span class="n">1</span>Maletg tschernì</h2>
         <label>Zoom <span class="val" id="zv">–</span></label>
-        <input type="range" id="zoom" min="20" max="400" step="1" value="100" disabled>
+        <input type="range" id="zoom" min="100" max="400" step="1" value="100" disabled>
         <div class="row" style="margin-top:8px">
           <button type="button" id="fill" disabled>Emplenir la surfatscha</button>
-          <button type="button" id="fit" disabled>Mussar l’entir maletg</button>
         </div>
       </div>
 
@@ -211,7 +210,7 @@ function draw(c,m,k){
 /* Zoomen um einen Punkt (px/py in Flächenkoordinaten) */
 function zoomTo(m,z,px,py){
   const g=geom(m),u=(px-g.x)/g.w,v=(py-g.y)/g.h;
-  m.zoom=Math.max(.2,Math.min(4,z));
+  m.zoom=Math.max(1,Math.min(4,z));
   const n=geom({w:m.w,h:m.h,zoom:m.zoom,x:0,y:0});
   m.x=px-u*n.w-n.x;m.y=py-v*n.h-n.y;
 }
@@ -223,7 +222,7 @@ function redraw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
 function changed(m){ui();redraw()}
 function ui(){
   const has=!!sel;
-  $('zoom').disabled=$('fill').disabled=$('fit').disabled=!has;
+  $('zoom').disabled=$('fill').disabled=!has;
   $('zoom').value=has?Math.round(sel.zoom*100):100;$('zv').textContent=has?Math.round(sel.zoom*100)+' %':'–';
   list.forEach(m=>{if(m.range)m.range.value=Math.round(m.zoom*100)});
   cv.classList.toggle('has',has);
@@ -248,7 +247,7 @@ function build(){
   list.forEach(m=>{
     m.cv=m.range=null;if(!all)return;
     m.cv=el('canvas',{width:960,height:540,className:'has'});
-    m.range=el('input',{type:'range',min:20,max:400,step:1,value:Math.round(m.zoom*100),title:'Zoom'});m.range.setAttribute('aria-label','Zoom');
+    m.range=el('input',{type:'range',min:100,max:400,step:1,value:Math.round(m.zoom*100),title:'Zoom'});m.range.setAttribute('aria-label','Zoom');
     m.range.oninput=()=>{sel=m;zoomTo(m,m.range.value/100,W/2,H/2);changed()};
     const dl=el('button',{type:'button',textContent:'↓',title:'Telechargiar quest maletg',disabled:!titleOk()});
     dl.onclick=()=>exportOne(m);
@@ -331,7 +330,6 @@ build.mark=()=>{[...$('depot').children].forEach((d,i)=>d.firstChild.classList.t
 attach(cv,()=>sel,false);
 $('zoom').oninput=e=>{if(sel){zoomTo(sel,e.target.value/100,W/2,H/2);changed()}};
 $('fill').onclick=()=>{if(sel){sel.zoom=1;sel.x=sel.y=0;changed()}};
-$('fit').onclick=()=>{if(sel){sel.zoom=Math.max(.2,Math.min(W/sel.w,H/sel.h)/Math.max(W/sel.w,H/sel.h));sel.x=sel.y=0;changed()}};
 
 /* ---------- Onn ---------- */
 YEARS.forEach(y=>$('year').append(el('option',{value:y,textContent:y})));
