@@ -189,7 +189,7 @@ RTR</textarea>
     <div class="wheelwrap" style="margin-top:22px"><div class="pointer"></div><canvas id="wheel" width="1040" height="1040"></canvas></div>
     <div class="spinrow">
       <button class="big" id="spin">La roda tira la sort</button>
-      <button class="ghost" id="redo">Trategia da nov</button>
+      <button class="ghost" id="redo">Trair da nov</button>
     </div>
     <div class="result" id="result"></div>
     <div class="actions" id="protoActs" hidden>
@@ -438,7 +438,7 @@ function render() {
   renderResult();
   const need = (+S.nw || 1) + (+S.nr || 0);
   $('spin').disabled = spinning || !pool.length || S.draws.length >= need;
-  $('spin').textContent = S.draws.length >= need && need ? 'Trategia terminada' : roleOf(S.draws.length) === 'v' ? (need > 1 ? 'La roda tira la sort (' + (S.draws.length + 1) + '/' + S.nw + ')' : 'La roda tira la sort') : 'Remplazzant ' + (S.draws.length - S.nw + 1);
+  $('spin').textContent = S.draws.length >= need && need ? 'Tratg la sort' : roleOf(S.draws.length) === 'v' ? (need > 1 ? 'La roda tira la sort (' + (S.draws.length + 1) + '/' + S.nw + ')' : 'La roda tira la sort') : 'Remplazzant ' + (S.draws.length - S.nw + 1);
   $('redo').hidden = !S.draws.length;
 }
 const nC = n => n + (n === 1 ? ' commentari' : ' commentaris');
