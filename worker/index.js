@@ -561,12 +561,12 @@ async function hourlyChecks(env) {
     const b = await backupToKdrive(env);
     if (!b.ok) await teams(env, { title: '⚠ Backup en kDrive betg reussì', warn: true, text: String(b.error || '').slice(0, 300) });
   }
-  // 1 Cloudflare-Kontingent (D1 und Logs) ab 80 %
+  // 1 Cloudflare-Kontingent (D1 und Logs) ab 95 %
   await ensureViews(env);
   const { results: [u] } = await env.DB.prepare("SELECT r, w FROM usage WHERE day = date('now')").all();
   const L = await logsToday(env);
   const p = { 'Lingias legidas': (u?.r || 0) / LIMIT_READ * 100, 'Lingias scrittas': (u?.w || 0) / LIMIT_WRITE * 100, 'Logs': L.bytes && L.limitBytes ? L.bytes / L.limitBytes * 100 : 0 };
-  const hot = Object.entries(p).filter(([, v]) => v >= 80);
+  const hot = Object.entries(p).filter(([, v]) => v >= 95);
   if (hot.length && await once(env, 'alert:quota:' + day))
     await teams(env, { title: '⚠ Contingent Cloudflare quasi cuntanschì', warn: true, facts: hot.map(([k, v]) => [k, Math.round(v) + ' %']), text: 'Il contingent gratuit vegn renovà a las 00:00 UTC. Sche 100 % èn cuntanschids, na vegnan las datas betg pli memorisadas fin lura.' });
   // 2 Worker-Deploy hinter dem letzten Commit (worker/ oder wrangler.jsonc) – mehr als 30 Minuten
