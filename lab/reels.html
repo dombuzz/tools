@@ -211,6 +211,8 @@ code{background:var(--field);border-radius:4px;padding:1px 5px;font-size:.85em}
           <button id="addText">+ Text</button>
           <button id="addLower">+ Num e funcziun</button>
           <label class="btn" id="srtBtn">+ Suttitels (SRT)<input type="file" id="srtFile" accept=".srt,.vtt,text/plain"></label>
+          <label class="btn" id="srtEBtn" title="Suttitels cun text modificabel per mintga bloc">+ Suttitels editabels (SRT)<input type="file" id="srtFileE" accept=".srt,.vtt,text/plain"></label>
+          <button id="addSubE" title="Nov bloc da suttitel a la posiziun actuala">+ Suttitel a maun</button>
         </div>
         <div class="els" id="els"></div>
         <div id="subBox" class="hidden">
@@ -220,6 +222,15 @@ code{background:var(--field);border-radius:4px;padding:1px 5px;font-size:.85em}
             <label class="f">Posiziun verticala <input type="range" id="subY" min="30" max="95" value="80"></label>
             <label class="f">Grondezza <input type="range" id="subSize" min="26" max="64" value="40"></label>
           </div>
+        </div>
+        <div id="subEBox" class="hidden">
+          <div class="sep"></div>
+          <div class="row mid"><label class="c"><input type="checkbox" id="subEOn" checked> <span id="subEInfo">Suttitels editabels</span></label><button class="sm" id="subEAdd">+ Bloc qua</button><button class="sm" id="subEDel">Stizzar tut</button></div>
+          <div class="g2">
+            <label class="f">Posiziun verticala <input type="range" id="subEY" min="20" max="95" value="66"></label>
+            <label class="f">Grondezza <input type="range" id="subESize" min="26" max="64" value="40"></label>
+          </div>
+          <div class="els" id="subEList" style="max-height:460px;overflow:auto"></div>
         </div>
         <div class="sep"></div>
         <div class="row mid">
@@ -268,13 +279,14 @@ const logoImg = new Image(); logoImg.onload = () => { dirty = true; }; logoImg.s
 /* ---------- Zustand ---------- */
 const FMT = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1] };
 const FPSS = [[23.976, '24000/1001'], [24, '24'], [25, '25'], [29.97, '30000/1001'], [30, '30'], [50, '50'], [59.94, '60000/1001'], [60, '60']];
-let S = { fmt: '9:16', color: '#af001d', logo: true, fade: true, res: '1080', q: '8', sens: 50, face: true, subY: 80, subSize: 40 };
+let S = { fmt: '9:16', color: '#af001d', logo: true, fade: true, res: '1080', q: '8', sens: 50, face: true, subY: 80, subSize: 40, subEY: 66, subESize: 40 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-reels') || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem('dbz-reels', JSON.stringify(S)); } catch (e) {} };
 let V = null;            // {file, w, h, dur, fps}
 let shots = [];          // [{a, b, on, cx, cy, z, face, kf:[{t,cx,cy,z}]}]
 let els = [];            // [{id, type, text, name, func, a, b, align, y, size}]
 let subs = [], subOn = true;
+let subsE = [], subEOn = true, subEId = 1;   // zweite Option: Untertitel mit bearbeitbarem Text je Block, Zeilen-Boxen
 let io = { a: 0, b: 0 };   // In-/Out-Punkt in Sekunden: nur dieser Bereich wird exportiert
 const ioOn = () => V && (io.a > 1e-3 || io.b < V.dur - 1e-3);
 const clipS = s => [Math.max(s.a, io.a), Math.min(s.b, io.b)];
@@ -444,6 +456,21 @@ function draw(c, W, H, t, sh) {
       c.textAlign = 'left';
     }
   }
+  if (subEOn && subsE.length) {   // zweite Option: jede Zeile mit eigener Box, Text je Block bearbeitbar
+    const s = subsE.find(x => t >= x.a && t < x.b);
+    if (s) {
+      const size = S.subESize * k, pad = size * .32, lh = size * 1.34;
+      c.font = fl(size); c.textAlign = 'center'; c.textBaseline = 'middle';
+      const ls = wrap(c, s.text, W * .88);
+      const y0 = Math.min(H * S.subEY / 100, H - ls.length * lh - 8);
+      ls.forEach((l, i) => {
+        const bw = c.measureText(l).width + 2 * pad;
+        c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect((W - bw) / 2, y0 + i * lh, bw, lh);
+        c.fillStyle = '#fff'; c.fillText(l, W / 2, y0 + lh * (i + .5));
+      });
+      c.textAlign = 'left';
+    }
+  }
 }
 
 /* ---------- Vorschau ---------- */
@@ -560,7 +587,7 @@ async function take(file) {
     V = null; $('work').classList.add('hidden'); loadUi(file, 'Il file n\'è betg legibel.', 'err');
     $('verr').textContent = 'Il browser na po betg leger quest video. Exportar el l\'emprim sco MP4 (H.264).'; $('verr').classList.remove('hidden'); return;
   }
-  shots = [{ a: 0, b: v.duration, on: true, cx: .5, cy: .5, z: 1, face: false, kf: [] }]; els = []; subs = []; cur = 0; selEl = null;
+  shots = [{ a: 0, b: v.duration, on: true, cx: .5, cy: .5, z: 1, face: false, kf: [] }]; els = []; subs = []; subsE = []; cur = 0; selEl = null;
   V = { file, w: v.videoWidth, h: v.videoHeight, dur: v.duration, fps: 25 }; io = { a: 0, b: v.duration };
   loadUi(file, 'Preparar il video …', 'run');
   V.fps = await detectFps();
@@ -570,7 +597,7 @@ async function take(file) {
     + (V.dur > 600 ? '<br><span class="warn">Video lung: tschertgar tagls ed exportar dovra dapli temp e memoria. Meglier chargiar mo la part necessaria.</span>' : '');
   $('vinfo').classList.remove('hidden'); $('work').classList.remove('hidden');
   resetOut(); $('dstat').textContent = 'Il video è ina suletta part. «Tschertgar tagls» parta el tar mintga tagl dir.';
-  await seek(0); sizePv(); renderShots(); renderEls(); renderSubs(); syncShotUI();
+  await seek(0); sizePv(); renderShots(); renderEls(); renderSubs(); renderSubsE(); syncShotUI();
   loadUi(file, '✓ Chargià', 'done');
 }
 const drop = $('drop'), fileIn = $('file');
@@ -596,6 +623,7 @@ function renderShots() {
     if (io.b < V.dur - 1e-3) { m('dim', io.b, V.dur - io.b); m('mk', io.b); }
   }
   $('clrIO').disabled = !ioOn(); $('ioInfo').textContent = ioOn() ? 'Export: ' + tfmt(io.a) + ' – ' + tfmt(io.b) + ' (' + tfmt(io.b - io.a) + ')' : 'Tut il video vegn exportà.';
+  if (subEOn) subsE.forEach(e => { const d = document.createElement('div'); d.className = 'el s'; d.style.left = (e.a / V.dur * 100) + '%'; d.style.width = ((e.b - e.a) / V.dur * 100) + '%'; tl.insertBefore(d, $('ph')); });
   if (subOn) subs.forEach(e => { const d = document.createElement('div'); d.className = 'el s'; d.style.left = (e.a / V.dur * 100) + '%'; d.style.width = ((e.b - e.a) / V.dur * 100) + '%'; tl.insertBefore(d, $('ph')); });
   $('shots').innerHTML = shots.map((s, i) => `<div class="r${i === cur ? ' cur' : ''}" data-i="${i}"><label class="c" title="Exportar questa part"><input type="checkbox" data-on="${i}"${s.on ? ' checked' : ''}></label><b>Part ${i + 1}</b><span class="t">${tfmt(s.a)} – ${tfmt(s.b)} · ${(s.b - s.a).toFixed(1).replace('.', ',')} s</span>${s.face ? '<span title="Centrà sin fatscha">☺</span>' : ''}<span class="sp"></span>${i ? `<button class="sm" data-merge="${i}" title="Stizzar il tagl avant questa part">Unir cun l'antecedenta</button>` : ''}</div>`).join('');
   const on = shots.filter(s => s.on), tot = on.reduce((x, s) => x + Math.max(0, clipS(s)[1] - clipS(s)[0]), 0);
@@ -833,9 +861,54 @@ $('srtFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !V) return;
   const r = parseSrt(await f.text());
   if (!r.length) { $('subBox').classList.remove('hidden'); $('subInfo').innerHTML = '<span class="warn">Chattà nagins suttitels en quest file.</span>'; return; }
-  subs = r; subOn = true; renderSubs(); renderShots(); resetOut();
+  subs = r; subOn = true; subsE = []; renderSubsE(); renderSubs(); renderShots(); resetOut();
 };
 $('subOn').onchange = e => { subOn = e.target.checked; renderShots(); resetOut(); };
+/* ----- Suttitels editabels (Option 2) ----- */
+function renderSubsE() {
+  $('subEBox').classList.toggle('hidden', !subsE.length); $('subEOn').checked = subEOn; $('subEY').value = S.subEY; $('subESize').value = S.subESize;
+  $('subEInfo').textContent = 'Suttitels editabels: ' + subsE.length + (subsE.length === 1 ? ' bloc' : ' blocs');
+  $('subEList').innerHTML = subsE.map((e, i) => `<div class="elc sel" data-id="${e.id}">
+    <div class="bd" style="display:block;padding-top:10px">
+      <label class="f"><span><b>${i + 1}</b> · Text (ina lingia = ina box)</span> <textarea data-k="text" style="min-height:58px">${esc(e.text)}</textarea></label>
+      <div class="row">
+        <label class="f">Entschatta (s) <input type="number" data-k="a" min="0" step="0.1" value="${e.a}"></label><button class="sm" data-set="a" title="Posiziun actuala sco entschatta">⇤ qua</button>
+        <label class="f">Fin (s) <input type="number" data-k="b" min="0" step="0.1" value="${e.b}"></label><button class="sm" data-set="b" title="Posiziun actuala sco fin">qua ⇥</button>
+        <button class="sm" data-show>Mussar</button><button class="sm" data-del>Stizzar</button>
+      </div>
+    </div></div>`).join('');
+}
+const subEOf = n => subsE.find(x => x.id === +n.closest('.elc').dataset.id);
+function addSubE(a) {
+  if (!V) return;
+  a = clamp(a, 0, Math.max(0, V.dur - .3)); const b = Math.min(V.dur, a + 2.5), e = { id: subEId++, a: +a.toFixed(2), b: +b.toFixed(2), text: '' };
+  subs = []; renderSubs(); subsE.push(e); subsE.sort((x, y) => x.a - y.a); subEOn = true; renderSubsE(); renderShots(); resetOut(); dirty = true;
+  const ta = document.querySelector('#subEList [data-id="' + e.id + '"] textarea'); if (ta) { ta.scrollIntoView({ block: 'nearest' }); ta.focus(); }
+}
+$('srtFileE').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !V) return;
+  const r = parseSrt(await f.text());
+  if (!r.length) { $('subEBox').classList.remove('hidden'); $('subEInfo').innerHTML = '<span class="warn">Chattà nagins suttitels en quest file.</span>'; return; }
+  subs = []; renderSubs(); subsE = r.map(x => ({ id: subEId++, a: x.a, b: x.b, text: x.text })); subEOn = true; renderSubsE(); renderShots(); resetOut(); dirty = true;
+};
+$('addSubE').onclick = () => addSubE(v.currentTime);
+$('subEAdd').onclick = () => addSubE(v.currentTime);
+$('subEOn').onchange = e => { subEOn = e.target.checked; renderShots(); resetOut(); dirty = true; };
+$('subEDel').onclick = () => { subsE = []; renderSubsE(); renderShots(); resetOut(); dirty = true; };
+$('subEY').oninput = e => { S.subEY = +e.target.value; save(); resetOut(); dirty = true; };
+$('subESize').oninput = e => { S.subESize = +e.target.value; save(); resetOut(); dirty = true; };
+$('subEList').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return; const b = subEOf(e.target);
+  b[k] = k === 'text' ? e.target.value : +e.target.value || 0;
+  if (k !== 'text') renderShots();
+  resetOut(); dirty = true;
+});
+$('subEList').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !V) return; const b = subEOf(t);
+  if (t.dataset.set) { b[t.dataset.set] = +v.currentTime.toFixed(2); t.closest('.row').querySelector('[data-k="' + t.dataset.set + '"]').value = b[t.dataset.set]; renderShots(); resetOut(); dirty = true; }
+  else if ('show' in t.dataset) { if (!job) { v.pause(); v.currentTime = clamp((b.a + b.b) / 2, 0, V.dur - .01); dirty = true; } }
+  else if ('del' in t.dataset) { subsE = subsE.filter(x => x !== b); renderSubsE(); renderShots(); resetOut(); dirty = true; }
+});
 $('subDel').onclick = () => { subs = []; renderSubs(); renderShots(); resetOut(); };
 $('subY').oninput = e => { S.subY = +e.target.value; save(); resetOut(); dirty = true; };
 $('subSize').oninput = e => { S.subSize = +e.target.value; save(); resetOut(); dirty = true; };
