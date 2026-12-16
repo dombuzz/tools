@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus visual.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=3be913be"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=bdddd7bf"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -112,6 +112,10 @@
   .urlrow input:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
   .msg.err{ color:var(--err); }
   .msg{ font-size:0.85rem; color:var(--muted); align-self:center; }
+/* Kopf mit Knopf zur Revista rechts, gleiche Optik wie «Embed»/«Avis» in /votaziuns */
+.headrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.revbtn{box-sizing:border-box;display:inline-flex;align-items:center;height:48px;margin-left:auto;margin-bottom:14px;padding:0 22px;border:1px solid var(--accent);border-radius:14px;color:var(--accent);text-decoration:none;font-size:1rem;transition:background .15s,color .15s}
+.revbtn:hover{background:var(--accent);color:#fff}
 h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
 h1 .acc{color:var(--accent)}
 .homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
@@ -121,8 +125,13 @@ h1 .acc{color:var(--accent)}
 <body>
 <div class="container">
   <a class="homelink" href="/">← Tools</a>
-  <h1>Magazin <span class="acc">/</span> Il di</h1>
-  <p class="subtitle">Trair qua la foto, tscherner il visual, fixar il retagl. Export sco PNG en 1920 × 1080.</p>
+  <div class="headrow">
+    <div>
+      <h1>Magazin <span class="acc">/</span> Il di</h1>
+      <p class="subtitle">Trair qua la foto, tscherner il visual, fixar il retagl. Export sco PNG en 1920 × 1080.</p>
+    </div>
+    <a class="revbtn" href="/revistas">Revista da l’onn</a>
+  </div>
 
   <div class="card">
     <div class="toolbar">

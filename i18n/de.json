@@ -1226,10 +1226,8 @@
 "Mo il titel (transparent)": "Nur der Titel (transparent)",
 "PNG da 1920 × 1080. Plazzas senza maletg restan transparentas.": "PNG in 1920 × 1080. Flächen ohne Bild bleiben transparent.",
 "Telechargiar quest maletg": "Dieses Bild herunterladen",
-"Visuals «Quai è capità» per la revista da l’onn: plirs maletgs en ina giada, zoomar e spustar, export sco PNG u ZIP.": "Visuals «Quai è capità» für den Jahresrückblick: mehrere Bilder auf einmal, zoomen und verschieben, Export als PNG oder ZIP.",
 "<b>Nov tool: Revista da l’onn</b>": "<b>Neues Tool: Jahresrückblick</b>",
 "Nov tool: Revista da l’onn": "Neues Tool: Jahresrückblick",
-"Visuals «Quai è capità il 2026»: metter en plirs maletgs en ina giada, zoomar e spustar mintgin ed exportar tuts sco ZIP. Onns 2026 fin 2030 da tscherner, auters onns cun la scrittira.": "Visuals «Quai è capità il 2026»: mehrere Bilder auf einmal einfügen, jedes zoomen und verschieben und alle als ZIP exportieren. Jahre 2026 bis 2030 zur Auswahl, andere Jahre mit der Schrift.",
 "Auter onn (cun scrittira)": "Anderes Jahr (mit Schrift)",
 "Agen onn en il titel": "Eigenes Jahr im Titel",
 "p.ex. 2031": "z. B. 2031",
@@ -1237,7 +1235,9 @@
 "Per quest onn dovri la scrittira SRG SSR Type Medium.": "Für dieses Jahr braucht es die Schrift SRG SSR Type Medium.",
 "Quai n’è betg la SRG SSR Type Medium.": "Das ist nicht die SRG SSR Type Medium.",
 "Copiar <code>SRGSSRType_Md.ttf</code> or da <code>C:\\Windows\\Fonts</code> sin il Desktop e la chargiar da là. Ella resta memorisada en quest browser.": "<code>SRGSSRType_Md.ttf</code> aus <code>C:\\Windows\\Fonts</code> auf den Desktop kopieren und von dort hochladen. Sie bleibt in diesem Browser gespeichert.",
-"✓ Scrittira SRG SSR Type Medium chargiada": "✓ Schrift SRG SSR Type Medium geladen"
+"✓ Scrittira SRG SSR Type Medium chargiada": "✓ Schrift SRG SSR Type Medium geladen",
+"Visuals «Quai è capità» per la revista da l’onn: plirs maletgs en ina giada, zoomar e spustar, export sco PNG u ZIP. Avrir sur il buttun en «Magazin / Il di».": "Visuals «Quai è capità» für den Jahresrückblick: mehrere Bilder auf einmal, zoomen und verschieben, Export als PNG oder ZIP. Öffnen über den Knopf in «Magazin / Il di».",
+"Visuals «Quai è capità il 2026»: metter en plirs maletgs en ina giada, zoomar e spustar mintgin ed exportar tuts sco ZIP. Onns 2026 fin 2030 da tscherner, auters onns cun la scrittira. Avrir sur il buttun en «Magazin / Il di».": "Visuals «Quai è capità il 2026»: mehrere Bilder auf einmal einfügen, jedes zoomen und verschieben und alle als ZIP exportieren. Jahre 2026 bis 2030 zur Auswahl, andere Jahre mit der Schrift. Öffnen über den Knopf in «Magazin / Il di»."
 },
 "pages": {
 "index": {
