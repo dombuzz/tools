@@ -1201,7 +1201,40 @@
 "Enconuschì: {kind} · portal": "Erkannt: {kind} · Portal",
 "Publitgà": "Veröffentlicht",
 "Anc betg publitgà": "Noch nicht veröffentlicht",
-"Tschertg l'ID da l'artitgel …": "Suche die Artikel-ID …"
+"Tschertg l'ID da l'artitgel …": "Suche die Artikel-ID …",
+"Revista da l’onn": "Jahresrückblick",
+"Revista da <span class=\"acc\">l’onn</span>": "Jahres<span class=\"acc\">rückblick</span>",
+"Visuals «Quai è capità il 2026»: metter en plirs maletgs, zoomar, spustar ed exportar tuts en ina giada. Tut en il browser.": "Visuals «Quai è capità il 2026»: mehrere Bilder einfügen, zoomen, verschieben und alle auf einmal exportieren. Alles im Browser.",
+"Visuals «Quai è capità il …» en 1920 × 1080: metter en plirs maletgs en ina giada, zoomar e spustar mintgin, exportar tuts ensemen. Ils maletgs restan en il browser.": "Visuals «Quai è capità il …» in 1920 × 1080: mehrere Bilder auf einmal einfügen, jedes zoomen und verschieben, alle zusammen exportieren. Die Bilder bleiben im Browser.",
+"Tuts ils maletgs": "Alle Bilder",
+"Mieur: trair per spustar, roda per zoomar. Telefonin: spustar e zoomar cun dus dets.": "Maus: ziehen zum Verschieben, Rad zum Zoomen. Handy: mit zwei Fingern verschieben und zoomen.",
+"Trair per spustar, cursur sutvart per zoomar (u Ctrl/Cmd e la roda da la mieur).": "Ziehen zum Verschieben, Regler darunter zum Zoomen (oder Ctrl/Cmd und Mausrad).",
+"Trair maletgs qua": "Bilder hierher ziehen",
+"u cliccar per tscherner – er plirs en ina giada (u Ctrl/Cmd+V)": "oder klicken zum Auswählen – auch mehrere auf einmal (oder Ctrl/Cmd+V)",
+"Maletg tschernì": "Gewähltes Bild",
+"<span class=\"n\">1</span>Maletg tschernì": "<span class=\"n\">1</span>Gewähltes Bild",
+"Emplenir la surfatscha": "Fläche füllen",
+"Mussar l’entir maletg": "Ganzes Bild zeigen",
+"Onn": "Jahr",
+"<span class=\"n\">2</span>Onn": "<span class=\"n\">2</span>Jahr",
+"Onn en il titel": "Jahr im Titel",
+"Per 2026 na dovri nagina scrittira. Per in auter onn sto la scrittira vegnir chargiada ina giada.": "Für 2026 braucht es keine Schrift. Für ein anderes Jahr muss die Schrift einmal hochgeladen werden.",
+"Per in auter onn dovri la scrittira SRG SSR Type Medium.": "Für ein anderes Jahr braucht es die Schrift SRG SSR Type Medium.",
+"Quai n’è betg la SRG SSR Type Medium.": "Das ist nicht die SRG SSR Type Medium.",
+"Copiar <code>SRGSSRType_Md.ttf</code> or da <code>C:\\Windows\\Fonts</code> sin il Desktop e la chargiar da là. Ella resta memorisada en quest browser.": "<code>SRGSSRType_Md.ttf</code> aus <code>C:\\Windows\\Fonts</code> auf den Desktop kopieren und von dort hochladen. Sie bleibt in diesem Browser gespeichert.",
+"✓ Scrittira SRG SSR Type Medium chargiada": "✓ Schrift SRG SSR Type Medium geladen",
+"Chargiar la scrittira": "Schrift hochladen",
+"Exportar": "Exportieren",
+"<span class=\"n\">3</span>Exportar": "<span class=\"n\">3</span>Exportieren",
+"Tuts ils maletgs (ZIP)": "Alle Bilder (ZIP)",
+"Quest maletg (PNG)": "Dieses Bild (PNG)",
+"Mo il titel (transparent)": "Nur der Titel (transparent)",
+"PNG da 1920 × 1080. Plazzas senza maletg restan transparentas.": "PNG in 1920 × 1080. Flächen ohne Bild bleiben transparent.",
+"Telechargiar quest maletg": "Dieses Bild herunterladen",
+"Visuals «Quai è capità» per la revista da l’onn: plirs maletgs en ina giada, zoomar e spustar, export sco PNG u ZIP.": "Visuals «Quai è capità» für den Jahresrückblick: mehrere Bilder auf einmal, zoomen und verschieben, Export als PNG oder ZIP.",
+"<b>Nov tool: Revista da l’onn</b>": "<b>Neues Tool: Jahresrückblick</b>",
+"Nov tool: Revista da l’onn": "Neues Tool: Jahresrückblick",
+"Visuals «Quai è capità il 2026»: metter en plirs maletgs en ina giada, zoomar e spustar mintgin ed exportar tuts sco ZIP. Per 2026 na dovri nagina scrittira.": "Visuals «Quai è capità il 2026»: mehrere Bilder auf einmal einfügen, jedes zoomen und verschieben und alle als ZIP exportieren. Für 2026 braucht es keine Schrift."
 },
 "pages": {
 "index": {
@@ -1225,6 +1258,10 @@
 "maletgs": {
 "Elavurar": "Bilder",
 "maletgs": "bearbeiten"
+},
+"revistas": {
+"Revista da": "Jahres",
+"l’onn": "rückblick"
 }
 }
 }

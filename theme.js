@@ -410,7 +410,7 @@ window.dbzCid = function () {
 // Sprachwahl Rumantsch ⇄ Deutsch: runder Knopf in der oberen Reihe neben dem Zahnrad (klappt mit den übrigen Knöpfen aus),
 // nur auf Seiten mit deutscher Fassung (/de/…). Die Liste muss mit i18n/pages.py übereinstimmen (build_de.py prüft das).
 (function () {
-  var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
+  var DE_PAGES = ['index', 'info', 'versiuns', 'rtr-picture', 'visual', 'maletgs', 'Resizer2000', 'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'revistas', 'audio-recorder', 'srt2ttml', 'UTstudio', 'data', 'votaziuns', 'votgr', 'avis-votelec', 'segnapaginas'];
   var d = document, p = location.pathname, isDe = /^\/de(\/|$)/.test(p);
   var rest = p.replace(/^\/de(?=\/|$)/, '') || '/', page = rest.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '') || 'index';
   if (DE_PAGES.indexOf(page) < 0) return;
