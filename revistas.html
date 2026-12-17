@@ -56,7 +56,8 @@ canvas.drag{cursor:grabbing}
 .all figure{margin:0;min-width:0}
 .all figcaption{display:flex;gap:8px;align-items:center;margin-top:6px}
 .all figcaption input{flex:1}
-.all figcaption button{padding:3px 10px}
+.all figcaption button{padding:3px 10px;border:.25px solid var(--accent)}
+.all figure.on canvas{outline:.5px solid var(--accent)}
 .depot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .th{position:relative;width:112px;height:63px}
 .th>button{width:100%;height:100%;padding:0;overflow:hidden;border:2px solid transparent;background:var(--field)}
@@ -85,7 +86,7 @@ body.dropping .drop{border-color:var(--accent)!important}
         <canvas id="cv" width="1920" height="1080"></canvas>
         <div class="all" id="all" hidden></div>
         <p class="hint" id="hOne">Mieur: trair per spustar, roda per zoomar. Telefonin: spustar e zoomar cun dus dets.</p>
-        <p class="hint" id="hAll" hidden>Trair per spustar, cursur sutvart per zoomar (u Ctrl/Cmd e la roda da la mieur).</p>
+        <p class="hint" id="hAll" hidden>Trair per spustar, roda da la mieur u cursur sutvart per zoomar.</p>
         <label class="drop" for="files"><b>Trair maletgs qua</b><span>u cliccar per tscherner – er plirs en ina giada (u Ctrl/Cmd+V)</span></label>
         <input type="file" id="files" accept="image/*,.heic,.heif" multiple>
         <div class="depot" id="depot"></div>
@@ -248,12 +249,13 @@ function build(){
     m.cv=m.range=null;if(!all)return;
     m.cv=el('canvas',{width:960,height:540,className:'has'});
     m.range=el('input',{type:'range',min:100,max:400,step:1,value:Math.round(m.zoom*100),title:'Zoom'});m.range.setAttribute('aria-label','Zoom');
-    m.range.oninput=()=>{sel=m;zoomTo(m,m.range.value/100,W/2,H/2);changed()};
+    m.range.oninput=()=>{sel=m;build.mark();zoomTo(m,m.range.value/100,W/2,H/2);changed()};
     const dl=el('button',{type:'button',textContent:'↓',title:'Telechargiar quest maletg',disabled:!titleOk()});
     dl.onclick=()=>exportOne(m);
     attach(m.cv,()=>m,true);
     a.append(el('figure',{},m.cv,el('figcaption',{},m.range,dl)));
   });
+  build.mark();
 }
 function remove(m){
   const i=list.indexOf(m);list.splice(i,1);
@@ -311,9 +313,12 @@ function attach(c,get,grid){
   c.addEventListener('pointermove',e=>{const m=get();if(!m||!drag)return;const k=pt(0,0).k;m.x+=(e.clientX-drag.x)*k;m.y+=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};redraw()});
   const end=()=>{drag=null;c.classList.remove('drag')};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
-  c.addEventListener('click',()=>{if(!get())$('files').click()});
+  c.addEventListener('click',()=>{if(!get()){$('files').click();return}if(grid){sel=get();build.mark();ui()}});
   c.addEventListener('wheel',e=>{
-    const m=get();if(!m||(grid&&!e.ctrlKey&&!e.metaKey))return;e.preventDefault();
+    const m=get();if(!m)return;
+    /* In der Übersicht bei 100 % weiter herauszoomen = Seite normal scrollen */
+    if(grid&&e.deltaY>0&&m.zoom<=1&&!e.ctrlKey&&!e.metaKey)return;
+    e.preventDefault();
     const p=pt(e.clientX,e.clientY);zoomTo(m,m.zoom*(e.deltaY<0?1.06:1/1.06),p.x,p.y);changed();
   },{passive:false});
   const two=t=>({cx:(t[0].clientX+t[1].clientX)/2,cy:(t[0].clientY+t[1].clientY)/2,d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1});
@@ -326,7 +331,10 @@ function attach(c,get,grid){
   c.addEventListener('touchend',e=>{if(e.touches.length<2)tg=null});
 }
 /* Auswahl im Depot nachführen, ohne die Übersicht neu aufzubauen (sonst reisst das Ziehen ab) */
-build.mark=()=>{[...$('depot').children].forEach((d,i)=>d.firstChild.classList.toggle('on',list[i]===sel))};
+build.mark=()=>{
+  [...$('depot').children].forEach((d,i)=>d.firstChild.classList.toggle('on',list[i]===sel));
+  [...$('all').children].forEach((f,i)=>f.classList.toggle('on',list[i]===sel));
+};
 attach(cv,()=>sel,false);
 $('zoom').oninput=e=>{if(sel){zoomTo(sel,e.target.value/100,W/2,H/2);changed()}};
 $('fill').onclick=()=>{if(sel){sel.zoom=1;sel.x=sel.y=0;changed()}};
