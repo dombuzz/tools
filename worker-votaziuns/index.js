@@ -209,6 +209,45 @@ async function adminPreview(date, ctx, dbg) {
   if (!dbg) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 300) } })));
   return titles;
 }
+// Vorschau von abstimmungen.gr.ch (Onegov Election Day, Archiv-JSON): Titel in de/rm/it schon vor dem Sonntag
+const OG_LOC = { de_CH: 'de', rm_CH: 'rm', it_CH: 'it' };
+function ogParse(j) {
+  const out = [], seen = new Set();
+  (function walk(o) {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (o.type === 'vote' && o.title && typeof o.title === 'object') {
+      const t = {}; for (const k in OG_LOC) { const x = String(o.title[k] || '').trim(); if (x) t[OG_LOC[k]] = x; }
+      const m = String(o.url || o.link || o.id || '').match(/(\d{4}-\d{2}-\d{2})-([a-z]+)(\d+)([a-z]?)\/?(?:json|summary)?$/i);
+      const eidg = o.domain === 'federation' || (m && m[2].toLowerCase() === 'e');
+      if (Object.keys(t).length && !seen.has(JSON.stringify(t))) { seen.add(JSON.stringify(t)); out.push({ t, eidg, n: m ? +m[3] : 0, sub: m ? m[4].toLowerCase() : '' }); }
+    }
+    Object.values(o).forEach(walk);
+  })(j);
+  return out;
+}
+async function ogPreview(date, ctx, dbg) {
+  const key = new Request('https://vework-cache.dombuzz.ch/og' + date), cache = caches.default;
+  if (!dbg) { const hit = await cache.match(key); if (hit) return JSON.parse(await hit.text()); }
+  let issues = [];
+  try {
+    const r = await fetch('https://abstimmungen.gr.ch/archive/' + date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8) + '/json', { headers: { 'Accept': 'application/json', 'User-Agent': 'dombuzz-tools' } });
+    if (dbg) dbg.og = { status: r.status };
+    if (r.ok) {
+      const list = ogParse(await r.json()); let e = 0, k = 0;
+      issues = list.map(x => { const n = x.n || (x.eidg ? ++e : ++k); return { code: date + (x.eidg ? '_e' : '_gr') + n + x.sub, kind: x.eidg ? 'eidg' : 'kant', title: x.t, sub: x.sub === 'a' ? 'alt' : x.sub === 'b' ? 'tb' : '' }; });
+    }
+  } catch (e) { if (dbg) dbg.og = { error: String(e).slice(0, 120) }; issues = []; }
+  if (dbg) dbg.ogIssues = issues.length;
+  if (!dbg) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(issues), { headers: { 'Cache-Control': 'public, max-age=' + (issues.length ? 3600 : 300) } })));
+  return issues;
+}
+// Vorschau-Vorlagen eines Tages, den VeWork und VoteInfo noch nicht kennen: erst abstimmungen.gr.ch (mehrsprachig), dann admin.ch (deutsch)
+async function previewIssues(date, ctx) {
+  const o = await ogPreview(date, ctx); if (o.length) return { source: 'abstimmungen.gr.ch', issues: o };
+  const t = await adminPreview(date, ctx);
+  return { source: t.length ? 'admin.ch' : '', issues: t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })) };
+}
 // ---------- Quelle 1: VeWork (polling_days.json, issues/<id>/counting_circles.json); Rückfall: VoteInfo ----------
 // Vorlagen eines Tages aus VeWork mit Kennung «YYYYMMDD_e1» / «_gr1». Titel wie bisher: einfache Vorlagen kurzer Titel, komplexe der volle.
 async function veDay(date, ctx) {
@@ -247,9 +286,8 @@ async function viList(date, ctx) {
   if (ve.length) return new Response(JSON.stringify({ date, source: 'vework', issues: ve.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })) }), { headers: JSONH(Date.now()) });
   const d = await viLoad(date, ctx);
   let issues = d.items.map(x => ({ code: x.code, kind: x.kind, title: x.title, sub: x.sub })), source = 'voteinfo';
-  if (!issues.length) { // weder VeWork noch VoteInfo kennen den Tag: deutsche Titel von admin.ch
-    const t = await adminPreview(date, ctx);
-    issues = t.map((x, i) => ({ code: date + '_e' + (i + 1), kind: 'eidg', title: { de: x }, sub: '' })); if (issues.length) source = 'admin.ch';
+  if (!issues.length) { // weder VeWork noch VoteInfo kennen den Tag: Titel von abstimmungen.gr.ch bzw. admin.ch
+    const pv = await previewIssues(date, ctx); issues = pv.issues; if (issues.length) source = pv.source;
   }
   return new Response(JSON.stringify({ date, source, issues }), { headers: JSONH(d.t) });
 }
@@ -269,10 +307,10 @@ async function viData(code, ctx) {
   const b = await bestCc(ve, code, ctx, 30, '');
   if (b) return new Response(JSON.stringify({ code, source: b.source, issue: { title: b.it ? b.it.title : ve.title, sub: b.it ? b.it.sub : ve.sub, kind: b.it ? b.it.kind : ve.kind }, cc: b.cc }), { headers: JSONH(b.t) });
   const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
-  if (!it) { // vor dem Sonntag: nur der Titel (VeWork, sonst deutsch von admin.ch), soweit bekannt
-    const m = code.match(/^\d{8}_e(\d+)$/), v = ve ? ve.title : null;
-    const t = v || (m && !d.items.length ? ((await adminPreview(date, ctx))[+m[1] - 1] ? { de: (await adminPreview(date, ctx))[+m[1] - 1] } : null) : null);
-    return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: t, sub: '', kind: m ? 'eidg' : 'kant' } : null }), { headers: JSONH(Date.now()) });
+  if (!it) { // vor dem Sonntag: nur der Titel (VeWork, sonst abstimmungen.gr.ch bzw. deutsch von admin.ch), soweit bekannt
+    const m = code.match(/^\d{8}_(e|gr)\d+/), pv = ve || d.items.length ? null : (await previewIssues(date, ctx)).issues.find(x => x.code === code);
+    const t = ve ? ve.title : pv ? pv.title : null;
+    return new Response(JSON.stringify({ pending: true, code, issue: t ? { title: t, sub: pv ? pv.sub : '', kind: m && m[1] === 'e' ? 'eidg' : 'kant' } : null }), { headers: JSONH(Date.now()) });
   }
   return new Response(JSON.stringify({ code, issue: { title: it.title, sub: it.sub, kind: it.kind }, cc: viCc(it) }), { headers: JSONH(d.t) });
 }
@@ -319,7 +357,7 @@ export default {
     try {
       if (parts.length === 2 && parts[0] === 'vi' && DATE8(parts[1])) return viList(parts[1], ctx);
       if (parts.length === 2 && parts[0] === 'check' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return checkCode(parts[1], ctx);
-      if (parts.length === 2 && parts[0] === 'admin' && DATE8(parts[1])) { const dbg = {}; await adminPreview(parts[1], ctx, dbg); return new Response(JSON.stringify(dbg, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } }); } // Diagnose
+      if (parts.length === 2 && parts[0] === 'admin' && DATE8(parts[1])) { const dbg = {}; await ogPreview(parts[1], ctx, dbg); await adminPreview(parts[1], ctx, dbg); return new Response(JSON.stringify(dbg, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } }); } // Diagnose
       if (parts.length === 2 && parts[0] === 'titles' && DATE8(parts[1])) return new Response(JSON.stringify(await veTitles(parts[1], ctx)), { headers: JSONH(Date.now()) });
       if (parts.length === 2 && parts[0] === 'data' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return viData(parts[1], ctx);
       if (parts.length === 3 && parts[0] === 'vi' && /^\d{8}$/.test(parts[1]) && (parts[2] === 'eidg' || parts[2] === 'kant')) return voteinfo(parts[1], parts[2], ctx);

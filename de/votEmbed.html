@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus votEmbed.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=d74ab53c"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=b70aedab"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -123,7 +123,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <ul>
 <li><b>VeWork:</b> Vorlagen, Titel (Rumantsch, Italienisch, Deutsch) und Gemeinderesultate. Das sind die JSON-Dateien der Seite selbst, das Format kann sich ändern.</li>
 <li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork nichts oder Unbrauchbares liefert oder weniger Gemeinden ausgezählt hat. Vorlagen mit Titeln (ohne Rumantsch) erscheinen etwa einen Monat vorher, Resultate am Sonntag ab 12 Uhr.</li>
-<li><b>admin.ch (fest hinterlegt):</b> deutsche Titel, solange beide Quellen den Tag nicht kennen. Der automatische Abruf ist gesperrt, die Titel sind im Worker von Hand eingetragen (derzeit 28.02.2027), neue Termine müssen nachgetragen werden.</li>
+<li><b>abstimmungen.gr.ch (Vorschau):</b> Titel in Rumantsch, Deutsch und Italienisch aller Vorlagen, sobald der Kanton sie erfasst hat – schon vor dem Sonntag.</li>
+<li><b>admin.ch (fest hinterlegt):</b> deutsche Titel, falls auch abstimmungen.gr.ch den Tag noch nicht kennt. Der automatische Abruf ist gesperrt, die Titel sind im Worker von Hand eingetragen (derzeit 28.02.2027).</li>
 <li><b>Ausweichweg:</b> «Retrair a maun» lädt VoteInfo-Dateien auch von Hand.</li>
 </ul>
 <h3>Ausgaben und Tempo</h3>
@@ -694,6 +695,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
     getJ(API + 'vi/' + d8).then(function (r) {
       if (tok !== listTok) return;
       var iss = r.j.issues || [], pre = '', adm = r.j.source === 'admin.ch';
+      if (r.j.source === 'abstimmungen.gr.ch') pre = '<p class="note" style="margin:0 0 8px">Titels provisorics da abstimmungen.gr.ch – las resultats vegnan publitgads pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da questa glista; suenter la publicaziun controllar qua il titel.</p>';
       if (adm) pre = '<p class="note" style="margin:0 0 8px">Titels provisorics (tudestg) da admin.ch – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l\'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.</p>';
       if (!iss.length || adm) { /* Datei von VoteInfo gibt es erst am Abstimmungssonntag: Kennungen trotzdem vorbereiten */
         if (!iss.length) {

@@ -37,3 +37,4 @@ Adresse in diesen Dateien ersetzen (jeweils eine Konstante):
 - `/admin/<YYYYMMDD>`: Diagnose des admin.ch-Abrufs (Status, gefundener Link, Titel); nur zur Fehlersuche.
 - `/check/<code>`: Probe, beide Quellen nebeneinander (ausgezählte Gemeinden, Ja-Anteil, gewählte Quelle), z. B. `/check/20261129_e1`.
 - Quellenwahl: VeWork zuerst; hat VoteInfo mehr Gemeinden ausgezählt (VeWork veraltet), wird VoteInfo genommen. Sind in VeWork alle ausgezählt, wird VoteInfo gar nicht gefragt.
+- Vorschau vor dem Sonntag: `abstimmungen.gr.ch/archive/<Datum>/json` (Titel de/rm/it), danach admin.ch (fest hinterlegt). `/admin/<Datum>` zeigt beide Abrufe.
