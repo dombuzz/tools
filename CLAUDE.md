@@ -22,7 +22,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - `motion.js`: Animationen, Hover-Effekte.
 - `eggs.js`: Easter Eggs (Geheimcode 8 Bit; dauerhaft per `localStorage` `dbz-8bit`, `?8bit` / `?8bit=0`), von `theme.js` geladen. «Buglias platzen» steckt in `shader.js` (`bubbles()`). `background.html` zeigt alle Hintergründe (ohne `soW`).
 - `like.js`: Likes, Seitenaufrufe, Nutzung, Frage nach dem ersten Erfolg (Download, Kopie oder Event `dbz-success`). Teil-Tools melden sich über `window.dbzUseTool`.
-- `sw.js`: Offline-Cache. **Bei jeder Änderung an einer gemeinsamen Datei die Version `dbz-vN` hochzählen**, sonst sehen Nutzer:innen alte Dateien.
+- `sw.js`: Offline-Cache. Die Version (`const CACHE = '…'`) setzt die GitHub Action `sw-version.yml` bei jedem Push auf `main` automatisch auf `dbz-<Commit>`; **nicht von Hand hochzählen** (die Zeile muss als `const CACHE = '…';` am Zeilenanfang stehen bleiben).
 - Jede Änderung an diesen Dateien kann viele Seiten verändern: danach den Smoke-Test laufen lassen.
 
 ## Gestaltung

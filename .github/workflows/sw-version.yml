@@ -1,0 +1,37 @@
+name: Cache-Version
+# Setzt die Cache-Version in sw.js bei jedem Push auf main automatisch auf den Kurzcode des Commits (dbz-<commit>),
+# damit Nutzer:innen nie einen veralteten Stand aus dem Offline-Cache sehen. Von Hand zählen ist nicht mehr nötig.
+# Der Bot-Commit ändert nur sw.js und löst selbst keinen weiteren Lauf aus (paths-ignore, Pushes mit GITHUB_TOKEN starten keine Workflows).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['sw.js']
+  workflow_dispatch:
+concurrency:
+  group: sw-version
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version setzen und einchecken
+        run: |
+          V="dbz-$(echo "$GITHUB_SHA" | cut -c1-7)"
+          sed -i -E "s/^const CACHE = '[^']*';/const CACHE = '$V';/" sw.js
+          grep -q "^const CACHE = '$V';" sw.js || { echo "CACHE-Zeile in sw.js nicht gefunden"; exit 1; }
+          if [ -n "$(git status --porcelain sw.js)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sw.js
+            git commit -m "Cache-Version $V"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin HEAD:main && exit 0
+              sleep 5
+            done
+            exit 1
+          else
+            echo "Version ist aktuell"
+          fi

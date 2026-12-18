@@ -514,6 +514,7 @@ export default {
         if (min % 20 === 0 || inNight(t)) await crawlStep(env);
         if (min % 10 === 0) await gameAggregate(env, GROUP).catch(e => reportError(env, 'game aggregate', e));
       }
+      else if (event.cron === CRON_WEEKLY) { await weeklyHealth(env); }
       else if (event.cron === CRON_MONTHLY) { await scanVoteDates(env).catch(e => reportError(env, 'votedates', e)); await monthlyReport(env, ctx); }
       else await hourlyChecks(env);
     } catch (e) { await reportError(env, 'cron ' + event.cron, e); }
@@ -523,7 +524,7 @@ export default {
 
 // ===== Schutz, Datensicherung, Warnungen, Monatsbericht =====
 const PROTECTED = new Set(['ranking', 'hourly', 'usage', 'insights', 'export']);
-const CRON_MONTHLY = '3 6 1 * *', CRON_ART = '*/2 * * * *';
+const CRON_MONTHLY = '3 6 1 * *', CRON_ART = '*/2 * * * *', CRON_WEEKLY = '0 7,8 * * 1';
 const DASH = 'https://tools.dombuzz.ch/dashboard';
 const ensureMeta = env => env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT, ts TEXT NOT NULL)').run();
 async function metaGet(env, k) { await ensureMeta(env); const { results: [r] } = await env.DB.prepare('SELECT v, ts FROM meta WHERE k = ?1').bind(k).all(); return r || null; }
@@ -600,6 +601,75 @@ async function hourlyChecks(env) {
     if (st && st[0] && (st[0].state === 'failure' || st[0].state === 'error') && await once(env, 'alert:pages:' + deps[0].id))
       await teams(env, { title: '⚠ Publitgaziun da las paginas fallida', warn: true, text: 'GitHub Pages n\'ha betg pudì publitgar l\'ultima versiun da tools.dombuzz.ch.', url: 'https://github.com/dombuzz/tools/actions', button: 'Avrir GitHub Actions' });
   }
+}
+
+// Wöchentlicher Gesundheitscheck (montags 09:00 Zürcher Zeit): prüft die externen Quellen, von denen die Tools abhängen, und meldet das Ergebnis immer als Teams-Karte
+// (keine Karte am Montag = der Check selbst läuft nicht). Der Cron läuft um 07 und 08 UTC, gearbeitet wird nur in der Stunde, in der es in Zürich 09 Uhr ist (Sommer-/Winterzeit).
+async function weeklyHealth(env) {
+  const now = new Date(), zh = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', hourCycle: 'h23' }).format(now);
+  if (zh !== 9) return;
+  if (!await once(env, 'health:' + now.toISOString().slice(0, 10))) return;
+  const H = { headers: { 'User-Agent': 'Mozilla/5.0 dombuzz-tools', 'Accept-Language': 'de' }, signal: undefined };
+  const get = async (u, json) => {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(u, { headers: H.headers, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return { ok: false, why: 'HTTP ' + r.status };
+      const body = await r.text();
+      if (json) { try { JSON.parse(body); } catch (e) { return { ok: false, why: 'kein JSON' }; } }
+      return { ok: true, body, ms: Date.now() - t0 };
+    } catch (e) { return { ok: false, why: String(e && e.name === 'TimeoutError' ? 'Timeout' : e && e.message || e).slice(0, 60) }; }
+  };
+  const rows = []; // [Name, ok, Detail]
+  const add = (name, ok, detail) => rows.push([name, ok, detail || '']);
+  const ym = now.toISOString().slice(0, 7).replace('-', '_');
+  const [ve, vi, ck, sm, vw] = await Promise.all([
+    get('https://vework-public.gr.ch/data/publication/polling_days.json', true),
+    get('https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261130-eidgAbstimmung.json', true),
+    get('https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen', true),
+    get('https://www.rtr.ch/sitemaps/aron/articles/' + ym + '.xml'),
+    get('https://votaziuns.rtr-tools.workers.dev/days', true),
+  ]);
+  add('VeWork (Kanton GR)', ve.ok, ve.ok ? '' : ve.why);
+  add('VoteInfo (Bund)', vi.ok, vi.ok ? '' : vi.why);
+  add('opendata.swiss', ck.ok, ck.ok ? '' : ck.why);
+  add('Worker votaziuns', vw.ok, vw.ok ? '' : vw.why);
+  let art = null;
+  if (sm.ok) { const loc = (sm.body.match(/<loc>\s*([^<\s]+)\s*<\/loc>/i) || [])[1]; add('rtr.ch Sitemap ' + ym, !!loc, loc ? '' : 'keine Einträge'); if (loc) art = await get(loc); }
+  else add('rtr.ch Sitemap ' + ym, false, sm.why);
+  if (art) add('rtr.ch Artikelseite', art.ok && /srf:urn/.test(art.body), art.ok ? (/srf:urn/.test(art.body) ? '' : 'Meta srf:urn fehlt') : art.why);
+  // nächster Abstimmungssonntag innerhalb von 45 Tagen: sind Titel da? (admin.ch sperrt den Abruf, die Titel werden von Hand im Worker votaziuns nachgetragen)
+  try {
+    const row = await metaGet(env, 'votedates'); let dates = VOTE_SEED; try { if (row) dates = [...new Set([...VOTE_SEED, ...(JSON.parse(row.v).dates || [])])].sort(); } catch (e) {}
+    const today = now.toISOString().slice(0, 10), nx = dates.find(d => d >= today);
+    if (nx) {
+      const days = Math.round((Date.parse(nx) - Date.parse(today)) / 864e5);
+      if (days <= 45) {
+        const t = await get('https://votaziuns.rtr-tools.workers.dev/titles/' + nx.replace(/-/g, ''), true);
+        let n = 0; try { n = JSON.parse(t.body || '[]'); n = Array.isArray(n) ? n.length : Object.keys(n.titles || n || {}).length; } catch (e) {}
+        add('Titel für ' + nx.split('-').reverse().join('.'), t.ok && n > 0, t.ok ? (n > 0 ? 'in ' + days + ' Tagen' : 'noch keine, Abstimmung in ' + days + ' Tagen') : t.why);
+      }
+    }
+  } catch (e) {}
+  // Cloudflare-Kontingent: höchster Tagesverbrauch der letzten 7 Tage
+  try {
+    await ensureViews(env);
+    const { results: [u] } = await env.DB.prepare("SELECT MAX(r) r, MAX(w) w FROM usage WHERE day >= date('now', '-7 day')").all();
+    const pr = (u?.r || 0) / LIMIT_READ * 100, pw = (u?.w || 0) / LIMIT_WRITE * 100;
+    add('Cloudflare Spitze 7 Tage', pr < 80 && pw < 80, `gelesen ${Math.round(pr)} % · geschrieben ${Math.round(pw)} %`);
+  } catch (e) { add('Cloudflare Kontingent', false, 'nicht lesbar'); }
+  // Backup
+  if (env.KDRIVE_TOKEN) {
+    const bk = await metaGet(env, 'backup'), t = bk ? new Date(bk.ts.replace(' ', 'T') + 'Z') : null, d = t ? Math.floor((Date.now() - t) / 864e5) : null;
+    add('Backup kDrive', d !== null && d <= 8, d === null ? 'noch nie' : 'vor ' + d + (d === 1 ? ' Tag' : ' Tagen'));
+  }
+  const bad = rows.filter(r => !r[1]);
+  await teams(env, {
+    title: (bad.length ? '⚠ ' : '✅ ') + 'Check emnil tools.dombuzz.ch',
+    warn: !!bad.length,
+    facts: rows.map(([k, ok, d]) => [(ok ? '✅ ' : '❌ ') + k, d || (ok ? 'ok' : 'Fehler')]),
+    text: bad.length ? bad.length + (bad.length === 1 ? ' Punkt braucht' : ' Punkte brauchen') + ' Aufmerksamkeit. Nicht automatisch prüfbar: SharePoint-Bookmarklets und VimBiz-PDFs (Login nötig).' : 'Alles in Ordnung. Nicht automatisch prüfbar: SharePoint-Bookmarklets und VimBiz-PDFs (Login nötig).',
+  });
 }
 
 // Monatsbericht am 1.: nur als Teams-Karte
