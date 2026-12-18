@@ -262,6 +262,7 @@ const $=id=>document.getElementById(id);
 
 // Telefonnummern gehoeren zum Dienst (Quelle: SharePoint «Numers da telefon»)
 const SVTEL={"Tecnicist dal di radio":"058 136 32 10","Tecnicist dal di TV":"058 136 32 20","Dispo":"058 136 31 00","Helpdesk":"058 136 32 00","Prod radio 1":"058 136 31 01","Prod radio 2":"058 136 31 01","TSG producziun":"058 136 31 02"};
+const STAR=new Set(["o1n"]); // Codes mit Spezialdienst-Stern
 let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
 let plan=null, weeks=1; const sources={}, others={};
 
@@ -275,22 +276,23 @@ async function askAliases(){
 }
 function setPlan(p,save){
   const months=new Set(), names=new Set(), dates=new Set();
-  const maps={}, rows={}, people={};
+  const maps={}, rows={}, people={}, specs={};
   for(const [k,sp] of Object.entries(SPARTEN)){
     const c2r={}; sp.blocks.flat().forEach(([lab,cs])=>cs.forEach(c=>c2r[c.toLowerCase()]=lab));
-    const map={}, used=new Set(), ppl=new Set();
+    const map={}, spec={}, used=new Set(), ppl=new Set();
     for(const [date,svc,name] of p.entries){
       const row=c2r[svc.toLowerCase()]; if(!row) continue;
       ((map[date]??={})[row]??=[]); if(!map[date][row].includes(name)) map[date][row].push(name);
+      if(STAR.has(svc.toLowerCase())) ((spec[date]??={})[row]??=new Set()).add(name); // Spezialdienst → ⭐
       used.add(row); ppl.add(name);
     }
     people[k]=ppl;
-    maps[k]=map; rows[k]=sp.blocks.map(b=>b.map(r=>r[0]).filter(l=>used.has(l))).filter(b=>b.length);
+    maps[k]=map; specs[k]=spec; rows[k]=sp.blocks.map(b=>b.map(r=>r[0]).filter(l=>used.has(l))).filter(b=>b.length);
   }
   for(const [date,,name] of p.entries){months.add(date.slice(0,7)); names.add(name); dates.add(date)}
   const ds=[...dates].sort();
   autoCollapseS1(p.label||"");
-  plan={...p,maps,rows,people,months,shortS:Object.fromEntries(Object.keys(SPARTEN).map(s=>[s,shortNames([...names].filter(n=>people[s]&&people[s].has(n)))])),short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
+  plan={...p,maps,specs,rows,people,months,shortS:Object.fromEntries(Object.keys(SPARTEN).map(s=>[s,shortNames([...names].filter(n=>people[s]&&people[s].has(n)))])),short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
   $("wholist").dataset.k="";
   const mlist=[...months].sort().map(m=>{const [y,mo]=m.split("-");return MONTHS[mo-1]+" "+y});
   $("status").className="status ok";
@@ -349,7 +351,7 @@ function render(){
   if(!plan){out.innerHTML='<p class="empty">Chargia l\'actual plan da lavur (PDF) per vesair ils servetschs.</p>';return}
   if(!render.liked){render.liked=true; setTimeout(()=>dispatchEvent(new Event('dbz-success')),20000)}
   fillWho();
-  const map=plan.maps[sparte], ROWS=plan.rows[sparte];
+  const map=plan.maps[sparte], spec=plan.specs[sparte], ROWS=plan.rows[sparte];
   if(!ROWS.length){out.innerHTML=`<p class="empty">En il plan chargià na sa chattan nagins servetschs da la redacziun ${sp.name}.</p>`;return}
   const cnt={};
   const from=$("from").value?parseIso($("from").value):new Date();
@@ -379,7 +381,7 @@ function render(){
           else r+=`<td class="${c} none">–</td>`;
           return;
         }
-        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.shortS[sparte][p]||plan.short[p]}</span>`}).join('')+'</td>';
+        r+=`<td class="${c}">`+ps.map(p=>{const hi=whoSet.has(p);if(hi)cnt[p]=(cnt[p]||0)+1;return `<span translate="no" class="p${hi?' hi':''}" title="${p.replace(/"/g,'&quot;')}">${plan.shortS[sparte][p]||plan.short[p]}${(((spec[k]||{})[sv])||new Set()).has(p)?' ⭐':''}</span>`}).join('')+'</td>';
       });
       return r+'</tr>';
     };
