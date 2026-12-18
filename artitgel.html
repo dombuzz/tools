@@ -72,7 +72,7 @@ input.txt:focus{border-color:var(--accent)}
   <h1>Links d'<span class="acc">artitgels</span></h1>
   <p class="sub">Integrescha in link dal CMS, in link URN u la URL d'in artitgel publitgà – il tool dat ora ils auters links, era per artitgels che n'èn anc betg publitgads.</p>
 
-  <label class="lbl" for="inp">Link dal CMS, link URN u URL da l'artitgel</label>
+  <label class="lbl" for="inp">Link dal CMS, link URN u URL d'in artitgel u d'ina landingpage</label>
   <input class="txt" id="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://nora.srfdigital.ch/ui/rtr_cultura/articles/…" autofocus>
   <p class="status" id="status" aria-live="polite"></p>
 
@@ -99,6 +99,7 @@ input.txt:focus{border-color:var(--accent)}
         <dt>Link uffizial</dt><dd>La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà.</dd>
       </dl>
       <p>Cun ina URL publica sco input mussa il tool be «Prevista» ed «Elavurar».</p>
+      <p>Tar landingpages mussa il tool be «Elavurar» (link dal CMS). Ina URN da landingpage n'ha nagin portal – integrescha perquai il link dal CMS u la URL publica.</p>
     </details>
   </div>
 </main>
@@ -109,28 +110,29 @@ input.txt:focus{border-color:var(--accent)}
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
   const SECRE = /\/ui\/([A-Za-z0-9_-]+)\/(?:articles|preview\/article)\//;
   const $ = id => document.getElementById(id);
-  const KIND = { edit: "link d'elavuraziun (CMS)", preview: 'link da prevista (CMS)', urn: 'link URN', id: 'ID', text: 'ID da l\'artitgel' };
+  const KIND = { edit: "link d'elavuraziun (CMS)", preview: 'link da prevista (CMS)', urn: 'link URN', id: 'ID', text: 'ID da l\'artitgel', page: 'link dal CMS (landingpage)', pageurl: "URL d'ina landingpage" };
   const HINT = {
     preview: "Prevista da l'artitgel en il CMS. Be per persunas cun login dal CMS.",
     edit: "L'artitgel en il CMS per elavurar. Be per persunas cun login dal CMS.",
     urn: "Link permanent cun l'ID. Funcziuna per tuts, uschespert che l'artitgel è publitgà – era gia ordavant per newsletters e posts da social media planisads.",
-    text: "La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà."
+    text: "La URL cun il titel da l'artitgel. Datti be, sche l'artitgel è gia publitgà.",
+    pageEdit: "La landingpage en il CMS per elavurar. Be per persunas cun login dal CMS."
   };
   const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
   let tab = get('dbz-artitgel-tab', 'text'); if (!HINT[tab] || tab === 'urn') tab = 'text';
-  let site = 'rtr', id = '', portal = DEF, text = '', textState = '', title = '', kind = '', seq = 0, lastErr = '';
+  let site = 'rtr', id = '', portal = DEF, text = '', textState = '', title = '', kind = '', seq = 0, lastErr = '', isPage = false;
 
   const link = k => {
     const s = encodeURIComponent(portal);
-    return k === 'edit' ? `${NORA}/ui/${s}/articles/${id}` : k === 'preview' ? `${NORA}/ui/${s}/preview/article/${id}` : k === 'text' ? text : `https://www.${site}.ch/article/${id}`;
+    return k === 'edit' ? `${NORA}/ui/${s}/${isPage ? 'pages' : 'articles'}/${id}` : k === 'preview' ? `${NORA}/ui/${s}/preview/article/${id}` : k === 'text' ? text : `https://www.${site}.ch/article/${id}`;
   };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function say(html, warn) { const s = $('status'); s.innerHTML = html; s.classList.toggle('warn', !!warn); }
   function status() {
     const pub = kind === 'text' ? '' : textState === 'ok' ? ' <span class="pub ok">Publitgà</span>' : textState === 'none' ? ' <span class="pub no">Anc betg publitgà</span>' : '';
-    say(`Enconuschì: ${KIND[kind]}${kind !== 'text' && portal !== DEF ? ` · portal <code>${esc(portal)}</code>` : ''} · <code>${id}</code>${pub}` + (title ? `<br>«${esc(title)}»` : ''));
+    say(`Enconuschì: ${isPage ? (kind === 'text' ? KIND.pageurl : KIND.page) : KIND[kind]}${kind !== 'text' && portal !== DEF ? ` · portal <code>${esc(portal)}</code>` : ''} · <code>${id}</code>${pub}` + (title ? `<br>«${esc(title)}»` : ''));
   }
 
   async function lookup(q, my) {
@@ -150,10 +152,23 @@ input.txt:focus{border-color:var(--accent)}
   async function parse() {
     const my = ++seq;
     const t = $('inp').value.trim();
-    id = ''; text = ''; title = ''; textState = ''; portal = DEF; site = 'rtr';
+    id = ''; text = ''; title = ''; textState = ''; portal = DEF; site = 'rtr'; isPage = false;
     if (!t) { say(''); $('result').hidden = true; return; }
     const m = UUID.exec(t);
     if (!m) {
+      // Landingpage: Link dal CMS (…/ui/<portal>/pages/<ID>) u URN (urn:rtr:landingpage:<ID>, senza portal)
+      const pg = /\/ui\/([A-Za-z0-9_-]+)\/pages\/(\d+)/.exec(t);
+      if (pg) {
+        isPage = true; kind = 'edit'; id = pg[2]; portal = pg[1]; site = /^srf_/i.test(portal) ? 'srf' : 'rtr';
+        status(); $('result').hidden = false; paint();
+        window.dispatchEvent(new Event('dbz-success'));
+        return;
+      }
+      if (/urn:(?:rtr|srf):landingpage:\d+/i.test(t)) {
+        $('result').hidden = true;
+        say("Questa URN da landingpage n'ha nagin portal – integrescha il link dal CMS u la URL publica da la pagina.", true);
+        return;
+      }
       if (/^https?:\/\/(www\.)?(rtr|srf)\.ch\/./i.test(t)) { // URL cun text: ID via Worker aus dem Quelltext holen
         site = /srf\.ch/i.test(t.split('/')[2]) ? 'srf' : 'rtr';
         $('result').hidden = true;
@@ -162,7 +177,8 @@ input.txt:focus{border-color:var(--accent)}
         const d = await lookup(t, my);
         if (my !== seq) return;
         if (!d || !d.id) { say("Chattà nagin artitgel sin questa URL. È l'artitgel gia publitgà?" + (lastErr ? ` <code>(${esc(lastErr)})</code>` : ''), true); return; }
-        id = d.id; kind = 'text';
+        id = d.id; kind = 'text'; isPage = d.kind === 'page';
+        if (isPage && !d.portal) { say("Il portal da la landingpage n'è betg vegnì chattà.", true); return; }
         // Portal fürs CMS: aus dem Artikel, sonst aus dem ersten Pfadteil (rtr.ch/novitads/… -> rtr_novitads)
         const seg = (t.match(/(?:rtr|srf)\.ch\/([a-z]+)\//i) || [])[1];
         portal = d.portal || (site === 'srf' ? 'srf_' + (seg || 'news').toLowerCase() : seg && ['novitads', 'cultura', 'sport'].includes(seg.toLowerCase()) ? 'rtr_' + seg.toLowerCase() : DEF); if (!text) { text = t.split(/[?#]/)[0]; textState = 'ok'; }
@@ -187,7 +203,7 @@ input.txt:focus{border-color:var(--accent)}
   }
 
   // URL cun text eingegeben -> nur Prevista und Elavurar; Link mit ID -> dazu «Link». Nicht publiziert -> «Link uffizial» zeigt den Link URN.
-  const shown = () => kind === 'text' ? ['preview', 'edit'] : ['preview', 'edit', 'text'];
+  const shown = () => isPage ? ['edit'] : kind === 'text' ? ['preview', 'edit'] : ['preview', 'edit', 'text'];
   function paint() {
     if (!id) return;
     const vis = shown(), cur = vis.includes(tab) ? tab : vis[0];
@@ -204,7 +220,7 @@ input.txt:focus{border-color:var(--accent)}
     box.textContent = waiting ? 'Chargel …' : u;
     $('open').href = waiting ? '#' : u;
     $('open').setAttribute('aria-disabled', waiting); $('copy').setAttribute('aria-disabled', waiting);
-    $('hint').textContent = !unpub ? HINT[tab] : textState === 'none'
+    $('hint').textContent = !unpub ? (isPage ? HINT.pageEdit : HINT[tab]) : textState === 'none'
       ? "L'artitgel n'è anc betg publitgà – qua il link URN. El funcziuna per tuts, uschespert che l'artitgel è publitgà – era per newsletters e posts da social media planisads."
       : "Il link uffizial n'ha betg pudì vegnir chargià – qua il link URN. El funcziuna per tuts, uschespert che l'artitgel è publitgà.";
     tab = tab0; // gespeicherte Wahl nicht überschreiben

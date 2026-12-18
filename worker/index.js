@@ -201,15 +201,22 @@ async function rtrArticle(input, siteHint) {
   });
   if (!r.ok) return { error: 'notfound', status: r.status };
   const html = await r.text();
-  // ID: meta «meta-srf:urn» / «meta-srf:content:id», sonst irgendwo im Quelltext «urn:rtr:article:<ID>»
-  const urn = metaContent(html, 'meta-srf:urn'), cid = metaContent(html, 'meta-srf:content:id');
+  // ID: meta «srf:urn» / «srf:content:id» (früher «meta-srf:…» versucht), sonst irgendwo im Quelltext «urn:rtr:article:<ID>»
+  const urn = metaContent(html, 'srf:urn') || metaContent(html, 'meta-srf:urn'), cid = metaContent(html, 'srf:content:id') || metaContent(html, 'meta-srf:content:id');
+  const portalMeta = (metaContent(html, 'srf:portal:urn') || metaContent(html, 'meta-srf:portal:urn')).match(/portal:([A-Za-z0-9_-]+)/);
+  // Landingpage (urn:rtr:landingpage:<Zahl>): hat eine Zahl als ID und kein Artikel-UUID; die Artikel-Links der Seite dürfen nicht als ID gelten
+  const lp = /^urn:(?:rtr|srf):landingpage:(\d+)$/i.exec(urn.trim());
+  if (lp) {
+    const lcanon = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i) || [])[1] || metaContent(html, 'og:url');
+    return { kind: 'page', id: lp[1], url: lcanon ? unesc(lcanon) : r.url, title: unesc(metaContent(html, 'og:title') || ''), portal: portalMeta ? portalMeta[1] : '', site };
+  }
   const any = html.match(/urn:(?:rtr|srf):article:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
   const idm = ART_UUID.exec(/article/i.test(urn) ? urn : cid) || (any && [any[1]]) || (idIn && [idIn[0]]);
   if (!idm) return { error: 'noid', status: r.status, len: html.length };
   const canon = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i) || [])[1] || metaContent(html, 'og:url');
   let url = canon ? unesc(canon) : r.url;
   if (/\/article\//.test(url)) url = /\/article\//.test(r.url) ? '' : r.url; // nur eine Adresse mit Text zurückgeben
-  const portal = (metaContent(html, 'meta-srf:portal:urn').match(/portal:([A-Za-z0-9_-]+)/) || [])[1] || '';
+  const portal = portalMeta ? portalMeta[1] : '';
   return { id: idm[0].toLowerCase(), url, title: unesc(metaContent(html, 'og:title') || ''), portal, site };
 }
 

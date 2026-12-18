@@ -329,6 +329,15 @@ $('go').onclick = async () => {
 };
 $('t0').oninput = $('t1').oninput = () => { if (LAST.length) render(LAST); };
 $('clr').onclick = () => { $('in').value = ''; $('t0').value = ''; $('t1').value = ''; LAST = []; $('outc').hidden = true; $('st').textContent = ''; };
+// Aus dem Segnapagina «Medias en l'artitgel»: #urn=<URN>,<URN> füllt die Liste und startet die Suche
+(() => {
+  const m = /^#urn=(.+)$/.exec(location.hash);
+  if (!m) return;
+  const urns = decodeURIComponent(m[1]).split(',').map(x => x.trim()).filter(x => /^urn:(rtr|srf|rts|rsi|swi):(video|audio):[0-9a-f-]{36}$/i.test(x));
+  if (!urns.length) return;
+  $('in').value = urns.join('\n');
+  $('go').click();
+})();
 </script>
 <script src="/like.js" defer></script>
 </body>
