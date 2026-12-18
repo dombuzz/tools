@@ -501,7 +501,7 @@ p.sub{margin:0;color:var(--muted)}
   <section class="card">
     <h2><span class="num">1</span> Video u audio e suttitels</h2>
     <div class="drops">
-      <div class="drop" id="vi-dropM" tabindex="0" role="button" aria-label="Tscherner video u audio"><b id="vi-mName">Video u audio</b><small id="vi-mInfo">Trair qua u cliccar · il file resta en tes navigatur</small><input id="vi-fileM" type="file" accept="video/*,audio/*,.mkv,.mov,.m4a,.mp3,.wav" hidden></div>
+      <div class="drop" id="vi-dropM" tabindex="0" role="button" aria-label="Tscherner video u audio"><b id="vi-mName">Video u audio</b><small id="vi-mInfo">Trair qua u cliccar · il file resta en tes browser</small><input id="vi-fileM" type="file" accept="video/*,audio/*,.mkv,.mov,.m4a,.mp3,.wav" hidden></div>
       <div class="drop" id="vi-dropS" tabindex="0" role="button" aria-label="Tscherner in file da suttitels"><b id="vi-sName">Suttitels</b><small id="vi-sInfo">SRT, TTML, VTT … · trair qua u cliccar</small><input id="vi-fileS" type="file" accept=".srt,.ttml,.xml,.vtt,.sbv,.ass,.ssa,.txt" hidden></div>
     </div>
     <p class="note" id="vi-msg" aria-live="polite"></p>
@@ -1676,7 +1676,7 @@ media.addEventListener('loadedmetadata', () => {
   vd = Math.min(30000, Math.max(2000, media.duration * 1000 || 30000)); vs = 0; wkey = '';
   renderStrip(); tick();
 });
-media.addEventListener('error', () => msg('Quest file na po betg vegnir reproducì en quest navigatur (format?).', true));
+media.addEventListener('error', () => msg('Quest file na po betg vegnir reproducì en quest browser (format?).', true));
 $('rate').onchange = () => { media.playbackRate = +$('rate').value; };
 
 // ---- Undas da tun (Wellenform, optional) ----

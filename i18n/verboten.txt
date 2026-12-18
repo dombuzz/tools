@@ -1,0 +1,43 @@
+# Verbotene Rumantsch-Formen in den Oberflächentexten (Quelle: Korrekturen von Dominik, laufend ergänzt).
+# Format:  Muster (Regex, Gross-/Kleinschreibung zählt)  ;;  richtige Form  ;;  Datum/Hinweis
+# Geprüft werden alle rumantschen Seiten und Skripte ausser lab/ (deutsche Texte), de/, vendor/, tests/, i18n/, worker-votaziuns/, den privaten Kopien Clicron/ und sincronizer/ und der Sicherungskopie votEmbed_2026.html. Zeilen, die mit einem Kommentar beginnen (// /* * <!--), zählen nicht.
+# Treffer, die absichtlich bleiben sollen (z. B. Kennungen, Pfade), in i18n/verboten-ok.txt eintragen: «Datei ;; Treffer».
+encollar ;; integrar ;; einfügen
+datoteca ;; file ;; Datei
+navigatur ;; browser ;; Browser
+survesta ;; survista ;; Übersicht
+cefra ;; cifra ;; Ziffer/Zahl
+Plazzar datas ;; Chargiar datas ;; Daten laden
+Converta\b ;; Convertescha ;; konvertiert
+Convertir ;; Convertar ;; 12.11.2026
+\bebenas?\b ;; layer / layers ;; Ebene
+Urden adattabel ;; Successiun adattabla ;; Reihenfolge
+Tun da colur ;; Nianza da colur ;; Farbton
+Fund blur ;; blur ;; unscharfer Hintergrund
+nunchapaivel ;; nunchapibel / nunchapiblas ;; unverständlich
+sch'l'artitgel ;; sche l'artitgel ;; wenn der Artikel
+sch’l’artitgel ;; sche l'artitgel ;; wenn der Artikel
+(?<![\w-])serie(?![\w-]) ;; seria ;; Serie
+Insignas ;; Badges ;; Abzeichen
+corregir ;; curreger ;; korrigieren
+Collage ;; Collascha ;; Collage
+Plazza da parcar ;; Parcadi ;; Ablage
+\btutgar\b ;; cliccar ;; z. B. «cliccar per tscherner»
+Revocar ;; Pass enavos ;; Rückgängig
+leggian ;; legian ;; lesen
+# «Fund» (Hintergrund) bewusst nicht geprüft: Dominik nennt den Shader-Knopf selbst «Fund casual», «Funs» gilt nur dort, wo er es verlangt hat (z. B. Schalter in /maletgs).
+Agena vopna ;; Atgna vopna ;; eigenes Wappen
+Mussar pertschient ;; Mussar % ;; 5.11.2026
+pledader ;; pledari ;; Wörterbuch
+na dovra installar ;; Ins na sto installar nagut ;; 5.11.2026
+Rotella dal maus ;; Roda da mieur ;; Mausrad
+Ondas dal tun ;; Undas da tun ;; Wellenform 16.11.2026
+Undas dal tun ;; Undas da tun ;; Wellenform 16.11.2026
+\bSperta\b ;; Spertadad ;; Abspielgeschwindigkeit 16.11.2026
+Val San Peder ;; Val Son Pieder ;; Vals 29.11.2026
+Curvaldia ;; Churwalden ;; 29.11.2026
+Spargnim ;; Range ;; Spanne von … bis … 29.11.2026
+\bhan dit\b ;; han ditg ;; Vergangenheit von «dir» 29.11.2026
+\bStato\b ;; Stadi ;; 1.12.2026
+\bobliquas\b ;; a travers ;; 8.12.2026
+Nagins? [^.<]{0,30} chattads? ;; Chattà nagins … ;; «Nichts gefunden»

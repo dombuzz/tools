@@ -113,7 +113,7 @@ function medias() {
   head.appendChild(el('b', 'font-size:15px', 'Medias en l\u2019artitgel (' + items.length + ')'));
   var x = el('button', btnCss, '✕'); x.onclick = function () { box.remove(); }; head.appendChild(x);
   box.appendChild(head);
-  if (!items.length) box.appendChild(el('p', 'margin:0;color:#9a9aa2', 'Nagins videos u audios chattads sin questa pagina.'));
+  if (!items.length) box.appendChild(el('p', 'margin:0;color:#9a9aa2', 'Chattà nagins videos u audios sin questa pagina.'));
   items.forEach(function (a) {
     var r = el('div', 'border-top:1px solid #2f2f34;padding:10px 0');
     r.appendChild(el('div', 'font-weight:600', a.title || '(senza titel)'));

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Prüft die deutsche Spiegelung: öffnet jede /de/-Seite im Headless-Chrome (auch nach Öffnen von Tabs/Details) und meldet Texte,
 die nicht übersetzt wurden (window.__dbzMiss, ohne Namen/Zahlen aus i18n/ignore.txt). Exit 1, wenn es Lücken gibt.
+Prüft zusätzlich (ohne --only) die rumantschen Seiten auf verbotene Formen aus i18n/verboten.txt (i18n/glossar_check.py).
 Lauf: CHROME_PATH=/usr/bin/google-chrome python3 i18n/check.py [--only seite] [--all]  (--all: auch ignorierte zeigen)"""
 import argparse, functools, http.server, os, re, socketserver, sys, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pages import PAGES
 from playwright.sync_api import sync_playwright
+import glossar_check
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -27,6 +29,8 @@ def main():
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start(); base = f'http://127.0.0.1:{srv.server_address[1]}'
     bad = 0
+    if not a.only:
+        print('== Glossar (i18n/verboten.txt)'); bad += len(glossar_check.scan()); glossar_check.main()
     with sync_playwright() as p:
         kw = {'args': ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']}
         if os.environ.get('CHROME_PATH'): kw['executable_path'] = os.environ['CHROME_PATH']

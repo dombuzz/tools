@@ -327,7 +327,7 @@ function render(c,idx,preview){
     if(o.gOn)gradOverlay(c,{x:-P.off,y:0,w:P.vw,h:H},o);
   }else{
     const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2b2b33');g.addColorStop(1,'#16161a');c.fillStyle=g;c.fillRect(0,0,W,H);
-    if(preview){c.fillStyle='rgba(255,255,255,.22)';c.font='500 34px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Maletg tscherner, spustar u encollar',W/2,H/2-120);c.textAlign='left'}
+    if(preview){c.fillStyle='rgba(255,255,255,.22)';c.font='500 34px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Maletg tscherner, spustar u integrar',W/2,H/2-120);c.textAlign='left'}
   }
   if(o.dark>0){c.fillStyle='rgba(0,0,0,'+(o.dark/100)+')';c.fillRect(0,0,W,H)}
 

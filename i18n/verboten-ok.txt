@@ -1,0 +1,2 @@
+# Absichtliche Treffer der Glossar-Prüfung. Format:  Datei ;; Treffer (genau der gefundene Text)
+worker/index.js ;; ebenas

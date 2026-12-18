@@ -518,7 +518,7 @@
   const HEAD = [['n', 'Duvrà'], ['u', USR], ['h', '<span class="hrt">♥</span>'], ['v', EYE], ['p', '%'], ['s', 'Temp spargnà']];
   // Zeitersparnis: Minuten → «12 min» / «1 h 24 min»; ohne Schätzwert «–»
   const dur = m => { if (!m) return '–'; if (m < 1) return '<1 min'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
-  const TITLES = { n: 'Duvrà', u: 'Visitaders (apparats/navigaturs differents che han duvrà il tool)', h: 'Gea (♥)', v: 'Visitas', p: 'Duvrà per 100 visitas', s: 'Temp spargnà (stimaziun): giadas duvrà × minutas spargnadas per giada' };
+  const TITLES = { n: 'Duvrà', u: 'Visitaders (apparats/browsers differents che han duvrà il tool)', h: 'Gea (♥)', v: 'Visitas', p: 'Duvrà per 100 visitas', s: 'Temp spargnà (stimaziun): giadas duvrà × minutas spargnadas per giada' };
   const arrow = k => k !== sortKey ? '' : `<span class="arr">${(k === 'rank' ? sortAsc : !sortAsc) ? '↑' : '↓'}</span>`;
   const header = () => `<div class="hdrow"><button class="hd first${sortKey === 'rank' ? ' on' : ''}" data-k="rank">Rang${arrow('rank')}</button>`
     + HEAD.map(([k, l]) => `<button class="hd${k === 's' ? ' sv' : ''}${sortKey === k ? ' on' : ''}" data-k="${k}" title="${TITLES[k]}">${l}${arrow(k)}</button>`).join('') + '</div>';

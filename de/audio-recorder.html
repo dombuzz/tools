@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus audio-recorder.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=29ca4e66"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=6b339222"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="/theme.js"></script>
@@ -311,7 +311,7 @@ select{background:var(--field);color:var(--fg);border:1px solid var(--line);bord
     const name = `registraziun_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
     const url = URL.createObjectURL(blob);
     const li = document.createElement('li'); li.className = 'take';
-    li.innerHTML = `<div class="meta"><input aria-label="Num da la datoteca" value="${name}"><small>${fmt(secs)} · ${(blob.size / 1048576).toFixed(1)} MB · ${channels === 1 ? 'Mono' : 'Stereo'}</small></div>
+    li.innerHTML = `<div class="meta"><input aria-label="Num dal file" value="${name}"><small>${fmt(secs)} · ${(blob.size / 1048576).toFixed(1)} MB · ${channels === 1 ? 'Mono' : 'Stereo'}</small></div>
       <audio controls preload="metadata" src="${url}"></audio>
       <div class="row"><a class="btn primary" href="${url}" download="${name}.wav">Arcunar WAV</a><button class="btn del" data-dbz-hold>Stizzar</button></div>`;
     const input = li.querySelector('input'), a = li.querySelector('a');
