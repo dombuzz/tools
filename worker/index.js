@@ -55,7 +55,12 @@ const GROUP_CASE = 'CASE tool ' + Object.entries(GROUP).map(([k, v]) => `WHEN '$
 // Geschätzte Zeitersparnis pro Nutzung in Minuten (Dominiks Schätzung vom 12.11.2026: «vorher» minus «mit Tool»).
 // Schlüssel = Roh-Kennung der Seite; ohne eigenen Eintrag gilt der Wert der Gruppe (z. B. mument → visual).
 // «collage» = Exporte aus dem Tab Collascha in /maletgs (übrige Tabs von maletgs haben keinen Wert).
-const SAVED_MIN = { 'rtr-picture': 0.3, 'play-images': 2, visual: 1, mument: 1, 'social-mument': 1, 'social-newsdaldi': 2, Resizer2000: 0.3, collage: 2, data: 2, votaziuns: 3 };
+// Ergänzt am 18.12.2026 (VORSCHLAG von Claude, vorsichtig angesetzt, von Dominik noch zu bestätigen oder anzupassen): übrige produktive Tools.
+// maletgs gilt für alle Tabs ausser Collascha (eigener Wert); Social-Vorlagen wie News dal di; lab-* nur, wo ein Lab-Tool schon produktiv genutzt wird.
+const SAVED_MIN = { 'rtr-picture': 0.3, 'play-images': 2, visual: 1, mument: 1, 'social-mument': 1, 'social-newsdaldi': 2, Resizer2000: 0.3, collage: 2, data: 2, votaziuns: 3,
+  maletgs: 2, artitgel: 1, srt2ttml: 2, studio: 3, Plan: 2, persunal: 2, 'social-verticals': 1, 'avis-votelec': 3, votEmbed: 3, revistas: 3,
+  'social-profil': 2, 'social-quote': 2, 'social-breaking': 2, 'social-dumonda': 2, 'social-cifra': 2, 'social-focus': 2, 'social-clic': 2, 'social-lashow': 2, 'social-novitad': 2, 'social-pled': 2, 'social-thumbnail': 2,
+  'lab-hockey': 2, 'lab-textvotaziuns': 3, 'lab-download': 2, 'lab-mov': 3, 'lab-surselvavotings': 3 };
 const savedMin = t => SAVED_MIN[t] ?? SAVED_MIN[grp(t)] ?? 0;
 // Seiten, die nicht in der Statistik erscheinen (Statistikseite selbst)
 const NO_STATS = new Set(['stats', 'votgr', 'lab-vischnanca', 'lab-svizra', 'lab-chartas']);
