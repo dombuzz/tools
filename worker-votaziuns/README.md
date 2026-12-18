@@ -33,3 +33,5 @@ Adresse in diesen Dateien ersetzen (jeweils eine Konstante):
 
 ## Quellen (Stand 01.12.2026)
 `/vi/`, `/data/` und `/csv/<YYYYMMDD_e1>` fragen zuerst VeWork ab (die Staatskanzlei betreibt die Plattform weiter). Liefert VeWork den Tag oder die Vorlage nicht oder in unbrauchbarem Format, springt der Worker automatisch auf VoteInfo (OpenData.swiss) zurück, danach auf die deutschen Titel von admin.ch. Die Kennungen sind in beiden Quellen gleich.
+
+- `/admin/<YYYYMMDD>`: Diagnose des admin.ch-Abrufs (Status, gefundener Link, Titel); nur zur Fehlersuche.

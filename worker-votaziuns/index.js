@@ -160,27 +160,42 @@ async function viLoad(date, ctx) {
 const DE_MON = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12 };
 const htmlTxt = h => String(h).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/\s+/g, ' ').trim();
 // Seite «Künftige Abstimmungstermine»: Link «Volksabstimmung vom D. Monat YYYY» -> Medienmitteilung mit nummerierter Liste der Vorlagen
-async function adminPreview(date, ctx) {
-  const key = new Request('https://vework-cache.dombuzz.ch/admin' + date), cache = caches.default;
-  const hit = await cache.match(key);
-  if (hit) return JSON.parse(await hit.text());
+// Titel aus der HTML-Seite einer admin.ch-Mitteilung: 1. <ol><li>, 2. alle <li>/<p> mit «(BBl …)», 3. Zeilen «1. … (BBl …)» im Text
+function adminTitles(pg) {
+  const clean = x => htmlTxt(x).replace(/^\s*\d+\s*[.)]\s+/, '').replace(/\s*\(BBl[^)]*\)\s*\.?\s*$/, '').trim();
+  const ol = pg.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/i);
+  let t = ol ? [...ol[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(x => clean(x[1])).filter(Boolean) : [];
+  if (t.length) return t;
+  t = [...pg.matchAll(/<(li|p)\b[^>]*>([\s\S]*?)<\/\1>/gi)].filter(x => /\(BBl\s/.test(x[2])).map(x => clean(x[2])).filter(Boolean);
+  if (t.length) return t;
+  return [...pg.replace(/<\/(li|p|div|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').matchAll(/(?:^|\n)[ \t]*\d+\.[ \t]*([^\n]+?\(BBl[^)]*\))/g)].map(x => clean(x[1]));
+}
+const ADMIN_H = { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'de-CH,de;q=0.9' } };
+async function adminPreview(date, ctx, dbg) {
+  const key = new Request('https://vework-cache.dombuzz.ch/admin2' + date), cache = caches.default, D = dbg || {};
+  if (!dbg) { const hit = await cache.match(key); if (hit) return JSON.parse(await hit.text()); }
   let titles = [];
   try {
-    const H = { headers: { 'User-Agent': 'dombuzz-tools', 'Accept': 'text/html' } };
-    const idx = await (await fetch('https://www.admin.ch/de/abstimmungstermine', H)).text();
-    const re = /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi; let m, url = null;
+    const r1 = await fetch('https://www.admin.ch/de/abstimmungstermine', ADMIN_H), idx = await r1.text();
+    D.termine = { status: r1.status, length: idx.length };
+    const re = /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi; let m, url = null; D.links = [];
     while ((m = re.exec(idx))) {
+      const href = m[1].replace(/&amp;/g, '&');
+      if (/newnsb/.test(href)) D.links.push([href, htmlTxt(m[2]).slice(0, 80)]);
       const d = htmlTxt(m[2]).match(/Volksabstimmung vom\s+(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})/i);
       if (!d || !DE_MON[d[2].toLowerCase()]) continue;
       const iso = d[3] + String(DE_MON[d[2].toLowerCase()]).padStart(2, '0') + String(+d[1]).padStart(2, '0');
-      if (iso === date) { url = new URL(m[1].replace(/&amp;/g, '&'), 'https://www.admin.ch/'); break; }
+      if (iso === date) { url = new URL(href, 'https://www.admin.ch/'); break; }
     }
+    D.url = url && url.href;
     if (url && url.hostname === 'www.admin.ch') {
-      const pg = await (await fetch(url.href, H)).text(), ol = pg.match(/<ol\b[^>]*>([\s\S]*?)<\/ol>/i);
-      if (ol) titles = [...ol[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map(x => htmlTxt(x[1]).replace(/\s*\(BBl[^)]*\)\s*$/, '')).filter(Boolean);
+      const r2 = await fetch(url.href, ADMIN_H), pg = await r2.text(); D.page = { status: r2.status, length: pg.length, hasOl: /<ol\b/i.test(pg), bbl: (pg.match(/\(BBl\s/g) || []).length };
+      if (dbg) { const i = pg.indexOf('BBl'); D.around = i < 0 ? '' : pg.slice(Math.max(0, i - 400), i + 200); }
+      titles = adminTitles(pg);
     }
-  } catch (e) { titles = []; }
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 900) } })));
+  } catch (e) { D.error = String(e).slice(0, 160); titles = []; }
+  D.titles = titles;
+  if (!dbg) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(titles), { headers: { 'Cache-Control': 'public, max-age=' + (titles.length ? 21600 : 300) } })));
   return titles;
 }
 // ---------- Quelle 1: VeWork (polling_days.json, issues/<id>/counting_circles.json); Rückfall: VoteInfo ----------
@@ -270,6 +285,7 @@ export default {
     if (parts[0] === 'vework') parts.shift();
     try {
       if (parts.length === 2 && parts[0] === 'vi' && DATE8(parts[1])) return viList(parts[1], ctx);
+      if (parts.length === 2 && parts[0] === 'admin' && DATE8(parts[1])) { const dbg = {}; await adminPreview(parts[1], ctx, dbg); return new Response(JSON.stringify(dbg, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } }); } // Diagnose
       if (parts.length === 2 && parts[0] === 'titles' && DATE8(parts[1])) return new Response(JSON.stringify(await veTitles(parts[1], ctx)), { headers: JSONH(Date.now()) });
       if (parts.length === 2 && parts[0] === 'data' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return viData(parts[1], ctx);
       if (parts.length === 3 && parts[0] === 'vi' && /^\d{8}$/.test(parts[1]) && (parts[2] === 'eidg' || parts[2] === 'kant')) return voteinfo(parts[1], parts[2], ctx);
