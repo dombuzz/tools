@@ -293,3 +293,6 @@ Play\+\ Images
 Far
 Far 16:9
 16:9
+dombuzz\.ch
+ogd-static\.voteinfo-app\.ch/v1/ogd/sd-t-17-02-\d{8}-(eidg|kant)Abstimmung\.json
+…-(eidg|kant)Abstimmung\.json

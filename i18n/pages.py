@@ -6,5 +6,5 @@ PAGES = [
     'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'revistas',
     'audio-recorder', 'srt2ttml', 'UTstudio',
     'data', 'votaziuns', 'votgr', 'avis-votelec',
-    'segnapaginas',
+    'segnapaginas', 'votEmbed',
 ]
