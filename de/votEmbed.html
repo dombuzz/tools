@@ -122,7 +122,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <h3>Woher die Daten kommen (in dieser Reihenfolge)</h3>
 <ul>
 <li><b>VeWork:</b> Vorlagen, Titel in Rumantsch, Italienisch und Deutsch sowie Gemeinderesultate. Das sind die JSON-Dateien, die die Seite selbst lädt, keine offizielle API. Das Format kann sich ändern.</li>
-<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork den Tag oder die Vorlage nicht liefert oder unbrauchbare Daten schickt. Die Vorlagen mit Titeln (Deutsch, Französisch, Italienisch, kein Rumantsch) erscheinen laut BFS etwa einen Monat vor dem Abstimmungssonntag, die Resultate erst am Sonntag ab 12 Uhr.</li>
+<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork den Tag oder die Vorlage nicht liefert, unbrauchbare Daten schickt oder weniger ausgezählte Gemeinden hat als VoteInfo (veraltete Daten). Die Vorlagen mit Titeln (Deutsch, Französisch, Italienisch, kein Rumantsch) erscheinen laut BFS etwa einen Monat vor dem Abstimmungssonntag, die Resultate erst am Sonntag ab 12 Uhr.</li>
 <li><b>admin.ch (fest hinterlegt):</b> deutsche Titel der eidgenössischen Vorlagen, solange beide Quellen den Tag noch nicht kennen. admin.ch sperrt den automatischen Abruf (403); die Titel sind deshalb von Hand im Worker eingetragen, derzeit für den 28.02.2027. Neue Termine müssen nachgetragen werden.</li>
 <li><b>Ausweichweg:</b> Das Fenster «Retrair a maun» lädt VoteInfo-Dateien auch von Hand (gespeicherte Datei oder Bookmarklet).</li>
 </ul>
@@ -141,7 +141,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <h3>Einbindung auf rtr.ch</h3>
 <p>Das CMS meldet «Nicht in Whitelist enthalten: dombuzz.ch». Die IT muss die Domain dombuzz.ch einmalig eintragen. Ein Hinweis dazu steht im Tool.</p>
 <h3>Stand</h3>
-<p>votEmbed_2026 ist die Sicherungskopie des Stands vom 01.12.2026, 10:58 Uhr (noindex, unverlinkt). Sie bekommt die Neuerungen nicht. vework-embed leitet auf votEmbed weiter. Die echten Server von VeWork, VoteInfo und admin.ch waren beim Bau nicht erreichbar; der erste echte Test ist die Abstimmung am 28.02.2027. Der Rückfall greift nur bei Fehlern, nicht bei veralteten Daten. Embeds mit der alten numerischen VeWork-ID (?id=90) gehen nur noch in der Kopie. Die rätoromanischen Beschriftungen im Tool sind nicht geprüft.</p>
+<p>votEmbed_2026 ist die Sicherungskopie des Stands vom 01.12.2026, 10:58 Uhr (noindex, unverlinkt). Sie bekommt die Neuerungen nicht. vework-embed leitet auf votEmbed weiter. Ein Test mit teilweise ausgezählten Gemeinden an einem Live-Sonntag steht noch aus; der erste ist die Abstimmung am 28.02.2027. Mit /check/<Kennung> im Worker lassen sich beide Quellen vergleichen. Die Beispielabstimmung vom 29.11.2026 lieferte in beiden Quellen identische Resultate (Probe über /check/20261129_e1 im Worker). Embeds mit der alten numerischen VeWork-ID (?id=90) gehen nur noch in der Kopie. Die rätoromanischen Beschriftungen im Tool sind nicht geprüft.</p>
 <h3>Kurzanleitung</h3>
 <p><b>A) Karte für rtr.ch einbinden</b></p>
 <ol>
