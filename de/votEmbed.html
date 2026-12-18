@@ -118,42 +118,26 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   <a class="homelink" href="/votaziuns">← Graficas dumengias da votaziuns</a>
   <h1>Vischnancas grischunas <span class="acc">| Embed</span><button type="button" class="infob" id="infob" aria-expanded="false" aria-controls="infop" title="Infos zum Tool" translate="no">i</button><div class="infop" id="infop" role="dialog" translate="no" lang="de">
 <h3>Ausgangslage</h3>
-<p>Die Staatskanzlei GR hat eine neue Plattform (vework-public.gr.ch) ohne offizielle API und ohne IFrames. Laut Staatskanzlei wird sie die nächsten 5 Jahre weiter betrieben. Die alte Plattform abstimmungen.gr.ch lief am 29.11. zum letzten Mal parallel. Für Medien verweist die Staatskanzlei ab 2027 auf OpenData.swiss (VoteInfo). votEmbed ersetzt die bisherigen IFrames und nutzt beide Quellen.</p>
+<p>Die Staatskanzlei GR betreibt die neue Plattform VeWork (vework-public.gr.ch) weiter, ohne offizielle API. Für Medien verweist sie ab 2027 auf OpenData.swiss (VoteInfo). votEmbed ersetzt die bisherigen IFrames und nutzt beide Quellen.</p>
 <h3>Woher die Daten kommen (in dieser Reihenfolge)</h3>
 <ul>
-<li><b>VeWork:</b> Vorlagen, Titel in Rumantsch, Italienisch und Deutsch sowie Gemeinderesultate. Das sind die JSON-Dateien, die die Seite selbst lädt, keine offizielle API. Das Format kann sich ändern.</li>
-<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork den Tag oder die Vorlage nicht liefert, unbrauchbare Daten schickt oder weniger ausgezählte Gemeinden hat als VoteInfo (veraltete Daten). Die Vorlagen mit Titeln (Deutsch, Französisch, Italienisch, kein Rumantsch) erscheinen laut BFS etwa einen Monat vor dem Abstimmungssonntag, die Resultate erst am Sonntag ab 12 Uhr.</li>
-<li><b>admin.ch (fest hinterlegt):</b> deutsche Titel der eidgenössischen Vorlagen, solange beide Quellen den Tag noch nicht kennen. admin.ch sperrt den automatischen Abruf (403); die Titel sind deshalb von Hand im Worker eingetragen, derzeit für den 28.02.2027. Neue Termine müssen nachgetragen werden.</li>
-<li><b>Ausweichweg:</b> Das Fenster «Retrair a maun» lädt VoteInfo-Dateien auch von Hand (gespeicherte Datei oder Bookmarklet).</li>
+<li><b>VeWork:</b> Vorlagen, Titel (Rumantsch, Italienisch, Deutsch) und Gemeinderesultate. Das sind die JSON-Dateien der Seite selbst, das Format kann sich ändern.</li>
+<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork nichts oder Unbrauchbares liefert oder weniger Gemeinden ausgezählt hat. Vorlagen mit Titeln (ohne Rumantsch) erscheinen etwa einen Monat vorher, Resultate am Sonntag ab 12 Uhr.</li>
+<li><b>admin.ch (fest hinterlegt):</b> deutsche Titel, solange beide Quellen den Tag nicht kennen. Der automatische Abruf ist gesperrt, die Titel sind im Worker von Hand eingetragen (derzeit 28.02.2027), neue Termine müssen nachgetragen werden.</li>
+<li><b>Ausweichweg:</b> «Retrair a maun» lädt VoteInfo-Dateien auch von Hand.</li>
 </ul>
-<h3>Wie damit umgegangen wird</h3>
-<ul>
-<li><b>Worker:</b> Der eigene Cloudflare-Worker votaziuns.rtr-tools.workers.dev holt die Daten, wählt die Quelle und reicht sie mit CORS weiter. Er speichert nichts.</li>
-<li><b>Karte:</b> Die Gemeindeumrisse liegen im Repo. Die Resultate färben die Gemeinden in 10 Stufen, noch nicht ausgezählte sind schraffiert.</li>
-<li><b>Platzhalter:</b> Ohne Resultate ist die Karte grau. Beim Darüberfahren erscheinen Umrandung und rätoromanischer Gemeindename, dazu der Titel, wenn «Titel» an ist.</li>
-<li><b>Kennungen:</b> YYYYMMDD_e1 (eidgenössisch) und YYYYMMDD_gr1 (kantonal). Sie sind in VeWork und VoteInfo gleich. Gegenvorschläge bekommen einen Buchstaben, zum Beispiel e1a.</li>
-<li><b>Titel:</b> Der Titel folgt der gewählten Sprache, auch im Schnappschuss-Embed. Fehlende Sprachen ergänzt der Worker.</li>
-<li><b>Ausgaben:</b> iframe-Code für rtr.ch, CSV-Link für Datawrapper (…/csv/20261129_e1) und PNG.</li>
-<li><b>Schnappschuss-Embed:</b> In «Retrair a maun» stehen die Zahlen in der URL, der Stand ist eingefroren.</li>
-</ul>
-<h3>Tempo</h3>
-<p>Daten liegen 30 bis 60 Sekunden im Cache, die CSV am Abstimmungstag zwischen 12:00 und 17:00 90 Sekunden, sonst bis zu einer Stunde. Live-Embeds aktualisieren sich am Abstimmungstag selbst. An einem echten Sonntag ist das noch nicht getestet.</p>
+<h3>Ausgaben und Tempo</h3>
+<p>iframe-Code für rtr.ch, CSV-Link für Datawrapper (…/csv/20261129_e1) und PNG. Kennungen: YYYYMMDD_e1 (eidgenössisch), YYYYMMDD_gr1 (kantonal), Gegenvorschläge mit Buchstaben (e1a). Der Titel folgt der gewählten Sprache. Live-Karten aktualisieren sich am Abstimmungstag selbst (Daten 30–90 Sekunden im Cache).</p>
 <h3>Einbindung auf rtr.ch</h3>
-<p>Das CMS meldet «Nicht in Whitelist enthalten: dombuzz.ch». Die IT muss die Domain dombuzz.ch einmalig eintragen. Ein Hinweis dazu steht im Tool.</p>
+<p>Meldet das CMS «Nicht in Whitelist enthalten: dombuzz.ch», muss die IT die Domain dombuzz.ch einmalig eintragen.</p>
 <h3>Stand</h3>
-<p>votEmbed_2026 ist die Sicherungskopie des Stands vom 01.12.2026, 10:58 Uhr (noindex, unverlinkt). Sie bekommt die Neuerungen nicht. vework-embed leitet auf votEmbed weiter. Ein Test mit teilweise ausgezählten Gemeinden an einem Live-Sonntag steht noch aus; der erste ist die Abstimmung am 28.02.2027. Mit /check/<Kennung> im Worker lassen sich beide Quellen vergleichen. Die Beispielabstimmung vom 29.11.2026 lieferte in beiden Quellen identische Resultate (Probe über /check/20261129_e1 im Worker). Embeds mit der alten numerischen VeWork-ID (?id=90) gehen nur noch in der Kopie. Die rätoromanischen Beschriftungen im Tool sind nicht geprüft.</p>
+<p>Die Abstimmung vom 29.11.2026 lieferte in beiden Quellen identische Resultate (Probe: /check/20261129_e1 im Worker). Ein Test mit teilweise ausgezählten Gemeinden an einem Live-Sonntag steht noch aus, der erste ist am 28.02.2027. Die rätoromanischen Beschriftungen im Tool sind nicht geprüft.</p>
 <h3>Kurzanleitung</h3>
-<p><b>A) Karte für rtr.ch einbinden</b></p>
 <ol>
-<li>In «1 · Tscherner la votaziun» ist der nächste Abstimmungstag vorgewählt, bei Bedarf ändern.</li>
-<li>Vorlage wählen. Daneben steht der Code, z. B. 20270228_e1. Ohne Daten erscheinen deutsche Titel von admin.ch oder Platzhalter (e1–e5, gr1–gr3) mit Hinweis.</li>
-<li>Sprache, Hintergrund und Optionen einstellen (Titel, Resultat, Legende, Stand, Quelle).</li>
-<li>Karte in der Prevista kontrollieren.</li>
-<li>iframe-Code kopieren und im CMS einfügen. Die Karte füllt sich am Abstimmungssonntag von selbst. Meldet das CMS «Nicht in Whitelist …», muss die IT dombuzz.ch einmalig eintragen.</li>
+<li>Abstimmung wählen (Tag und Vorlage), Sprache und Optionen einstellen, Karte in der Prevista prüfen.</li>
+<li>iframe-Code kopieren und im CMS einfügen, oder den CSV-Link in Datawrapper einfügen.</li>
+<li>Reicht der Worker nicht: «4 · Retrair a maun» nutzen. Der Embed-Code hat dann einen eingefrorenen Stand und muss bei neuen Resultaten ersetzt werden.</li>
 </ol>
-<p><b>B) Datawrapper:</b> CSV-Link der Vorlage kopieren (z. B. …/csv/20270228_e1) und als Datenquelle einfügen. Vor dem Sonntag enthält die Datei nur die Kopfzeile oder offene Gemeinden.</p>
-<p><b>C) Am Abstimmungssonntag:</b> Titel und Code im Generator prüfen. Die Karten aktualisieren sich selbst.</p>
-<p><b>D) Wenn der Worker nicht reicht:</b> Fenster «4 · Retrair a maun» öffnen, «Chargiar automaticamain» klicken oder eine gespeicherte VoteInfo-Datei laden bzw. das Bookmarklet nutzen. Ergebnis: Karte, Tabelle, CSV, PNG und Embed-Code mit eingefrorenem Stand, der bei neuen Resultaten im CMS ersetzt werden muss.</p>
 </div></h1>
   <p class="lead">Charta da las vischnancas dad ina votaziun (datas da VeWork, alternativ VoteInfo / opendata.swiss, Chantun Grischun) sco iframe per rtr.ch. La charta s'actualisescha mintga 60 secundas, mo las dumengias da votaziun tranter las 12.00 e las 17.00.</p>
 
