@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=0a7781d7"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=2d30faec"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="/theme.js"></script>
@@ -131,10 +131,10 @@ body.dropping .drop{border-color:var(--accent)!important}
         <div class="tune"><label for="tScale">Grondezza</label><span class="val" id="tScaleV">100 %</span>
           <input type="range" id="tScale" min="60" max="100" step="1" value="100">
           <button type="button" id="tScaleR" title="Metter enavos">↺</button></div>
-        <div class="tune"><label for="tShift">Posiziun verticala</label><span class="val" id="tShiftV">0 px</span>
+        <div class="tune"><label for="tShift">Posiziun vertical</label><span class="val" id="tShiftV">0 px</span>
           <input type="range" id="tShift" min="-400" max="400" step="1" value="0">
           <button type="button" id="tShiftR" title="Metter enavos">↺</button></div>
-        <p class="hint">Vala mo per il maletg tschernì. Cun recargar la pagina turna tut sin standard.</p>
+        <p class="hint">Vala per tut ils maletgs. Cun recargar la pagina turna tut sin standard.</p>
       </div>
 
       <div class="card">
@@ -198,10 +198,8 @@ function custom(y){
   return gen={year:y,font,cv:sh,logoX};
 }
 /* Beschriftung verkleinern (um ihre Mitte) und senkrecht verschieben; Standard: 100 % / 0 */
-/* gilt je Bild (m.tune); ohne Bild Standardwerte */
-const tn=m=>m?(m.tune||(m.tune={scale:1,shift:0})):{scale:1,shift:0};
-function title(c,m){
-  const tune=tn(m);
+const tune={scale:1,shift:0};
+function title(c){
   if(!loaded())return;
   c.save();
   c.translate(0,tune.shift);c.translate(955,512);c.scale(tune.scale,tune.scale);c.translate(-955,-512);
@@ -217,17 +215,14 @@ function title0(c){
   c.drawImage(im.logo,logoX,560.4,142,86.4);
 }
 function tuneUi(){
-  const t=tn(sel),has=!!sel;
-  $('tScale').disabled=$('tShift').disabled=!has;
-  $('tScale').value=Math.round(t.scale*100);$('tScaleV').textContent=Math.round(t.scale*100)+' %';
-  $('tShift').value=t.shift;$('tShiftV').textContent=t.shift+' px';
-  $('tScaleR').disabled=!has||t.scale===1;$('tShiftR').disabled=!has||t.shift===0;
+  $('tScale').value=Math.round(tune.scale*100);$('tScaleV').textContent=Math.round(tune.scale*100)+' %';
+  $('tShift').value=tune.shift;$('tShiftV').textContent=tune.shift+' px';
+  $('tScaleR').disabled=tune.scale===1;$('tShiftR').disabled=tune.shift===0;
 }
-const tset=(k,v)=>{if(!sel)return;tn(sel)[k]=v;tuneUi();redraw()};
-$('tScale').oninput=e=>tset('scale',Math.max(.6,Math.min(1,e.target.value/100)));
-$('tShift').oninput=e=>tset('shift',+e.target.value||0);
-$('tScaleR').onclick=()=>tset('scale',1);
-$('tShiftR').onclick=()=>tset('shift',0);
+$('tScale').oninput=e=>{tune.scale=Math.max(.6,Math.min(1,e.target.value/100));tuneUi();redraw()};
+$('tShift').oninput=e=>{tune.shift=+e.target.value||0;tuneUi();redraw()};
+$('tScaleR').onclick=()=>{tune.scale=1;tuneUi();redraw()};
+$('tShiftR').onclick=()=>{tune.shift=0;tuneUi();redraw()};
 tuneUi();
 /* vor dem Export sicherstellen, dass die nötigen Grafiken geladen sind */
 const titleReady=()=>Promise.all((JAHRE[cur()]?[im.l1,im.logo,yr().l,yr().sh]:[im.l1,im.logo]).map(i=>i.decode()));
@@ -243,7 +238,7 @@ function geom(m){
 function draw(c,m,k){
   c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);c.imageSmoothingQuality='high';
   if(m){const g=geom(m);c.drawImage(m.src,g.x,g.y,g.w,g.h)}
-  title(c,m||sel);
+  title(c);
 }
 /* Zoomen um einen Punkt (px/py in Flächenkoordinaten) */
 function zoomTo(m,z,px,py){
@@ -259,7 +254,7 @@ function redraw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
 })}
 function changed(m){ui();redraw()}
 function ui(){
-  const has=!!sel;tuneUi();
+  const has=!!sel;
   $('zoom').disabled=$('fill').disabled=!has;
   $('zoom').value=has?Math.round(sel.zoom*100):100;$('zv').textContent=has?Math.round(sel.zoom*100)+' %':'–';
   list.forEach(m=>{if(m.range)m.range.value=Math.round(m.zoom*100)});
