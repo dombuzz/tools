@@ -8,7 +8,7 @@ const MONATE = { januar: 1, februar: 2, 'märz': 3, april: 4, mai: 5, juni: 6, j
 // Grundstock: Abstimmungssonntage laut Bundeskanzlei (bk.admin.ch/de/blanko-abstimmungstermine, Stand 30.11.2026, ohne Nationalratswahlen). Die Tabelle dort ist ein eingebettetes Diagramm von visualize.admin.ch und lässt sich nicht lesen; deshalb von Hand hier, ergänzt um das, was die Monatsabfrage und VeWork melden.
 const VOTE_SEED = ['2027-02-28', '2027-06-06', '2028-03-19', '2028-06-11', '2028-09-24', '2028-11-26', '2029-03-04', '2029-05-27', '2029-09-23', '2029-11-25', '2030-03-24', '2030-06-16', '2030-09-22', '2030-11-24', '2031-03-16', '2031-06-08', '2032-02-29', '2032-05-23', '2032-09-26', '2032-11-28', '2033-03-20', '2033-06-12', '2033-09-25', '2033-11-27', '2034-03-12', '2034-06-04', '2034-09-24', '2034-11-26', '2035-02-25', '2035-05-20', '2036-03-16', '2036-06-08', '2036-09-28', '2036-11-30', '2037-03-08', '2037-05-31', '2037-09-27', '2037-11-29', '2038-03-28', '2038-06-20', '2038-09-26', '2038-11-28', '2039-03-13', '2039-06-05', '2040-03-04', '2040-05-27'];
 async function scanVoteDates(env, ctx) {
-  const srcs = ['https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'];
+  const srcs = ['https://abstimmungen.gr.ch/json', 'https://www.bk.admin.ch/de/blanko-abstimmungstermine', 'https://www.gr.ch/DE/publikationen/abstimmungenwahlen/abstimmungen/Seiten/AktuelleVorlagen.aspx', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-kantonalen-abstimmungsvorlagen', 'https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen'];
   const found = new Set(VOTE_SEED), n = {};
   for (const u of srcs) {
     try {
@@ -36,7 +36,7 @@ async function scanVoteDates(env, ctx) {
   return { dates, n, found: found.size };
 }
 async function veworkDates(env, ctx) {
-  const key = new Request('https://vework-cache.dombuzz.ch/votedates4'), cache = caches.default;
+  const key = new Request('https://vework-cache.dombuzz.ch/votedates5'), cache = caches.default;
   const hit = await cache.match(key);
   const out = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   if (hit) return out(await hit.json());
