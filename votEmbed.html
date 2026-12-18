@@ -121,8 +121,8 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <h3>Woher die Daten kommen (in dieser Reihenfolge)</h3>
 <ul>
 <li><b>VeWork:</b> Vorlagen, Titel in Rumantsch, Italienisch und Deutsch sowie Gemeinderesultate. Das sind die JSON-Dateien, die die Seite selbst lädt, keine offizielle API. Das Format kann sich ändern.</li>
-<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork den Tag oder die Vorlage nicht liefert oder unbrauchbare Daten schickt. Die Dateien erscheinen erst am Abstimmungssonntag.</li>
-<li><b>admin.ch:</b> nur die deutschen Titel der eidgenössischen Vorlagen, wenn beide Quellen den Tag noch nicht kennen.</li>
+<li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork den Tag oder die Vorlage nicht liefert oder unbrauchbare Daten schickt. Die Vorlagen mit Titeln (Deutsch, Französisch, Italienisch, kein Rumantsch) erscheinen laut BFS etwa einen Monat vor dem Abstimmungssonntag, die Resultate erst am Sonntag ab 12 Uhr.</li>
+<li><b>admin.ch (fest hinterlegt):</b> deutsche Titel der eidgenössischen Vorlagen, solange beide Quellen den Tag noch nicht kennen. admin.ch sperrt den automatischen Abruf (403); die Titel sind deshalb von Hand im Worker eingetragen, derzeit für den 28.02.2027. Neue Termine müssen nachgetragen werden.</li>
 <li><b>Ausweichweg:</b> Das Fenster «Retrair a maun» lädt VoteInfo-Dateien auch von Hand (gespeicherte Datei oder Bookmarklet).</li>
 </ul>
 <h3>Wie damit umgegangen wird</h3>
