@@ -58,6 +58,12 @@ canvas.drag{cursor:grabbing}
 .all figcaption input{flex:1}
 .all figcaption button{padding:3px 10px;border:.25px solid var(--accent)}
 .all figure.on canvas{outline:.5px solid var(--accent)}
+.sub{font-size:.85rem;margin:16px 0 4px;font-weight:600}
+.tune{display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:center;margin-top:6px}
+.tune label{margin:0}
+.tune .val{float:none}
+.tune input{grid-column:1/3}
+.tune button{grid-column:3;grid-row:2;padding:3px 9px}
 .depot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .th{position:relative;width:112px;height:63px}
 .th>button{width:100%;height:100%;padding:0;overflow:hidden;border:2px solid transparent;background:var(--field)}
@@ -121,6 +127,14 @@ body.dropping .drop{border-color:var(--accent)!important}
             <input type="file" id="font" accept=".ttf,.otf,.woff,.woff2">
           </div>
         </details>
+        <h3 class="sub">Scrittira</h3>
+        <div class="tune"><label for="tScale">Grondezza</label><span class="val" id="tScaleV">100 %</span>
+          <input type="range" id="tScale" min="60" max="100" step="1" value="100">
+          <button type="button" id="tScaleR" title="Metter enavos">↺</button></div>
+        <div class="tune"><label for="tShift">Posiziun vertical</label><span class="val" id="tShiftV">0 px</span>
+          <input type="range" id="tShift" min="-400" max="400" step="1" value="0">
+          <button type="button" id="tShiftR" title="Metter enavos">↺</button></div>
+        <p class="hint">Vala per tut ils maletgs. Cun recargar la pagina turna tut sin standard.</p>
       </div>
 
       <div class="card">
@@ -183,8 +197,16 @@ function custom(y){
   z.shadowColor='transparent';z.drawImage(t,0,0);
   return gen={year:y,font,cv:sh,logoX};
 }
+/* Beschriftung verkleinern (um ihre Mitte) und senkrecht verschieben; Standard: 100 % / 0 */
+const tune={scale:1,shift:0};
 function title(c){
   if(!loaded())return;
+  c.save();
+  c.translate(0,tune.shift);c.translate(955,512);c.scale(tune.scale,tune.scale);c.translate(-955,-512);
+  title0(c);
+  c.restore();
+}
+function title0(c){
   const n=cur(),j=JAHRE[n];let logoX=1307.1;
   if(j){
     const y=yr();
@@ -192,6 +214,16 @@ function title(c){
   }else{const g=custom(n);c.drawImage(g.cv,0,0);logoX=g.logoX}
   c.drawImage(im.logo,logoX,560.4,142,86.4);
 }
+function tuneUi(){
+  $('tScale').value=Math.round(tune.scale*100);$('tScaleV').textContent=Math.round(tune.scale*100)+' %';
+  $('tShift').value=tune.shift;$('tShiftV').textContent=tune.shift+' px';
+  $('tScaleR').disabled=tune.scale===1;$('tShiftR').disabled=tune.shift===0;
+}
+$('tScale').oninput=e=>{tune.scale=Math.max(.6,Math.min(1,e.target.value/100));tuneUi();redraw()};
+$('tShift').oninput=e=>{tune.shift=+e.target.value||0;tuneUi();redraw()};
+$('tScaleR').onclick=()=>{tune.scale=1;tuneUi();redraw()};
+$('tShiftR').onclick=()=>{tune.shift=0;tuneUi();redraw()};
+tuneUi();
 /* vor dem Export sicherstellen, dass die nötigen Grafiken geladen sind */
 const titleReady=()=>Promise.all((JAHRE[cur()]?[im.l1,im.logo,yr().l,yr().sh]:[im.l1,im.logo]).map(i=>i.decode()));
 
