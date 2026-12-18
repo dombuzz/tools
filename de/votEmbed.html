@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus votEmbed.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=88894248"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=29ca4e66"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -125,6 +125,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
 <li><b>VoteInfo (OpenData.swiss):</b> automatischer Rückfall, wenn VeWork nichts oder Unbrauchbares liefert oder weniger Gemeinden ausgezählt hat. Vorlagen mit Titeln (ohne Rumantsch) erscheinen etwa einen Monat vorher, Resultate am Sonntag ab 12 Uhr.</li>
 <li><b>abstimmungen.gr.ch (Vorschau):</b> Titel in Rumantsch, Deutsch und Italienisch aller Vorlagen, sobald der Kanton sie erfasst hat – schon vor dem Sonntag.</li>
 <li><b>admin.ch (fest hinterlegt):</b> deutsche Titel, falls auch abstimmungen.gr.ch den Tag noch nicht kennt. Der automatische Abruf ist gesperrt, die Titel sind im Worker von Hand eingetragen (derzeit 28.02.2027).</li>
+<li><b>Quellenanzeige:</b> Unter der Vorlagenliste steht, aus welcher Quelle die Resultate gerade kommen. Wechselt die Karte von VeWork auf VoteInfo, erscheint eine Warnung.</li>
 <li><b>Ausweichweg:</b> «Retrair a maun» lädt VoteInfo-Dateien auch von Hand.</li>
 </ul>
 <h3>Ausgaben und Tempo</h3>
@@ -158,6 +159,7 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
       <label><input type="checkbox" id="gSrc" checked> Funtauna</label>
     </div>
     <div id="list" style="margin-top:12px">Chargel …</div>
+    <p class="note" id="srcinfo" style="margin:10px 0 0" hidden></p>
   </section>
 
   <section class="panel">
@@ -674,8 +676,24 @@ document.documentElement.classList.add(EMB ? 'emb' : 'gen');
   /* ---------- Generator ---------- */
   $('genUI').hidden = false;
   var days = [], MAPR = 1.4;
+  /* Datenquelle der gewählten Vorlage anzeigen; Warnung, wenn von VeWork auf VoteInfo gewechselt wurde */
+  var srcLast = '';
+  function srcInfo(c) {
+    var el = $('srcinfo'); if (!el) return;
+    if (!c || c === srcLast) return; srcLast = c;
+    var d = c.slice(0, 4) + '-' + c.slice(4, 6) + '-' + c.slice(6, 8);
+    if (Date.parse(d) > Date.now()) { el.hidden = true; return; }
+    getJ(API + 'data/' + c).then(function (r) {
+      if (srcLast !== c) return; var j = r.j; el.className = 'note';
+      if (!j || j.pending || !j.source) { el.hidden = true; return; }
+      if (j.source === 'vework') el.textContent = 'Funtauna da las datas: VeWork.';
+      else if (j.fb) { el.className = 'note bad'; el.textContent = j.fb === 'stale' ? 'Attenziun: las datas vegnan ussa da VoteInfo, perquai che VeWork n\'è betg actual.' : 'Attenziun: las datas vegnan ussa da VoteInfo, perquai che VeWork n\'ha anc nagins resultats.'; }
+      else el.textContent = 'Funtauna da las datas: VoteInfo.';
+      el.hidden = false;
+    }).catch(function () { if (srcLast === c) el.hidden = true; });
+  }
   function code() {
-    var ch = document.querySelector('input[name=iss]:checked'); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
+    var ch = document.querySelector('input[name=iss]:checked'); srcInfo(ch ? ch.getAttribute('data-c') : ''); if (!ch) { $('gCode').value = ''; $('gCsv').value = ''; $('gPrev').removeAttribute('src'); return; }
     var url = ORIGIN + '/votEmbed?id=' + ch.getAttribute('data-c') + '&lang=' + $('gLang').value + ($('gTheme').value !== 'auto' ? '&theme=' + $('gTheme').value : '') +
       ($('gTitle').checked ? '&title=1' : '') + ($('gRes').checked ? '&res=1' : '') + ($('gLeg').checked ? '&leg=1' : '') + ($('gUpd').checked ? '&upd=1' : '') + ($('gSrc').checked ? '' : '&src=0');
     /* Höhe automatisch über das Seitenverhältnis (Karte + gewählte Zusatzzeilen); leeres Feld = automatisch */

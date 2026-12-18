@@ -305,7 +305,7 @@ async function bestCc(ve, code, ctx, ttl, pre) {
 async function viData(code, ctx) {
   const date = code.slice(0, 8), ve = (await veDay(date, ctx)).find(x => x.code === code);
   const b = await bestCc(ve, code, ctx, 30, '');
-  if (b) return new Response(JSON.stringify({ code, source: b.source, issue: { title: b.it ? b.it.title : ve.title, sub: b.it ? b.it.sub : ve.sub, kind: b.it ? b.it.kind : ve.kind }, cc: b.cc }), { headers: JSONH(b.t) });
+  if (b) return new Response(JSON.stringify({ code, source: b.source, fb: b.source === 'voteinfo' && ve ? (b.stale ? 'stale' : 'empty') : '', issue: { title: b.it ? b.it.title : ve.title, sub: b.it ? b.it.sub : ve.sub, kind: b.it ? b.it.kind : ve.kind }, cc: b.cc }), { headers: JSONH(b.t) });
   const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
   if (!it) { // vor dem Sonntag: nur der Titel (VeWork, sonst abstimmungen.gr.ch bzw. deutsch von admin.ch), soweit bekannt
     const m = code.match(/^\d{8}_(e|gr)\d+/), pv = ve || d.items.length ? null : (await previewIssues(date, ctx)).issues.find(x => x.code === code);
