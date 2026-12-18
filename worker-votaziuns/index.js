@@ -171,10 +171,21 @@ function adminTitles(pg) {
   return [...pg.replace(/<\/(li|p|div|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').matchAll(/(?:^|\n)[ \t]*\d+\.[ \t]*([^\n]+?\(BBl[^)]*\))/g)].map(x => clean(x[1]));
 }
 const ADMIN_H = { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'de-CH,de;q=0.9' } };
+// admin.ch sperrt Cloudflare-Worker (403): bekannte Titel deshalb fest hinterlegt. Neue Termine hier ergänzen (Quelle: admin.ch → Abstimmungstermine → «Volksabstimmung vom …»).
+const ADMIN_SEED = {
+  '20270228': [
+    'Volksinitiative «Ja zum Importverbot für Stopfleber (Stopfleber-Initiative)»',
+    'Volksinitiative «Für ein modernes Bürgerrecht (Demokratie-Initiative)»',
+    'Bundesbeschluss vom 19. Juni 2026 über die Genehmigung des Wirtschaftspartnerschaftsabkommens zwischen den EFTA-Staaten und Malaysia',
+    'Änderung vom 19. Juni 2026 des Kernenergiegesetzes (KEG)',
+    'Änderung vom 19. Juni 2026 des Bundesgesetzes über die Allgemeinverbindlicherklärung von Gesamtarbeitsverträgen (Allgemeinverbindlicherklärung von Mindestlöhnen, die unter kantonalen Mindestlöhnen liegen)'
+  ]
+};
 async function adminPreview(date, ctx, dbg) {
   const key = new Request('https://vework-cache.dombuzz.ch/admin2' + date), cache = caches.default, D = dbg || {};
   if (!dbg) { const hit = await cache.match(key); if (hit) return JSON.parse(await hit.text()); }
   let titles = [];
+  if (ADMIN_SEED[date] && !dbg) return ADMIN_SEED[date]; // fest hinterlegt
   try {
     const r1 = await fetch('https://www.admin.ch/de/abstimmungstermine', ADMIN_H), idx = await r1.text();
     D.termine = { status: r1.status, length: idx.length };
