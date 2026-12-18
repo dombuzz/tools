@@ -28,6 +28,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 ## Gestaltung
 - Neue Boxen müssen zum Milchglas passen: Klasse in der Glas-Liste von `theme.js` ergänzen statt auf der Seite eine volle Farbe (`background:var(--card)`) zu setzen.
 - Mit aktivem Shader trägt `<html>` die Klasse `dbz-sh`. Felder und grau hinterlegte Schaltflächen sind dann halbdurchsichtig (Regeln in `theme.js`).
+- Gemeinsame Design-Werte (nicht Farben) liefert `theme.js` als CSS-Variablen: Radien `--r-xs` 6, `--r-s` 8, `--r-m` 12, `--r-l` 14 px, `--r-pill`; Dauer `--t-fast` .15 s, `--t-slow` .5 s; Schriften `--font-ui`, `--font-code`; Schatten `--elev`. In neuen Seiten diese Variablen (mit Rückfallwert, z. B. `var(--r-s,8px)`) statt eigener Zahlen verwenden; bestehende Seiten werden nur bei Gelegenheit umgestellt (kein gemeinsames Stylesheet, Tools bleiben Einzeldateien).
 - Farben nur über die CSS-Variablen (`--card`, `--mono`, `--accent` …), damit Hell und Dunkel funktionieren.
 - Akzentfarbe ist das Rot/Koralle der Seite, rote Schalter nie mit Transparenz überschreiben.
 
