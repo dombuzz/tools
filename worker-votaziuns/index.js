@@ -253,11 +253,22 @@ async function viList(date, ctx) {
   }
   return new Response(JSON.stringify({ date, source, issues }), { headers: JSONH(d.t) });
 }
+// Wählt für eine Vorlage die Quelle mit mehr ausgezählten Gemeinden: VeWork zuerst, VoteInfo nur wenn es weiter ist (veraltete VeWork-Daten)
+const nFin = cc => (cc && cc.records || []).filter(r => r.finished).length;
+async function bestCc(ve, code, ctx, ttl, pre) {
+  const vc = ve ? await veCc(ve.id, ctx, ttl, pre) : null;
+  if (vc && nFin(vc.cc) >= vc.cc.records.length) return { source: 'vework', cc: vc.cc, t: vc.t }; // alles ausgezählt: fertig
+  const d = await viLoad(code.slice(0, 8), ctx), it = d.items.find(x => x.code === code), vi = it ? viCc(it) : null;
+  if (vc && !(vi && nFin(vi) > nFin(vc.cc))) return { source: 'vework', cc: vc.cc, t: vc.t };
+  if (vi) return { source: 'voteinfo', cc: vi, t: d.t, it, stale: !!vc };
+  return null;
+}
 // /data/<code>: eine Vorlage für die Karte. Gibt es die Datei noch nicht (vor dem Abstimmungssonntag), kommt pending:true statt eines Fehlers.
 async function viData(code, ctx) {
   const date = code.slice(0, 8), ve = (await veDay(date, ctx)).find(x => x.code === code);
-  if (ve) { const c = await veCc(ve.id, ctx, 30, ''); if (c) return new Response(JSON.stringify({ code, source: 'vework', issue: { title: ve.title, sub: ve.sub, kind: ve.kind }, cc: c.cc }), { headers: JSONH(c.t) }); }
-  const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code); // Rückfall: VoteInfo
+  const b = await bestCc(ve, code, ctx, 30, '');
+  if (b) return new Response(JSON.stringify({ code, source: b.source, issue: { title: b.it ? b.it.title : ve.title, sub: b.it ? b.it.sub : ve.sub, kind: b.it ? b.it.kind : ve.kind }, cc: b.cc }), { headers: JSONH(b.t) });
+  const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
   if (!it) { // vor dem Sonntag: nur der Titel (VeWork, sonst deutsch von admin.ch), soweit bekannt
     const m = code.match(/^\d{8}_e(\d+)$/), v = ve ? ve.title : null;
     const t = v || (m && !d.items.length ? ((await adminPreview(date, ctx))[+m[1] - 1] ? { de: (await adminPreview(date, ctx))[+m[1] - 1] } : null) : null);
@@ -278,14 +289,25 @@ function csvText(records) {
 async function viCsv(code, env, ctx) {
   const date = code.slice(0, 8), ve = (await veDay(date, ctx)).find(x => x.code === code);
   const hdr = ttl => ({ 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'public, max-age=' + ttl, 'Access-Control-Allow-Origin': '*' });
-  if (ve) { // Quelle 1: VeWork (am Abstimmungstag 12–17 Uhr alle 90 s, sonst höchstens stündlich)
-    const ttl = (await veworkLive(env, ctx)) ? 90 : 3600, c = await veCc(ve.id, ctx, ttl, 'csv/');
-    if (c) return new Response(csvText(c.cc.records), { headers: hdr(ttl) });
-  }
+  const ttl = ve ? ((await veworkLive(env, ctx)) ? 90 : 3600) : 60; // am Abstimmungstag 12–17 Uhr alle 90 s, sonst höchstens stündlich
+  const b = await bestCc(ve, code, ctx, ttl, 'csv/');
+  if (b) return new Response(csvText(b.cc.records), { headers: hdr(b.source === 'vework' ? ttl : 60) });
   // Rückfall: VoteInfo
   const d = await viLoad(date, ctx), it = d.items.find(x => x.code === code);
   if (!it && !(d.items.length === 0)) return new Response('error\nunknown id', { status: 404, headers: hdr(60) });
   return new Response(csvText(it ? viCc(it).records : []), { headers: hdr(60) }); // Tag noch ohne Daten: nur Kopfzeile
+}
+// /check/<code>: beide Quellen nebeneinander (Probe vor dem Sonntag, z. B. /check/20261129_e1)
+async function checkCode(code, ctx) {
+  const ve = (await veDay(code.slice(0, 8), ctx)).find(x => x.code === code), out = { code };
+  const vc = ve ? await veCc(ve.id, ctx, 30, '') : null;
+  out.vework = vc ? { gemeinden: vc.cc.records.length, ausgezaehlt: nFin(vc.cc), ja: (vc.cc.totals && vc.cc.totals.results && vc.cc.totals.results.poll_data || {}).yes_votes_percentage ?? null } : (ve ? 'keine Resultate' : 'Vorlage unbekannt');
+  const d = await viLoad(code.slice(0, 8), ctx), it = d.items.find(x => x.code === code), vi = it ? viCc(it) : null;
+  out.voteinfo = vi ? { gemeinden: vi.records.length, ausgezaehlt: nFin(vi), ja: (vi.totals.results.poll_data || {}).yes_votes_percentage ?? null } : (d.items.length ? 'Vorlage unbekannt' : 'Datei fehlt');
+  const b = await bestCc(ve, code, ctx, 30, '');
+  out.gewaehlt = b ? b.source + (b.stale ? ' (VeWork veraltet)' : '') : 'keine';
+  if (vc && vi) out.gleich = vc.cc.records.length === vi.records.length && vc.cc.records.every(r => { const o = vi.records.find(x => x.bfs_number === String(r.bfs_number)); const a = r.results && r.results.poll_data, c = o && o.results.poll_data; return !!o && (a && c ? Math.abs(a.yes_votes_percentage - c.yes_votes_percentage) < 0.15 : !a && !c); });
+  return new Response(JSON.stringify(out, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } });
 }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*', 'Access-Control-Expose-Headers': 'X-Fetched' };
 export default {
@@ -296,6 +318,7 @@ export default {
     if (parts[0] === 'vework') parts.shift();
     try {
       if (parts.length === 2 && parts[0] === 'vi' && DATE8(parts[1])) return viList(parts[1], ctx);
+      if (parts.length === 2 && parts[0] === 'check' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return checkCode(parts[1], ctx);
       if (parts.length === 2 && parts[0] === 'admin' && DATE8(parts[1])) { const dbg = {}; await adminPreview(parts[1], ctx, dbg); return new Response(JSON.stringify(dbg, null, 1), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } }); } // Diagnose
       if (parts.length === 2 && parts[0] === 'titles' && DATE8(parts[1])) return new Response(JSON.stringify(await veTitles(parts[1], ctx)), { headers: JSONH(Date.now()) });
       if (parts.length === 2 && parts[0] === 'data' && /^\d{8}_(e|gr)\d{1,2}[a-z]?$/.test(parts[1]) && DATE8(parts[1].slice(0, 8))) return viData(parts[1], ctx);

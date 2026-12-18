@@ -35,3 +35,5 @@ Adresse in diesen Dateien ersetzen (jeweils eine Konstante):
 `/vi/`, `/data/` und `/csv/<YYYYMMDD_e1>` fragen zuerst VeWork ab (die Staatskanzlei betreibt die Plattform weiter). Liefert VeWork den Tag oder die Vorlage nicht oder in unbrauchbarem Format, springt der Worker automatisch auf VoteInfo (OpenData.swiss) zurück, danach auf die deutschen Titel von admin.ch. Die Kennungen sind in beiden Quellen gleich.
 
 - `/admin/<YYYYMMDD>`: Diagnose des admin.ch-Abrufs (Status, gefundener Link, Titel); nur zur Fehlersuche.
+- `/check/<code>`: Probe, beide Quellen nebeneinander (ausgezählte Gemeinden, Ja-Anteil, gewählte Quelle), z. B. `/check/20261129_e1`.
+- Quellenwahl: VeWork zuerst; hat VoteInfo mehr Gemeinden ausgezählt (VeWork veraltet), wird VoteInfo genommen. Sind in VeWork alle ausgezählt, wird VoteInfo gar nicht gefragt.
