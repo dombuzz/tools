@@ -60,7 +60,7 @@ def main():
             n += 1; errs = []; pg = ctx.new_page()
             pg.on('pageerror', lambda e: errs.append('JS: ' + str(e)) if not NET.search(str(e)) else None)
             pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' and not NET.search(m.text) else None)
-            pg.on('requestfailed', lambda r: errs.append('Anfrage: ' + r.url) if r.url.startswith(base) else None)
+            pg.on('requestfailed', lambda r: errs.append('Anfrage: ' + r.url + ' [' + str(r.failure) + ']') if r.url.startswith(base) else None)
             pg.on('response', lambda r: errs.append(f'HTTP {r.status}: {r.url}') if r.url.startswith(base) and r.status >= 400 and not r.url.endswith(('favicon.ico',)) else None)
             try:
                 url = f'{base}/{rel}'
