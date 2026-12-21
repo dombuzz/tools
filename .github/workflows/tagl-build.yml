@@ -1,0 +1,45 @@
+name: Tagl-Build
+# Baut lab/tagl.html (Einzeldatei) aus lab-src/tagl neu, wenn sich der Quellcode ändert.
+on:
+  push:
+    branches: [main]
+    paths: ['lab-src/tagl/**']
+  workflow_dispatch:
+concurrency:
+  group: tagl-build
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Abhängigkeiten, Typen, Tests
+        working-directory: lab-src/tagl
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx vitest run
+      - name: Einzeldatei bauen
+        working-directory: lab-src/tagl
+        run: SINGLE=1 npx vite build
+      - name: lab/tagl.html ersetzen und Liste erzeugen
+        run: |
+          cp lab-src/tagl/dist/index.html lab/tagl.html
+          python3 .github/scripts/lab-liste.py
+      - name: Änderung einchecken
+        run: |
+          if [ -n "$(git status --porcelain lab/tagl.html lab/liste.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lab/tagl.html lab/liste.json
+            git commit -m "Tagl neu gebaut"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "lab/tagl.html ist aktuell"
+          fi

@@ -1,0 +1,88 @@
+import { normalizeGroup, normalizeGroups } from './groups';
+import { normalizeCaptionStyle } from './captions';
+import { normalizeKeyframes } from './keyframes';
+import { normalizeClipLook, normalizeLuts } from './color';
+import { normalizeSpeed } from './clipTime';
+import type { Project } from './types';
+import { DEFAULT_TRANSFORM } from './defaults';
+import { normalizeLowerThird } from './lowerThird';
+import { pruneTransitions } from './transitions';
+import { clampTrackGain, normalizeTrackMix } from './audioMix';
+
+const KINDS = ['fade', 'dissolve', 'dipToBlack'];
+const cleanTransition = (t: any) =>
+  t && KINDS.includes(t.kind) && Number.isFinite(t.duration) && t.duration >= 1
+    ? { kind: t.kind, duration: Math.round(t.duration) }
+    : undefined;
+
+export const PROJECT_FORMAT = 'nle-project';
+export const PROJECT_VERSION = 1;
+
+/**
+ * Projektdatei = reines JSON. Medien werden NICHT eingebettet, sondern nur über Asset-Metadaten
+ * (Name, Grösse, Dauer) referenziert; beim Laden werden sie per Relink-Dialog wieder verknüpft.
+ * (Ausbau: FileSystemFileHandles in IndexedDB für automatisches Wiederverknüpfen.)
+ */
+export function serializeProject(p: Project): string {
+  return JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, savedAt: new Date().toISOString(), project: p }, null, 2);
+}
+
+export function parseProject(text: string): Project {
+  let raw: any;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('Datei ist kein gültiges JSON');
+  }
+  if (raw?.format !== PROJECT_FORMAT) throw new Error('Keine NLE-Projektdatei');
+  if (typeof raw.version !== 'number' || raw.version > PROJECT_VERSION) throw new Error('Projektversion wird nicht unterstützt');
+  const p = raw.project as Project;
+  if (!p || !Array.isArray(p.tracks) || typeof p.clips !== 'object' || p.clips === null) throw new Error('Projektdatei ist beschädigt');
+  p.assets ??= {};
+  p.name ??= 'Projekt';
+  p.width ||= 1920;
+  p.height ||= 1080;
+  p.fps ||= 25;
+  for (const t of p.tracks) {
+    t.muted ??= false;
+    t.locked ??= false;
+    t.solo ??= false;
+    t.gain ??= 1;
+    Object.assign(t, normalizeTrackMix(t));
+    if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
+    else delete t.caption;
+  }
+  normalizeLuts(p);
+  for (const c of Object.values(p.clips)) {
+    normalizeClipLook(c, p.luts);
+    c.transform = { ...DEFAULT_TRANSFORM, ...c.transform };
+    c.keyframes ??= {};
+    normalizeKeyframes(c.keyframes);
+    c.srcIn ??= 0;
+    if (c.kind === 'video' || c.kind === 'audio') {
+      c.speed = normalizeSpeed(c.speed);
+      c.reverse = c.reverse === true;
+    } else {
+      delete c.speed;
+      delete c.reverse;
+    }
+    c.fadeIn ??= 0;
+    c.fadeOut ??= 0;
+    c.gain ??= 1;
+    if (c.kind === 'caption') c.caption = { text: typeof c.caption?.text === 'string' ? c.caption.text : '', ...(typeof c.caption?.speaker === 'string' && c.caption.speaker ? { speaker: c.caption.speaker } : {}) };
+    if (c.kind === 'lowerThird') c.lowerThird = normalizeLowerThird(c.lowerThird);
+    // ältere Dateien kennen keine Übergänge; ungültige Einträge verwerfen
+    const ti = cleanTransition((c as any).transitionIn);
+    const to = cleanTransition((c as any).transitionOut);
+    if (ti) c.transitionIn = ti as any;
+    else delete c.transitionIn;
+    if (to) c.transitionOut = to as any;
+    else delete c.transitionOut;
+  }
+  if (p.groups && typeof p.groups === 'object') for (const [id, g] of Object.entries(p.groups)) p.groups[id] = normalizeGroup({ ...(g as any), id });
+  else delete p.groups;
+  normalizeGroups(p);
+  p.master = { gain: clampTrackGain((p.master as any)?.gain ?? 1) };
+  pruneTransitions(p);
+  return p;
+}

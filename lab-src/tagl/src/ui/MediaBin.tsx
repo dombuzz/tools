@@ -1,0 +1,149 @@
+import { CaptionIO } from './CaptionIO';
+import { addCaptionAtPlayhead } from '../store/actions';
+import { useRef, useState } from 'react';
+import { useProject } from '../store/projectStore';
+import { useRuntimeVersion, getRuntime, isOnline } from '../engine/mediaRegistry';
+import { pickMediaFiles, supportsFileSystemAccess } from '../engine/fileHandles';
+import { openInSource } from '../store/sourceActions';
+import { appendAtPlayhead, importFiles, importPicked, removeAsset } from '../store/actions';
+import { dnd, DND_MIME, type DragPayload } from '../store/dnd';
+import { LOWER_THIRD_PRESETS } from '../model/defaults';
+import type { Asset, LowerThirdTemplateId } from '../model/types';
+import { framesToTimecode } from '../model/timecode';
+import { Icon, type IconName } from './Icon';
+import { useTemplates } from '../store/templateStore';
+
+const KIND_ICON: Record<Asset['kind'], IconName> = { video: 'film', audio: 'music', image: 'image' };
+
+function dragProps(payload: DragPayload) {
+  return {
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      dnd.payload = payload;
+      e.dataTransfer.setData(DND_MIME, JSON.stringify(payload));
+      e.dataTransfer.effectAllowed = 'copy';
+    },
+    onDragEnd: () => {
+      dnd.payload = null;
+    },
+  };
+}
+
+function AssetItem({ asset }: { asset: Asset }) {
+  useRuntimeVersion((s) => s.v);
+  const fps = useProject((s) => s.project.fps);
+  const rt = getRuntime(asset.id);
+  const online = isOnline(asset.id);
+  const payload: DragPayload = { type: 'asset', assetId: asset.id };
+  return (
+    <div className={`asset ${online ? '' : 'offline'}`} {...(online ? dragProps(payload) : {})} onDoubleClick={() => online && openInSource(asset.id)} title={online ? 'Auf die Timeline ziehen · Doppelklick öffnet im Quellmonitor' : 'Datei fehlt – über „Medien verknüpfen“ neu verbinden'}>
+      <div className="thumb" style={rt?.thumb ? { backgroundImage: `url(${rt.thumb})` } : undefined}>
+        {!rt?.thumb && <Icon name={KIND_ICON[asset.kind]} size={20} />}
+      </div>
+      <div className="info">
+        <div className="name">{asset.name}</div>
+        <div className="sub">
+          <Icon name={KIND_ICON[asset.kind]} size={11} />
+          {asset.duration !== undefined ? framesToTimecode(Math.round(asset.duration * fps), fps) : asset.width ? `${asset.width}×${asset.height}` : ''}
+          {!online && <span className="badge">offline</span>}
+        </div>
+      </div>
+      <button className="icon-btn" title="Am Playhead einfügen" disabled={!online} onClick={() => appendAtPlayhead(payload)}>
+        <Icon name="plus" size={14} />
+      </button>
+      <button className="icon-btn" title="Aus Projekt entfernen" onClick={() => removeAsset(asset.id)}>
+        <Icon name="trash" size={14} />
+      </button>
+    </div>
+  );
+}
+
+export function MediaBin() {
+  const assets = useProject((s) => s.project.assets);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<'media' | 'graphics'>('media');
+  const list = Object.values(assets);
+  const custom = useTemplates((s) => s.templates);
+
+  return (
+    <div className="panel media-bin">
+      <div className="panel-title tabs">
+        <button className={tab === 'media' ? 'on' : ''} onClick={() => setTab('media')}>Medien</button>
+        <button className={tab === 'graphics' ? 'on' : ''} onClick={() => setTab('graphics')}>Grafiken</button>
+      </div>
+      <div className="panel-body">
+        {tab === 'media' ? (
+          <>
+            <button
+              className="btn wide"
+              onClick={async () => {
+                // Mit File System Access: Handles merken (automatisches Relink); sonst normaler Dateidialog
+                if (supportsFileSystemAccess()) {
+                  try {
+                    const picked = await pickMediaFiles();
+                    if (picked?.length) void importPicked(picked);
+                    return;
+                  } catch {
+                    /* z. B. Dialog nicht erlaubt: auf <input> ausweichen */
+                  }
+                }
+                inputRef.current?.click();
+              }}
+            >
+              <Icon name="upload" size={14} /> Medien importieren
+            </button>
+            <input ref={inputRef} type="file" hidden multiple accept="video/*,audio/*,image/*,.mkv,.mov,.m4a,.flac,.svg,.webp" onChange={(e) => { void importFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+            {list.length === 0 ? (
+              <p className="empty">Dateien hierher oder irgendwo ins Fenster ziehen.<br />Video, Audio und Bilder (PNG, SVG, WebP mit Alphakanal).</p>
+            ) : (
+              list.map((a) => <AssetItem key={a.id} asset={a} />)
+            )}
+          </>
+        ) : (
+          <>
+            <div className="group-title">Text</div>
+            <div className="asset gen" {...dragProps({ type: 'text' })} onDoubleClick={() => appendAtPlayhead({ type: 'text' })}>
+              <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>
+              <div className="info"><div className="name">Text-Einblender</div><div className="sub">Titel, Hinweise, Bauchbinden ohne Fläche</div></div>
+              <button className="icon-btn" onClick={() => appendAtPlayhead({ type: 'text' })} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
+            </div>
+            <div className="group-title">Effekte</div>
+            <div className="asset gen" {...dragProps({ type: 'adjustment' })} onDoubleClick={() => appendAtPlayhead({ type: 'adjustment' })}>
+              <div className="thumb gen-thumb"><Icon name="sliders" size={20} /></div>
+              <div className="info"><div className="name">Einstellungsebene</div><div className="sub">Farbe &amp; Effekte für alles darunter (Grafikspur)</div></div>
+              <button className="icon-btn" onClick={() => appendAtPlayhead({ type: 'adjustment' })} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
+            </div>
+            <div className="group-title">Untertitel</div>
+            <div className="asset gen" onDoubleClick={() => addCaptionAtPlayhead()}>
+              <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>
+              <div className="info"><div className="name">Untertitel</div><div className="sub">Eigene Spur; Import/Export SRT und WebVTT</div><CaptionIO /></div>
+              <button className="icon-btn" onClick={() => addCaptionAtPlayhead()} title="Untertitel am Playhead anlegen"><Icon name="plus" size={14} /></button>
+            </div>
+            <div className="group-title">Lower Thirds & Callouts</div>
+            {(Object.keys(LOWER_THIRD_PRESETS) as LowerThirdTemplateId[]).map((id) => {
+              const payload: DragPayload = { type: 'lowerThird', template: id };
+              return (
+                <div key={id} className="asset gen" {...dragProps(payload)} onDoubleClick={() => appendAtPlayhead(payload)}>
+                  <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>
+                  <div className="info"><div className="name">{LOWER_THIRD_PRESETS[id].label}</div><div className="sub">{LOWER_THIRD_PRESETS[id].description}</div></div>
+                  <button className="icon-btn" onClick={() => appendAtPlayhead(payload)} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
+                </div>
+              );
+            })}
+            {custom.length > 0 && <div className="group-title">Eigene Vorlagen</div>}
+            {custom.map((t) => {
+              const payload: DragPayload = { type: 'lowerThird', template: t.style.template, style: t.style };
+              return (
+                <div key={t.id} className="asset gen" {...dragProps(payload)} onDoubleClick={() => appendAtPlayhead(payload)}>
+                  <div className="thumb gen-thumb" style={{ borderLeft: `4px solid ${t.style.accent}` }}><Icon name="type" size={20} /></div>
+                  <div className="info"><div className="name">{t.name}</div><div className="sub">Eigene Vorlage ({LOWER_THIRD_PRESETS[t.style.template].label})</div></div>
+                  <button className="icon-btn" onClick={() => appendAtPlayhead(payload)} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

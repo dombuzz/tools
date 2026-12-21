@@ -21,7 +21,7 @@
  },
  {
   "name": "hockey.html",
-  "size": 52857
+  "size": 53349
  },
  {
   "name": "hoehenprofil.html",
@@ -58,6 +58,10 @@
  {
   "name": "svizra.html",
   "size": 68872
+ },
+ {
+  "name": "tagl.html",
+  "size": 1328489
  },
  {
   "name": "textvotaziuns.html",

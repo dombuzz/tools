@@ -1,0 +1,281 @@
+/**
+ * Timeline- & Clip-Datenmodell.
+ *
+ * Alle Zeitwerte der Timeline sind GANZZAHLIGE FRAMES (bei Projekt-fps).
+ * Das vermeidet Float-Drift und macht Schnitte frame-genau. Sekunden gibt es nur an
+ * der Grenze zu Medienelementen (siehe engine/).
+ *
+ * Das gesamte Modell ist reines, JSON-serialisierbares Datenmaterial (keine Klassen,
+ * keine Medien-Objekte). Laufzeitobjekte (File, HTMLVideoElement, Peaks) leben in engine/.
+ */
+
+export type TrackKind = 'video' | 'audio' | 'graphic' | 'caption';
+export type ClipKind = 'video' | 'audio' | 'image' | 'text' | 'lowerThird' | 'caption' | 'adjustment';
+export type AssetKind = 'video' | 'audio' | 'image';
+
+export type AnimProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity';
+export const ANIM_PROPS: AnimProp[] = ['x', 'y', 'scale', 'rotation', 'opacity'];
+export type Ease = 'linear' | 'hold' | 'easeInOut';
+
+/** t = Frames relativ zum Clip-Anfang */
+/**
+ * Übergänge an Clip-Rändern (Dauer in ganzzahligen Frames).
+ *  - fade:       Clip blendet an seinem eigenen Rand ein/aus (Video: Deckkraft, Audio: Pegel)
+ *  - dissolve:   Cross-Dissolve/Crossfade zwischen zwei direkt aneinanderliegenden Clips derselben Spur,
+ *                zentriert auf den Schnitt (Details: model/transitions.ts)
+ *  - dipToBlack: Ausblenden nach Schwarz und Einblenden aus Schwarz am Schnitt
+ */
+export type TransitionKind = 'fade' | 'dissolve' | 'dipToBlack';
+export interface Transition {
+  kind: TransitionKind;
+  duration: number;
+}
+
+/** Interpolation zwischen diesem und dem nächsten Keyframe. Fehlt sie, gilt das ältere `ease` (linear/hold/easeInOut). */
+export type Interpolation = 'linear' | 'hold' | 'bezier';
+/** CSS-`cubic-bezier`-Kontrollpunkte [x1, y1, x2, y2]; x in [0,1], y darf überschwingen */
+export type BezierPoints = [number, number, number, number];
+
+export interface Keyframe {
+  t: number;
+  v: number;
+  /** Ältere Easing-Angabe; bleibt für alte Dateien gültig. Neue Kurven setzen `interpolation`. */
+  ease: Ease;
+  interpolation?: Interpolation;
+  bezier?: BezierPoints;
+}
+export type KeyframeMap = Partial<Record<AnimProp, Keyframe[]>>;
+
+export interface Transform {
+  /** Versatz zur Standardposition in Projekt-Pixeln */
+  x: number;
+  y: number;
+  /** 1 = 100 % */
+  scale: number;
+  /** Grad, im Uhrzeigersinn */
+  rotation: number;
+  /** 0..1 */
+  opacity: number;
+}
+
+export interface TextContent {
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  color: string;
+  bold: boolean;
+  align: 'left' | 'center' | 'right';
+  /** Hex-Farbe oder null (kein Hintergrund) */
+  background: string | null;
+  bgOpacity: number;
+  padding: number;
+}
+
+export type LowerThirdTemplateId = 'bar' | 'minimal' | 'box' | 'callout';
+
+/** Ein-/Ausblend-Animation (die Ausblendung läuft rückwärts mit demselben Stil) */
+export type LowerThirdAnim = 'none' | 'fade' | 'slideLeft' | 'slideUp' | 'wipe' | 'pop';
+export type LowerThirdAlign = 'left' | 'center' | 'right';
+
+/**
+ * Einblender = Inhalt (title, subtitle, tag) + Stil + Animation. Alte Projektdateien enthalten nur einen Teil der
+ * Felder; `normalizeLowerThird` (model/lowerThird.ts) ergänzt den Rest je nach Vorlage.
+ */
+export interface LowerThirdContent {
+  template: LowerThirdTemplateId;
+  /* Inhalt */
+  title: string;
+  subtitle: string;
+  /** optionales Label/Tag über der Hauptzeile (leer = keins) */
+  tag: string;
+  /* Stil */
+  accent: string;
+  textColor: string;
+  subColor: string;
+  tagColor: string;
+  bgColor: string;
+  bgOpacity: number;
+  fontFamily: string;
+  titleSize: number;
+  /** CSS-Schriftgewicht 100…900 (Hauptzeile) */
+  fontWeight: number;
+  /** Zeilenhöhe als Faktor der Schriftgrösse */
+  lineHeight: number;
+  /** Innenabstand in px */
+  padding: number;
+  /** Eckenradius in px */
+  radius: number;
+  align: LowerThirdAlign;
+  /* Animation */
+  anim: LowerThirdAnim;
+  /** Dauer der Einblend-/Ausblend-Animation in Frames */
+  animIn: number;
+  animOut: number;
+}
+
+/** Alles ausser den Texten – das, was eine Vorlage speichert. */
+export type LowerThirdStyle = Omit<LowerThirdContent, 'title' | 'subtitle' | 'tag'>;
+
+export interface CustomLowerThirdTemplate {
+  id: string;
+  name: string;
+  style: LowerThirdStyle;
+}
+
+/** Mischmodus einer Ebene gegen alles darunter (fehlend = normal). */
+export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'add' | 'difference';
+
+/**
+ * Farbkorrektur und Effekte eines Clips. Alle Felder optional; fehlend = neutral (siehe model/color.ts).
+ * Bereiche: exposure −4…4 (Blenden), contrast/saturation/temperature/tint −1…1, lutIntensity 0…1,
+ * blur 0…1 (Anteil von 1/20 der Bildhöhe), vignette 0…1, sharpen 0…1.
+ */
+export interface ClipFx {
+  exposure?: number;
+  contrast?: number;
+  saturation?: number;
+  temperature?: number;
+  tint?: number;
+  /** Verweis auf Project.luts */
+  lutId?: string;
+  lutIntensity?: number;
+  blur?: number;
+  vignette?: number;
+  sharpen?: number;
+}
+
+/** Eingebettete 3D-LUT: RGB je 8 Bit, Reihenfolge wie .cube (R am schnellsten), Base64. */
+export interface LutAsset {
+  id: string;
+  name: string;
+  /** Kantenlänge N (2…65); Daten = N³·3 Bytes */
+  size: number;
+  data: string;
+}
+
+interface ClipCommon {
+  id: string;
+  trackId: string;
+  name: string;
+  /** Frames auf der Timeline */
+  start: number;
+  duration: number;
+  /** Start im Quellmedium in Frames (nur video/audio relevant) */
+  srcIn: number;
+  /** Wiedergabetempo 0.25…4 (nur video/audio); fehlend = 1 */
+  speed?: number;
+  /** Rückwärtslauf (nur video/audio); fehlend = false */
+  reverse?: boolean;
+  fadeIn: number;
+  fadeOut: number;
+  /** Linearer Gain (Video-Audio und Audio-Clips) */
+  gain: number;
+  transform: Transform;
+  keyframes: KeyframeMap;
+  /** Mischmodus; fehlend = 'normal' */
+  blend?: BlendMode;
+  /** Farbe & Effekte; fehlend = neutral */
+  fx?: ClipFx;
+  /** optional – fehlende Felder in älteren .nle.json bedeuten „kein Übergang“ */
+  transitionIn?: Transition;
+  transitionOut?: Transition;
+}
+
+export interface MediaClip extends ClipCommon {
+  kind: 'video' | 'audio' | 'image';
+  assetId: string;
+}
+export interface TextClip extends ClipCommon {
+  kind: 'text';
+  text: TextContent;
+}
+export interface LowerThirdClip extends ClipCommon {
+  kind: 'lowerThird';
+  lowerThird: LowerThirdContent;
+}
+/** Ein Untertitel-Cue als Clip auf einer Untertitel-Spur (Stil sitzt an der Spur: `Track.caption`) */
+export interface CaptionClip extends ClipCommon {
+  kind: 'caption';
+  caption: { text: string; speaker?: string };
+}
+/**
+ * Einstellungsebene: kein eigenes Bild, wendet `fx` (und Mischmodus/Deckkraft) auf alles darunter an –
+ * bei isolierten Gruppen nur auf deren Inhalt. Liegt auf Grafikspuren.
+ */
+export interface AdjustmentClip extends ClipCommon {
+  kind: 'adjustment';
+}
+export type Clip = MediaClip | TextClip | LowerThirdClip | CaptionClip | AdjustmentClip;
+
+/**
+ * Spurgruppe. Die Spuren einer Gruppe liegen nebeneinander in `Project.tracks`. Ist sie `isolated`, wird ihr
+ * Inhalt zuerst in einen eigenen transparenten Puffer gerendert (Mischmodi/Einstellungsebenen darin wirken nur
+ * auf die Gruppe) und danach mit `blend`/`opacity` über das Bild darunter gelegt.
+ */
+export interface TrackGroup {
+  id: string;
+  name: string;
+  isolated: boolean;
+  blend?: BlendMode;
+  /** 0…1; fehlt = 1 */
+  opacity?: number;
+}
+
+import type { CaptionStyle } from './captions';
+
+export interface Track {
+  id: string;
+  kind: TrackKind;
+  name: string;
+  /** Audio-Spur: stumm. Video-/Grafik-Spur: ausgeblendet (inkl. Ton von Video-Clips) */
+  muted: boolean;
+  locked: boolean;
+  /** nur Audio-Spuren */
+  solo: boolean;
+  /** Spur-Gain (linear, 0..2 = -∞..+6 dB); wirkt auf Audio- und Video-Spuren (Ton der Clips) */
+  gain: number;
+  /** Stereo-Position -1 (links) … +1 (rechts); fehlt in alten Dateien = 0 */
+  pan: number;
+  /** 3-Band-EQ in dB (je -12…+12); fehlt in alten Dateien = 0 */
+  eq: TrackEq;
+  /** nur Untertitel-Spuren: Darstellung; fehlt = Standardstil */
+  caption?: CaptionStyle;
+  /** Verweis auf Project.groups */
+  groupId?: string;
+}
+
+export interface TrackEq {
+  lowGainDb: number;
+  midGainDb: number;
+  highGainDb: number;
+}
+
+export interface Asset {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  size: number;
+  lastModified: number;
+  /** Sekunden (video/audio) */
+  duration?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface Project {
+  version: 1;
+  name: string;
+  width: number;
+  height: number;
+  fps: number;
+  assets: Record<string, Asset>;
+  /** Reihenfolge = Darstellung von OBEN nach UNTEN; oben = liegt im Bild oben drauf */
+  tracks: Track[];
+  clips: Record<string, Clip>;
+  /** Master-Kanal des Mixers; fehlt in alten Dateien = Pegel 1 (0 dB) */
+  master?: { gain: number };
+  /** Eingebettete 3D-LUTs; fehlend = keine */
+  luts?: Record<string, LutAsset>;
+  /** Spurgruppen; fehlt = keine */
+  groups?: Record<string, TrackGroup>;
+}

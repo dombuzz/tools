@@ -1,0 +1,227 @@
+/**
+ * Untertitel: Cues, Stil, SRT/WebVTT-Parser und -Exporter (rein, ohne DOM).
+ * Zeiten im Projekt sind ganzzahlige Frames; in den Dateien Millisekunden.
+ *
+ * Konventionen: `endFrame` ist EXKLUSIV (wie Clip-Ende). SRT/VTT-Endzeit in ms wird auf Frames gerundet.
+ * Beim Import werden Cues mindestens 1 Frame lang und überlappungsfrei gemacht (Ende wird auf den Beginn
+ * des nächsten Cues gekürzt) – eine Spur kann keine Überlappung halten.
+ */
+import type { TextContent } from './types';
+
+export interface CaptionCue {
+  id: string;
+  startFrame: number;
+  endFrame: number;
+  text: string;
+  speaker?: string;
+}
+
+export type CaptionPosition = 'bottom' | 'middle' | 'top';
+
+export interface CaptionStyle {
+  fontFamily: string;
+  fontSize: number;
+  bold: boolean;
+  color: string;
+  position: CaptionPosition;
+  /** Hex-Farbe der Box oder null */
+  background: string | null;
+  bgOpacity: number;
+  /** Abstand zum Bildrand in % der Bildhöhe */
+  margin: number;
+  /** Sprecher als erste Zeile anzeigen */
+  showSpeaker: boolean;
+}
+
+export const DEFAULT_CAPTION_STYLE: CaptionStyle = {
+  fontFamily: 'Inter, system-ui, sans-serif',
+  fontSize: 48,
+  bold: true,
+  color: '#ffffff',
+  position: 'bottom',
+  background: '#000000',
+  bgOpacity: 0.6,
+  margin: 6,
+  showSpeaker: false,
+};
+
+const POSITIONS: CaptionPosition[] = ['bottom', 'middle', 'top'];
+const clampN = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
+
+export function normalizeCaptionStyle(s: Partial<CaptionStyle> | undefined | null): CaptionStyle {
+  const d = DEFAULT_CAPTION_STYLE;
+  const x = s ?? {};
+  return {
+    fontFamily: typeof x.fontFamily === 'string' && x.fontFamily ? x.fontFamily : d.fontFamily,
+    fontSize: clampN(x.fontSize, 8, 300, d.fontSize),
+    bold: typeof x.bold === 'boolean' ? x.bold : d.bold,
+    color: typeof x.color === 'string' && /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : d.color,
+    position: POSITIONS.includes(x.position as CaptionPosition) ? (x.position as CaptionPosition) : d.position,
+    background: x.background === null ? null : typeof x.background === 'string' && /^#[0-9a-f]{6}$/i.test(x.background) ? x.background : d.background,
+    bgOpacity: clampN(x.bgOpacity, 0, 1, d.bgOpacity),
+    margin: clampN(x.margin, 0, 40, d.margin),
+    showSpeaker: x.showSpeaker === true,
+  };
+}
+
+/* ---------------------------------------------------------------- Zeit */
+
+export const msToFrames = (ms: number, fps: number) => Math.round((ms * fps) / 1000);
+export const framesToMs = (f: number, fps: number) => Math.round((f * 1000) / fps);
+
+const pad = (n: number, w: number) => String(n).padStart(w, '0');
+function fmtTime(ms: number, sep: ',' | '.'): string {
+  const t = Math.max(0, Math.round(ms));
+  const h = Math.floor(t / 3_600_000);
+  const m = Math.floor((t % 3_600_000) / 60_000);
+  const s = Math.floor((t % 60_000) / 1000);
+  return `${pad(h, 2)}:${pad(m, 2)}:${pad(s, 2)}${sep}${pad(t % 1000, 3)}`;
+}
+
+const TIME = String.raw`(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})`;
+const TIMING = new RegExp(String.raw`^\s*${TIME}\s*-->\s*${TIME}(?:\s+.*)?$`);
+
+function toMs(h: string | undefined, m: string, s: string, frac: string): number {
+  return (Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s)) * 1000 + Number(frac.padEnd(3, '0').slice(0, 3));
+}
+
+let seq = 0;
+const cueId = () => `cue_${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+/** Entfernt Formatierungs-Tags (<i>, <b>, <c.x>, <00:01.000>, {\an8}) und dekodiert die wichtigsten Entities. */
+function cleanText(t: string): string {
+  return t
+    .replace(/\{\\[^}]*\}/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"')
+    .trim();
+}
+
+interface RawCue { startMs: number; endMs: number; text: string; speaker?: string }
+
+function finish(raw: RawCue[], fps: number): CaptionCue[] {
+  const cues: CaptionCue[] = [];
+  for (const r of raw) {
+    if (!r.text) continue;
+    const start = Math.max(0, msToFrames(r.startMs, fps));
+    let end = Math.max(start + 1, msToFrames(r.endMs, fps));
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    cues.push({ id: cueId(), startFrame: start, endFrame: end, text: r.text, ...(r.speaker ? { speaker: r.speaker } : {}) });
+  }
+  cues.sort((a, b) => a.startFrame - b.startFrame || a.endFrame - b.endFrame);
+  for (let i = 0; i < cues.length - 1; i++) {
+    const n = cues[i + 1];
+    if (cues[i].endFrame > n.startFrame) cues[i].endFrame = Math.max(cues[i].startFrame + 1, n.startFrame);
+    // gleicher Beginn: nach hinten schieben, damit nichts verschwindet
+    if (n.startFrame < cues[i].endFrame) {
+      const len = n.endFrame - n.startFrame;
+      n.startFrame = cues[i].endFrame;
+      n.endFrame = n.startFrame + Math.max(1, len);
+    }
+  }
+  return cues;
+}
+
+const blocks = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n{2,}/);
+
+/** SRT lesen. Ungültige Blöcke werden übersprungen. */
+export function parseSrt(text: string, fps: number): CaptionCue[] {
+  const raw: RawCue[] = [];
+  for (const b of blocks(text)) {
+    const lines = b.split('\n').filter((l, i, a) => !(i === a.length - 1 && l === ''));
+    const ti = lines.findIndex((l) => TIMING.test(l));
+    if (ti < 0 || ti > 1) continue;
+    const m = TIMING.exec(lines[ti])!;
+    raw.push({ startMs: toMs(m[1], m[2], m[3], m[4]), endMs: toMs(m[5], m[6], m[7], m[8]), text: cleanText(lines.slice(ti + 1).join('\n')) });
+  }
+  return finish(raw, fps);
+}
+
+/** WebVTT lesen (NOTE/STYLE/REGION-Blöcke, Cue-IDs, Cue-Einstellungen, `<v Sprecher>`). */
+export function parseVtt(text: string, fps: number): CaptionCue[] {
+  const raw: RawCue[] = [];
+  for (const b of blocks(text)) {
+    const lines = b.split('\n');
+    if (/^\s*(WEBVTT|NOTE|STYLE|REGION)\b/.test(lines[0])) continue;
+    const ti = lines.findIndex((l) => TIMING.test(l));
+    if (ti < 0 || ti > 1) continue;
+    const m = TIMING.exec(lines[ti])!;
+    const body = lines.slice(ti + 1).join('\n');
+    const v = /<v(?:\.[^\s>]+)?\s+([^>]+)>/.exec(body);
+    raw.push({ startMs: toMs(m[1], m[2], m[3], m[4]), endMs: toMs(m[5], m[6], m[7], m[8]), text: cleanText(body), speaker: v ? v[1].trim() : undefined });
+  }
+  return finish(raw, fps);
+}
+
+/** Erkennt das Format am Inhalt/Dateinamen und liest es. */
+export function parseCaptions(text: string, fps: number, fileName = ''): CaptionCue[] {
+  const isVtt = /\.vtt$/i.test(fileName) || /^\uFEFF?\s*WEBVTT/.test(text);
+  return isVtt ? parseVtt(text, fps) : parseSrt(text, fps);
+}
+
+const sorted = (cues: CaptionCue[]) => [...cues].sort((a, b) => a.startFrame - b.startFrame);
+
+export function exportSrt(cues: CaptionCue[], fps: number): string {
+  return (
+    sorted(cues)
+      .map((c, i) => `${i + 1}\n${fmtTime(framesToMs(c.startFrame, fps), ',')} --> ${fmtTime(framesToMs(c.endFrame, fps), ',')}\n${c.text}\n`)
+      .join('\n')
+  );
+}
+
+export function exportVtt(cues: CaptionCue[], fps: number): string {
+  const body = sorted(cues)
+    .map((c) => {
+      const t = c.speaker ? `<v ${c.speaker}>${c.text}` : c.text;
+      return `${fmtTime(framesToMs(c.startFrame, fps), '.')} --> ${fmtTime(framesToMs(c.endFrame, fps), '.')}\n${t}\n`;
+    })
+    .join('\n');
+  return `WEBVTT\n\n${body}`;
+}
+
+/* ---------------------------------------------------------------- Darstellung */
+
+/** Zeilenumbruch nach Näherung der Zeichenbreite (0.55·Schriftgrösse), maximal `maxWidth` Pixel. */
+export function wrapCaption(text: string, fontSize: number, maxWidth: number): string {
+  const maxChars = Math.max(8, Math.floor(maxWidth / (fontSize * 0.55)));
+  return text
+    .split('\n')
+    .map((line) => {
+      const out: string[] = [];
+      let cur = '';
+      for (const w of line.split(/\s+/).filter(Boolean)) {
+        if (cur && (cur + ' ' + w).length > maxChars) {
+          out.push(cur);
+          cur = w;
+        } else cur = cur ? cur + ' ' + w : w;
+      }
+      out.push(cur);
+      return out.join('\n');
+    })
+    .join('\n');
+}
+
+/** Text-Ebene und vertikale Verschiebung (Pixel gegenüber Bildmitte) für einen Cue. */
+export function captionLayer(style: CaptionStyle, cue: { text: string; speaker?: string }, W: number, H: number): { text: TextContent; y: number } {
+  const body = wrapCaption(cue.text, style.fontSize, W * 0.9);
+  const text = style.showSpeaker && cue.speaker ? `${cue.speaker}:\n${body}` : body;
+  const padding = style.background ? Math.round(style.fontSize * 0.3) : 0;
+  const lines = text.split('\n').length;
+  const blockH = lines * style.fontSize * 1.25 + padding * 2;
+  const m = (style.margin / 100) * H;
+  const y = style.position === 'bottom' ? H / 2 - m - blockH / 2 : style.position === 'top' ? -H / 2 + m + blockH / 2 : 0;
+  return {
+    y,
+    text: {
+      text,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      color: style.color,
+      bold: style.bold,
+      align: 'center',
+      background: style.background,
+      bgOpacity: style.bgOpacity,
+      padding,
+    },
+  };
+}

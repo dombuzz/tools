@@ -1,3 +1,5 @@
 .dev.vars
 .wrangler/
 node_modules/
+lab-src/tagl/node_modules/
+lab-src/tagl/dist/

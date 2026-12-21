@@ -1,0 +1,68 @@
+/**
+ * Backend-Wahl des Compositors (rein, ohne DOM → testbar).
+ *
+ *  - 'auto' (Standard): WebGL nur, wenn eine sichtbare Ebene es braucht (Mischmodus ≠ normal oder wirksame
+ *    Farbe/Effekte). Ein Projekt ohne diese Funktionen läuft unverändert über Canvas 2D.
+ *  - 'gl'  : immer WebGL, solange verfügbar (Tests/Diagnose)
+ *  - '2d'  : nie WebGL
+ * Scheitert WebGL (nicht verfügbar, Kontextverlust, Fehler beim Zeichnen), wird still auf Canvas 2D
+ * zurückgefallen; `BackendHealth` merkt sich das, damit nicht jeder Frame neu scheitert.
+ */
+import { fxIsNeutral } from '../model/color';
+import type { FrameState } from './evaluate';
+
+export type CompositorMode = 'auto' | 'gl' | '2d';
+export type Backend = 'gl' | '2d';
+
+export function layerNeedsGl(L: FrameState['visual'][number], luts: FrameState['luts']): boolean {
+  if (L.transform.opacity <= 0.001) return false;
+  // Einstellungsebene ohne wirksame Effekte tut nichts
+  if (L.kind === 'adjustment' && L.blend === 'normal') return !fxIsNeutral(L.fx, !!(L.fx.lutId && luts?.[L.fx.lutId]));
+  if (L.blend !== 'normal') return true;
+  return !fxIsNeutral(L.fx, !!(L.fx.lutId && luts?.[L.fx.lutId]));
+}
+
+/**
+ * Isolierte Gruppen sind nur dann ein Fall für WebGL, wenn sie etwas bewirken: Gruppen-Mischmodus/-Deckkraft
+ * oder Inhalt, der selbst WebGL braucht (Mischmodus im Inneren würde sonst gegen das ganze Bild rechnen).
+ */
+export function stateNeedsGl(state: FrameState): boolean {
+  return state.visual.some((L) => {
+    if (L.transform.opacity <= 0.001) return false;
+    if (layerNeedsGl(L, state.luts)) return true;
+    const g = L.group ? state.groups?.[L.group] : undefined;
+    return !!g && (g.blend !== 'normal' || g.opacity < 1);
+  });
+}
+
+export const MAX_CONSECUTIVE_FAILURES = 3;
+
+export class BackendHealth {
+  /** null = noch nicht geprüft */
+  available: boolean | null = null;
+  lost = false;
+  failures = 0;
+  disabled = false;
+
+  get usable(): boolean {
+    return this.available !== false && !this.lost && !this.disabled;
+  }
+  markUnavailable() { this.available = false; }
+  markAvailable() { this.available = true; }
+  onContextLost() { this.lost = true; }
+  onContextRestored() { this.lost = false; this.failures = 0; }
+  recordSuccess() { this.failures = 0; }
+  /** Rückgabe: true, wenn WebGL damit dauerhaft abgeschaltet wurde */
+  recordFailure(): boolean {
+    this.failures++;
+    if (this.failures >= MAX_CONSECUTIVE_FAILURES) this.disabled = true;
+    return this.disabled;
+  }
+}
+
+export function chooseBackend(mode: CompositorMode, needsGl: boolean, health: Pick<BackendHealth, 'usable'>): Backend {
+  if (mode === '2d') return '2d';
+  if (!health.usable) return '2d';
+  if (mode === 'gl') return 'gl';
+  return needsGl ? 'gl' : '2d';
+}

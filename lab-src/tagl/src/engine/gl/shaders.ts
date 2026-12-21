@@ -1,0 +1,110 @@
+/**
+ * GLSL ES 3.00. Ein Programm für alle Ebenen: Quelle (vormultipliziert) → Effekte → Mischung mit dem Hintergrund.
+ * Formeln identisch zu model/color.ts (gradePixel / vignetteFactor / compositePixel).
+ */
+export const VERT = `#version 300 es
+in vec2 aPos;   // Pixelkoordinaten im Projektbild (y nach unten)
+in vec2 aUv;
+uniform vec2 uRes;
+out vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos.x / uRes.x * 2.0 - 1.0, 1.0 - aPos.y / uRes.y * 2.0, 0.0, 1.0);
+}`;
+
+export const FRAG = `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uSrc;      // Ebene, vormultipliziert
+uniform sampler2D uBack;     // Kopie des bisherigen Bildes (nur für Modi ≠ normal)
+uniform sampler3D uLut;
+uniform vec2 uRes;
+uniform vec2 uSrcPx;         // Ebenengrösse in Ausgabe-Pixeln (für Unschärfe/Schärfen)
+uniform float uOpacity;
+uniform int uBlend;
+uniform float uExposure, uContrast, uSaturation, uTemperature, uTint;
+uniform float uLutMix;       // 0 = keine LUT
+uniform float uLutSize;
+uniform float uBlurPx, uSharpen, uVignette;
+uniform int uFull;   // 1 = Vollbild-Quelle aus einem Framebuffer (Einstellungsebene, Gruppe): Y gespiegelt, keine Kantenabdeckung
+uniform int uForce;  // 1 = immer Mischung mit dem Hintergrund (Einstellungsebene)
+
+vec4 fetchSrc(vec2 uv) { return texture(uSrc, uFull == 1 ? vec2(uv.x, 1.0 - uv.y) : uv); }
+
+vec3 unpremul(vec4 c) { return c.a > 0.0 ? c.rgb / c.a : vec3(0.0); }
+
+vec3 grade(vec3 c) {
+  c *= exp2(uExposure);
+  c.r *= 1.0 + 0.25 * uTemperature + 0.075 * uTint;
+  c.b *= 1.0 - 0.25 * uTemperature + 0.075 * uTint;
+  c.g *= 1.0 - 0.15 * uTint;
+  c = (c - 0.5) * (1.0 + uContrast) + 0.5;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = l + (c - l) * (1.0 + uSaturation);
+  c = clamp(c, 0.0, 1.0);
+  if (uLutMix > 0.0) {
+    vec3 uvw = (c * (uLutSize - 1.0) + 0.5) / uLutSize;
+    c = mix(c, texture(uLut, uvw).rgb, uLutMix);
+  }
+  return c;
+}
+
+vec3 blendFn(int m, vec3 cb, vec3 cs) {
+  if (m == 1) return cb * cs;
+  if (m == 2) return cb + cs - cb * cs;
+  if (m == 3) return mix(1.0 - 2.0 * (1.0 - cb) * (1.0 - cs), 2.0 * cb * cs, step(cb, vec3(0.5)));
+  if (m == 4) return min(cb, cs);
+  if (m == 5) return max(cb, cs);
+  if (m == 6) return min(vec3(1.0), cb + cs);
+  if (m == 7) return abs(cb - cs);
+  return cs;
+}
+
+void main() {
+  vec2 px = vUv * uSrcPx;
+  float edge = min(min(px.x, uSrcPx.x - px.x), min(px.y, uSrcPx.y - px.y));
+  float cover = uFull == 1 ? 1.0 : clamp(edge + 0.5, 0.0, 1.0);
+  if (cover <= 0.0) discard;
+  vec4 s = fetchSrc(vUv);
+  if (uBlurPx > 0.01) {
+    // Vogel-Scheibe, 24 Taps, Radius in Ausgabe-Pixeln
+    vec4 acc = s;
+    for (int i = 0; i < 24; i++) {
+      float fi = float(i) + 0.5;
+      float r = sqrt(fi / 24.0) * uBlurPx;
+      float a = fi * 2.399963;
+      acc += fetchSrc(vUv + vec2(cos(a), sin(a)) * r / uSrcPx);
+    }
+    s = acc / 25.0;
+  }
+  if (uSharpen > 0.001) {
+    vec2 o = 1.0 / uSrcPx;
+    vec4 n = (fetchSrc(vUv + vec2(o.x, 0.0)) + fetchSrc(vUv - vec2(o.x, 0.0)) + fetchSrc(vUv + vec2(0.0, o.y)) + fetchSrc(vUv - vec2(0.0, o.y))) * 0.25;
+    s = max(s + (s - n) * (uSharpen * 2.0), 0.0);
+    s.a = min(s.a, 1.0);
+    s.rgb = min(s.rgb, vec3(s.a));
+  }
+  float a = s.a;
+  vec3 cs = unpremul(s);
+  cs = grade(cs);
+  if (uVignette > 0.0) {
+    float d = length((vUv - 0.5) * 2.0) / 1.41421356;
+    float t = clamp((d - 0.4) / 0.6, 0.0, 1.0);
+    cs *= 1.0 - uVignette * (t * t * (3.0 - 2.0 * t));
+  }
+  a *= uOpacity * cover;
+  if (uBlend == 0 && uForce == 0) {
+    outColor = vec4(cs * a, a);   // Hardware-Blending (ONE, ONE_MINUS_SRC_ALPHA)
+    return;
+  }
+  vec4 b = texture(uBack, gl_FragCoord.xy / uRes);
+  float ba = b.a;
+  vec3 cb = unpremul(b);
+  float ao = a + ba - a * ba;
+  vec3 B = blendFn(uBlend, cb, cs);
+  // vormultipliziertes Ergebnis: (1-ba)·a·cs + a·ba·B + (1-a)·ba·cb
+  vec3 pm = (1.0 - ba) * a * cs + a * ba * B + (1.0 - a) * ba * cb;
+  outColor = vec4(pm, ao);
+}`;
