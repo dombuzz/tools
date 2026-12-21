@@ -15,6 +15,8 @@ export interface ExportOptions {
   quality?: 'low' | 'medium' | 'high';
   /** Diagnose: erzwingt den langsamen <video>-Seek-Pfad statt Demuxer + VideoDecoder */
   forceElementSources?: boolean;
+  /** Ziel-Lautheit in LUFS (z. B. −23): der Master-Pegel wird vor dem Export entsprechend angepasst; null/undefined = aus */
+  normalizeLufs?: number | null;
 }
 
 /** Fortschritt mit Phase und Frame-Zählern (für „Frame X / Y“ und Restzeit). */

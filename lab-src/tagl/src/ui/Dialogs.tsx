@@ -1,3 +1,4 @@
+import { TARGET_LUFS } from '../model/loudness';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
@@ -95,6 +96,7 @@ export function ExportDialog() {
   const [height, setHeight] = useState<number | null>(null);
   const [fps, setFps] = useState<number | null>(null);
   const [quality, setQuality] = useState<QualityPreset>('medium');
+  const [normalize, setNormalize] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [status, setStatus] = useState<ExportStatus | null>(null);
   const [eta, setEta] = useState<number | null>(null);
@@ -138,7 +140,7 @@ export function ExportDialog() {
       const bits = bitrateFor(project.width, project.height, project.fps, quality, 'avc');
       const out = await runExport(backendId, {
         project,
-        options: { videoBitsPerSecond: bits, container, height, fps, quality },
+        options: { videoBitsPerSecond: bits, container, height, fps, quality, normalizeLufs: normalize ? TARGET_LUFS : null },
         signal: ac.signal,
         onProgress: (f) => {
           const now = performance.now();
@@ -257,6 +259,12 @@ export function ExportDialog() {
             </option>
           ))}
         </select>
+      </div>
+      <div className="field-row">
+        <label title="Misst den Mix vor dem Export und passt den Master-Pegel an (Rundfunk-Ziel EBU R128)">Lautheit</label>
+        <label className="check-inline">
+          <input type="checkbox" checked={normalize} disabled={running} onChange={(e) => setNormalize(e.target.checked)} /> Auf −23 LUFS anpassen
+        </label>
       </div>
       <InterchangeSection />
       {missing > 0 && <p className="warn-text">{missing} Medium/Medien sind offline und erscheinen schwarz bzw. stumm.</p>}

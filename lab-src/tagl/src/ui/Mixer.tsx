@@ -4,7 +4,7 @@
  * die Schleife läuft nur, solange das Panel offen ist, und überspringt DOM-Schreibzugriffe, wenn alles still ist.
  * Alle Regler gehen über store/actions (coalesce) → ein Undo-Schritt pro Drag.
  */
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
 import { useTransport } from '../store/transportStore';
@@ -14,6 +14,8 @@ import { clearSolo, resetTrackMix, setMasterGain, setTrackEq, setTrackGain, setT
 import { audioGraph } from '../engine/audio';
 import { meters } from '../engine/meters';
 import { Icon } from './Icon';
+import { measureProjectLoudness, type LoudnessReport } from '../export/loudnessRun';
+import { TARGET_LUFS, formatLufs, gainToTarget } from '../model/loudness';
 
 /* ------------------------------------------------------------ Meter-Anzeige */
 
@@ -201,6 +203,63 @@ const Strip = memo(function Strip({ track, dimmed }: { track: Track; dimmed: boo
   );
 });
 
+
+/** Lautheit nach EBU R128 messen (Mix wie im Export, inkl. Limiter) und den Master auf −23 LUFS setzen. */
+function LoudnessBox() {
+  const [state, setState] = useState<{ busy: boolean; report: LoudnessReport | null; empty?: boolean; error?: string; progress: number }>({ busy: false, report: null, progress: 0 });
+  const abort = useRef<AbortController | null>(null);
+  const master = useProject((s) => masterGainOf(s.project));
+  useEffect(() => () => abort.current?.abort(), []);
+  const measure = async () => {
+    abort.current?.abort();
+    const ac = new AbortController();
+    abort.current = ac;
+    setState({ busy: true, report: null, progress: 0 });
+    try {
+      const r = await measureProjectLoudness(useProject.getState().project, ac.signal, (f) => setState((s) => (s.busy ? { ...s, progress: f } : s)));
+      if (ac.signal.aborted) return;
+      setState({ busy: false, report: r, empty: r === null, progress: 1 });
+    } catch (e) {
+      if (!ac.signal.aborted) setState({ busy: false, report: null, error: e instanceof Error ? e.message : String(e), progress: 0 });
+    }
+  };
+  const r = state.report;
+  const delta = r ? gainToTarget(r.integrated) : null;
+  const off = r ? r.integrated - TARGET_LUFS : 0;
+  const status = !r || !Number.isFinite(r.integrated) ? '' : Math.abs(off) <= 0.5 ? 'ok' : Math.abs(off) <= 1 ? 'near' : 'off';
+  return (
+    <div className="loud-box">
+      <div className="s-name">Lautheit</div>
+      <button className="btn small" disabled={state.busy} onClick={() => void measure()} title="Spielt den ganzen Mix im Hintergrund durch und misst nach EBU R128 (ITU-R BS.1770-4)">
+        {state.busy ? `Messe … ${Math.round(state.progress * 100)} %` : 'Messen'}
+      </button>
+      {state.error && <div className="loud-row warn">{state.error}</div>}
+      {state.empty && <div className="loud-row dim">Nichts Hörbares im Projekt.</div>}
+      {r && (
+        <>
+          <div className={`loud-main ${status}`} title="Integrierte Lautheit (Gate nach EBU R128). Ziel für Rundfunk: −23 LUFS (±0,5 LU)">
+            {formatLufs(r.integrated)} <small>LUFS</small>
+          </div>
+          <div className="loud-row" title="Höchste Kurzzeit-Lautheit (3 s)">Kurzzeit max {formatLufs(r.shortTermMax)}</div>
+          <div className="loud-row" title="Lautheitsumfang (LRA)">LRA {r.lra.toFixed(1)} LU</div>
+          <div className="loud-row" title="Höchster Abtastwert (kein True-Peak)">Spitze {formatLufs(r.samplePeak)} dBFS</div>
+          {delta !== null && Math.abs(delta) > 0.1 && (
+            <button
+              className="btn small"
+              title="Master-Pegel um die Differenz zum Ziel ändern (danach erneut messen – der Limiter kann das Ergebnis verändern)"
+              onClick={() => { setMasterGain(Math.min(dbToLin(FADER_MAX_DB), master * dbToLin(delta))); setState((s) => ({ ...s, report: null })); }}
+            >
+              Master {delta > 0 ? '+' : ''}{delta.toFixed(1)} dB → −23
+            </button>
+          )}
+          {status === 'ok' && <div className="loud-row ok">Im Zielbereich</div>}
+          {r.warnings.map((w) => <div key={w} className="loud-row warn">{w}</div>)}
+        </>
+      )}
+    </div>
+  );
+}
+
 function MasterStrip() {
   const gain = useProject((s) => masterGainOf(s.project));
   return (
@@ -245,6 +304,7 @@ export function Mixer() {
           <Strip key={t.id} track={t} dimmed={soloActive && !t.solo} />
         ))}
         <div className="strips-gap" />
+        <LoudnessBox />
         <MasterStrip />
       </div>
     </section>

@@ -365,3 +365,9 @@ kbd { font-family: var(--mono); background: #0f1219; border: 1px solid var(--lin
 .cue-warn { color: var(--warn); flex: none; }
 .cue-item { align-items: center; }
 .cue-warn-badge { color: #1b1300 !important; background: var(--warn) !important; right: 14px; }
+.loud-box { display: flex; flex-direction: column; gap: 4px; align-items: stretch; padding: 6px 8px; min-width: 150px; max-width: 190px; border-left: 1px solid var(--line); font-size: 11px; }
+.loud-box .s-name { text-align: center; }
+.loud-main { font: 700 20px var(--mono); text-align: center; padding: 2px 0; }
+.loud-main small { font-size: 10px; color: var(--dim); font-weight: 400; }
+.loud-main.ok { color: #46c68a; } .loud-main.near { color: var(--warn); } .loud-main.off { color: var(--danger); }
+.loud-row { color: var(--text); font-family: var(--mono); } .loud-row.dim { color: var(--dim); } .loud-row.warn { color: var(--warn); } .loud-row.ok { color: #46c68a; }
