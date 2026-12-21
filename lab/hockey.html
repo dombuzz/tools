@@ -856,7 +856,8 @@ function parseSihf(raw){
   const r = {};
   let m = t.match(/^\s*(.+?)\s+vs\.?\s+(.+?)\s*$/m) || t.match(/\|\s*(.+?)\s+-\s+(.+?)\s*\|/);
   if (m){ r.home = m[1].trim(); r.away = m[2].trim(); }
-  m = t.match(/(\d{2}\.\d{2}\.\d{4})\s*-\s*([^\n]+)/);
+  // «10.10.2026 - Ende» (Spiele ohne Uhrzeit) oder «12.12.2026 · 19:30 - Ende Regular Season Gr. 1» (mit Uhrzeit)
+  m = t.match(/(\d{2}\.\d{2}\.\d{4})(?:\s*[·•,|]?\s*\d{1,2}[:.]\d{2})?\s*[-–—]\s*([^\n]+)/);
   if (m){ r.date = m[1]; r.status = m[2].trim(); }
   const lm = t.match(/^\s*(NL|SL|1L|2L|MHL)\b[^\n]*$/m);
   if (lm){ const k = lm[1].toUpperCase(); r.liga = k === 'NL' ? 'nl' : k === '1L' ? 'l1' : k === '2L' ? 'l2' : 'sl'; }
@@ -921,7 +922,7 @@ function applySihf(){
     if ($('#fin').value !== '60') setRadio(((r.final[0] > sh) === home) ? 'otw-us' : 'otw-them');
   }
   $('#otBox').hidden = $('#fin').value === '60';
-  const ended = /Ende|Final|Schluss/i.test(r.status || '');
+  const ended = /Ende|Final|Schluss|Beendet/i.test(r.status || '');
   $('#live').checked = !ended;
   if (r.sog && r.final){
     const ourSog = home ? r.sog[0] : r.sog[1], oppSog = home ? r.sog[1] : r.sog[0];
