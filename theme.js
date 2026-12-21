@@ -285,7 +285,8 @@
     return v === 'off' || set.indexOf(v) >= 0 ? v : (b.getAttribute('data-shader-default') || 'off');
   };
   // Schrift und Darstellungsgrösse: pro Browser in localStorage (dbz-font, dbz-fsize, dbz-fown); ohne Wahl ändert sich nichts. Nicht in /social/ (Exporte) und bei ?embed
-  var FF = { sys: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', arial: 'Arial,Helvetica,sans-serif', georgia: 'Georgia,"Times New Roman",serif', mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' };
+  var FF = { sys: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', arial: 'Arial,Helvetica,sans-serif', verdana: 'Verdana,Geneva,sans-serif', trebuchet: '"Trebuchet MS",Helvetica,sans-serif' };
+  var FM = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'; // Code-Felder bleiben immer Monospace
   var fbtn, fpn, fOpen = false;
   function fget(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function fput(k, v) { try { if (v === '' || v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -295,7 +296,7 @@
       var f = fget('dbz-font'), z = parseInt(fget('dbz-fsize'), 10), own = fget('dbz-fown');
       var fam = f === 'own' ? (own ? '"DbzEigen",' + FF.sys : '') : (f !== 'sys' ? FF[f] || '' : '');
       if (f === 'own' && own) css += '@font-face{font-family:"DbzEigen";src:url(' + own + ')}';
-      if (fam) css += 'html body,html :is(button,input,select,textarea):not(.themebtn){font-family:' + fam + '!important}html :is(code,pre,kbd,samp,.url-display){font-family:' + FF.mono + '!important}';
+      if (fam) css += 'html body,html :is(button,input,select,textarea):not(.themebtn){font-family:' + fam + '!important}html :is(code,pre,kbd,samp,.url-display){font-family:' + FM + '!important}';
       if (z >= 80 && z <= 150 && z !== 100) css += 'html{font-size:' + z + '%}';
     }
     if (!css) { if (st) st.remove(); return; }
@@ -326,7 +327,7 @@
     fbtn.addEventListener('click', function () { setFPanel(!fOpen); keepMenu(); });
     d.body.appendChild(fbtn);
     fpn = d.createElement('div'); fpn.className = 'fontpn'; fpn.hidden = true;
-    fpn.innerHTML = '<b>Scrittira</b><div class="fo"><button type="button" data-f="sys">Sistem</button><button type="button" data-f="arial">Arial</button><button type="button" data-f="georgia">Georgia</button><button type="button" data-f="mono">Monospace</button><button type="button" data-f="own">Atgna scrittira…</button></div>' +
+    fpn.innerHTML = '<b>Scrittira</b><div class="fo"><button type="button" data-f="sys">Sistem</button><button type="button" data-f="arial">Arial</button><button type="button" data-f="verdana">Verdana</button><button type="button" data-f="trebuchet">Trebuchet MS</button><button type="button" data-f="own">Atgna scrittira…</button></div>' +
       '<input type="file" accept=".ttf,.otf,.woff,.woff2" hidden><b>Grondezza</b><div class="fz"><input type="range" min="80" max="150" step="5" aria-label="Grondezza"><output></output></div>' +
       '<div class="ff"><span class="fn">Memorisà en quest browser</span><button type="button" class="fr">Standard</button></div>';
     d.body.appendChild(fpn);
