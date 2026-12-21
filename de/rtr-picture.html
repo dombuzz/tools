@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus rtr-picture.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=6b339222"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=19c86183"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -156,6 +156,7 @@ h1 .acc{color:var(--accent)}
     <div class="field">
       <label for="urlInput">URL DAL MALETG U NUM DAL FILE</label>
       <input id="urlInput" type="text" placeholder="URL u p.ex. f1a20b.webp" autocomplete="off" spellcheck="false">
+      <p class="hint" style="margin:6px 2px 0;font-size:.72rem">Funcziuna er cun maletgs da gr.ch, per exempel da la Polizia chantunala u da la regenza</p>
     </div>
 
     <div id="result" hidden>
@@ -203,7 +204,7 @@ h1 .acc{color:var(--accent)}
     <p class="hint" id="batchHint" hidden>Tar blers downloads a medem temp dumonda il browser eventualmain ina giada il permiss.</p>
   </div>
   <details class="om-help" id="omHelp">
-    <summary>Chargiar giu maletgs or da OpenMedia</summary>
+    <summary>Chargiar maletgs or da OpenMedia</summary>
     <ol>
       <li><span>Avrir foto en running correspundent</span></li>
       <li><span>Clic dretg → «Seitenquelltext anzeigen»</span>
@@ -297,6 +298,25 @@ h1 .acc{color:var(--accent)}
     return out;
   }
 
+  /* Bilder von gr.ch (Medienmitteilungen): die Seite liefert verkleinerte Fassungen «…__w_1600__h_0.jpg»;
+     ohne diesen Zusatz liegt dieselbe Datei in Originalgrösse im selben Ordner. Kein Hinweis in der Oberfläche. */
+  function convertGrBild(input){
+    let s = String(input || '').trim().replace(/^["']+|["']+$/g, '');
+    if (/^\/.*\/PublishingImages\//i.test(s)) s = 'https://www.gr.ch' + s;
+    else if (/^(?:www\.)?gr\.ch\//i.test(s)) s = 'https://' + s;
+    let u;
+    try { u = new URL(s); } catch(e){ return null; }
+    if (!/^(?:www\.)?gr\.ch$/i.test(u.hostname)) return null;
+    if (!/\/PublishingImages\//i.test(u.pathname)) return null;
+    let path;
+    try { path = decodeURIComponent(u.pathname); } catch(e){ path = u.pathname; }
+    const orig = path.replace(/__w_\d+__h_\d+(?=\.[a-z0-9]+$)/i, '');
+    const name = orig.split('/').pop();
+    if (!/\.(?:jpe?g|png|webp|gif)$/i.test(name)) return null;
+    const enc = orig.split('/').map(encodeURIComponent).join('/');
+    return { url: 'https://www.gr.ch' + enc, filename: name, source: 'gr' };
+  }
+
   function convertOne(rawInput){
     const trimmed = (rawInput || '').trim();
     if (!trimmed) return { error: 'Vid.' };
@@ -323,6 +343,9 @@ h1 .acc{color:var(--accent)}
     // nur «src» behalten, damit das Bild in voller Grösse kommt
     const play = convertPlayplus(trimmed);
     if (play) return play;
+
+    const gr = convertGrBild(trimmed);
+    if (gr) return gr;
 
     // Relativer Pfad ohne Domain (typisch für srcset in Bildergalerien),
     // z.B. "/static/cms/images/1280w/o-dpr-1/685636.webp"
@@ -775,6 +798,8 @@ h1 .acc{color:var(--accent)}
       // Play+: Bildproxy mit «src» und direkte CDN-Links
       /https?:\/\/img\.playplus\.ch\/\?[^\s"'<>\\]+/gi,
       /https?:\/\/cdn\.playplus\.ch\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi,
+      // gr.ch: Bilder aus PublishingImages (absolut oder mit Pfad ab /DE/…)
+      /(?:https?:\/\/(?:www\.)?gr\.ch)?\/DE\/[^\s"'<>\\]*\/PublishingImages\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif)/gi,
       // CMS-Backend (srf-cms.rokka.io/…/387025.jpg): gleicher Dateiname unter rtr.ch …/dynamic/noop/
       /(?:https?:\/\/)?[a-z0-9.-]*rokka\.io\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi
     ];
