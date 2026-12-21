@@ -4,6 +4,9 @@ import App from './App';
 import { initPersistence } from './store/persistence';
 import './styles.css';
 
+import { applyTheme } from './ui/theme';
+
+applyTheme();
 initPersistence();
 
 createRoot(document.getElementById('root')!).render(

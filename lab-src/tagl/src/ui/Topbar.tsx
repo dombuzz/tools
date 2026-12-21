@@ -1,3 +1,4 @@
+import { ThemeMenu } from './ThemeMenu';
 import { CaptionIO } from './CaptionIO';
 import { useRef } from 'react';
 import { useProject } from '../store/projectStore';
@@ -52,6 +53,7 @@ export function Topbar() {
       </select>
       <CaptionIO compact />
       <button className={`btn ${showMixer ? 'on' : ''}`} title="Audio-Mixer ein-/ausblenden" onClick={() => useUI.getState().set({ showMixer: !showMixer })}><Icon name="sliders" size={14} /> <span className="lbl">Mixer</span></button>
+      <ThemeMenu />
       <button className="btn primary" title="Exportieren (Strg+E)" onClick={() => useUI.getState().set({ showExport: true })}><Icon name="download" size={14} /> <span className="lbl">Export</span></button>
       <button className="icon-btn" title="Tastaturkürzel" onClick={() => useUI.getState().set({ showHelp: true })}><Icon name="help" /></button>
     </header>
