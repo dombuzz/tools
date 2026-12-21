@@ -14,6 +14,7 @@ import { Inspector } from './ui/Inspector';
 import { Mixer } from './ui/Mixer';
 import { Timeline } from './ui/timeline/Timeline';
 import { ExportDialog, HelpDialog, RelinkDialog } from './ui/Dialogs';
+import { Palette } from './ui/Palette';
 import { Toasts } from './ui/Toasts';
 
 export default function App() {
@@ -84,6 +85,7 @@ export default function App() {
       <Timeline />
       <ExportDialog />
       <HelpDialog />
+      <Palette />
       <RelinkDialog />
       <Toasts />
     </div>

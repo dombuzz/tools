@@ -12,6 +12,7 @@ const DRAG_TYPE = 'application/x-nle-track';
 
 export const TrackHeader = memo(function TrackHeader({ track, index, count }: { track: Track; index: number; count: number }) {
   const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [over, setOver] = useState<'above' | 'below' | null>(null);
   const isAudio = track.kind === 'audio';
   const groups = useProject((st) => st.project.groups);
@@ -72,28 +73,50 @@ export const TrackHeader = memo(function TrackHeader({ track, index, count }: { 
             {track.name}
           </span>
         )}
-        <button className="icon-btn" title="Spur nach oben (weiter nach vorn)" disabled={index === 0} onClick={() => moveTrack(track.id, index - 1)}>
-          <Icon name="chevronUp" size={13} />
-        </button>
-        <button className="icon-btn" title="Spur nach unten (weiter nach hinten)" disabled={index === count - 1} onClick={() => moveTrack(track.id, index + 1)}>
-          <Icon name="chevronDown" size={13} />
-        </button>
-        <select
-          className="grp-select"
-          title="Spurgruppe: Inhalt isoliert rendern (Mischmodi wirken nur innerhalb)"
-          value={track.groupId ?? ''}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === '__new') groupTracksAction([track.id]);
-            else assignTrackGroupAction(track.id, v || null);
+        <button
+          className={`icon-btn ${menu ? 'active' : ''}`}
+          title="Mehr: Reihenfolge und Gruppe"
+          aria-haspopup="menu"
+          aria-expanded={!!menu}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu(menu ? null : { x: r.left, y: r.bottom + 2 });
           }}
         >
-          <option value="">Gruppe: –</option>
-          {Object.values(groups ?? {}).map((g) => (
-            <option key={g.id} value={g.id}>{g.name}</option>
-          ))}
-          <option value="__new">+ Neue Gruppe</option>
-        </select>
+          ⋯
+        </button>
+        {menu && (
+          <>
+            <div className="track-menu-back" onClick={() => setMenu(null)} />
+            <div className="track-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+              <button disabled={index === 0} onClick={() => { moveTrack(track.id, index - 1); setMenu(null); }}>
+                <Icon name="chevronUp" size={13} /> Spur nach oben (weiter nach vorn)
+              </button>
+              <button disabled={index === count - 1} onClick={() => { moveTrack(track.id, index + 1); setMenu(null); }}>
+                <Icon name="chevronDown" size={13} /> Spur nach unten (weiter nach hinten)
+              </button>
+              <label title="Spurgruppe: Inhalt isoliert rendern (Mischmodi wirken nur innerhalb)">
+                Gruppe
+                <select
+                  className="grp-select"
+                  value={track.groupId ?? ''}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '__new') groupTracksAction([track.id]);
+                    else assignTrackGroupAction(track.id, v || null);
+                    setMenu(null);
+                  }}
+                >
+                  <option value="">–</option>
+                  {Object.values(groups ?? {}).map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                  <option value="__new">+ Neue Gruppe</option>
+                </select>
+              </label>
+            </div>
+          </>
+        )}
         <button className="icon-btn danger-hover" title="Spur löschen" onClick={() => removeTrack(track.id)}>
           <Icon name="trash" size={13} />
         </button>

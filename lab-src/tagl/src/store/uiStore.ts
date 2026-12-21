@@ -17,6 +17,7 @@ interface UIState {
   toasts: Toast[];
   showExport: boolean;
   showHelp: boolean;
+  showPalette: boolean;
   showMixer: boolean;
   relinkDismissed: boolean;
   /** Medien mit gemerktem Datei-Handle, die einen Klick für die Zugriffserlaubnis brauchen */
@@ -48,6 +49,7 @@ export const useUI = create<UIState>()((set, get) => ({
   toasts: [],
   showExport: false,
   showHelp: false,
+  showPalette: false,
   showMixer: false,
   relinkDismissed: false,
   pendingHandleAccess: 0,

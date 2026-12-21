@@ -5,6 +5,8 @@ import { keyString } from './commandCore';
 import { handleSourceKey, SOURCE_SHORTCUTS } from './sourceActions';
 
 export const SHORTCUTS: { keys: string; action: string }[] = [
+  { keys: 'Strg+K', action: 'Befehlspalette: jeden Befehl suchen und ausführen' },
+  { keys: '?', action: 'Diese Hilfe öffnen' },
   { keys: 'Leertaste', action: 'Wiedergabe / Pause' },
   { keys: '← / →', action: 'Ein Frame zurück / vor (Umschalt: 10 Frames)' },
   { keys: 'J / K / L', action: 'Rückwärts / Pause / Vorwärts – L bzw. J mehrfach: 1x → 2x → 4x' },

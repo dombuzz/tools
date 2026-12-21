@@ -7,7 +7,7 @@ import { engine } from '../engine/playback';
 import { editPoints, projectDuration } from '../model/ops';
 import { timelineApi } from '../ui/timeline/Timeline';
 import {
-  addDefaultTransition, deleteSelection, duplicateSelection, nudgeSelected, rollEditAction, saveProjectFile, slideAction, slipAction,
+  addDefaultTransition, addTrack, newProject, addCaptionAtPlayhead, exportCaptionsFile, deleteSelection, duplicateSelection, nudgeSelected, rollEditAction, saveProjectFile, slideAction, slipAction,
   splitAtPlayhead, threePointFromSource, trimClip,
 } from './actions';
 import { CommandRegistry } from './commandCore';
@@ -21,6 +21,20 @@ const reg = commands.register.bind(commands);
 const fps = () => useProject.getState().project.fps;
 const hasSelection = () => useUI.getState().selection.length > 0;
 const DELTA = { delta: { type: 'integer', min: -100000, max: 100000, doc: 'Frames; negativ = nach links' } } as const;
+
+/* ---- Oberfläche ---- */
+reg({ id: 'ui.palette', label: 'Befehlspalette öffnen', group: 'Ansicht', key: 'Strg+K', run: () => useUI.getState().set({ showPalette: true }) });
+reg({ id: 'ui.help', label: 'Tastaturkürzel anzeigen', group: 'Ansicht', key: '?', run: () => useUI.getState().set({ showHelp: true }) });
+
+reg({ id: 'ui.mixer', label: 'Mixer ein-/ausblenden', group: 'Ansicht', run: () => useUI.getState().set({ showMixer: !useUI.getState().showMixer }) });
+reg({ id: 'track.addVideo', label: 'Videospur hinzufügen', group: 'Spur', run: () => addTrack('video') });
+reg({ id: 'track.addAudio', label: 'Audiospur hinzufügen', group: 'Spur', run: () => addTrack('audio') });
+reg({ id: 'track.addGraphic', label: 'Grafikspur hinzufügen', group: 'Spur', run: () => addTrack('graphic') });
+reg({ id: 'track.addCaption', label: 'Untertitelspur hinzufügen', group: 'Spur', run: () => addTrack('caption') });
+reg({ id: 'caption.addAtPlayhead', label: 'Untertitel am Playhead einfügen', group: 'Untertitel', run: () => addCaptionAtPlayhead() });
+reg({ id: 'caption.exportSrt', label: 'Untertitel als SRT exportieren', group: 'Untertitel', run: () => exportCaptionsFile('srt') });
+reg({ id: 'caption.exportVtt', label: 'Untertitel als WebVTT exportieren', group: 'Untertitel', run: () => exportCaptionsFile('vtt') });
+reg({ id: 'project.new', label: 'Neues Projekt', group: 'Projekt', run: () => newProject() });
 
 /* ---- Transport ---- */
 reg({ id: 'transport.toggle', label: 'Wiedergabe / Pause', group: 'Transport', key: 'Leertaste', run: () => engine.toggle() });
@@ -112,4 +126,6 @@ void fps;
 (globalThis as Record<string, unknown>).__nleCommands = {
   list: () => commands.list(),
   exec: (id: string, params?: unknown) => commands.exec(id, params),
+  /** nur lesend: aktuelles Projekt (für Tests) */
+  project: () => useProject.getState().project,
 };
