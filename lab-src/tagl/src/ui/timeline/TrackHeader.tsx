@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useProject } from '../../store/projectStore';
 import type { Track } from '../../model/types';
 import { assignTrackGroupAction, groupTracksAction, moveTrack, removeTrack, updateTrack } from '../../store/actions';
@@ -13,6 +13,12 @@ const DRAG_TYPE = 'application/x-nle-track';
 export const TrackHeader = memo(function TrackHeader({ track, index, count }: { track: Track; index: number; count: number }) {
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [menu]);
   const [over, setOver] = useState<'above' | 'below' | null>(null);
   const isAudio = track.kind === 'audio';
   const groups = useProject((st) => st.project.groups);
