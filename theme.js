@@ -68,7 +68,7 @@
     'border:1px solid var(--line,#2f2f34);background:var(--card,#1c1c1f);color:var(--muted,#9a9aa2);cursor:pointer;opacity:.7;transition:opacity var(--t-fast,.15s),border-color var(--t-fast,.15s),color var(--t-fast,.15s);box-shadow:none}' +
     '.themebtn:hover,.themebtn:focus-visible{opacity:1;color:var(--text,#ececef);border-color:var(--accent,#ff4d64);background:var(--field,#26262a)}' +
     '.themebtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    '.themebtn.optbtn{top:52px;--dy:-40px}.themebtn.tonebtn{top:92px;--dy:-80px}.themebtn.bgbtn{top:132px;--dy:-120px}.themebtn.bgbtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}.fanline{position:fixed;top:147.25px;right:28px;width:var(--r,52px);height:2px;margin:0;border-radius:1px;transform-origin:100% 50%;transform:rotate(var(--a,0deg));background:var(--c,var(--accent,#ff4d64));opacity:.55;transition:opacity var(--t-fast,.15s);z-index:49;pointer-events:none}.fanline[hidden]{display:none}.fanline.on,.fanline.hov{opacity:1}.fanline.opening{animation:dbz-line .5s cubic-bezier(.3,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*.06s + .12s)}.fanline.closing{animation:dbz-line .3s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.subbtn{top:132px;right:12px;transform:translate(var(--fx,0),var(--fy,0));font:600 13px/1 system-ui,sans-serif}.themebtn.subbtn:hover,.themebtn.subbtn:focus-visible{opacity:1;color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card,#1c1c1f))}.themebtn.subbtn[aria-pressed="true"]{opacity:1;color:#fff;background:var(--c);border-color:var(--c)}html .themebtn.bgbtn[aria-pressed="true"]{color:var(--c,var(--accent,#ff4d64));border-color:var(--c,var(--accent,#ff4d64))}.themebtn.bgbtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}.themebtn[hidden]{display:none}.themebtn.tonebtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}' +
+    '.themebtn.optbtn{top:52px;--dy:-40px}.themebtn.tonebtn{top:92px;--dy:-80px}.themebtn.fontbtn{top:132px;--dy:-120px;font:600 12px/1 system-ui,sans-serif;letter-spacing:-.02em}.themebtn.fontbtn[aria-expanded="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}.themebtn.bgbtn{top:172px;--dy:-160px}.themebtn.bgbtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}.fanline{position:fixed;top:187.25px;right:28px;width:var(--r,52px);height:2px;margin:0;border-radius:1px;transform-origin:100% 50%;transform:rotate(var(--a,0deg));background:var(--c,var(--accent,#ff4d64));opacity:.55;transition:opacity var(--t-fast,.15s);z-index:49;pointer-events:none}.fanline[hidden]{display:none}.fanline.on,.fanline.hov{opacity:1}.fanline.opening{animation:dbz-line .5s cubic-bezier(.3,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*.06s + .12s)}.fanline.closing{animation:dbz-line .3s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.subbtn{top:172px;right:12px;transform:translate(var(--fx,0),var(--fy,0));font:600 13px/1 system-ui,sans-serif}.themebtn.subbtn:hover,.themebtn.subbtn:focus-visible{opacity:1;color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card,#1c1c1f))}.themebtn.subbtn[aria-pressed="true"]{opacity:1;color:#fff;background:var(--c);border-color:var(--c)}html .themebtn.bgbtn[aria-pressed="true"]{color:var(--c,var(--accent,#ff4d64));border-color:var(--c,var(--accent,#ff4d64))}.themebtn.bgbtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}.themebtn[hidden]{display:none}.themebtn.tonebtn[aria-pressed="true"]{opacity:1;color:var(--accent,#ff4d64);border-color:var(--accent,#ff4d64)}' +
     '.themebtn.gearbtn svg{transition:transform .5s cubic-bezier(.3,.7,.3,1)}.themebtn.gearbtn[aria-expanded="true"]{opacity:1}.themebtn.gearbtn[aria-expanded="true"] svg{transform:rotate(90deg)}' +
     /* Zellteilung nach unten: der Tropfen löst sich aus dem Modus-Knopf, dieser streckt sich dabei kurz; beim Schliessen läuft alles rückwärts */
     '@keyframes dbz-split{0%{transform:translateY(var(--dy,-40px)) scale(.9);opacity:0}25%{transform:translateY(calc(var(--dy,-40px)*.675)) scale(.82,1.32);opacity:.7}68%{transform:translateY(5px) scale(1.12,.9)}}' +
@@ -82,6 +82,12 @@
     '.themebtn.subbtn.opening{animation:dbz-fan .5s cubic-bezier(.3,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*.06s)}.themebtn.subbtn.closing{animation:dbz-fan .38s cubic-bezier(.3,.7,.3,1) reverse forwards}.themebtn.dividing{transform-origin:50% 0;animation:dbz-parent .5s ease-in-out}.themebtn.dividing-rev{transform-origin:50% 0;animation:dbz-parent .45s ease-in-out reverse}' +
     /* Zufalls-Knopf im Shader-Fächer: Regenbogenring mit «?», Linie als Regenbogenverlauf */
     '.fanline.rnd{background:linear-gradient(90deg,#ff3b3b,#ffa629,#ffe14d,#4cd964,#2ec4ff,#6a5cff,#c04bff)}.fanline.rnd.hov{opacity:1}' +
+    /* Schrift und Grösse: Auswahlfeld neben dem Knopf «Aa» */
+    '.fontpn{position:fixed;top:132px;right:56px;z-index:51;width:min(264px,calc(100vw - 76px));padding:12px;border-radius:14px;border:1px solid var(--border,#2f2f34);background:color-mix(in srgb,var(--card,#1c1c1f) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--text,#ececef);font-size:13px;line-height:1.4;box-shadow:var(--elev,0 8px 24px rgba(0,0,0,.4))}.fontpn[hidden]{display:none}' +
+    '.fontpn b{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#9a9aa2);margin:0 0 6px}.fontpn .fo{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}' +
+    '.fontpn button{padding:6px 10px;font:inherit;font-weight:500;border-radius:8px;border:1px solid var(--border,#2f2f34);background:var(--mono,#26262a);color:var(--text,#ececef);cursor:pointer;width:auto}.fontpn button[aria-pressed="true"]{border-color:var(--accent,#ff4d64);background:color-mix(in srgb,var(--accent,#ff4d64) 14%,transparent)}' +
+    '.fontpn .fz{display:flex;align-items:center;gap:8px;margin:0 0 10px}.fontpn .fz input{flex:1;min-width:0;accent-color:var(--accent,#ff4d64)}.fontpn .fz output{min-width:38px;text-align:right}' +
+    '.fontpn .ff{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted,#9a9aa2);font-size:12px}.fontpn .ff button{border:none;background:none;padding:2px;text-decoration:underline;color:inherit;font-weight:400}' +
     /* Tastatur: sichtbarer Fokus-Rahmen überall (nur bei Tastaturbedienung), einheitlich */
     ':where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent,#ff4d64)!important;outline-offset:2px}' +
     '.themebtn:focus-visible{outline-offset:2px}' +
@@ -233,7 +239,7 @@
     setTimeout(function () { if (!bgOpen) sbtns.concat(lines).forEach(function (b) { b.hidden = true; b.classList.remove('closing'); }); }, 420);
   }
   var extraBtns = []; window.dbzMenuAdd = function (el) { extraBtns.push(el); };
-  function btns() { return [btn, tbtn, bbtn].concat(extraBtns).filter(Boolean); }
+  function btns() { return [btn, tbtn, fbtn, bbtn].concat(extraBtns).filter(Boolean); }
   function bgInit() { if (bbtn && window.dbzShader && window.dbzShader.current() !== 'off') openBg(); }
   var gbtn, tTimer = 0, tOpen = false, GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function paintGear() { if (gbtn) { gbtn.setAttribute('aria-expanded', tOpen ? 'true' : 'false'); gbtn.title = 'Parameters'; gbtn.setAttribute('aria-label', 'Parameters'); } }
@@ -245,16 +251,16 @@
       gbtn.classList.remove('dividing-rev'); gbtn.classList.add('dividing'); setTimeout(bgInit, 450);
       setTimeout(function () { gbtn.classList.remove('dividing'); btns().forEach(function (b) { b.classList.remove('opening'); }); }, 620);
     }
-    tTimer = setTimeout(closeMenu, 6000);
+    tTimer = setTimeout(autoClose, 6000);
   }
   function closeMenu() {
-    clearTimeout(tTimer); if (!gbtn || !tOpen) return; tOpen = false; paintGear(); closeBg(true);
+    clearTimeout(tTimer); if (!gbtn || !tOpen) return; tOpen = false; paintGear(); closeBg(true); setFPanel(false);
     btns().forEach(function (b) { b.classList.remove('opening'); b.classList.add('closing'); });
     gbtn.classList.remove('dividing'); gbtn.classList.add('dividing-rev');
     setTimeout(function () { gbtn.classList.remove('dividing-rev'); if (!tOpen) btns().forEach(function (b) { b.hidden = true; b.classList.remove('closing'); }); }, 520);
   }
   // Bedienung eines der Knöpfe verlängert die Anzeige um weitere 6 s
-  function keepMenu() { if (tOpen) { clearTimeout(tTimer); tTimer = setTimeout(closeMenu, 6000); } }
+  function keepMenu() { if (tOpen) { clearTimeout(tTimer); tTimer = setTimeout(autoClose, 6000); } }
   function setTone(on, store) {
     if (on) r.dataset.tone = 'soft'; else delete r.dataset.tone;
     if (store) { try { if (on) localStorage.setItem('dbz-tone', 'soft'); else localStorage.removeItem('dbz-tone'); } catch (e) {} }
@@ -278,6 +284,29 @@
     var g = /^gen:(\d+)$/.exec(v); if (g) { try { if (JSON.parse(localStorage.getItem('dbz-rnd-favs') || '[]').indexOf(g[1]) >= 0) return 'gen'; } catch (e) {} }
     return v === 'off' || set.indexOf(v) >= 0 ? v : (b.getAttribute('data-shader-default') || 'off');
   };
+  // Schrift und Darstellungsgrösse: pro Browser in localStorage (dbz-font, dbz-fsize, dbz-fown); ohne Wahl ändert sich nichts. Nicht in /social/ (Exporte) und bei ?embed
+  var FF = { sys: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', arial: 'Arial,Helvetica,sans-serif', georgia: 'Georgia,"Times New Roman",serif', mono: 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' };
+  var fbtn, fpn, fOpen = false;
+  function fget(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function fput(k, v) { try { if (v === '' || v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function applyFont() {
+    var st = d.getElementById('dbz-font-css'), css = '';
+    if (!/[?&]embed(=|&|$)/.test(location.search) && !/^\/(de\/)?social\//.test(location.pathname)) {
+      var f = fget('dbz-font'), z = parseInt(fget('dbz-fsize'), 10), own = fget('dbz-fown');
+      var fam = f === 'own' ? (own ? '"DbzEigen",' + FF.sys : '') : (f !== 'sys' ? FF[f] || '' : '');
+      if (f === 'own' && own) css += '@font-face{font-family:"DbzEigen";src:url(' + own + ')}';
+      if (fam) css += 'html body,html :is(button,input,select,textarea):not(.themebtn){font-family:' + fam + '!important}html :is(code,pre,kbd,samp,.url-display){font-family:' + FF.mono + '!important}';
+      if (z >= 80 && z <= 150 && z !== 100) css += 'html{font-size:' + z + '%}';
+    }
+    if (!css) { if (st) st.remove(); return; }
+    if (!st) { st = d.createElement('style'); st.id = 'dbz-font-css'; (d.head || d.documentElement).appendChild(st); }
+    st.textContent = css;
+  }
+  applyFont();
+  function setFPanel(on) {
+    if (!fpn) return; fOpen = on; fpn.hidden = !on; fbtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
+  function autoClose() { if (fOpen) { tTimer = setTimeout(autoClose, 6000); return; } closeMenu(); }
   function mount() {
     if (!/[?&]embed(=|&|$)/.test(location.search) && !d.body.hasAttribute('data-shader') && !d.body.hasAttribute('data-shader-set')) d.body.setAttribute('data-shader-set', 'soA,soT,soK,soS');
     if (window.dbzShader && window.dbzShader.init && d.body.hasAttribute('data-shader-set')) window.dbzShader.init();
@@ -292,6 +321,44 @@
     tbtn = d.createElement('button'); tbtn.type = 'button'; tbtn.className = 'themebtn tonebtn'; tbtn.hidden = true;
     tbtn.addEventListener('click', function () { setTone(r.dataset.tone !== 'soft', true); keepMenu(); });
     d.body.appendChild(tbtn); paintTone(); paintGear(); applyTone();
+    fbtn = d.createElement('button'); fbtn.type = 'button'; fbtn.className = 'themebtn fontbtn'; fbtn.hidden = true; fbtn.textContent = 'Aa';
+    fbtn.title = 'Scrittira e grondezza'; fbtn.setAttribute('aria-label', 'Scrittira e grondezza'); fbtn.setAttribute('aria-expanded', 'false');
+    fbtn.addEventListener('click', function () { setFPanel(!fOpen); keepMenu(); });
+    d.body.appendChild(fbtn);
+    fpn = d.createElement('div'); fpn.className = 'fontpn'; fpn.hidden = true;
+    fpn.innerHTML = '<b>Scrittira</b><div class="fo"><button type="button" data-f="sys">Sistem</button><button type="button" data-f="arial">Arial</button><button type="button" data-f="georgia">Georgia</button><button type="button" data-f="mono">Monospace</button><button type="button" data-f="own">Atgna scrittira…</button></div>' +
+      '<input type="file" accept=".ttf,.otf,.woff,.woff2" hidden><b>Grondezza</b><div class="fz"><input type="range" min="80" max="150" step="5" aria-label="Grondezza"><output></output></div>' +
+      '<div class="ff"><span class="fn">Memorisà en quest browser</span><button type="button" class="fr">Standard</button></div>';
+    d.body.appendChild(fpn);
+    var fin = fpn.querySelector('input[type=file]'), frg = fpn.querySelector('input[type=range]'), fout = fpn.querySelector('output'), fnote = fpn.querySelector('.fn');
+    function fpaint() {
+      var f = fget('dbz-font') || 'sys', z = parseInt(fget('dbz-fsize'), 10) || 100;
+      [].forEach.call(fpn.querySelectorAll('[data-f]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === f ? 'true' : 'false'); });
+      frg.value = z; fout.textContent = z + '%';
+    }
+    fpn.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      if (b.classList.contains('fr')) { fput('dbz-font', ''); fput('dbz-fsize', ''); fput('dbz-fown', ''); fnote.textContent = 'Memorisà en quest browser'; }
+      else {
+        var k = b.getAttribute('data-f');
+        if (k === 'own' && !(fget('dbz-fown') && fget('dbz-font') !== 'own')) { fin.click(); return; }
+        fput('dbz-font', k === 'sys' ? '' : k);
+      }
+      applyFont(); fpaint();
+    });
+    frg.addEventListener('input', function () { fput('dbz-fsize', frg.value === '100' ? '' : frg.value); fout.textContent = frg.value + '%'; applyFont(); });
+    fin.addEventListener('change', function () {
+      var fl = fin.files && fin.files[0]; fin.value = ''; if (!fl) return;
+      if (fl.size > 2000000) { fnote.textContent = 'Il file è memia grond (max. 2 MB)'; return; }
+      var rd = new FileReader();
+      rd.onload = function () {
+        if (!fput('dbz-fown', String(rd.result))) { fnote.textContent = 'Memorisar betg pussaivel'; return; }
+        fput('dbz-font', 'own'); fnote.textContent = 'Il file resta sin quest apparat'; applyFont(); fpaint();
+      };
+      rd.onerror = function () { fnote.textContent = 'Il file n’è betg legibel'; };
+      rd.readAsDataURL(fl);
+    });
+    fpaint();
     if (d.body.hasAttribute('data-shader-set')) {
       bbtn = d.createElement('button'); bbtn.type = 'button'; bbtn.className = 'themebtn bgbtn'; bbtn.hidden = true;
       bbtn.addEventListener('click', function () {
