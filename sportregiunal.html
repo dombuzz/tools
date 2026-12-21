@@ -1472,6 +1472,8 @@ function setSport(s, auto){
   $('#quick-hockey').hidden = s !== 'hockey'; $('#quick-ball').hidden = s !== 'ball';
   $('#pasteHint').textContent = HINTS[s]; $('#sihf').placeholder = PH[s];
   $('#sportAuto').textContent = auto ? 'Sport recunuschì automaticamain: ' + (s === 'ball' ? 'ballape' : 'hockey') : '';
+  // motion.js: gleitende Auswahl-Pille neu ausrichten (programmatisches «checked» löst kein «change» aus)
+  dispatchEvent(new Event('dbz-theme'));
   if (location.hash !== '#' + s) history.replaceState(null, '', '#' + s);
   if (!$('#view-bank').hidden){ renderLegend(); renderBank(); }
 }
