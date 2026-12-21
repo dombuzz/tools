@@ -15,7 +15,7 @@
  * Beide werden erst beim Export per dynamischem import() geladen.
  */
 import type { ContainerFormat, ExportBackend, ExportJob, ExportResult } from './types';
-import { evaluateFrame } from '../engine/evaluate';
+import { makeEvaluator } from '../engine/evaluate';
 import { renderFrame } from '../engine/compositor';
 import { frameKey } from '../engine/frameKey';
 import { engine } from '../engine/playback';
@@ -306,6 +306,7 @@ export const webCodecsBackend: ExportBackend = {
       const outCtx = scaled ? ctxOf(outCanvas) : renderCtx;
       if (scaled) outCtx.imageSmoothingQuality = 'high';
       const kfi = keyframeInterval(outFps);
+      const evalAt = makeEvaluator(project);
 
       const prof = { queueMs: 0, seekMs: 0, renderMs: 0 };
       let lastKey: string | null = null;
@@ -318,7 +319,7 @@ export const webCodecsBackend: ExportBackend = {
         prof.queueMs += performance.now() - t; // Zeit, in der der Encoder der Engpass ist
 
         const pf = projectFrameFor(n, project.fps, outFps, totalFrames);
-        const state = evaluateFrame(project, pf);
+        const state = evalAt(pf);
         // Gleicher Bildinhalt wie der Frame davor (Standbild, ruhender Titel, Halteframes): Ausgabe-Canvas bleibt
         // unverändert, kein Dekodieren/Compositing. Der Encoder bekommt trotzdem einen eigenen Frame.
         const key = frameKey(state, project.width, project.height);

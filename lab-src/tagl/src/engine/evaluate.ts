@@ -113,10 +113,42 @@ function edgeFactor(c: Clip, local: number, idx: AdjacencyIndex): number {
   return f;
 }
 
+/**
+ * Auswerter für ein unverändertes Projekt (Export, Lautheitsmessung): Nachbarschaftsindex und je Spur sortierte Clips
+ * werden einmal aufgebaut, jeder Frame kostet danach nur noch eine Binärsuche pro Spur statt einen Durchlauf über alle Clips.
+ * Das Projekt darf sich währenddessen nicht ändern.
+ */
+export function makeEvaluator(p: Project): (frame: number) => FrameState {
+  const idx = buildAdjacency(p);
+  const byTrack = new Map<string, Clip[]>();
+  for (const c of Object.values(p.clips)) {
+    const l = byTrack.get(c.trackId);
+    if (l) l.push(c); else byTrack.set(c.trackId, [c]);
+  }
+  for (const l of byTrack.values()) l.sort((a, b) => a.start - b.start);
+  const activeAt = (frame: number) => {
+    const active = new Map<string, Clip>();
+    for (const [tid, l] of byTrack) {
+      // letzter Clip mit start <= frame (Spuren sind überlappungsfrei)
+      let lo = 0, hi = l.length - 1, hit = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (l[mid].start <= frame) { hit = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      if (hit >= 0 && frame < clipEnd(l[hit])) active.set(tid, l[hit]);
+    }
+    return active;
+  };
+  return (frame) => evaluateWith(p, frame, idx, activeAt(frame));
+}
+
 export function evaluateFrame(p: Project, frame: number): FrameState {
   const active = new Map<string, Clip>(); // trackId -> aktiver Clip (Spuren sind überlappungsfrei)
   for (const c of Object.values(p.clips)) if (c.start <= frame && frame < clipEnd(c)) active.set(c.trackId, c);
-  const idx = buildAdjacency(p);
+  return evaluateWith(p, frame, buildAdjacency(p), active);
+}
+
+function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdjacency>, active: Map<string, Clip>): FrameState {
 
   const visual: VisualLayer[] = [];
   const groups: NonNullable<FrameState['groups']> = {};

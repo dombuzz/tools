@@ -11,7 +11,7 @@
  * Grenzen: Quelldateien werden komplett in den RAM dekodiert (Limit unten); der Mix-Puffer belegt
  * ~23 MB pro Minute (48 kHz, Stereo, Float32).
  */
-import { evaluateFrame } from '../engine/evaluate';
+import { makeEvaluator } from '../engine/evaluate';
 import { getRuntime } from '../engine/mediaRegistry';
 import type { Project } from '../model/types';
 import { channelMixOf, effectiveTrackGain, masterGainOf } from '../model/audioMix';
@@ -39,12 +39,13 @@ export interface AudioSegment {
 
 /** Sammelt, wann welcher Clip mit welchem Pegel zu hören ist. Rein rechnerisch, ohne Dekodierung. */
 export function collectAudioSegments(project: Project, totalFrames: number, signal?: AbortSignal): AudioSegment[] {
+  const evalAt = makeEvaluator(project);
   const open = new Map<string, AudioSegment & { last: number }>();
   const done: AudioSegment[] = [];
   for (let f = 0; f < totalFrames; f++) {
     if ((f & 1023) === 0) signal?.throwIfAborted();
     const seen = new Set<string>();
-    for (const a of evaluateFrame(project, f).audio) {
+    for (const a of evalAt(f).audio) {
       seen.add(a.clipId);
       const cur = open.get(a.clipId);
       if (cur && cur.last === f - 1) {
