@@ -377,6 +377,50 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
     "{team} sto turnar a chasa cun ina terrada: {resultat} cunter {adv}.",
     "Ina sconfitta hai dà per {team}. L'equipa perda ordaifer cunter {adv} cun {resultat}."
   ],
+  "title_win_comeback": [
+    "{curt} volva il gieu",
+    "Victoria suenter retard per {curt}"
+  ],
+  "title_loss_lead": [
+    "{curt} perda malgrà avantatg a la pausa",
+    "{curt} na po betg tegnair l'avantatg"
+  ],
+  "ht_lead": [
+    "Gia a la pausa maina {curt} cun {pause}.",
+    "A la pausa era {curt} en avantatg: {pause}."
+  ],
+  "ht_behind": [
+    "A la pausa era {curt} enavos: {pause}.",
+    "{curt} era enavos a la pausa cun {pause}."
+  ],
+  "ht_tie": [
+    "A la pausa steva il resultat {pause}.",
+    "Il gieu steva pari a la pausa: {pause}."
+  ],
+  "sc_us": [
+    "Ils gols per {curt} han fatg {scorers}.",
+    "Ils gols da {curt}: {scorers}."
+  ],
+  "sc_opp": [
+    "Ils gols da {adv_curt}: {scorers_opp}.",
+    "Ils gols per {adv_curt} han fatg {scorers_opp}."
+  ],
+  "sc_us_one": [
+    "Il gol per {curt} ha fatg {scorers}.",
+    "Il gol da {curt}: {scorers}."
+  ],
+  "sc_opp_one": [
+    "Il gol per {adv_curt} ha fatg {scorers_opp}.",
+    "Il gol da {adv_curt}: {scorers_opp}."
+  ],
+  "x_red_us": [
+    "{curt} ha stuì terminar il gieu cun {redtxt}.",
+    "Cun {redtxt} ha {curt} stuì terminar il gieu."
+  ],
+  "x_red_opp": [
+    "{adv_curt} ha stuì terminar il gieu cun {redtxt}.",
+    "Cun {redtxt} ha {adv_curt} stuì terminar il gieu."
+  ],
   "x_shutout": [
     "{curt} n'ha laschà passar nagin gol.",
     "{nus} n'han laschà passar nagin gol."
@@ -1125,21 +1169,25 @@ let bankB = (() => {
 
 const GROUPS_B = [
   ['Titel', [
-    ['title_win_clear','Sieg, klar (3+ Tore Differenz)'],['title_win','Sieg, normal'],['title_win_narrow','Sieg mit 1 Tor'],
+    ['title_win_clear','Sieg, klar (3+ Tore Differenz)'],['title_win','Sieg, normal'],['title_win_narrow','Sieg mit 1 Tor'],['title_win_comeback','Sieg nach Rückstand zur Pause'],
     ['title_draw','Unentschieden'],['title_draw_nil','Unentschieden 0:0'],
-    ['title_loss_clear','Niederlage, klar'],['title_loss','Niederlage, normal'],['title_loss_narrow','Niederlage mit 1 Tor'],
+    ['title_loss_clear','Niederlage, klar'],['title_loss','Niederlage, normal'],['title_loss_narrow','Niederlage mit 1 Tor'],['title_loss_lead','Niederlage trotz Führung zur Pause'],
     ['title_derby_win','Derby gewonnen'],['title_derby_loss','Derby verloren'],['title_derby_draw','Derby unentschieden']]],
   ['Einstieg (Satz 1)', [
     ['lead_win_home','Sieg zu Hause'],['lead_win_away','Sieg auswärts'],['lead_draw_home','Unentschieden zu Hause'],['lead_draw_away','Unentschieden auswärts'],
     ['lead_loss_home','Niederlage zu Hause'],['lead_loss_away','Niederlage auswärts']]],
   ['Zusatzsätze', [['x_shutout','Sieg ohne Gegentor'],['x_dominant','Sieg mit 4+ Toren Differenz']]],
+  ['Spielverlauf (nur mit Spielseite)', [
+    ['ht_lead','Halbzeit: Führung'],['ht_behind','Halbzeit: Rückstand'],['ht_tie','Halbzeit: unentschieden'],
+    ['sc_us','Torschützen eigenes Team (mehrere Tore)'],['sc_us_one','Torschütze eigenes Team (ein Tor)'],['sc_opp','Torschützen Gegner (mehrere Tore; bei Niederlage/Unentschieden)'],['sc_opp_one','Torschütze Gegner (ein Tor)'],
+    ['x_red_us','Rote Karte eigenes Team'],['x_red_opp','Rote Karte Gegner']]],
   ['Tabelle', [
     ['tab_first','Tabellenspitze'],['tab_top','Rang 2–3'],['tab_normal','Mittelfeld'],['tab_low','Untere Tabellenhälfte (letzte 3 ausgenommen Schlusslicht)'],['tab_last','Tabellenende']]]
 ];
 const LEGEND_B = [
   ['{team}','Num cumplet, p.ex. US Schluein Glion'],['{curt}','Num curt, p.ex. Valposchiavo'],['{nus}','p.ex. ils Puschlavins'],
   ['{adv}','Adversari cun artitgel, p.ex. il FC Vaduz'],['{adv_curt}','Adversari curt, p.ex. Vaduz'],['{adv_pl}','ils osps / ils adversaris'],
-  ['{resultat}','Resultat final, nus emprim (p.ex. 2:0)'],['{puncts}','p.ex. «24 puncts»'],['{gieus}','p.ex. «13 gieus»'],['{plaz}','p.ex. «5avel», «segund»']
+  ['{resultat}','Resultat final, nus emprim (p.ex. 2:0)'],['{puncts}','p.ex. «24 puncts»'],['{gieus}','p.ex. «13 gieus»'],['{pause}','Resultat a la pausa, nus emprim'],['{scorers}','Goleurs da nus, p.ex. «Andri Herter (39\')»'],['{scorers_opp}','Goleurs da l\'adversari'],['{redtxt}','«in giugader main» / «dus giugaders main»'],['{plaz}','p.ex. «5avel», «segund»']
 ];
 
 /* Aktives Sportprofil für den Formulaziuns-Editor */
@@ -1169,8 +1217,47 @@ function detectSport(raw){
 }
 
 /* ---------- OFV-Matchcenter-Text lesen ---------- */
+const reGameHead = /^(Meisterschaft|Cup[^-]*?)\s+-\s+(.+?)\s+-\s+(\d{2}\.\d{2}\.\d{4})\s+(\d{1,2}:\d{2})\b/;
+const reGoal = /^(\d+)'(?:\+(\d+)')?\s+(\S.*)$/;
+function parseOfvGame(L){
+  const m0 = L[0].match(reGameHead);
+  const g = { date: m0[3], time: m0[4], group: '', liga: m0[2], hs: [], as: [], reds: [], detail: true };
+  let i = 1;
+  const readGoals = (arr, stop) => {
+    while (i < L.length && !stop(L[i])){
+      let m;
+      if ((m = L[i].match(reGoal))) arr.push({ min: m[1] + (m[2] ? '+' + m[2] : ''), name: m[3].trim(), tag: '' });
+      else if ((m = L[i].match(/^\((Penalty|Eigentor)\)$/)) && arr.length) arr[arr.length - 1].tag = m[1] === 'Penalty' ? 'penalty' : 'atgna gol';
+      i++;
+    }
+  };
+  g.home = L[i++]; if (L[i] === g.home) i++;
+  readGoals(g.hs, s => /^\d+:\d+$/.test(s));
+  let m = (L[i] || '').match(/^(\d+):(\d+)$/);
+  if (!m) return null;
+  g.hg = +m[1]; g.ag = +m[2]; i++;
+  if ((m = (L[i] || '').match(/^\((\d+):(\d+)\)$/))){ g.hth = +m[1]; g.ath = +m[2]; i++; }
+  g.away = L[i++]; if (L[i] === g.away) i++;
+  readGoals(g.as, s => /^Verlauf$/.test(s) || /^Aufstellung$/.test(s));
+  const seen = new Set();
+  for (; i < L.length; i++){
+    const r = L[i].match(/^Ausschluss\s+(.+?)\s+\((.+?)\)$/);
+    if (!r) continue;
+    const key = r[1] + '|' + r[2];
+    if (seen.has(key)) continue; seen.add(key);
+    const tok = r[2].toLowerCase();
+    const side = g.home.toLowerCase().includes(tok) ? 'home' : g.away.toLowerCase().includes(tok) ? 'away' : '';
+    g.reds.push({ name: r[1], side });
+  }
+  return g;
+}
 function parseOfv(raw){
-  const L = raw.replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  const all = raw.replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
+  const heads = all.map((s, i) => reGameHead.test(s) ? i : -1).filter(i => i >= 0);
+  const detailed = [];
+  heads.forEach((h, k) => { const g = parseOfvGame(all.slice(h, heads[k + 1] ?? all.length)); if (g) detailed.push(g); });
+  const first = heads.length ? heads[0] : all.length;
+  const L = heads.length ? all.slice(0, first) : all;
   const games = [], tables = {};
   let group = '', date = '';
   const reDate = /^(?:Mo|Di|Mi|Do|Fr|Sa|So)\.?\s+(\d{2}\.\d{2}\.\d{4})$/;
@@ -1194,7 +1281,8 @@ function parseOfv(raw){
     }
     if ((m = s.match(reOne))) games.push({ date, time: m[1], home: m[2].trim(), away: m[3].trim(), hg: +m[4], ag: +m[5], group });
   }
-  return { games, tables };
+  const dup = g => detailed.some(d => d.home === g.home && d.away === g.away && d.date === g.date);
+  return { games: detailed.concat(games.filter(g => !dup(g))), tables };
 }
 
 /* ---------- Namen ---------- */
@@ -1216,6 +1304,12 @@ const fixVowel = s => s.replace(/(^|[\s(«])(e|a)\s+(?=[AEIOUÀÈÉÌÒÙÄÖÜa
 let fparsed = null;     // {games, tables}
 let fblocks = [];       // [{info, titleSeg, segs}]
 
+function fScorers(list){
+  const by = [];
+  list.forEach(x => { let e = by.find(b => b.name === x.name); if (!e) by.push(e = { name: x.name, mins: [] }); e.mins.push(x.min + "'" + (x.tag ? ' ' + x.tag : '')); });
+  const parts = by.map(e => e.name + ' (' + e.mins.join(', ') + ')');
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
+}
 function fFind(name){ return FTEAMS.find(t => t.re.test(name)); }
 function fTableRow(tables, group, name){
   const rows = tables[group] || [];
@@ -1238,7 +1332,7 @@ function applyBall(raw){
   mine.forEach(g => {
     const c = document.createElement('span'); c.className = 'chip';
     const b = document.createElement('b'); b.textContent = g.hg != null ? 'Gieu' : 'Anc betg gieschì';
-    c.append(b, document.createTextNode(g.home + ' – ' + g.away + (g.hg != null ? ' · ' + g.hg + ':' + g.ag : '') + (g.date ? ' · ' + g.date : '')));
+    c.append(b, document.createTextNode(g.home + ' – ' + g.away + (g.hg != null ? ' · ' + g.hg + ':' + g.ag + (g.hth != null ? ' (' + g.hth + ':' + g.ath + ')' : '') : '') + (g.date ? ' · ' + g.date : '')));
     found.append(c);
   });
   found.hidden = !mine.length;
@@ -1264,6 +1358,8 @@ function fMakeBlock(g){
   const gT = homeSide ? g.hg : g.ag, gO = homeSide ? g.ag : g.hg;
   const adv = advNames(advRaw);
   const win = gT > gO, draw = gT === gO, diff = Math.abs(gT - gO);
+  const ourHT = homeSide ? g.hth : g.ath, oppHT = homeSide ? g.ath : g.hth;
+  const ourSc = homeSide ? g.hs : g.as, oppSc = homeSide ? g.as : g.hs;
   const tab = fTableRow(fparsed.tables, g.group, ownName);
   const v = {
     team: t.team, curt: t.curt, nus: t.nus, adv: adv.full, adv_curt: adv.curt,
@@ -1272,18 +1368,32 @@ function fMakeBlock(g){
   let tk;
   if (derby) tk = win ? 'title_derby_win' : draw ? 'title_derby_draw' : 'title_derby_loss';
   else if (draw) tk = gT === 0 ? 'title_draw_nil' : 'title_draw';
+  else if (win && g.hth != null && ourHT < oppHT) tk = 'title_win_comeback';
+  else if (!win && !draw && g.hth != null && ourHT > oppHT) tk = 'title_loss_lead';
   else if (win) tk = diff >= 3 ? 'title_win_clear' : diff === 1 ? 'title_win_narrow' : 'title_win';
   else tk = diff >= 3 ? 'title_loss_clear' : diff === 1 ? 'title_loss_narrow' : 'title_loss';
   const segs = [];
   segs.push(fseg('lead_' + (win ? 'win' : draw ? 'draw' : 'loss') + '_' + (homeSide ? 'home' : 'away'), v, 0));
   if (win && gO === 0) segs.push(fseg('x_shutout', v, 0));
   else if (win && diff >= 4) segs.push(fseg('x_dominant', v, 0));
+  if (g.hth != null){
+    const k = ourHT > oppHT ? 'ht_lead' : ourHT < oppHT ? 'ht_behind' : 'ht_tie';
+    segs.push(fseg(k, { ...v, pause: ourHT + ':' + oppHT }, 1));
+  }
+  if (ourSc && ourSc.length) segs.push(fseg(ourSc.length === 1 ? 'sc_us_one' : 'sc_us', { ...v, scorers: fScorers(ourSc) }, 1));
+  if (!win && oppSc && oppSc.length) segs.push(fseg(oppSc.length === 1 ? 'sc_opp_one' : 'sc_opp', { ...v, scorers_opp: fScorers(oppSc) }, 1));
+  if (g.reds && g.reds.length){
+    const us = g.reds.filter(r => r.side === (homeSide ? 'home' : 'away')).length, opp = g.reds.filter(r => r.side && r.side !== (homeSide ? 'home' : 'away')).length;
+    const txt = n => n === 1 ? 'in giugader main' : n === 2 ? 'dus giugaders main' : n + ' giugaders main';
+    if (us) segs.push(fseg('x_red_us', { ...v, redtxt: txt(us) }, 1));
+    if (opp) segs.push(fseg('x_red_opp', { ...v, redtxt: txt(opp) }, 1));
+  }
   let tabNote = null;
   if (tab && $('#fbTable').checked){
     const { row, n } = tab;
     const tv = { ...v, puncts: nPl(row.pts, 'punct', 'puncts'), gieus: nPl(row.gp, 'gieu', 'gieus'), plaz: plazOrd(row.rank) };
     const k = row.rank === 1 ? 'tab_first' : row.rank === n ? 'tab_last' : row.rank <= 3 ? 'tab_top' : row.rank > n - 3 ? 'tab_low' : 'tab_normal';
-    segs.push(fseg(k, tv, 1));
+    segs.push(fseg(k, tv, 2));
     tabNote = row.rank + '. plaz da ' + n + ' · ' + row.pts + ' puncts · ' + row.gp + ' gieus';
   }
   return { g, t, derby, tabNote, advRaw, titleSeg: fseg(tk, v, -1), segs };
@@ -1318,7 +1428,7 @@ function renderBall(){
     if ($('#fbPrefix').checked) h.append(document.createTextNode(b.t.liga + ': '));
     h.append(fspan(b.titleSeg));
     box.append(meta, h);
-    [0, 1].forEach(pi => {
+    [0, 1, 2].forEach(pi => {
       const parts = b.segs.filter(s => s.para === pi);
       if (!parts.length) return;
       const p = document.createElement('p');
@@ -1340,7 +1450,7 @@ function renderBall(){
 function addNote(ul, t){ const li = document.createElement('li'); li.textContent = t; ul.append(li); }
 $('#fbCopyAll').onclick = e => copy(fblocks.map(b => {
   const prefix = $('#fbPrefix').checked ? b.t.liga + ': ' : '';
-  const paras = [0, 1].map(pi => b.segs.filter(s => s.para === pi).map(ftext).join(' ')).filter(Boolean);
+  const paras = [0, 1, 2].map(pi => b.segs.filter(s => s.para === pi).map(ftext).join(' ')).filter(Boolean);
   return prefix + ftext(b.titleSeg) + '\n' + paras.join('\n');
 }).join('\n\n'), e.currentTarget);
 $('#fbShuffle').onclick = () => { fblocks.forEach(b => { b.titleSeg.i = fchoose(b.titleSeg.key); b.segs.forEach(s => { s.i = fchoose(s.key); }); }); renderBall(); };
