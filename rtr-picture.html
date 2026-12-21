@@ -296,6 +296,25 @@ h1 .acc{color:var(--accent)}
     return out;
   }
 
+  /* Bilder von gr.ch (Medienmitteilungen): die Seite liefert verkleinerte Fassungen «…__w_1600__h_0.jpg»;
+     ohne diesen Zusatz liegt dieselbe Datei in Originalgrösse im selben Ordner. Kein Hinweis in der Oberfläche. */
+  function convertGrBild(input){
+    let s = String(input || '').trim().replace(/^["']+|["']+$/g, '');
+    if (/^\/.*\/PublishingImages\//i.test(s)) s = 'https://www.gr.ch' + s;
+    else if (/^(?:www\.)?gr\.ch\//i.test(s)) s = 'https://' + s;
+    let u;
+    try { u = new URL(s); } catch(e){ return null; }
+    if (!/^(?:www\.)?gr\.ch$/i.test(u.hostname)) return null;
+    if (!/\/PublishingImages\//i.test(u.pathname)) return null;
+    let path;
+    try { path = decodeURIComponent(u.pathname); } catch(e){ path = u.pathname; }
+    const orig = path.replace(/__w_\d+__h_\d+(?=\.[a-z0-9]+$)/i, '');
+    const name = orig.split('/').pop();
+    if (!/\.(?:jpe?g|png|webp|gif)$/i.test(name)) return null;
+    const enc = orig.split('/').map(encodeURIComponent).join('/');
+    return { url: 'https://www.gr.ch' + enc, filename: name, source: 'gr' };
+  }
+
   function convertOne(rawInput){
     const trimmed = (rawInput || '').trim();
     if (!trimmed) return { error: 'Vid.' };
@@ -322,6 +341,9 @@ h1 .acc{color:var(--accent)}
     // nur «src» behalten, damit das Bild in voller Grösse kommt
     const play = convertPlayplus(trimmed);
     if (play) return play;
+
+    const gr = convertGrBild(trimmed);
+    if (gr) return gr;
 
     // Relativer Pfad ohne Domain (typisch für srcset in Bildergalerien),
     // z.B. "/static/cms/images/1280w/o-dpr-1/685636.webp"
@@ -774,6 +796,8 @@ h1 .acc{color:var(--accent)}
       // Play+: Bildproxy mit «src» und direkte CDN-Links
       /https?:\/\/img\.playplus\.ch\/\?[^\s"'<>\\]+/gi,
       /https?:\/\/cdn\.playplus\.ch\/images\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi,
+      // gr.ch: Bilder aus PublishingImages (absolut oder mit Pfad ab /DE/…)
+      /(?:https?:\/\/(?:www\.)?gr\.ch)?\/DE\/[^\s"'<>\\]*\/PublishingImages\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif)/gi,
       // CMS-Backend (srf-cms.rokka.io/…/387025.jpg): gleicher Dateiname unter rtr.ch …/dynamic/noop/
       /(?:https?:\/\/)?[a-z0-9.-]*rokka\.io\/[^\s"'<>\\]+\.(?:webp|jpg|jpeg|png|gif|avif)/gi
     ];
