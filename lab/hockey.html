@@ -894,7 +894,14 @@ function applySihf(){
   if (!raw.trim()){ found.hidden = true; return; }
   const r = parseSihf(raw);
   const chips = [];
-  if (!r.home || !r.away){ warn.textContent = 'Betg chattà las equipas. Copiar il rapport dal gieu (Übersicht) u endatar a maun.'; found.hidden = true; return; }
+  if (!r.home || !r.away){
+    // Team-Seite (Spielplan/Tabelle) statt Spielbericht eingefügt
+    const teamPage = /Heimarena/.test(raw) && /Spielerstatistiken/.test(raw);
+    warn.textContent = teamPage
+      ? 'Quai è la pagina da l\'equipa, betg il rapport dal gieu. Avrir il gieu en il «Spielplan», midar a «Übersicht» e copiar quel text.'
+      : 'Betg chattà las equipas. Copiar il rapport dal gieu (Übersicht) u endatar a maun.';
+    found.hidden = true; return;
+  }
   const hTeam = TEAMS.find(x => x.re && x.re.test(r.home)), aTeam = TEAMS.find(x => x.re && x.re.test(r.away));
   const ours = hTeam || aTeam;
   if (!ours){ warn.textContent = 'Nagina equipa grischuna chattada. Tscherner l\'equipa a maun.'; $('#manual').open = true; }
