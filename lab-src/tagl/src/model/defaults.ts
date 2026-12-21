@@ -97,3 +97,26 @@ export const LOWER_THIRD_PRESETS: Record<
 };
 
 export const makeLowerThird = (t: LowerThirdTemplateId): LowerThirdContent => ({ ...LOWER_THIRD_PRESETS[t].content });
+
+/** Nächstliegende unterstützte Bildrate (z. B. 29.97 → 30, 23.976 → 24); null, wenn nichts passt (Toleranz 4 %). */
+export function nearestFps(fps: number): number | null {
+  if (!Number.isFinite(fps) || fps <= 0) return null;
+  let best: number | null = null;
+  for (const f of FPS_OPTIONS) if (Math.abs(f - fps) / f <= 0.04 && (best === null || Math.abs(f - fps) < Math.abs(best - fps))) best = f;
+  return best;
+}
+
+/** Projekteinstellungen passend zum ersten Video: Bildrate, bei Hochformat/Quadrat die Auflösung. Pure Funktion. */
+export function settingsForFirstVideo(info: { fps?: number; width?: number; height?: number }): { fps?: number; width?: number; height?: number } {
+  const out: { fps?: number; width?: number; height?: number } = {};
+  const f = info.fps ? nearestFps(info.fps) : null;
+  if (f) out.fps = f;
+  const { width: w, height: h } = info;
+  if (w && h) {
+    const ar = w / h;
+    if (ar < 0.8) Object.assign(out, { width: 1080, height: 1920 });
+    else if (ar >= 0.9 && ar <= 1.1) Object.assign(out, { width: 1080, height: 1080 });
+    else if (w >= 3000) Object.assign(out, { width: 3840, height: 2160 });
+  }
+  return out;
+}

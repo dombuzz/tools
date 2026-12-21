@@ -225,3 +225,27 @@ export function captionLayer(style: CaptionStyle, cue: { text: string; speaker?:
     },
   };
 }
+
+/** Richtwerte für die Untertitel-Prüfung (gängige Praxis: 2 Zeilen, ca. 42 Zeichen, ca. 17 Zeichen/s, mind. 1 s). */
+export const CAPTION_LIMITS = { maxLines: 2, maxLineChars: 42, maxCps: 17, minSeconds: 1 } as const;
+
+export interface CaptionIssue {
+  kind: 'cps' | 'lines' | 'lineLength' | 'short';
+  text: string;
+}
+
+/** Prüft einen Untertitel gegen die Richtwerte; reine Funktion (Frames + fps). Leerer Text liefert keine Meldungen. */
+export function captionIssues(text: string, durationFrames: number, fps: number, limits = CAPTION_LIMITS): CaptionIssue[] {
+  const out: CaptionIssue[] = [];
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return out;
+  const secs = durationFrames / fps;
+  const chars = lines.join(' ').length;
+  const cps = chars / Math.max(secs, 1e-6);
+  if (cps > limits.maxCps) out.push({ kind: 'cps', text: `Zu schnell: ${cps.toFixed(1)} Zeichen/s (Richtwert ${limits.maxCps})` });
+  if (lines.length > limits.maxLines) out.push({ kind: 'lines', text: `${lines.length} Zeilen (Richtwert höchstens ${limits.maxLines})` });
+  const longest = Math.max(...lines.map((l) => [...l].length));
+  if (longest > limits.maxLineChars) out.push({ kind: 'lineLength', text: `Zeile mit ${longest} Zeichen (Richtwert höchstens ${limits.maxLineChars})` });
+  if (secs < limits.minSeconds) out.push({ kind: 'short', text: `Nur ${secs.toFixed(2)} s sichtbar (Richtwert mindestens ${limits.minSeconds} s)` });
+  return out;
+}

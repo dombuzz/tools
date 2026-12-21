@@ -13,7 +13,7 @@ import { engine } from '../engine/playback';
 import { mediaPool } from '../engine/audio';
 import { clearRuntime, ensurePeaks, importFile, relinkAssets } from '../engine/mediaRegistry';
 import { idbHandleStore, restoreFromHandles, supportsFileSystemAccess, type FileHandleLike, type HandleStore, type PickedFile } from '../engine/fileHandles';
-import { createProject, IMAGE_DEFAULT_SECONDS } from '../model/defaults';
+import { createProject, IMAGE_DEFAULT_SECONDS, settingsForFirstVideo } from '../model/defaults';
 import { parseProject, serializeProject } from '../model/serialize';
 import { useProject } from './projectStore';
 import { useTransport } from './transportStore';
@@ -55,6 +55,20 @@ export async function importFiles(files: File[], handles?: (FileHandleLike | und
     }
   }
   if (added.length) {
+    // Erstes Video in einem leeren Projekt: Bildrate und Format übernehmen (nur sinnvoll, solange es keine Clips gibt)
+    const first = added.find((a) => a.kind === 'video');
+    const proj = useProject.getState().project;
+    if (first && Object.keys(proj.clips).length === 0 && Object.keys(proj.assets).length === 0) {
+      const want = settingsForFirstVideo(first);
+      const patch: Partial<Pick<Project, 'width' | 'height' | 'fps'>> = {};
+      if (want.fps && want.fps !== proj.fps) patch.fps = want.fps;
+      if (want.width && want.height && (want.width !== proj.width || want.height !== proj.height)) Object.assign(patch, { width: want.width, height: want.height });
+      if (Object.keys(patch).length) {
+        setProjectSettings(patch);
+        const fpsTxt = first.fps && Math.abs(first.fps - Math.round(first.fps)) > 0.01 ? ` (Video: ${first.fps.toFixed(2)} fps)` : '';
+        toast(`Projekt an das erste Video angepasst: ${patch.width ?? proj.width} × ${patch.height ?? proj.height}, ${patch.fps ?? proj.fps} fps${fpsTxt}`, 'info');
+      }
+    }
     commit('Medien importieren', (p) => {
       for (const a of added) p.assets[a.id] = a;
     });

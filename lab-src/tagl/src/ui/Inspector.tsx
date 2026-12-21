@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
+import { captionIssues, normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
 import { BLEND_MODES, FX_RANGES, fxIsNeutral, normalizeBlend, resolveFx } from '../model/color';
@@ -246,6 +246,9 @@ function CaptionPanel({ clip }: { clip: Clip & { kind: 'caption' } }) {
         <PropRow label="Beginn" value={clip.start} min={0} max={1_000_000} step={1} unit="Fr" onChange={(v) => setCaptionTime(clip.id, { start: Math.round(v) })} />
         <PropRow label="Ende" value={end} min={1} max={1_000_000} step={1} unit="Fr" onChange={(v) => setCaptionTime(clip.id, { end: Math.round(v) })} />
         <p className="hint mono">{framesToTimecode(clip.start, fps)} → {framesToTimecode(end, fps)} · {framesToSeconds(clip.duration, fps).toFixed(2)} s</p>
+        {captionIssues(clip.caption.text, clip.duration, fps).map((i) => (
+          <p key={i.kind} className="hint warn" title="Richtwerte, keine harten Grenzen">⚠ {i.text}</p>
+        ))}
         <div className="fx-actions">
           <button className="btn small" onClick={() => splitAtFrame(useTransport.getState().frame, [clip.id])} title="Am Playhead teilen (Text wird an einer Wortgrenze aufgeteilt)">Am Playhead teilen</button>
           <button className="btn small" onClick={() => addCaptionAtPlayhead(clip.trackId)}>Neu am Playhead</button>
@@ -255,6 +258,7 @@ function CaptionPanel({ clip }: { clip: Clip & { kind: 'caption' } }) {
             <div key={c.id} className={`cue-item ${c.id === clip.id ? 'on' : ''}`} onClick={() => { useUI.getState().set({ selection: [c.id] }); engine.seek(c.start); }}>
               <span className="tc">{framesToTimecode(c.start, fps)}</span>
               <span className="tx">{c.kind === 'caption' ? c.caption.text.replace(/\n/g, ' ⏎ ') : ''}</span>
+              {c.kind === 'caption' && captionIssues(c.caption.text, c.duration, fps).length > 0 && <span className="cue-warn" title={captionIssues(c.caption.text, c.duration, fps).map((i) => i.text).join('\n')}>⚠</span>}
             </div>
           ))}
         </div>

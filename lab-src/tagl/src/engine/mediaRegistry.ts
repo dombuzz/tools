@@ -98,6 +98,27 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
   return img;
 }
 
+/** Bildrate eines Videos über die Paketzeiten (mediabunny); undefined, wenn nicht lesbar oder zu langsam. */
+async function probeFps(file: File): Promise<number | undefined> {
+  try {
+    const mb = await import('mediabunny');
+    const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
+    try {
+      const work = (async () => {
+        const track = await input.getPrimaryVideoTrack();
+        if (!track) return undefined;
+        const st = await track.computePacketStats(150);
+        return Number.isFinite(st.averagePacketRate) && st.averagePacketRate > 0 ? st.averagePacketRate : undefined;
+      })();
+      return await Promise.race([work, new Promise<undefined>((r) => setTimeout(() => r(undefined), 4000))]);
+    } finally {
+      input.dispose();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 export async function importFile(file: File): Promise<Asset | null> {
   const kind = detectKind(file);
   if (!kind) return null;
@@ -118,6 +139,7 @@ export async function importFile(file: File): Promise<Asset | null> {
         asset.width = el.videoWidth;
         asset.height = el.videoHeight;
         rt.thumb = await videoThumb(el);
+        asset.fps = await probeFps(file);
       }
       el.removeAttribute('src');
       el.load();

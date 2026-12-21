@@ -260,6 +260,8 @@ export interface Asset {
   duration?: number;
   width?: number;
   height?: number;
+  /** gemessene Bildrate (nur Video, falls lesbar) */
+  fps?: number;
 }
 
 export interface Project {

@@ -362,3 +362,6 @@ kbd { font-family: var(--mono); background: #0f1219; border: 1px solid var(--lin
 .palette-item .pi-label { flex: 1; }
 .palette-item kbd { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .palette-empty { padding: 14px; color: var(--dim); text-align: center; }
+.cue-warn { color: var(--warn); flex: none; }
+.cue-item { align-items: center; }
+.cue-warn-badge { color: #1b1300 !important; background: var(--warn) !important; right: 14px; }

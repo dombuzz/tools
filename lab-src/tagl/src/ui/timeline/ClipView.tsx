@@ -1,3 +1,4 @@
+import { captionIssues } from '../../model/captions';
 import { clipReverse, clipSpeed, sourceSpan } from '../../model/clipTime';
 import { memo, useEffect, useRef } from 'react';
 import type { Asset, Clip } from '../../model/types';
@@ -54,6 +55,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, top, hei
   const width = Math.max(3, clip.duration * ppf);
   const thumb = clip.kind === 'video' ? getRuntime(clip.assetId)?.thumb : clip.kind === 'image' ? getRuntime(clip.assetId)?.thumb : undefined;
   const label = clip.kind === 'lowerThird' ? `${clip.name}: ${clip.lowerThird.title}` : clip.kind === 'text' ? clip.text.text.split('\n')[0] : clip.kind === 'caption' ? clip.caption.text.split('\n')[0] : clip.name;
+  const capWarn = clip.kind === 'caption' ? captionIssues(clip.caption.text, clip.duration, fps) : [];
   const media = clip.kind === 'video' || clip.kind === 'audio';
   const speed = media ? clipSpeed(clip) : 1;
   const rev = media && clipReverse(clip);
@@ -84,6 +86,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, top, hei
           {speed !== 1 ? `${+speed.toFixed(2)}×` : ''}
         </div>
       )}
+      {capWarn.length > 0 && <div className="clip-badge cue-warn-badge" title={capWarn.map((i) => i.text).join('\n')}>⚠</div>}
       <div className="clip-label">{label}</div>
       {!locked && (
         <>
