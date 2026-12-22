@@ -1,131 +1,65 @@
 /**
- * Übergänge in der Timeline sichtbar machen und per Ziehen einstellbar.
- *
- *  - Cross-Dissolve / „Über Schwarz“ am Schnitt: Kasten, zentriert auf den Schnitt, mit gekreuzten Diagonalen
- *    (Dissolve) bzw. zwei gegenläufigen Dreiecken (Dip). Der Griff am rechten Rand verändert die Dauer symmetrisch
- *    um den Schnitt.
- *  - Fade am Clip-Rand (oder Dip ohne Nachbar): schräge Eck-Dreiecke am Clip-Anfang/-Ende. Der Griff an der
- *    Innenkante verändert die Dauer.
- * Klick auf eine Marke wählt den betroffenen Clip (Inspector zeigt die Einstellungen).
+ * Übergänge auf einer Spur. Überblendungen am Schnitt liegen als Kasten auf dem Schnitt, Fades als Keil am Clip-Rand.
+ * Klick wählt den Übergang (Entf löscht, Inspector zeigt die Einstellungen), Ziehen am Rand ändert die Dauer; das
+ * Verhalten steckt in input.ts und liest die `data-`Attribute.
  */
 import type { ReactElement } from 'react';
 import type { Clip, Project, Transition } from '../../model/types';
-import { buildAdjacency, headFrames, prevOf } from '../../model/transitions';
+import { headFrames } from '../../model/transitions';
 import { clipEnd } from '../../model/ops';
-import { useUI } from '../../store/uiStore';
-import { setClipTransition } from '../../store/actions';
 
 interface Props {
+  /** Clips der Spur, nach Anfang sortiert */
   clips: Clip[];
   project: Project;
   ppf: number;
   height: number;
-  /** Timeline-Frame (mit Nachkommastellen) unter einer Bildschirm-X-Koordinate */
-  frameAt: (clientX: number) => number;
+  selected: { clipId: string; side: 'in' | 'out' } | null;
 }
 
-const LABEL: Record<Transition['kind'], string> = {
-  fade: 'Fade',
-  dissolve: 'Cross-Dissolve',
-  dipToBlack: 'Über Schwarz',
-};
+const LABEL: Record<Transition['kind'], string> = { fade: 'Blende', dissolve: 'Überblendung', dipToBlack: 'Über Schwarz' };
 
-function Mark(props: {
-  clip: Clip;
-  side: 'in' | 'out';
-  t: Transition;
-  left: number;
-  width: number;
-  paired: boolean;
-  /** Timeline-Frame des Schnitts (nur gepaart) bzw. des Clip-Randes */
-  anchor: number;
-  height: number;
-  frameAt: Props['frameAt'];
-}) {
-  const { clip, side, t, left, width, paired, anchor, height, frameAt } = props;
+function Mark({ id, side, t, left, width, paired, height, on, fps }: { id: string; side: 'in' | 'out'; t: Transition; left: number; width: number; paired: boolean; height: number; on: boolean; fps: number }) {
   const w = Math.max(6, width);
-
-  const drag = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
-    useUI.getState().select([clip.id]);
-    const move = (ev: PointerEvent) => {
-      const f = frameAt(ev.clientX);
-      // gepaart: symmetrisch um den Schnitt; am Rand: Abstand zum Clip-Rand
-      const d = paired ? 2 * Math.abs(f - anchor) : side === 'in' ? f - anchor : anchor - f;
-      setClipTransition(clip.id, side, { kind: t.kind, duration: Math.max(1, Math.round(d)) }, `trd:${clip.id}:${side}`);
-    };
-    const up = (ev: PointerEvent) => {
-      el.releasePointerCapture(ev.pointerId);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
-    };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-  };
-
   return (
     <div
-      className={`tr-mark tr-${t.kind} ${paired ? 'paired' : `edge edge-${side}`}`}
-      style={{ left, width: w, top: 4, height }}
-      title={`${LABEL[t.kind]} · ${t.duration} Frames${paired ? '' : side === 'in' ? ' (Clip-Anfang)' : ' (Clip-Ende)'} – ziehen am Griff ändert die Dauer`}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        useUI.getState().select([clip.id]);
-      }}
+      className={`tr-mark tr-${t.kind} ${paired ? 'paired' : `edge edge-${side}`}${on ? ' on' : ''}`}
+      data-tr={`${id}:${side}`}
+      data-paired={paired ? 1 : 0}
+      style={{ left, width: w, height }}
+      title={`${LABEL[t.kind]} · ${t.duration} Frames (${(t.duration / fps).toFixed(2).replace('.', ',')} s)`}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        {t.kind === 'dissolve' && (
-          <>
-            <path d="M0 100 L100 0" />
-            <path d="M0 0 L100 100" />
-          </>
-        )}
+        {t.kind === 'dissolve' && <path d="M0 100 L100 0" />}
         {t.kind === 'dipToBlack' && paired && <path d="M0 0 L50 100 L100 0 Z M0 100 L50 0 L100 100 Z" className="dip" />}
-        {(t.kind === 'fade' || (t.kind === 'dipToBlack' && !paired)) && (
-          <path d={side === 'in' ? 'M0 100 L100 0 L0 0 Z' : 'M100 100 L0 0 L100 0 Z'} className="wedge" />
-        )}
+        {(t.kind === 'fade' || (t.kind === 'dipToBlack' && !paired)) && <path d={side === 'in' ? 'M0 100 L100 0 L0 0 Z' : 'M100 100 L0 0 L100 0 Z'} className="wedge" />}
       </svg>
-      <div
-        className="tr-handle"
-        style={!paired && side === 'out' ? { left: 0, right: 'auto' } : undefined}
-        onPointerDown={drag}
-      />
+      {w > 50 && height > 24 && <span className="tr-name">{LABEL[t.kind]}</span>}
+      {(paired || side === 'out') && <div className="tr-handle l" data-part="trh" />}
+      {(paired || side === 'in') && <div className="tr-handle r" data-part="trh" />}
     </div>
   );
 }
 
-export function TransitionMarks({ clips, project, ppf, height, frameAt }: Props) {
-  const idx = buildAdjacency(project);
+export function TransitionMarks({ clips, project, ppf, height, selected }: Props) {
   const marks: ReactElement[] = [];
-  for (const c of clips) {
+  const isOn = (id: string, side: 'in' | 'out') => selected?.clipId === id && selected.side === side;
+  clips.forEach((c, i) => {
+    const prev = clips[i - 1] && clipEnd(clips[i - 1]) === c.start ? clips[i - 1] : undefined;
+    const next = clips[i + 1] && clips[i + 1].start === clipEnd(c) ? clips[i + 1] : undefined;
+    const paired = (t: Transition) => t.kind === 'dissolve' || t.kind === 'dipToBlack';
     const tin = c.transitionIn;
     if (tin) {
-      const paired = (tin.kind === 'dissolve' || tin.kind === 'dipToBlack') && !!prevOf(idx, c);
-      if (paired) {
-        const left = (c.start - headFrames(tin.duration)) * ppf;
-        marks.push(
-          <Mark key={`${c.id}:in`} clip={c} side="in" t={tin} paired left={left} width={tin.duration * ppf} anchor={c.start} height={height} frameAt={frameAt} />,
-        );
-      } else {
-        const d = Math.min(tin.duration, c.duration);
-        marks.push(
-          <Mark key={`${c.id}:in`} clip={c} side="in" t={tin} paired={false} left={c.start * ppf} width={d * ppf} anchor={c.start} height={height} frameAt={frameAt} />,
-        );
-      }
+      const pair = paired(tin) && !!prev;
+      const len = pair ? tin.duration : Math.min(tin.duration, c.duration);
+      marks.push(<Mark key={`${c.id}:in`} id={c.id} side="in" t={tin} paired={pair} left={(c.start - (pair ? headFrames(tin.duration) : 0)) * ppf} width={len * ppf} height={height} on={isOn(c.id, 'in')} fps={project.fps} />);
     }
     const tout = c.transitionOut;
-    // gepaarte Übergänge zeichnet der rechte Clip (transitionIn); hier nur Rand-Übergänge
-    if (tout && !((tout.kind === 'dissolve' || tout.kind === 'dipToBlack') && clips.some((o) => o.start === clipEnd(c) && o.transitionIn))) {
+    // gepaarte Übergänge zeichnet der rechte Clip; hier nur Rand-Übergänge
+    if (tout && !(paired(tout) && next?.transitionIn)) {
       const d = Math.min(tout.duration, c.duration);
-      marks.push(
-        <Mark key={`${c.id}:out`} clip={c} side="out" t={tout} paired={false} left={(clipEnd(c) - d) * ppf} width={d * ppf} anchor={clipEnd(c)} height={height} frameAt={frameAt} />,
-      );
+      marks.push(<Mark key={`${c.id}:out`} id={c.id} side="out" t={tout} paired={false} left={(clipEnd(c) - d) * ppf} width={d * ppf} height={height} on={isOn(c.id, 'out')} fps={project.fps} />);
     }
-  }
+  });
   return <>{marks}</>;
 }

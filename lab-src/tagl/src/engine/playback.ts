@@ -3,21 +3,26 @@
  *
  *   Transport-Store (frame)  ──►  evaluateFrame(project, frame)  ──►  syncMedia()  +  renderFrame(canvas)
  *
- * Während der Wiedergabe läuft die Master-Uhr über die Audioausgabe (engine/clock.ts, Rückfall: performance.now()); <video>-Elemente laufen frei und
- * werden nur nachgeführt, wenn sie mehr als 250 ms abdriften. Im Pausemodus wird beim Scrubben jedes
- * Element per currentTime auf die Soll-Position gesetzt und bei 'seeked' neu gezeichnet.
+ * Während der Wiedergabe läuft die Master-Uhr über die Audioausgabe (engine/clock.ts, Rückfall: performance.now()). Der Ton
+ * wird samplegenau auf derselben Uhr eingeplant (audioPlayer.ts); stumme <video>-Elemente liefern das Bild und werden über
+ * kleine Tempoänderungen auf der Uhr gehalten. Im Pausemodus wird beim Scrubben jedes Element per currentTime auf die
+ * Soll-Position gesetzt und bei 'seeked' neu gezeichnet.
  */
 import { create } from 'zustand';
 import { clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
 import { useProject } from '../store/projectStore';
 import { useTransport } from '../store/transportStore';
 import { projectDuration } from '../model/ops';
-import { clipEnd } from '../model/ops';
+import { rangeOf } from '../model/markers';
+import { headFrames } from '../model/transitions';
 import { evaluateFrame, type FrameState } from './evaluate';
 import { renderFrame, type LayerBounds, type MediaAccess } from './compositor';
 import { audioGraph, mediaPool } from './audio';
+import { audioPlayer } from './audioPlayer';
+import { audioReader, readRange } from './audioSources';
 import { MasterClock, frameAt, type ClockSample } from './clock';
 import { LruCache } from './frameCache';
+import type { Project } from '../model/types';
 import { frameIsCacheable, frameKey } from './frameKey';
 
 /** Fertig gerenderter Vorschau-Frame im Cache */
@@ -32,7 +37,14 @@ import { getRuntime, useRuntimeVersion } from './mediaRegistry';
 /** Begrenzungsrahmen der gezeichneten Ebenen (für das Overlay im Preview). */
 export const useBounds = create<{ bounds: LayerBounds[] }>()(() => ({ bounds: [] }));
 
-const DRIFT_PLAYING = 0.25;
+/** Ab dieser Abweichung (s) springt ein laufendes Element; darunter gleicht ein stummes Bild-Element über sein Tempo aus. */
+const DRIFT_SEEK = 0.35;
+/** Dasselbe für Elemente, die (als Ausweichlösung) selbst den Ton liefern: ihr Tempo darf nicht schwanken */
+const DRIFT_SOUND = 0.2;
+/** Vorlauf beim Start (s): Zeit, um den ersten Tonpuffer einzuplanen; das Bild wartet mit */
+const LEAD = 0.05;
+/** Ist der Ton am Playhead noch nicht vorgeladen, wartet der Start höchstens so lange (ms) */
+const CUE_WAIT_MS = 400;
 /** Solange ein Seek läuft, wird kein neues angefordert – ausser er hängt länger als dies (ms). */
 const SEEK_TIMEOUT_MS = 180;
 /** So lange läuft ein Scrub-Tonschnipsel nach der letzten Playhead-Bewegung weiter (ms). */
@@ -69,9 +81,9 @@ export class PlaybackEngine {
       if (s.project === prev.project) return;
       mediaPool.gc(s.project);
       audioGraph.syncMix(s.project);
-      const end = projectDuration(s.project);
-      if (useTransport.getState().frame > end) useTransport.getState().setFrame(end);
-      this.requestRender();
+      if (this.playing) audioPlayer.update(s.project, useTransport.getState().frame);
+      else this.cueSoon();
+      this.requestRender(); // der Playhead darf wie in Premiere hinter dem letzten Clip stehen bleiben
     });
     useRuntimeVersion.subscribe(() => {
       this.invalidateCache();
@@ -103,29 +115,85 @@ export class PlaybackEngine {
 
   /* ----------------------------------------------------------- Transport */
 
-  /** Startet die Wiedergabe mit `rate` (negativ = rückwärts, Bild wird dann per Seek nachgeführt, Ton stumm). */
-  play(rate = 1) {
+  /** Halt-Frame (exklusiv) einer Bereichswiedergabe (In bis Out, bis Out, um den Playhead); null = Sequenzende */
+  private stopAt: number | null = null;
+  /** Nach dem Halt hierhin zurückspringen (Wiedergabe um den Playhead) */
+  private returnTo: number | null = null;
+
+  /**
+   * Startet die Wiedergabe mit `rate` (negativ = rückwärts, Bild wird dann per Seek nachgeführt, Ton stumm).
+   * `range`: ab `from` bis `to` (exklusiv) spielen; `back` = danach zum Playhead zurück.
+   */
+  play(rate = 1, range?: { from?: number; to?: number; back?: boolean }) {
     const p = useProject.getState().project;
     const end = projectDuration(p);
     if (end === 0) return;
+    this.returnTo = range?.back ? useTransport.getState().frame : null;
+    this.stopAt = range?.to !== undefined ? Math.min(end, range.to) : null;
+    if (range?.from !== undefined) useTransport.getState().setFrame(Math.max(0, range.from));
     audioGraph.resume();
     audioGraph.setMasterVolume(useTransport.getState().masterVolume);
     let f = useTransport.getState().frame;
     if (rate > 0 && f >= end - 1) f = 0;
     if (rate < 0 && f <= 0) f = Math.max(0, end - 1);
     useTransport.getState().setFrame(f);
-    this.rebase(f);
     useTransport.getState().setRate(rate);
+    this.rebase(f);
     if (!this.playing) {
       useTransport.getState().setPlaying(true);
       this.raf = requestAnimationFrame(this.loop);
     }
   }
 
-  /** Zeitbasis neu setzen (nach Seek oder Tempowechsel), damit die Uhr keinen Sprung macht. */
+  /** Start wartet noch auf den Audio-Kontext (läuft erst nach einer Nutzeraktion) oder auf den ersten Ton; der Playhead steht so lange */
+  private held: { since: number; cued: boolean } | null = null;
+
+  /** Zeitbasis neu setzen (nach Start, Sprung oder Tempowechsel) und den Ton ab hier einplanen. */
   private rebase(frame: number) {
     this.startFrame = frame;
-    this.clock.rebase(this.sample(), this.outputLatency());
+    const rate = useTransport.getState().rate;
+    audioPlayer.stop();
+    this.held = null;
+    if (rate > 0 && rate <= MAX_AUDIBLE_RATE && audioGraph.hasContext) {
+      const h: { since: number; cued: boolean } = { since: performance.now(), cued: false };
+      this.held = h;
+      const job = audioPlayer.cue(useProject.getState().project, [frame]);
+      if (job) void job.catch(() => {}).then(() => void (h.cued = true));
+      else h.cued = true;
+      this.release();
+    } else this.clock.rebase(this.sample(), this.outputLatency());
+  }
+
+  /** Ton und Bild gemeinsam loslaufen lassen, sobald beides bereit ist (oder nach CUE_WAIT_MS ohne Ton-Vorlauf) */
+  private release() {
+    const h = this.held;
+    if (!h) return;
+    const ctx = audioGraph.ctx;
+    const late = performance.now() - h.since > CUE_WAIT_MS;
+    if (!((h.cued && ctx.state === 'running') || late)) return;
+    this.held = null;
+    const p = useProject.getState().project;
+    const { rate, loop } = useTransport.getState();
+    const ready = ctx.state === 'running';
+    this.clock.rebase(this.sample(), this.outputLatency() + (ready ? LEAD : 0));
+    if (!ready) return;
+    audioPlayer.start(p, this.startFrame, rate, ctx.currentTime + LEAD);
+    // Schleife: den Anfang schon jetzt vorladen, damit der Rücksprung nahtlos klingt
+    if (loop) void audioPlayer.cue(p, [this.loopStart(p)]);
+  }
+  private loopStart(p: Project): number {
+    const mark = rangeOf(p, projectDuration(p));
+    const f = useTransport.getState().frame;
+    return mark && f >= mark.a && f < mark.b ? mark.a : 0;
+  }
+
+  private cueTimer = 0;
+  /** Im Stillstand kurz nach dem letzten Sprung: Ton am Playhead vorladen */
+  private cueSoon() {
+    clearTimeout(this.cueTimer);
+    this.cueTimer = window.setTimeout(() => {
+      if (!this.playing && !useTransport.getState().scrubbing && audioGraph.hasContext) void audioPlayer.cue(useProject.getState().project, [useTransport.getState().frame]);
+    }, 150);
   }
 
   /** Messung für die Master-Uhr: Audiouhr (nur wenn der Kontext läuft) plus Systemzeit. */
@@ -147,9 +215,14 @@ export class PlaybackEngine {
   }
 
   pause() {
+    this.stopAt = null;
+    this.returnTo = null;
     if (!this.playing) return;
     cancelAnimationFrame(this.raf);
     useTransport.getState().setPlaying(false);
+    audioPlayer.stop();
+    this.held = null;
+    this.cueSoon();
     mediaPool.pauseAll();
     this.requestRender();
   }
@@ -170,22 +243,35 @@ export class PlaybackEngine {
     const t = useTransport.getState();
     if (!t.playing || Math.sign(t.rate) !== sign) return this.play(sign);
     const mag = Math.abs(t.rate);
-    const next = mag >= 4 ? 4 : mag * 2;
+    const next = mag >= 4 ? 4 : Math.max(1, mag * 2); // aus der Zeitlupe zuerst auf 1×
     this.setRate(sign * next);
+  }
+
+  /** Langsamer Shuttle (Umschalt+J / Umschalt+L): 0,25× → 0,5×, auch rückwärts. */
+  shuttleSlow(dir: 'J' | 'L') {
+    const sign = dir === 'L' ? 1 : -1;
+    const t = useTransport.getState();
+    if (t.playing && t.rate === sign * 0.25) this.setRate(sign * 0.5);
+    else if (t.playing && Math.sign(t.rate) === sign) this.setRate(sign * 0.25);
+    else this.play(sign * 0.25);
   }
 
   setRate(rate: number) {
     if (!this.playing) return;
-    this.rebase(useTransport.getState().frame);
     useTransport.getState().setRate(rate);
+    this.rebase(useTransport.getState().frame);
   }
 
+  /** Playhead setzen – auch hinter das Sequenzende (z. B. um dort etwas einzufügen), höchstens 24 Stunden. */
   seek(frame: number) {
-    const end = projectDuration(useProject.getState().project);
-    const f = Math.max(0, Math.min(Math.round(frame), Math.max(0, end)));
+    const f = Math.max(0, Math.min(Math.round(frame), Math.round(86400 * useProject.getState().project.fps)));
     useTransport.getState().setFrame(f);
+    this.stopAt = null;
     if (this.playing) this.rebase(f);
-    else this.requestRender();
+    else {
+      this.requestRender();
+      this.cueSoon();
+    }
   }
 
   /** Frame-Schritt: aktualisiert das Bild sofort (synchron) statt erst im nächsten Animationsframe. */
@@ -198,23 +284,36 @@ export class PlaybackEngine {
   private loop = (now: number) => {
     if (!this.playing) return;
     const p = useProject.getState().project;
-    const end = projectDuration(p);
+    const total = projectDuration(p);
+    const end = this.stopAt ?? total;
     const rate = useTransport.getState().rate;
     void now;
+    const before = useTransport.getState().frame;
+    if (this.held) this.release();
+    if (this.held) {
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
     let frame = frameAt(this.startFrame, this.clock.tick(this.sample()), p.fps, rate);
-    const looping = useTransport.getState().loop && end > 0;
-    if (rate > 0 && frame >= end) {
+    const looping = useTransport.getState().loop && total > 0 && this.stopAt === null;
+    // Schleife: zwischen In und Out, wenn der Playhead darin läuft, sonst über die ganze Sequenz
+    const mark = looping ? rangeOf(p, total) : null;
+    if (mark && rate > 0 && before >= mark.a && before < mark.b && frame >= mark.b) {
+      frame = mark.a;
+      this.rebase(frame);
+    } else if (rate > 0 && frame >= end) {
       if (looping) {
         frame = 0;
         this.rebase(0);
       } else {
-        useTransport.getState().setFrame(Math.max(0, end - 1));
+        const back = this.returnTo;
+        useTransport.getState().setFrame(back ?? Math.max(0, end - 1));
         this.pause();
         return;
       }
     } else if (rate < 0 && frame <= 0) {
       if (looping) {
-        frame = end - 1;
+        frame = total - 1;
         this.rebase(frame);
       } else {
         useTransport.getState().setFrame(0);
@@ -224,6 +323,7 @@ export class PlaybackEngine {
       }
     }
     if (frame !== useTransport.getState().frame) useTransport.getState().setFrame(frame);
+    audioPlayer.tick(frame);
     this.renderNow();
     this.raf = requestAnimationFrame(this.loop);
   };
@@ -239,11 +339,12 @@ export class PlaybackEngine {
     });
   }
 
-  private media: MediaAccess = {
+  /** Medienzugriff für den Compositor; `suffix` wählt einen zweiten Satz Elemente (zwei Zeitpunkte desselben Clips). */
+  private mediaFor = (suffix: string): MediaAccess => ({
     video: (clipId) => {
-      const el = mediaPool.get(clipId)?.el;
+      const el = mediaPool.get(clipId + suffix)?.el;
       if (!el || el.videoWidth === 0) return null;
-      return { w: el.videoWidth, h: el.videoHeight, ready: el.readyState >= 2, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(el, dx, dy, dw, dh), image: el, version: `${el.currentTime}|${el.videoWidth}` };
+      return { w: el.videoWidth, h: el.videoHeight, ready: el.readyState >= 2, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(el, dx, dy, dw, dh), image: el, version: `${el.currentTime}|${el.videoWidth}${suffix}` };
     },
     image: (assetId) => {
       const rt = getRuntime(assetId);
@@ -251,7 +352,86 @@ export class PlaybackEngine {
       const a = useProject.getState().project.assets[assetId];
       return { src: rt.image, w: a?.width || rt.image.naturalWidth || 1280, h: a?.height || rt.image.naturalHeight || 720 };
     },
-  };
+  });
+  private media = this.mediaFor('');
+
+  /* ------------------------------------------------------- Trimm-Ansicht */
+
+  private peek: { project: Project; frames: number[] } | null = null;
+  private peekSince = 0;
+  private scratch: HTMLCanvasElement | null = null;
+
+  /**
+   * Während eines Trimmzugs zeigt das Programmfenster die Bilder am Schnitt statt am Playhead: ein Bild (Kante) oder zwei
+   * nebeneinander (Rollen: letztes Bild links, erstes rechts · Slip: erstes und letztes Bild). null = wieder normal.
+   */
+  setPeek(p: { project: Project; frames: number[] } | null) {
+    if (!p && !this.peek) return;
+    if (this.playing) return;
+    this.peek = p;
+    if (!p) this.peekSince = 0;
+    this.requestRender();
+  }
+
+  private renderPeek(ctx: CanvasRenderingContext2D) {
+    const { project: p, frames } = this.peek!;
+    const states = frames.map((f) => evaluateFrame(p, f));
+    let ready = true;
+    states.forEach((s, i) => {
+      for (const L of s.visual) {
+        if (L.kind !== 'video' || !L.assetId) continue;
+        const target = L.srcSeconds + 0.5 / p.fps;
+        const it = mediaPool.acquire(L.clipId + (i ? '#2' : ''), L.assetId, target);
+        if (!it) continue;
+        mediaPool.setGain(it, 0);
+        if (!it.el.paused) it.el.pause();
+        if (Math.abs(it.el.currentTime - target) > 0.25 / p.fps && !(it.el.seeking && performance.now() - (it.seekAt ?? 0) < SEEK_TIMEOUT_MS)) {
+          it.el.currentTime = target;
+          it.seekAt = performance.now();
+        }
+        if (!it.el.error && (it.el.seeking || it.el.readyState < 2)) ready = false;
+      }
+    });
+    const now = performance.now();
+    if (!ready) {
+      this.peekSince ||= now;
+      if (now - this.peekSince < 250) return void setTimeout(() => this.requestRender(), 30);
+    } else this.peekSince = 0;
+    if (states.length === 1) {
+      renderFrame(ctx, p.width, p.height, states[0], this.media);
+      return;
+    }
+    const cv = (this.scratch ??= document.createElement('canvas'));
+    if (cv.width !== p.width || cv.height !== p.height) Object.assign(cv, { width: p.width, height: p.height });
+    const c2 = cv.getContext('2d', { alpha: false })!;
+    const w = Math.floor(p.width / 2) - 2;
+    const h = Math.round((w * p.height) / p.width);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, p.width, p.height);
+    states.slice(0, 2).forEach((s, i) => {
+      renderFrame(c2, p.width, p.height, s, i ? this.mediaFor('#2') : this.media);
+      ctx.drawImage(cv, i ? p.width - w : 0, Math.round((p.height - h) / 2), w, h);
+    });
+  }
+
+  /** Aktuelles Programmbild in Projektgrösse als Datei (wartet, bis das exakte Bild gezeichnet ist). */
+  async captureFrame(type: 'image/png' | 'image/jpeg'): Promise<Blob> {
+    if (this.playing) this.pause();
+    const t0 = performance.now();
+    const p = useProject.getState().project;
+    const frame = useTransport.getState().frame;
+    // Bis zu 3 s auf dekodierte Videobilder warten
+    while (!this.syncMedia(evaluateFrame(p, frame), frame) && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 30));
+    this.renderNow();
+    const cv = document.createElement('canvas');
+    cv.width = p.width;
+    cv.height = p.height;
+    renderFrame(cv.getContext('2d', { alpha: false })!, p.width, p.height, evaluateFrame(p, frame), this.media);
+    return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erzeugt werden'))), type, 0.95));
+  }
 
   renderNow() {
     const canvas = this.canvas;
@@ -262,6 +442,7 @@ export class PlaybackEngine {
       canvas.width = p.width;
       canvas.height = p.height;
     }
+    if (this.peek && !this.playing) return this.renderPeek(ctx);
     const frame = useTransport.getState().frame;
     const state = evaluateFrame(p, frame);
     const ready = this.syncMedia(state, frame);
@@ -292,6 +473,9 @@ export class PlaybackEngine {
     if (useCache && frameIsCacheable(state, ready) && !this.playing) this.remember(key, canvas, bounds);
   }
 
+  /** Diagnose: Abstand der laufenden Medienelemente zur Soll-Position (s) */
+  readonly drift = new Map<string, number>();
+
   /** Schalter (Diagnose/Tests): Cache aus → immer neu rendern. */
   cacheEnabled = true;
 
@@ -318,14 +502,18 @@ export class PlaybackEngine {
       .finally(() => void this.capturing--);
   }
 
+  private scrubbedFrame = -1;
+
   /**
-   * Gleicht die <video>-Elemente mit dem Frame-Zustand ab.
-   *  - Vorwärts (rate > 0): Elemente laufen frei (playbackRate = rate), Drift > 250 ms wird korrigiert.
+   * Gleicht die Medienelemente mit dem Frame-Zustand ab.
+   *  - Vorwärts: Bild-Elemente laufen frei und stumm; kleine Abweichungen von der Uhr gleicht ihr Tempo aus, grosse ein Seek.
+   *    Das Element des nächsten Clips steht schon 2 s vorher am richtigen Bild, am Schnitt wird nicht mehr gesucht.
    *  - Pause / Scrubbing / Rückwärts: Elemente stehen still und werden per Seek positioniert. Seeks sind
    *    GEBÜNDELT: solange ein Seek läuft, wird kein weiterer abgeschickt (aufgestaute Requests würden den
    *    Dekoder blockieren und das Bild erst nach dem Loslassen nachziehen). Bei 'seeked' rendert die Engine
    *    neu und schickt dann das AKTUELLSTE Ziel. Hängt ein Seek länger als SEEK_TIMEOUT_MS, wird er ersetzt.
-   *  - Ton beim Scrubben: stumm, oder – mit scrubAudio – ein kurzer Schnipsel (SCRUB_BURST_MS) pro Bewegung.
+   *  - Ton spielt audioPlayer; nur wenn der Browser ein Medium nicht stückweise dekodieren kann, liefert ihn das Element.
+   *    Beim Scrubben: stumm, oder – mit scrubAudio – ein kurzer Schnipsel pro Bewegung.
    * Rückgabe: false, solange für ein sichtbares Video noch kein dekodierter Frame vorliegt.
    */
   private syncMedia(state: FrameState, frame: number): boolean {
@@ -338,30 +526,31 @@ export class PlaybackEngine {
     const burst = !playing && tr.scrubbing && tr.scrubAudio;
     const now = performance.now();
 
-    const want = new Map<string, { assetId: string; time: number; gain: number; hold: boolean }>();
+    const want = new Map<string, { assetId: string; time: number; gain: number; hold: boolean; use: 'picture' | 'both' | 'sound' }>();
     for (const L of state.visual) {
-      if (L.kind === 'video' && L.assetId) want.set(L.clipId, { assetId: L.assetId, time: L.srcSeconds, gain: 0, hold: !!L.hold });
+      if (L.kind === 'video' && L.assetId) want.set(L.clipId, { assetId: L.assetId, time: L.srcSeconds, gain: 0, hold: !!L.hold, use: 'picture' });
     }
     for (const A of state.audio) {
+      if (audioPlayer.handles(A.assetId)) continue;
       const w = want.get(A.clipId);
-      if (w) w.gain = A.gain;
-      else if (A.reverse) continue; // rückwärts: Vorschau stumm, nichts zu positionieren (Export rendert den Ton)
-      else want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, gain: A.gain, hold: false });
+      if (w) Object.assign(w, { gain: A.gain, use: 'both' });
+      else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, gain: A.gain, hold: false, use: 'sound' });
     }
+    if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)));
+    this.scrubbedFrame = frame;
 
     let ready = true;
-    const visualVideo = new Set(state.visual.filter((l) => l.kind === 'video').map((l) => l.clipId));
     for (const [clipId, w] of want) {
-      // Im Stillstand auf die Mitte des Frame-Intervalls zielen, damit der Dekoder sicher diesen Frame liefert
-      const target = forward ? w.time : w.time + 0.5 / p.fps;
-      const it = mediaPool.acquire(clipId, w.assetId, target, p.clips[clipId]?.trackId);
+      const it = mediaPool.acquire(clipId, w.assetId, w.time + 0.5 / p.fps, p.clips[clipId]?.trackId, w.use);
       if (!it) continue;
       const el = it.el;
-      const drift = Math.abs(el.currentTime - target);
+      // auf die Mitte des Frame-Intervalls zielen, damit sicher dieser Frame gezeigt wird
+      const target = w.time + 0.5 / p.fps;
+      const off = el.currentTime - target; // > 0 = zu weit
+      if (playing) this.drift.set(clipId, off);
       const mc = p.clips[clipId];
-      const speed = mc ? clipSpeed(mc) : 1;
+      const eff = Math.min(16, Math.max(0.0625, rate * (mc ? clipSpeed(mc) : 1))); // Grenzen des Browsers
       const rev = !!mc && clipReverse(mc);
-      const eff = rate * speed; // tatsächliche Abspielrate des Elements
       const run = forward && !rev && !w.hold; // frei laufen lassen; sonst Stillstand + Seek je Frame
 
       /** Gebündelter Seek: nur wenn kein Seek läuft (oder er hängt) */
@@ -373,18 +562,23 @@ export class PlaybackEngine {
 
       if (run) {
         mediaPool.setGain(it, audible && eff <= MAX_AUDIBLE_RATE ? w.gain : 0);
-        if (el.playbackRate !== eff) el.playbackRate = eff;
         if (el.paused) {
-          el.currentTime = target;
-          it.seekAt = now;
+          // Steht das Element schon richtig (vorgewärmt), ohne Seek anlaufen – der kostet am Schnitt sichtbar Bilder
+          if (Math.abs(off) > 1.5 / p.fps) seekTo(target);
+          if (el.playbackRate !== eff) el.playbackRate = eff;
           void el.play().catch(() => {});
-        } else if (drift > DRIFT_PLAYING * Math.max(1, eff)) seekTo(target);
+        } else if (Math.abs(off) > (it.sound ? DRIFT_SOUND : DRIFT_SEEK) * Math.max(1, eff)) seekTo(target);
+        else {
+          const nudge = it.sound || el.seeking || Math.abs(off) < 0.6 / p.fps ? 0 : Math.max(-0.2, Math.min(0.2, (-off / eff) * 1.5));
+          const r = Math.min(16, Math.max(0.0625, eff * (1 + nudge)));
+          if (Math.abs(el.playbackRate - r) > 0.02 * eff || (nudge === 0 && el.playbackRate !== eff)) el.playbackRate = r;
+        }
       } else {
         // Stillstand, Rückwärts-Wiedergabe, Scrubbing oder gehaltener Überblend-Partner
-        if (burst && w.gain > 0 && !w.hold && !rev) {
+        if (it.sound && burst && w.gain > 0 && !w.hold && !rev) {
           mediaPool.setGain(it, w.gain);
           if (el.playbackRate !== 1) el.playbackRate = 1;
-          if (drift > 0.1) seekTo(target);
+          if (Math.abs(off) > 0.1) seekTo(target);
           if (el.paused) void el.play().catch(() => {});
           clearTimeout(it.burstTimer);
           it.burstTimer = window.setTimeout(() => {
@@ -398,24 +592,28 @@ export class PlaybackEngine {
           }
           mediaPool.setGain(it, 0);
           if (!el.paused) el.pause();
-          if (drift > 0.25 / p.fps) seekTo(target);
+          if (Math.abs(off) > 0.25 / p.fps) seekTo(target);
         }
-        if (!playing && visualVideo.has(clipId) && !el.error && (el.seeking || el.readyState < 2)) ready = false;
+        if (!playing && w.use !== 'sound' && !el.error && (el.seeking || el.readyState < 2)) ready = false;
       }
     }
 
-    // Nicht benötigte Elemente anhalten und stummschalten
+    // Nicht benötigte Elemente anhalten; das nächste Bild schon 2 s (bei höherem Tempo früher) vor dem Schnitt bereitstellen
+    const ahead = 2 * p.fps * Math.max(1, rate);
     for (const clip of Object.values(p.clips)) {
-      if (clip.kind !== 'video' && clip.kind !== 'audio') continue;
-      if (want.has(clip.id)) continue;
+      if ((clip.kind !== 'video' && clip.kind !== 'audio') || want.has(clip.id)) continue;
       const it = mediaPool.get(clip.id);
       if (it) {
         if (!it.el.paused) it.el.pause();
         mediaPool.setGain(it, 0);
-      } else if (forward && clip.start > frame && clip.start - frame <= 2 * p.fps * rate && clipEnd(clip) > frame) {
-        // Vorwärmen: Element 2 s (bei höherem Tempo entsprechend früher) vor Clip-Beginn anlegen
-        mediaPool.acquire(clip.id, clip.assetId, sourceFrame(clip, 0) / p.fps, clip.trackId);
       }
+      const start = clip.start - (clip.transitionIn?.kind === 'dissolve' ? headFrames(clip.transitionIn.duration) : 0);
+      if (!forward || clip.disabled || start <= frame || start - frame > ahead) continue;
+      const sound = !audioPlayer.handles(clip.assetId) && (clip.kind === 'audio' || clip.gain > 0);
+      if (clip.kind === 'audio' && !sound) continue;
+      const at = (clipReverse(clip) ? sourceFrame(clip, 0) : Math.max(0, clip.srcIn - (clip.start - start) * clipSpeed(clip))) / p.fps + 0.5 / p.fps;
+      const next = mediaPool.acquire(clip.id, clip.assetId, at, clip.trackId, clip.kind === 'audio' ? 'sound' : sound ? 'both' : 'picture');
+      if (next && !next.el.seeking && Math.abs(next.el.currentTime - at) > 0.02) next.el.currentTime = at;
     }
     return ready;
   }
@@ -435,4 +633,19 @@ export const engine = new PlaybackEngine();
   clear: () => engine.invalidateCache(),
   enable: (on: boolean) => ((engine.cacheEnabled = on), engine.invalidateCache()),
 };
-(globalThis as Record<string, unknown>).__nlePlayback = { clockSource: () => engine.clockSource };
+(globalThis as Record<string, unknown>).__nlePlayback = {
+  clockSource: () => engine.clockSource,
+  graph: () => audioGraph,
+  voices: () => audioPlayer.count,
+  pcm: async (assetId: string, a: number, b: number) => {
+    const r = await audioReader(assetId);
+    return r ? { rate: r.sampleRate, start: r.start, data: (await readRange(r, a, b))[0] } : null;
+  },
+  runtime: getRuntime,
+  timeOf: (frame: number) => audioPlayer.timeOf(frame),
+  drift: () => {
+    const d = Object.fromEntries(engine.drift);
+    engine.drift.clear();
+    return d;
+  },
+};

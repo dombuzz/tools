@@ -2,25 +2,25 @@
  * Anwendungslogik zwischen UI und Modell: übersetzt Benutzerabsichten in commit()-Aufrufe.
  * Hier liegt kein UI-Code und keine Zeichenlogik.
  */
-import type { Asset, AnimProp, Clip, ClipKind, LowerThirdTemplateId, Project, TrackEq, TrackKind, Transform, Transition } from '../model/types';
-import { defaultTransitionFrames, neighbors } from '../model/transitions';
+import type { Asset, AnimProp, Clip, KeyProp, LowerThirdTemplateId, Project, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
 import { newId } from '../model/ids';
-import { addVideoWithAudio, linkedPartners, relinkCopies } from '../model/links';
+import { detachEmbeddedAudio, hasEmbeddedAudio, linkedPartners } from '../model/links';
+import { addVideoWithAudio, linkedEdges, splitAt } from '../model/sequence';
 import { clampBezier } from '../model/keyframes';
 import type { BezierPoints, Interpolation } from '../model/types';
 import { hasKeyframeAt, removeKeyframe, setKeyframe } from '../model/keyframes';
-import { resolveTransform } from '../engine/evaluate';
+import { resolveGain, resolveTransform } from '../engine/evaluate';
+import { clampGain } from '../model/level';
 import { engine } from '../engine/playback';
 import { mediaPool } from '../engine/audio';
-import { clearRuntime, ensurePeaks, importFile, relinkAssets } from '../engine/mediaRegistry';
-import { idbHandleStore, restoreFromHandles, supportsFileSystemAccess, type FileHandleLike, type HandleStore, type PickedFile } from '../engine/fileHandles';
-import { createProject, IMAGE_DEFAULT_SECONDS, settingsForFirstVideo } from '../model/defaults';
+import { clearRuntime, ensurePeaks, importFile, probeAudio, relinkAssets } from '../engine/mediaRegistry';
+import { idbHandleStore, pickMediaFiles, restoreFromHandles, supportsFileSystemAccess, type FileHandleLike, type HandleStore, type PickedFile } from '../engine/fileHandles';
+import { createProject, settingsForFirstVideo } from '../model/defaults';
 import { parseProject, serializeProject } from '../model/serialize';
 import { useProject } from './projectStore';
 import { useTransport } from './transportStore';
-import { useUI } from './uiStore';
-import { useSourceViewer } from './sourceViewerStore';
+import { useUI, type TrimType } from './uiStore';
 import type { DragPayload } from './dnd';
 
 const commit = (label: string, recipe: (d: Project) => void, coalesce?: string) =>
@@ -93,6 +93,24 @@ export function removeAsset(assetId: string) {
 }
 
 /**
+ * Ältere Projekte: Ton, der noch in Video-Clips steckt, als verknüpfte Clips auf eigene Tonspuren legen (rückgängig machbar).
+ */
+async function separateOldAudio(assetIds: readonly string[]): Promise<void> {
+  const old = Object.values(project().clips).filter((c) => c.kind === 'video' && hasEmbeddedAudio(c) && assetIds.includes(c.assetId));
+  if (!old.length) return;
+  const sound = new Map<string, boolean | undefined>();
+  for (const c of old) if ('assetId' in c && !sound.has(c.assetId)) sound.set(c.assetId, project().assets[c.assetId]?.audio ?? (await probeAudio(c.assetId)));
+  let n = 0;
+  commit('Ton auf eigene Spuren legen', (d) => {
+    for (const [id, a] of sound) if (a !== undefined && d.assets[id]) d.assets[id].audio = a;
+    n = detachEmbeddedAudio(d, old.map((c) => c.id));
+    // Videos ohne Tonspur sind reine Bild-Clips
+    for (const c of old) if ('assetId' in c && sound.get(c.assetId) === false && d.clips[c.id]) d.clips[c.id].gain = 0;
+  });
+  if (n) toast(`Älteres Projekt: Der Ton von ${n} Video-Clip${n === 1 ? '' : 's'} liegt jetzt auf eigenen Spuren (Strg+Z macht es rückgängig)`);
+}
+
+/**
  * Automatisches Relink über gespeicherte File-Handles. `interactive`: Berechtigung ggf. per Dialog anfordern
  * (nur nach Nutzeraktion). Gibt die Zahl der wiederverknüpften Medien zurück; der Rest bleibt für den Relink-Dialog.
  */
@@ -105,8 +123,10 @@ export async function autoRelink(interactive = false, store: HandleStore = idbHa
   if (r.files.length) {
     // Das Projekt kann inzwischen gewechselt haben – nur noch fehlende Assets verknüpfen
     const still = Object.values(project().assets).filter((a) => !isOnlineAsset(a.id));
-    n = (await relinkAssets(still, r.files)).length;
+    const back = await relinkAssets(still, r.files);
+    n = back.length;
     mediaPool.refreshAssets();
+    void separateOldAudio(back);
   }
   useUI.getState().set({ pendingHandleAccess: r.needPermission.length });
   if (n) toast(`${n} Medium/Medien automatisch verknüpft`);
@@ -124,6 +144,7 @@ export async function relink(files: File[]) {
   const missing = Object.values(p.assets).filter((a) => !isOnlineAsset(a.id));
   const restored = await relinkAssets(missing, files);
   mediaPool.refreshAssets();
+  void separateOldAudio(restored);
   toast(restored.length ? `${restored.length} Medium/Medien verknüpft` : 'Keine passenden Dateien gefunden', restored.length ? 'info' : 'error');
 }
 
@@ -132,61 +153,44 @@ export const isOnlineAsset = isOnline;
 
 /* ------------------------------------------------------------- Platzieren */
 
-function clipKindFor(assetKind: 'video' | 'audio' | 'image', trackKind: TrackKind): ClipKind {
-  return trackKind === 'audio' && assetKind === 'video' ? 'audio' : assetKind;
-}
-
-function makeClip(p: Project, payload: DragPayload, trackId: string): Clip | null {
-  const track = p.tracks.find((t) => t.id === trackId);
-  if (!track) return null;
-  if (payload.type === 'text') return ops.createTextClip(trackId, p.fps);
-  if (payload.type === 'adjustment') return ops.createAdjustmentClip(trackId, p.fps);
-  if (payload.type === 'lowerThird') return ops.createLowerThirdClip(payload.template, trackId, p.fps, payload.style);
-  const asset = p.assets[payload.assetId];
-  if (!asset) return null;
-  return ops.createMediaClip(asset, clipKindFor(asset.kind, track.kind) as 'video' | 'audio' | 'image', trackId, p.fps);
-}
-
-export function placeOnTrack(payload: DragPayload, trackId: string, start: number): string | null {
-  const p = project();
-  const clip = makeClip(p, payload, trackId);
-  if (!clip) return null;
-  const track = p.tracks.find((t) => t.id === trackId)!;
-  const linkedAsset = payload.type === 'asset' && clip.kind === 'video' && track.kind === 'video' && !track.locked;
-  if (linkedAsset) {
-    // Video mit Ton: Bild auf der Videospur, Ton als eigener verknüpfter Clip auf einer Audiospur darunter
-    let vid: string | null = null;
-    const ok = guarded('Clip einfügen', (d) => {
-      const c = addVideoWithAudio(d, { assetId: (payload as { assetId: string }).assetId, sourceInFrame: null, sourceOutFrame: null, trackId, timelineStartFrame: start, mode: 'both', placement: 'free' });
-      vid = c?.id ?? null;
-    });
-    if (ok && vid) {
-      const sel = [vid, ...linkedPartners(project(), vid).map((c) => c.id)];
-      useUI.getState().select(sel);
-      return vid;
-    }
-    return null;
-  }
-  if (!ops.canPlace(track.kind, clip.kind)) {
-    toast('Dieser Inhalt passt nicht auf diesen Spurtyp', 'error');
-    return null;
-  }
+/** Inhalt an der nächsten freien Stelle der Spur einfügen (nichts wird überschrieben). */
+function placeFree(payload: DragPayload, trackId: string, start: number): string | null {
   let id: string | null = null;
-  if (guarded('Clip einfügen', (d) => void (id = ops.insertClip(d, clip, start).id))) {
-    useUI.getState().select([clip.id]);
-    return clip.id;
-  }
+  guarded('Clip einfügen', (d) => {
+    const track = d.tracks.find((t) => t.id === trackId);
+    if (!track) return;
+    if (payload.type === 'asset' || payload.type === 'range') {
+      const range = payload.type === 'range' ? payload : null;
+      const audioOnly = track.kind === 'audio';
+      const c = addVideoWithAudio(d, { assetId: payload.assetId, sourceInFrame: range?.in ?? null, sourceOutFrame: range?.out ?? null, trackId, timelineStartFrame: start, mode: audioOnly ? 'audio' : range?.mode ?? 'both', placement: 'free' });
+      if (!c) throw new Error('Clip konnte nicht eingefügt werden (Spur gesperrt oder unpassend)');
+      id = c.id;
+      return;
+    }
+    const clip = payload.type === 'text' ? ops.createTextClip(trackId, d.fps) : payload.type === 'adjustment' ? ops.createAdjustmentClip(trackId, d.fps) : ops.createLowerThirdClip(payload.template, trackId, d.fps, payload.style);
+    id = ops.insertClip(d, clip, start).id;
+  });
+  if (id) useUI.getState().select([id, ...linkedPartners(project(), id).map((c) => c.id)]);
   return id;
 }
 
 function targetTrackKind(payload: DragPayload, p: Project): TrackKind {
-  if (payload.type !== 'asset') return 'graphic';
+  if (payload.type !== 'asset' && payload.type !== 'range') return 'graphic';
   const a = p.assets[payload.assetId];
   return a?.kind === 'video' ? 'video' : a?.kind === 'audio' ? 'audio' : 'graphic';
 }
 
+function payloadDuration(payload: DragPayload): number {
+  const p = project();
+  if (payload.type === 'range') return Math.max(1, payload.out - payload.in);
+  if (payload.type !== 'asset') return Math.round(4 * p.fps);
+  const a = p.assets[payload.assetId];
+  if (!a) return p.fps;
+  return a.kind === 'image' ? Math.round(5 * p.fps) : Math.max(1, Math.round((a.duration ?? 1) * p.fps));
+}
+
 /** Fügt Inhalt am Playhead auf der ersten passenden, nicht gesperrten Spur ein (legt bei Bedarf eine Spur an). */
-export function appendAtPlayhead(payload: DragPayload) {
+export function appendAtPlayhead(payload: DragPayload): string | null {
   const p = project();
   const kind = targetTrackKind(payload, p);
   const dur = payloadDuration(payload);
@@ -198,52 +202,7 @@ export function appendAtPlayhead(payload: DragPayload) {
     commit('Spur hinzufügen', (d) => void (newId = ops.addTrack(d, kind)));
     track = project().tracks.find((t) => t.id === newId);
   }
-  if (track) placeOnTrack(payload, track.id, playhead());
-}
-
-/* ---------------------------------------------------------- Quellmonitor */
-
-/**
- * Übernimmt den im Quellmonitor markierten Bereich in die Timeline (ein Undo-Schritt).
- * Spur: erste entsperrte Spur passenden Typs (bei «frei» mit Platz am Playhead); gibt es keine, wird eine angelegt.
- * Danach springt der Playhead ans Ende des neuen Clips, damit der nächste Ausschnitt direkt anschliesst.
- */
-export function sendRangeToTimeline(placement: ops.RangePlacement): string | null {
-  const sv = useSourceViewer.getState();
-  const p = project();
-  const asset = sv.activeAssetId ? p.assets[sv.activeAssetId] : undefined;
-  if (!asset) return null;
-  if (!isOnline(asset.id)) {
-    toast('Datei fehlt – Medium zuerst neu verknüpfen', 'error');
-    return null;
-  }
-  const mode = asset.kind === 'video' ? sv.mode : 'both';
-  const kind: TrackKind = asset.kind === 'audio' || (asset.kind === 'video' && mode === 'audio') ? 'audio' : 'video';
-  const probe = ops.clampSourceRange(asset.kind === 'image' ? null : ops.assetDurationFrames(asset, p.fps), sv.inFrame, sv.outFrame);
-  const dur = asset.kind === 'image' ? Math.round(IMAGE_DEFAULT_SECONDS * p.fps) : probe.out - probe.in;
-  const start = playhead();
-  const free = (t: Project['tracks'][number]) => !t.locked && t.kind === kind && (placement !== 'free' || ops.isFree(p, t.id, start, dur));
-  let track = p.tracks.find(free);
-  if (!track) {
-    let newId = '';
-    commit('Spur hinzufügen', (d) => void (newId = ops.addTrack(d, kind)));
-    track = project().tracks.find((t) => t.id === newId);
-  }
-  if (!track) return null;
-  const trackId = track.id;
-  let clipId: string | null = null;
-  let end = start;
-  const label = placement === 'insert' ? 'Quelle einfügen' : placement === 'overwrite' ? 'Quelle überschreiben' : 'Quelle übernehmen';
-  const ok = guarded(label, (d) => {
-    const c = addVideoWithAudio(d, { assetId: asset.id, sourceInFrame: sv.inFrame, sourceOutFrame: sv.outFrame, trackId, timelineStartFrame: start, mode, placement });
-    if (!c) throw new Error('Ausschnitt konnte nicht eingefügt werden (Spur gesperrt oder unpassend)');
-    clipId = c.id;
-    end = c.start + c.duration;
-  });
-  if (!ok || !clipId) return null;
-  useUI.getState().select([clipId, ...linkedPartners(project(), clipId).map((c) => c.id)]);
-  engine.seek(end);
-  return clipId;
+  return track ? placeFree(payload, track.id, playhead()) : null;
 }
 
 /* ------------------------------------------------------------------ Spuren */
@@ -270,13 +229,13 @@ export function moveTrack(trackId: string, targetIndex: number) {
 export function setClipSpeed(id: string, speed: number, coalesce?: string) {
   commit('Tempo ändern', (d) => {
     ops.setClipSpeed(d, id, speed);
-    if (d.clips[id]?.link && useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipSpeed(d, o.id, speed);
+    if (useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipSpeed(d, o.id, speed);
   }, coalesce);
 }
 export function setClipReverse(id: string, reverse: boolean) {
   commit(reverse ? 'Rückwärts' : 'Vorwärts', (d) => {
     ops.setClipReverse(d, id, reverse);
-    if (d.clips[id]?.link && useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipReverse(d, o.id, reverse);
+    if (useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipReverse(d, o.id, reverse);
   });
 }
 
@@ -309,42 +268,19 @@ export const clearSolo = () => commit('Solo aufheben', (d) => ops.clearSolo(d));
 
 /* ------------------------------------------------------------------ Schnitt */
 
+/** Clips an einem Frame teilen (Verknüpfungen trennen sich mit); ohne `ids` alle Clips an der Stelle. */
 export function splitAtFrame(frame: number, ids?: string[]) {
-  const p = project();
-  const targets = ids ?? Object.values(p.clips).filter((c) => c.start < frame && frame < ops.clipEnd(c)).map((c) => c.id);
-  const created: string[] = [];
+  let n = 0;
   commit('Clip teilen', (d) => {
-    const pairs: Array<[string, string]> = [];
-    for (const id of targets) {
-      const r = ops.splitClip(d, id, frame);
-      if (r) {
-        created.push(r);
-        pairs.push([id, r]);
-      }
-    }
-    relinkCopies(d, pairs); // rechte Hälften bilden eine neue Verknüpfung
+    n = splitAt(d, ids ?? Object.values(d.clips).filter((c) => c.start < frame && frame < ops.clipEnd(c)).map((c) => c.id), frame).length;
   });
-  return created.length;
+  return n;
 }
 
-/** S: bei Auswahl nur die gewählten Clips unter dem Playhead, sonst alle Clips unter dem Playhead (entsperrte Spuren). */
-export function splitAtPlayhead() {
-  const f = playhead();
-  const sel = useUI.getState().selection;
-  const p = project();
-  const underHead = (id: string) => {
-    const c = p.clips[id];
-    return !!c && c.start < f && f < ops.clipEnd(c);
-  };
-  const ids = sel.some(underHead) ? sel.filter(underHead) : undefined;
-  if (splitAtFrame(f, ids) === 0) toast('Am Playhead gibt es keinen teilbaren Clip');
-}
-
-export function deleteSelection(ripple = false) {
-  const sel = useUI.getState().selection;
-  if (!sel.length) return;
-  if (ripple) commit('Ripple-Löschen', (d) => void ops.rippleDelete(d, sel));
-  else commit('Löschen', (d) => void ops.deleteClips(d, sel, false));
+/** Schnittpunkt per Befehl wählen (Automatisierung, Tests) */
+export function selectEdge(id: string, side: 'l' | 'r', type: TrimType) {
+  const { linkSel, selectEdges } = useUI.getState();
+  selectEdges(linkedEdges(project(), { id, side }, linkSel), type, !linkSel);
 }
 
 /* -------------------------------------------------------------- Übergänge */
@@ -355,64 +291,6 @@ export function setClipTransition(id: string, side: 'in' | 'out', t: Transition 
   commit(t ? 'Übergang' : 'Übergang entfernen', (d) => void (ok = ops.setTransition(d, id, side, t)), coalesce);
   if (!ok) toast(t?.kind === 'dissolve' ? 'Cross-Dissolve braucht einen direkt angrenzenden Clip auf derselben Spur' : 'Übergang nicht möglich (Spur gesperrt?)', 'error');
   return ok;
-}
-
-/**
- * T: Standard-Cross-Dissolve (0,5 s) an den Schnitten der Auswahl – oder, ohne Auswahl, an allen Schnitten
- * genau am Playhead. Clips ohne Nachbar erhalten stattdessen einen Fade am Rand.
- */
-export function addDefaultTransition() {
-  const p = project();
-  const frame = playhead();
-  const sel = useUI.getState().selection.filter((id) => p.clips[id]);
-  const dur = defaultTransitionFrames(p.fps);
-  let n = 0;
-  commit('Übergang', (d) => {
-    const targets = sel.length ? sel : Object.values(d.clips).filter((c) => c.start === frame).map((c) => c.id);
-    for (const id of targets) {
-      const c = d.clips[id];
-      const { prev, next } = neighbors(d, c);
-      const isAudio = c.kind === 'audio';
-      const kind: Transition['kind'] = 'dissolve';
-      if (prev && !c.transitionIn) n += ops.setTransition(d, id, 'in', { kind, duration: dur }) ? 1 : 0;
-      else if (next && !c.transitionOut) n += ops.setTransition(d, id, 'out', { kind, duration: dur }) ? 1 : 0;
-      else if (!prev && !c.transitionIn && !isAudio) n += ops.setTransition(d, id, 'in', { kind: 'fade', duration: Math.min(dur, c.duration) }) ? 1 : 0;
-    }
-  });
-  if (!n) toast('Kein Schnitt am Playhead – Clip auswählen oder Playhead auf einen Schnitt setzen');
-}
-
-export function duplicateSelection() {
-  const sel = useUI.getState().selection;
-  let created: string[] = [];
-  commit('Duplizieren', (d) => {
-    created = ops.duplicateClips(d, sel);
-    relinkCopies(d, sel.filter((id) => d.clips[id]).map((id, i) => [id, created[i]] as const));
-  });
-  if (created.length) useUI.getState().select(created);
-}
-
-export function moveClips(moves: ops.Move[]) {
-  commit('Clips verschieben', (d) => void ops.moveClips(d, moves));
-}
-export function trimClip(id: string, want: { start?: number; end?: number }) {
-  commit('Clip trimmen', (d) => {
-    const c = d.clips[id];
-    if (!c) return;
-    const s0 = c.start;
-    const e0 = ops.clipEnd(c);
-    ops.trimClip(d, id, want);
-    const c2 = d.clips[id];
-    if (!c2 || !c2.link || !useUI.getState().linkSel) return;
-    const ds = c2.start - s0;
-    const de = ops.clipEnd(c2) - e0;
-    for (const o of linkedPartners(d, id)) {
-      const w: { start?: number; end?: number } = {};
-      if (ds !== 0) w.start = o.start + ds;
-      if (de !== 0) w.end = ops.clipEnd(o) + de;
-      if (w.start !== undefined || w.end !== undefined) ops.trimClip(d, o.id, w);
-    }
-  });
 }
 
 export function crossfadeSelected() {
@@ -448,22 +326,38 @@ export function setTransform(id: string, patch: Partial<Transform>, coalesce?: s
   }, coalesce ?? `tf:${id}:${Object.keys(patch).join(',')}`);
 }
 
-export function toggleKeyframe(id: string, prop: AnimProp) {
+/** Wirksamer Wert einer animierbaren Eigenschaft (Transform oder Pegel) */
+const valueOf = (c: Clip, prop: KeyProp, local: number) => (prop === 'gain' ? resolveGain(c, local) : resolveTransform(c, local)[prop]);
+const setStatic = (c: Clip, prop: KeyProp, v: number) => void (prop === 'gain' ? (c.gain = v) : (c.transform[prop] = v));
+
+/** Clip-Pegel am Playhead setzen; mit Keyframes entsteht dort ein Keyframe (Auto-Key). */
+export function setGainAtHead(id: string, gain: number, coalesce?: string) {
   const c0 = project().clips[id];
   if (!c0) return;
   const local = localFrame(c0);
-  const current = resolveTransform(c0, local)[prop];
+  commit('Clip-Pegel', (d) => {
+    const c = d.clips[id];
+    if (c.keyframes.gain?.length) setKeyframe(c.keyframes, 'gain', local, clampGain(gain));
+    else c.gain = clampGain(gain);
+  }, coalesce ?? `gain:${id}`);
+}
+
+export function toggleKeyframe(id: string, prop: KeyProp) {
+  const c0 = project().clips[id];
+  if (!c0) return;
+  const local = localFrame(c0);
+  const current = valueOf(c0, prop, local);
   commit('Keyframe', (d) => {
     const c = d.clips[id];
     if (hasKeyframeAt(c.keyframes, prop, local)) {
       removeKeyframe(c.keyframes, prop, local);
-      if (!c.keyframes[prop]) c.transform[prop] = current; // letzten Wert als statischen Wert übernehmen
+      if (!c.keyframes[prop]) setStatic(c, prop, current); // letzten Wert als statischen Wert übernehmen
     } else setKeyframe(c.keyframes, prop, local, current);
   });
 }
 
 /** Kurve des Keyframes bei `t` setzen (Preset oder Bézier); `coalesce` fasst das Ziehen der Kontrollpunkte zusammen. */
-export function setKeyframeCurve(id: string, prop: AnimProp, t: number, spec: { interpolation: Interpolation; bezier?: BezierPoints }, coalesce?: string) {
+export function setKeyframeCurve(id: string, prop: KeyProp, t: number, spec: { interpolation: Interpolation; bezier?: BezierPoints }, coalesce?: string) {
   commit('Keyframe-Kurve', (d) => {
     const k = d.clips[id]?.keyframes[prop]?.find((x) => x.t === t);
     if (!k) return;
@@ -475,7 +369,7 @@ export function setKeyframeCurve(id: string, prop: AnimProp, t: number, spec: { 
 }
 
 /** Playhead auf den vorigen/nächsten Keyframe dieser Eigenschaft setzen. */
-export function seekKeyframe(id: string, prop: AnimProp, dir: -1 | 1) {
+export function seekKeyframe(id: string, prop: KeyProp, dir: -1 | 1) {
   const c = project().clips[id];
   const arr = c?.keyframes[prop];
   if (!c || !arr?.length) return;
@@ -484,13 +378,13 @@ export function seekKeyframe(id: string, prop: AnimProp, dir: -1 | 1) {
   if (target) engine.seek(c.start + target.t);
 }
 
-export function clearKeyframes(id: string, prop: AnimProp) {
+export function clearKeyframes(id: string, prop: KeyProp) {
   const c0 = project().clips[id];
   if (!c0) return;
-  const current = resolveTransform(c0, localFrame(c0))[prop];
+  const current = valueOf(c0, prop, localFrame(c0));
   commit('Keyframes löschen', (d) => {
     delete d.clips[id].keyframes[prop];
-    d.clips[id].transform[prop] = current;
+    setStatic(d.clips[id], prop, current);
   });
 }
 
@@ -546,23 +440,6 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 export type { LowerThirdTemplateId };
-
-/* --------------------------------------------------------- Drag&Drop-Helfer */
-
-export function payloadDuration(payload: DragPayload): number {
-  const p = project();
-  if (payload.type !== 'asset') return Math.round(4 * p.fps);
-  const a = p.assets[payload.assetId];
-  if (!a) return p.fps;
-  return a.kind === 'image' ? Math.round(5 * p.fps) : Math.max(1, Math.round((a.duration ?? 1) * p.fps));
-}
-
-export function payloadFits(payload: DragPayload, trackKind: TrackKind): boolean {
-  if (payload.type === 'text' || payload.type === 'lowerThird' || payload.type === 'adjustment') return ops.canPlace(trackKind, payload.type);
-  const a = project().assets[payload.assetId];
-  return !!a && ops.canPlace(trackKind, clipKindFor(a.kind, trackKind));
-}
-
 
 /* -------------------------------------------------------- Farbe & Effekte */
 
@@ -658,12 +535,13 @@ export function exportCaptionsFile(format: 'srt' | 'vtt') {
 
 /** Neuer Untertitel am Playhead (Spur: Untertitel-Spur des gewählten Clips, sonst erste/neue). */
 export function addCaptionAtPlayhead(trackId?: string) {
+  let id = '';
   commit('Untertitel anlegen', (d) => {
     let tid = trackId ?? d.tracks.find((t) => t.kind === 'caption')?.id;
     if (!tid) tid = ops.addTrack(d, 'caption');
-    const clip = ops.insertClip(d, ops.createCaptionClip(tid, d.fps), playhead());
-    useUI.getState().set({ selection: [clip.id] });
+    id = ops.insertClip(d, ops.createCaptionClip(tid, d.fps), playhead()).id;
   });
+  if (id) useUI.getState().select([id]);
 }
 
 export function setCaptionText(id: string, patch: { text?: string; speaker?: string }, coalesce?: string) {
@@ -710,100 +588,6 @@ export function assignTrackGroupAction(trackId: string, groupId: string | null) 
 }
 
 
-/* ------------------------------------------------ Roll / Slip / Slide / Drei-Punkt */
-
-import * as trimEdits from '../model/trimEdits';
-
-/** Rolling Edit am Schnitt zwischen zwei anliegenden Clips; gibt die angewendete Verschiebung zurück. */
-export function rollEditAction(leftId: string, rightId: string, delta: number): number {
-  let applied = 0;
-  commit('Roll-Schnitt', (d) => void (applied = trimEdits.rollEdit(d, leftId, rightId, delta)));
-  return applied;
-}
-export function slipAction(id: string, delta: number): number {
-  let applied = 0;
-  commit('Slip', (d) => void (applied = trimEdits.slipClip(d, id, delta)));
-  return applied;
-}
-export function slideAction(id: string, delta: number): number {
-  let applied = 0;
-  commit('Slide', (d) => void (applied = trimEdits.slideClip(d, id, delta)));
-  return applied;
-}
-
-/**
- * Tastatur-Variante: wirkt auf den ersten gewählten Clip. roll = Schnitt an seinem Ende (mit dem Nachfolger),
- * slip/slide wie beim Ziehen. Gibt die angewendete Verschiebung zurück (0 = nichts passiert, mit Hinweis).
- */
-export function nudgeSelected(kind: 'roll' | 'slip' | 'slide', delta: number): number {
-  const id = useUI.getState().selection[0];
-  const p = project();
-  const c = id ? p.clips[id] : undefined;
-  if (!c) {
-    toast('Zuerst einen Clip auswählen');
-    return 0;
-  }
-  let applied = 0;
-  if (kind === 'roll') {
-    const next = trimEdits.adjacent(p, c).next;
-    if (!next) {
-      toast('Kein anliegender Nachfolger für den Roll-Schnitt');
-      return 0;
-    }
-    applied = rollEditAction(c.id, next.id, delta);
-  } else applied = kind === 'slip' ? slipAction(c.id, delta) : slideAction(c.id, delta);
-  if (applied === 0) toast('Keine Verschiebung möglich (Nachbarn, Quellmaterial oder gesperrte Spur)');
-  return applied;
-}
-
-/**
- * Drei-Punkt-Schnitt mit dem Quellmonitor. `anchor`: 'in' = Playhead ist Timeline-In (Standard, wie «überschreiben»),
- * 'out' = Playhead ist Timeline-Out (rückwärts berechnet), 'selection' = die Auswahl bestimmt In und Out
- * (ersetzt sie; es muss genau ein Quellpunkt gesetzt sein).
- */
-export function threePointFromSource(anchor: 'in' | 'out' | 'selection', placement: ops.RangePlacement = 'overwrite'): string | null {
-  const sv = useSourceViewer.getState();
-  const p = project();
-  const asset = sv.activeAssetId ? p.assets[sv.activeAssetId] : undefined;
-  if (!asset || asset.kind === 'image') return null;
-  if (!isOnline(asset.id)) {
-    toast('Datei fehlt – Medium zuerst neu verknüpfen', 'error');
-    return null;
-  }
-  const mode = asset.kind === 'video' ? sv.mode : 'both';
-  const kind: TrackKind = asset.kind === 'audio' || (asset.kind === 'video' && mode === 'audio') ? 'audio' : 'video';
-  let args: trimEdits.ThreePointArgs;
-  const head = playhead();
-  if (anchor === 'selection') {
-    const sel = useUI.getState().selection.map((id) => p.clips[id]).filter(Boolean);
-    const target = sel[0];
-    if (!target || (sv.inFrame === null) === (sv.outFrame === null)) {
-      toast('Auswahl-Schnitt: einen Clip wählen und im Quellmonitor genau einen Punkt (In oder Out) setzen', 'error');
-      return null;
-    }
-    args = { assetId: asset.id, trackId: target.trackId, sourceIn: sv.inFrame, sourceOut: sv.outFrame, timelineIn: target.start, timelineOut: ops.clipEnd(target), mode, placement: 'overwrite' };
-  } else {
-    const track = p.tracks.find((t) => !t.locked && t.kind === kind);
-    if (!track) return null;
-    args = { assetId: asset.id, trackId: track.id, sourceIn: sv.inFrame, sourceOut: sv.outFrame, mode, placement };
-    if (anchor === 'in') args.timelineIn = head;
-    else args.timelineOut = head;
-  }
-  if (trimEdits.resolveThreePoint(args) === null) {
-    toast('Drei-Punkt-Schnitt: Quell-In/-Out und einen Timeline-Punkt setzen', 'error');
-    return null;
-  }
-  let clipId: string | null = null;
-  const ok = guarded('Drei-Punkt-Schnitt', (d) => {
-    const c = trimEdits.threePointEdit(d, args);
-    if (!c) throw new Error('Ausschnitt konnte nicht gesetzt werden (Spur gesperrt oder unpassend)');
-    clipId = c.id;
-  });
-  if (!ok || !clipId) return null;
-  useUI.getState().select([clipId]);
-  return clipId;
-}
-
 /* ------------------------------------------------------------ Austauschformate */
 
 import { exportEdlForTrack, exportOtio } from '../model/interchange';
@@ -832,27 +616,75 @@ export function exportOtioFile(): boolean {
   return true;
 }
 
-/* ---------------------------------------------------------- Verknüpfung */
+/** Nächster/voriger Untertitel: wählen und Playhead an seinen Anfang setzen. */
+export function goToCaption(dir: -1 | 1) {
+  const p = project();
+  const cues = Object.values(p.clips).filter((c) => c.kind === 'caption').sort((a, b) => a.start - b.start);
+  const f = playhead();
+  const c = dir > 0 ? cues.find((x) => x.start > f) : [...cues].reverse().find((x) => x.start < f);
+  if (!c) return toast(dir > 0 ? 'Kein weiterer Untertitel' : 'Kein vorheriger Untertitel');
+  engine.seek(c.start);
+  useUI.getState().select([c.id]);
+}
 
-/** Verknüpfung der gewählten Clips lösen (ein Undo-Schritt). Danach bleiben sie einzeln auswählbar. */
-export function unlinkSelection(): number {
-  const sel = useUI.getState().selection;
+/** Bewegung, Deckkraft, Farbe, Mischmodus, Pegel und Blenden auf Standard setzen */
+export function resetAttributes(ids: string[]) {
+  commit('Attribute zurücksetzen', (d) => {
+    for (const id of ids) {
+      const c = d.clips[id];
+      if (!c || d.tracks.find((t) => t.id === c.trackId)?.locked) continue;
+      c.transform = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+      c.keyframes = {};
+      delete c.fx;
+      delete c.blend;
+      if (c.kind === 'audio') c.gain = 1;
+      c.fadeIn = 0;
+      c.fadeOut = 0;
+    }
+  });
+}
+
+export function removeEmptyTracks() {
   let n = 0;
-  commit('Verknüpfung lösen', (d) => {
-    for (const id of sel) if (d.clips[id]?.link) {
-      delete d.clips[id].link;
+  commit('Leere Spuren löschen', (d) => {
+    const used = new Set(Object.values(d.clips).map((c) => c.trackId));
+    const keep = (kind: TrackKind) => d.tracks.filter((t) => t.kind === kind).length > 1;
+    for (const t of [...d.tracks]) {
+      // je Gattung bleibt mindestens eine Bild- und eine Tonspur
+      if (used.has(t.id) || ((t.kind === 'video' || t.kind === 'audio') && !keep(t.kind))) continue;
+      ops.removeTrack(d, t.id);
       n++;
     }
   });
-  return n;
+  toast(n ? `${n} leere ${n === 1 ? 'Spur' : 'Spuren'} gelöscht` : 'Keine leeren Spuren');
 }
-/** Die gewählten Clips (mindestens zwei) verknüpfen. */
-export function linkSelection(): boolean {
-  const sel = useUI.getState().selection;
-  if (sel.length < 2) return false;
-  const link = newId('link');
-  commit('Verknüpfen', (d) => {
-    for (const id of sel) if (d.clips[id]) d.clips[id].link = link;
+
+/* ------------------------------------------------------------ Dateidialoge */
+
+const pick = (accept: string, multiple: boolean) =>
+  new Promise<File[]>((resolve) => {
+    const el = Object.assign(document.createElement('input'), { type: 'file', accept, multiple });
+    el.onchange = () => resolve([...(el.files ?? [])]);
+    el.oncancel = () => resolve([]);
+    el.click();
   });
-  return true;
+export const MEDIA_ACCEPT = 'video/*,audio/*,image/*,.mkv,.mov,.m4a,.flac,.svg,.webp';
+
+export async function pickProjectFile() {
+  const [f] = await pick('.json,application/json', false);
+  if (f) await openProjectFile(f);
+}
+/** Medien wählen; mit File System Access merkt sich der Browser den Zugriff fürs nächste Mal. */
+export async function pickAndImport() {
+  if (supportsFileSystemAccess()) {
+    try {
+      const picked = await pickMediaFiles();
+      if (picked?.length) await importPicked(picked);
+      return;
+    } catch {
+      /* Dialog nicht erlaubt: normaler Dateidialog */
+    }
+  }
+  const files = await pick(MEDIA_ACCEPT, true);
+  if (files.length) await importFiles(files);
 }

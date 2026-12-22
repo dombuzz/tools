@@ -221,8 +221,9 @@ export const webCodecsBackend: ExportBackend = {
     const startedAt = performance.now();
     if (!webCodecsAvailable()) throw new UnsupportedError('WebCodecs (VideoEncoder/AudioEncoder) fehlt in diesem Browser');
 
-    const totalFrames = projectDuration(project);
-    if (totalFrames === 0) throw new Error('Die Timeline ist leer');
+    const from = options.range?.a ?? 0;
+    const totalFrames = (options.range?.b ?? projectDuration(project)) - from;
+    if (totalFrames <= 0) throw new Error('Die Timeline ist leer');
     const outFps = options.fps || project.fps;
     const { width, height } = resolveOutputSize(project.width, project.height, options.height ?? null);
     const outFrames = outputFrameCount(totalFrames, project.fps, outFps);
@@ -244,7 +245,7 @@ export const webCodecsBackend: ExportBackend = {
     if (plan.container === 'mp4' && plan.audioMux === 'opus') warnings.push(OPUS_IN_MP4_NOTE);
 
     // Audioplan ist reine Rechnung – so wissen wir vor dem teuren Teil, ob Ton enkodiert werden muss und kann
-    const segments = collectAudioSegments(project, totalFrames, signal);
+    const segments = collectAudioSegments(project, totalFrames, signal, from);
     if (segments.length && !plan.audio) throw new UnsupportedError('AudioEncoder unterstützt keinen passenden Codec (AAC/Opus)');
 
     engine.pause(); // Vorschau anhalten; der Export hat eigene Videoelemente und Canvas
@@ -319,7 +320,7 @@ export const webCodecsBackend: ExportBackend = {
         prof.queueMs += performance.now() - t; // Zeit, in der der Encoder der Engpass ist
 
         const pf = projectFrameFor(n, project.fps, outFps, totalFrames);
-        const state = evalAt(pf);
+        const state = evalAt(from + pf);
         // Gleicher Bildinhalt wie der Frame davor (Standbild, ruhender Titel, Halteframes): Ausgabe-Canvas bleibt
         // unverändert, kein Dekodieren/Compositing. Der Encoder bekommt trotzdem einen eigenen Frame.
         const key = frameKey(state, project.width, project.height);

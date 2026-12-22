@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useUI } from '../store/uiStore';
 import { commands } from '../store/commands';
+import { keyLabel } from '../store/keys';
 
-/** Befehlspalette (Strg+K): sucht in allen Befehlen ohne Pflichtparameter und führt sie aus. */
+/** Befehlssuche (Strg+Alt+K): sucht in allen Befehlen ohne Pflichtparameter und führt sie aus. */
 export function Palette() {
   const open = useUI((s) => s.showPalette);
   const [q, setQ] = useState('');
@@ -14,9 +15,9 @@ export function Palette() {
     return commands
       .list()
       .filter((c) => Object.values(c.params).every((p) => (p as { optional?: boolean }).optional))
-      .filter((c) => c.id !== 'ui.palette')
+      .filter((c) => c.id !== 'ui.palette' && c.group !== 'Automatisierung')
       .filter((c) => {
-        const hay = `${c.label} ${c.group} ${c.key ?? ''} ${c.id}`.toLowerCase();
+        const hay = `${c.label} ${c.group} ${keyLabel(c.key)} ${c.id}`.toLowerCase();
         return words.every((w) => hay.includes(w));
       });
   }, [open, q]);
@@ -63,7 +64,7 @@ export function Palette() {
             >
               <span className="pi-group">{c.group}</span>
               <span className="pi-label">{c.label}</span>
-              {c.key && <kbd>{c.key}</kbd>}
+              {c.key && <kbd>{keyLabel(c.key)}</kbd>}
             </div>
           ))}
         </div>

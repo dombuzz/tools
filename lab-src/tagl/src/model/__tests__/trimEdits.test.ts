@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from '../defaults';
 import { addClipFromRange, clipEnd } from '../ops';
-import { adjacent, resolveThreePoint, rollEdit, slideClip, slipClip, threePointEdit } from '../trimEdits';
+import { adjacent, resolveThreePoint, rollEdit, slideClip, slipClip } from '../trimEdits';
 import type { Asset, MediaClip, Project } from '../types';
 
 /** Medium von 10 s (250 Frames @25). Drei Clips A|B|C lückenlos: je 50 Frames, Quelle ab 50/100/150. */
@@ -136,13 +136,5 @@ describe('Drei-Punkt-Schnitt', () => {
     expect(resolveThreePoint({ sourceIn: 0, sourceOut: 25, timelineIn: 10, timelineOut: 500 })).toEqual({ sourceIn: 0, sourceOut: 25, timelineIn: 10, timelineOut: 35 });
     expect(resolveThreePoint({ sourceIn: 0, timelineIn: 10 })).toBeNull();
     expect(resolveThreePoint({})).toBeNull();
-  });
-  it('threePointEdit überschreibt standardmässig und füllt den berechneten Bereich', () => {
-    const { p, vt } = setup();
-    const c = threePointEdit(p, { assetId: 'v1', trackId: vt, sourceIn: 0, sourceOut: 25, timelineIn: 20 }) as MediaClip;
-    expect([c.start, c.duration, c.srcIn]).toEqual([20, 25, 0]);
-    const under = Object.values(p.clips).filter((x) => x.trackId === vt && x.id !== c.id && x.start < clipEnd(c) && clipEnd(x) > c.start);
-    expect(under).toHaveLength(0); // Überschreiben hat darunterliegendes entfernt/gekürzt
-    expect(threePointEdit(p, { assetId: 'v1', trackId: vt, sourceIn: 0 })).toBeNull();
   });
 });

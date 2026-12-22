@@ -20,7 +20,7 @@ export async function runExport(preferredId: string, job: ExportJob): Promise<Fa
   let notes: string[] = [];
   const target = job.options.normalizeLufs;
   if (typeof target === 'number' && Number.isFinite(target)) {
-    const n = await normalizeProjectLoudness(job.project, target, job.signal);
+    const n = await normalizeProjectLoudness(job.project, target, job.signal, job.options.range);
     run = { ...job, project: n.project };
     notes = n.notes;
   }

@@ -1,6 +1,7 @@
 import type { ExportBackend } from './types';
 import { engine } from '../engine/playback';
 import { audioGraph } from '../engine/audio';
+import { audioPlayer } from '../engine/audioPlayer';
 import { projectDuration } from '../model/ops';
 import { useTransport } from '../store/transportStore';
 
@@ -28,15 +29,18 @@ export const mediaRecorderBackend: ExportBackend = {
   isSupported: () => typeof MediaRecorder !== 'undefined' && !!pickMime() && 'captureStream' in HTMLCanvasElement.prototype,
 
   async run({ project, options, onProgress, signal }) {
-    const duration = projectDuration(project);
-    if (duration === 0) throw new Error('Die Timeline ist leer');
+    const from = options.range?.a ?? 0;
+    const to = options.range?.b ?? projectDuration(project);
+    const duration = to - from;
+    if (duration <= 0) throw new Error('Die Timeline ist leer');
     const mime = pickMime()!;
     const transport = useTransport.getState();
     const wasLoop = transport.loop;
     if (wasLoop) transport.toggleLoop();
     engine.pause();
-    engine.seek(0);
+    engine.seek(from);
     engine.renderNow();
+    await audioPlayer.cue(project, [from]); // erster Ton liegt bereit, die Aufnahme beginnt ohne Leerlauf
 
     const video = engine.captureCanvasStream(project.fps).getVideoTracks();
     const audio = audioGraph.exportStream.getAudioTracks();
@@ -50,12 +54,12 @@ export const mediaRecorderBackend: ExportBackend = {
 
     audioGraph.setMonitor(false); // kein Mithören während der Aufnahme
     rec.start(250);
-    engine.play();
+    engine.play(1, { from, to });
 
     try {
       await new Promise<void>((resolve, reject) => {
         const unsub = useTransport.subscribe((s) => {
-          onProgress(Math.min(1, s.frame / duration));
+          onProgress(Math.max(0, Math.min(1, (s.frame - from) / duration)));
           if (!s.playing) {
             unsub();
             signal.removeEventListener('abort', onAbort);

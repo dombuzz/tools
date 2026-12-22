@@ -1,4 +1,4 @@
-import { ANIM_PROPS, type AnimProp, type BezierPoints, type Ease, type Interpolation, type Keyframe, type KeyframeMap } from './types';
+import { KEY_PROPS, type KeyProp, type BezierPoints, type Ease, type Interpolation, type Keyframe, type KeyframeMap } from './types';
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -157,7 +157,7 @@ export function evalKeyframes(kfs: readonly Keyframe[] | undefined, t: number, f
 }
 
 /** Setzt/ersetzt einen Keyframe (mutiert map – gedacht für Immer-Drafts). */
-export function setKeyframe(map: KeyframeMap, prop: AnimProp, t: number, v: number, ease: Ease = 'linear') {
+export function setKeyframe(map: KeyframeMap, prop: KeyProp, t: number, v: number, ease: Ease = 'linear') {
   const arr = (map[prop] ??= []);
   const i = arr.findIndex((k) => k.t === t);
   if (i >= 0) arr[i].v = v;
@@ -167,7 +167,7 @@ export function setKeyframe(map: KeyframeMap, prop: AnimProp, t: number, v: numb
   }
 }
 
-export function removeKeyframe(map: KeyframeMap, prop: AnimProp, t: number) {
+export function removeKeyframe(map: KeyframeMap, prop: KeyProp, t: number) {
   const arr = map[prop];
   if (!arr) return;
   const i = arr.findIndex((k) => k.t === t);
@@ -175,20 +175,20 @@ export function removeKeyframe(map: KeyframeMap, prop: AnimProp, t: number) {
   if (arr.length === 0) delete map[prop];
 }
 
-export const hasKeyframeAt = (map: KeyframeMap, prop: AnimProp, t: number) =>
+export const hasKeyframeAt = (map: KeyframeMap, prop: KeyProp, t: number) =>
   !!map[prop]?.some((k) => k.t === t);
 
 /** Verschiebt alle Keyframes um delta Frames (mutiert). */
 export function shiftKeyframes(map: KeyframeMap, delta: number) {
   if (delta === 0) return;
-  for (const prop of ANIM_PROPS) for (const k of map[prop] ?? []) k.t += delta;
+  for (const prop of KEY_PROPS) for (const k of map[prop] ?? []) k.t += delta;
 }
 
 /** Teilt Keyframe-Kurven bei `at` (relativ zum Clip). Beide Hälften behalten den Kurvenverlauf. */
 export function splitKeyframes(map: KeyframeMap, at: number): [KeyframeMap, KeyframeMap] {
   const left: KeyframeMap = {};
   const right: KeyframeMap = {};
-  for (const prop of ANIM_PROPS) {
+  for (const prop of KEY_PROPS) {
     const arr = map[prop];
     if (!arr || arr.length === 0) continue;
     const v = evalKeyframes(arr, at, arr[0].v);
@@ -208,7 +208,7 @@ const EASES: Ease[] = ['linear', 'hold', 'easeInOut'];
 
 /** Bereinigt geladene Keyframes: Reihenfolge, gültiges `ease`, gültige `interpolation`/`bezier` (alte Dateien: unverändert). */
 export function normalizeKeyframes(map: KeyframeMap) {
-  for (const prop of ANIM_PROPS) {
+  for (const prop of KEY_PROPS) {
     const arr = map[prop];
     if (!arr) continue;
     const ok = arr.filter((k) => k && Number.isFinite(k.t) && Number.isFinite(k.v));

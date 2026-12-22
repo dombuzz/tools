@@ -52,8 +52,8 @@ describe('sourceFrame', () => {
   it('Tempo wird normalisiert', () => {
     expect(normalizeSpeed(undefined)).toBe(1);
     expect(normalizeSpeed(NaN)).toBe(1);
-    expect(normalizeSpeed(0)).toBe(0.25);
-    expect(normalizeSpeed(99)).toBe(4);
+    expect(normalizeSpeed(0)).toBe(0.1);
+    expect(normalizeSpeed(99)).toBe(10);
     expect(clipSpeed({ speed: 0.5 })).toBe(0.5);
   });
   it('Spielraum im Quellmaterial', () => {
@@ -113,11 +113,11 @@ describe('setClipSpeed / setClipReverse', () => {
     setClipSpeed(p2, b.id, 0.25); // 50/0.25 = 200 → Quellmaterial: (250-200)/0.25 = 200
     expect(b.duration).toBe(200);
   });
-  it('Tempo wird auf 0.25…4 geklemmt; Mindestlänge 1 Frame', () => {
+  it('Tempo wird auf 0.1…10 geklemmt; Mindestlänge 1 Frame', () => {
     const { p, vt } = setup();
     const c = put(p, vt, 0, 2);
     setClipSpeed(p, c.id, 100);
-    expect(c.speed).toBe(4);
+    expect(c.speed).toBe(10);
     expect(c.duration).toBe(1);
   });
   it('nur für Video/Audio, nicht auf gesperrten Spuren', () => {

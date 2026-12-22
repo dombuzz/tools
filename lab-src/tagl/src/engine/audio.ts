@@ -118,13 +118,20 @@ export interface PoolItem {
   clipId: string;
   assetId: string;
   url: string;
+  /** Element speist den Audio-Graphen (nur, wenn der Ton nicht über audioPlayer läuft) */
+  sound: boolean;
   el: HTMLVideoElement;
   gain: GainNode | null;
   source: MediaElementAudioSourceNode | null;
   /** Kanalzug, in den der Clip-Gain gerade speist */
   channel: TrackChannel | null;
   routed?: boolean;
+  /** zuletzt gebraucht (performance.now) */
+  usedAt: number;
 }
+
+/** So viele Elemente bleiben höchstens offen; darüber werden die am längsten ungenutzten geschlossen */
+const MAX_ELEMENTS = 14;
 
 class MediaPool {
   private items = new Map<string, PoolItem>();
@@ -134,18 +141,24 @@ class MediaPool {
     return this.items.get(clipId);
   }
 
-  /** Liefert (und erzeugt bei Bedarf) das Element eines Clips; null, wenn das Asset offline ist. */
-  acquire(clipId: string, assetId: string, initialTime = 0, trackId?: string): PoolItem | null {
+  /**
+   * Liefert (und erzeugt bei Bedarf) das Element eines Clips; null, wenn das Asset offline ist.
+   * `use`: 'picture' = nur Bild, stumm · 'both' = Bild und Ton · 'sound' = nur Ton (dekodiert kein Bild).
+   */
+  acquire(clipId: string, assetId: string, initialTime = 0, trackId?: string, use: 'picture' | 'both' | 'sound' = 'picture'): PoolItem | null {
     const rt = getRuntime(assetId);
     const existing = this.items.get(clipId);
-    if (existing && existing.assetId === assetId && existing.url === rt?.url) {
+    if (existing && existing.assetId === assetId && existing.url === rt?.url && existing.sound === (use !== 'picture')) {
+      existing.usedAt = performance.now();
       if (trackId) this.route(existing, trackId);
       return existing;
     }
     if (existing) this.dispose(clipId);
     if (!rt) return null;
 
-    const el = document.createElement('video');
+    // <audio> spielt auch Videodateien ab, ohne deren Bild zu dekodieren
+    const el = document.createElement(use === 'sound' ? 'audio' : 'video') as HTMLVideoElement;
+    el.muted = use === 'picture';
     el.preservesPitch = false; // Tonhöhe folgt dem Tempo – wie im Export (playbackRate des AudioBufferSource)
     el.preload = 'auto';
     el.playsInline = true;
@@ -157,7 +170,7 @@ class MediaPool {
 
     let gain: GainNode | null = null;
     let source: MediaElementAudioSourceNode | null = null;
-    try {
+    if (use !== 'picture') try {
       const ctx = audioGraph.ctx;
       source = ctx.createMediaElementSource(el);
       gain = ctx.createGain();
@@ -166,10 +179,18 @@ class MediaPool {
     } catch {
       /* Fallback: el.volume */
     }
-    const item: PoolItem = { clipId, assetId, url: rt.url, el, gain, source, channel: null };
+    const item: PoolItem = { clipId, assetId, url: rt.url, sound: use !== 'picture', el, gain, source, channel: null, usedAt: performance.now() };
     this.items.set(clipId, item);
     this.route(item, trackId);
+    this.trim();
     return item;
+  }
+
+  /** Browser begrenzen die Zahl gleichzeitiger Medien-Dekoder: lange nicht gebrauchte Elemente schliessen. */
+  private trim() {
+    if (this.items.size <= MAX_ELEMENTS) return;
+    const idle = [...this.items.values()].filter((it) => it.el.paused && performance.now() - it.usedAt > 1500).sort((a, b) => a.usedAt - b.usedAt);
+    for (const it of idle.slice(0, this.items.size - MAX_ELEMENTS)) this.dispose(it.clipId);
   }
 
   /** Hängt den Clip-Gain in den Kanalzug seiner (aktuellen) Spur; ohne Spur direkt in den Master-Bus. */
@@ -189,6 +210,7 @@ class MediaPool {
   }
 
   setGain(it: PoolItem, g: number) {
+    if (!it.sound) return;
     if (it.gain) it.gain.gain.setTargetAtTime(g, audioGraph.ctx.currentTime, 0.008);
     else it.el.volume = Math.max(0, Math.min(1, g));
   }
@@ -215,7 +237,7 @@ class MediaPool {
   /** Entfernt Elemente gelöschter Clips. */
   gc(p: Project) {
     for (const id of [...this.items.keys()]) {
-      const c = p.clips[id];
+      const c = p.clips[id.replace(/#2$/, '')];
       if (!c || (c.kind !== 'video' && c.kind !== 'audio')) this.dispose(id);
     }
   }

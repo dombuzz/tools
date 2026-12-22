@@ -145,7 +145,19 @@ class SourcePlayer {
     this.raf = requestAnimationFrame(this.loop);
   }
 
+  /** Halt-Frame (exklusiv) für «In bis Out»; null = Medienende */
+  private stopAt: number | null = null;
+
+  /** Markierten Bereich abspielen (Strg+Umschalt+Leertaste) */
+  playRange() {
+    const { inFrame, outFrame } = useSourceViewer.getState();
+    this.seekFrame(inFrame ?? 0);
+    this.play(1);
+    this.stopAt = outFrame;
+  }
+
   pause() {
+    this.stopAt = null;
     cancelAnimationFrame(this.raf);
     this.el?.pause();
     if (useSourceViewer.getState().isPlaying) useSourceViewer.getState().setPlaying(false, 1);
@@ -162,7 +174,7 @@ class SourcePlayer {
     const sign = dir === 'L' ? 1 : -1;
     const { isPlaying, rate } = useSourceViewer.getState();
     if (!isPlaying || Math.sign(rate) !== sign) return this.play(sign);
-    const next = Math.min(4, Math.abs(rate) * 2);
+    const next = Math.min(4, Math.max(1, Math.abs(rate) * 2));
     this.play(sign * next);
   }
 
@@ -176,6 +188,11 @@ class SourcePlayer {
     if (st.rate > 0) {
       const f = Math.min(total - 1, Math.floor(el.currentTime * this.fps));
       if (f !== st.currentFrame) st.setFrame(f);
+      if (this.stopAt !== null && f >= this.stopAt - 1) {
+        const at = this.stopAt - 1;
+        this.pause();
+        return this.seekFrame(at);
+      }
       if (el.ended || f >= total - 1) return this.pause();
     } else {
       const f = st.currentFrame + (-dt / 1000) * this.fps * Math.abs(st.rate);
@@ -184,6 +201,24 @@ class SourcePlayer {
     }
     this.raf = requestAnimationFrame(this.loop);
   };
+
+  /** Aktuelles Quellbild in Originalgrösse (Video) als Datei */
+  async captureFrame(type: 'image/png' | 'image/jpeg'): Promise<Blob> {
+    this.pause();
+    const st = useSourceViewer.getState();
+    const id = st.activeAssetId;
+    const rt = id ? getRuntime(id) : undefined;
+    const src: CanvasImageSource | null = rt?.image ?? this.el;
+    const [w, h] = rt?.image ? [rt.image.naturalWidth, rt.image.naturalHeight] : [this.el?.videoWidth ?? 0, this.el?.videoHeight ?? 0];
+    if (!src || !w || !h) throw new Error('Im Quellmonitor ist kein Bild geöffnet');
+    const t0 = performance.now();
+    while (this.el && !rt?.image && (this.el.seeking || this.el.readyState < 2) && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 30));
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    cv.getContext('2d')!.drawImage(src, 0, 0, w, h);
+    return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erzeugt werden'))), type, 0.95));
+  }
 }
 
 export const sourcePlayer = new SourcePlayer();

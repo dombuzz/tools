@@ -8,8 +8,9 @@
  *   vorwärts:  srcIn + local·speed
  *   rückwärts: srcIn + (duration − 1 − local)·speed      (bei speed 1 exakt gespiegelt)
  */
-export const SPEED_MIN = 0.25;
-export const SPEED_MAX = 4;
+/** 10 % bis 1000 % */
+export const SPEED_MIN = 0.1;
+export const SPEED_MAX = 10;
 
 interface Timed {
   srcIn: number;
@@ -21,7 +22,7 @@ interface Timed {
 /** Tempo auf den gültigen Bereich bringen; fehlend/ungültig → 1 */
 export function normalizeSpeed(v: unknown): number {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : 1;
-  return Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(n * 1000) / 1000));
+  return Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(n * 1e5) / 1e5));
 }
 
 export const clipSpeed = (c: { speed?: number }): number => normalizeSpeed(c.speed);

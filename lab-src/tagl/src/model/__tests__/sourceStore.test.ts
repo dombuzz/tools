@@ -16,14 +16,16 @@ describe('sourceViewerStore', () => {
     expect(useSourceViewer.getState()).toMatchObject({ inFrame: 10, outFrame: 50, currentFrame: 10 });
     expect((useProject.getState() as unknown as { past?: unknown[] }).past?.length ?? 0).toBe(undoBefore);
   });
-  it('In hinter Out löscht Out; Out am letzten Frame = Medienende', () => {
+  it('In hinter Out löscht Out; Out ist exklusiv und endet am Medienende', () => {
     const s = useSourceViewer.getState();
     s.openAsset('c');
     s.setOut(30, 100);
     s.setIn(60);
     expect(useSourceViewer.getState()).toMatchObject({ inFrame: 60, outFrame: null });
-    useSourceViewer.getState().setOut(99, 100);
+    useSourceViewer.getState().setOut(140, 100);
     expect(useSourceViewer.getState().outFrame).toBe(100);
+    useSourceViewer.getState().clearMarks('in');
+    expect(useSourceViewer.getState()).toMatchObject({ inFrame: null, outFrame: 100 });
     useSourceViewer.getState().clearMarks();
     expect(useSourceViewer.getState()).toMatchObject({ inFrame: null, outFrame: null });
   });

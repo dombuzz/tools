@@ -39,14 +39,13 @@ export const clipEnd = (c: { start: number; duration: number }) => c.start + c.d
 /** Welche Clip-Typen passen auf welche Spur? */
 export function canPlace(trackKind: TrackKind, clipKind: ClipKind): boolean {
   switch (trackKind) {
-    case 'video':
-      return clipKind === 'video' || clipKind === 'image';
     case 'audio':
       return clipKind === 'audio';
     case 'caption':
       return clipKind === 'caption';
-    case 'graphic':
-      return clipKind === 'video' || clipKind === 'image' || clipKind === 'text' || clipKind === 'lowerThird' || clipKind === 'adjustment';
+    case 'video':
+    case 'graphic': // Bildspuren nehmen jeden sichtbaren Inhalt auf (wie V1, V2 … in Premiere)
+      return clipKind !== 'audio' && clipKind !== 'caption';
   }
 }
 

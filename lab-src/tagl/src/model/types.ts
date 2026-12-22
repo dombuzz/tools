@@ -44,7 +44,10 @@ export interface Keyframe {
   interpolation?: Interpolation;
   bezier?: BezierPoints;
 }
-export type KeyframeMap = Partial<Record<AnimProp, Keyframe[]>>;
+/** Animierbar sind die Transform-Werte und der Clip-Pegel (`gain`, linear) */
+export type KeyProp = AnimProp | 'gain';
+export const KEY_PROPS: KeyProp[] = [...ANIM_PROPS, 'gain'];
+export type KeyframeMap = Partial<Record<KeyProp, Keyframe[]>>;
 
 export interface Transform {
   /** Versatz zur Standardposition in Projekt-Pixeln */
@@ -157,6 +160,10 @@ interface ClipCommon {
   id: string;
   /** Gemeinsame Kennung verknüpfter Clips (Bild + Ton); fehlt = nicht verknüpft */
   link?: string;
+  /** Gemeinsame Kennung gruppierter Clips (Strg+G): werden immer zusammen gewählt */
+  group?: string;
+  /** Deaktiviert (Umschalt+E): bleibt in der Timeline, ist aber weder zu sehen noch zu hören */
+  disabled?: boolean;
   trackId: string;
   name: string;
   /** Frames auf der Timeline */
@@ -170,7 +177,7 @@ interface ClipCommon {
   reverse?: boolean;
   fadeIn: number;
   fadeOut: number;
-  /** Linearer Gain (Video-Audio und Audio-Clips) */
+  /** Linearer Pegel. Audio-Clips: Lautstärke. Video-Clips: eingebetteter Ton (nur ältere Projekte; 0 = reiner Bildclip) */
   gain: number;
   transform: Transform;
   keyframes: KeyframeMap;
@@ -244,6 +251,20 @@ export interface Track {
   caption?: CaptionStyle;
   /** Verweis auf Project.groups */
   groupId?: string;
+  /** Zielspur für Einfügen, Schnitt am Playhead, Heben/Extrahieren …; fehlt = Vorgabe (unterste Bildspur, alle Tonspuren) */
+  target?: boolean;
+  /** Sync-Sperre: Spur rückt bei Einfügen und Ripple mit; fehlt = an */
+  syncLock?: boolean;
+}
+
+export type MarkerColor = 'green' | 'red' | 'purple' | 'orange' | 'yellow' | 'white' | 'blue' | 'cyan';
+/** Marke auf der Timeline (nicht an einen Clip gebunden) */
+export interface Marker {
+  id: string;
+  frame: number;
+  name: string;
+  note?: string;
+  color?: MarkerColor;
 }
 
 export interface TrackEq {
@@ -284,4 +305,9 @@ export interface Project {
   luts?: Record<string, LutAsset>;
   /** Spurgruppen; fehlt = keine */
   groups?: Record<string, TrackGroup>;
+  /** Marken, nach Frame sortiert; fehlt = keine */
+  markers?: Marker[];
+  /** Sequenz-In (inklusiv) und -Out (exklusiv) in Frames; fehlt = nicht gesetzt */
+  inPoint?: number;
+  outPoint?: number;
 }

@@ -16,16 +16,21 @@ import { Timeline } from './ui/timeline/Timeline';
 import { ExportDialog, HelpDialog, RelinkDialog } from './ui/Dialogs';
 import { Palette } from './ui/Palette';
 import { Toasts } from './ui/Toasts';
-import { initLinkSelection } from './store/linkSelection';
+import './store/selection'; // verknüpfte und gruppierte Clips gemeinsam wählen
+import { ContextMenu } from './ui/ContextMenu';
+import { EditDialogs } from './ui/EditDialogs';
+import { Panel } from './ui/Panel';
 
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
   const showMixer = useUI((s) => s.showMixer);
+  const name = useProject((s) => s.project.name);
+  const activeId = useSourceViewer((s) => s.activeAssetId);
+  const source = useProject((s) => (activeId ? s.project.assets[activeId]?.name : undefined));
   useShortcuts();
 
   useEffect(() => {
     useSourceViewer.getState().setOpen(true); // Quelle und Programm stehen nebeneinander, der Quellmonitor ist immer offen
-    const offLinks = initLinkSelection();
     engine.init();
     void autoRelink(false); // Autosave-Projekt: Medien über gemerkte Handles wiederherstellen (ohne Nachfrage)
     const warn = (e: BeforeUnloadEvent) => {
@@ -45,7 +50,6 @@ export default function App() {
     window.addEventListener('dragover', over);
     window.addEventListener('drop', drop);
     return () => {
-      offLinks();
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('dragover', over);
       window.removeEventListener('drop', drop);
@@ -64,27 +68,32 @@ export default function App() {
   };
 
   return (
-    <div className="app" style={{ gridTemplateRows: `44px minmax(0, 1fr) auto 6px ${timelineH}px` }}>
+    <div className="app" style={{ gridTemplateRows: `44px minmax(0, 1fr) 6px ${timelineH}px` }}>
       <Topbar />
       <div className="workspace">
         <MediaBin />
         <div className="monitor">
-          <div className="monitor-col">
-            <div className="monitor-title">Quelle</div>
-            <div className="monitor-body"><SourceViewer /></div>
-          </div>
-          <div className="monitor-col">
-            <div className="monitor-title">Programm</div>
-            <div className="monitor-body"><Preview /></div>
-          </div>
+          <Panel id={showMixer ? 'mixer' : 'source'} className="monitor-col">
+            <div className="monitor-title mon-tabs" role="tablist">
+              <button role="tab" aria-selected={!showMixer} className={showMixer ? '' : 'on'} onClick={() => useUI.getState().setFocus('source')}>Quelle{source ? <span>: {source}</span> : null}</button>
+              <button role="tab" aria-selected={showMixer} className={showMixer ? 'on' : ''} onClick={() => useUI.getState().setFocus('mixer')}>Audio-Mixer</button>
+            </div>
+            <div className={`mon-fill${showMixer ? ' off' : ''}`}><SourceViewer /></div>
+            {showMixer && <Mixer />}
+          </Panel>
+          <Panel id="program" className="monitor-col">
+            <div className="monitor-title">Programm<span>: {name}</span></div>
+            <Preview />
+          </Panel>
         </div>
         <Inspector />
       </div>
-      {showMixer ? <Mixer /> : <div />}
       <div className="splitter" onPointerDown={startSplit} />
       <Timeline />
       <ExportDialog />
       <HelpDialog />
+      <EditDialogs />
+      <ContextMenu />
       <Palette />
       <RelinkDialog />
       <Toasts />

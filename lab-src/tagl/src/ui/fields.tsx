@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react';
+import { useProject } from '../store/projectStore';
 import { Icon } from './Icon';
+
+/** Zurücksetzen ist immer ein eigener Undo-Schritt – auch direkt nach dem Schieben desselben Reglers. */
+const once = (fn: () => void) => () => {
+  const { breakCoalesce } = useProject.getState();
+  breakCoalesce();
+  fn();
+  breakCoalesce();
+};
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -13,7 +22,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 /** Kleiner «↺»-Knopf; bleibt unsichtbar (aber im Layout), solange nichts zurückzusetzen ist. */
 export function ResetBtn({ show, onClick }: { show: boolean; onClick: () => void }) {
   return (
-    <button className="icon-btn kf-btn reset-btn" style={{ visibility: show ? 'visible' : 'hidden' }} tabIndex={show ? 0 : -1} title="Auf Standard zurücksetzen" aria-label="Auf Standard zurücksetzen" onClick={onClick}>
+    <button className="icon-btn kf-btn reset-btn" style={{ visibility: show ? 'visible' : 'hidden' }} tabIndex={show ? 0 : -1} title="Auf Standard zurücksetzen" aria-label="Auf Standard zurücksetzen" onClick={once(onClick)}>
       ↺
     </button>
   );
@@ -42,7 +51,7 @@ export function PropRow(props: {
   const changed = reset !== undefined && Math.abs(value - reset) > 10 ** -(decimals + 1);
   return (
     <div className="prop-row">
-      <label onDoubleClick={reset !== undefined ? () => onChange(reset) : undefined} title={reset !== undefined ? 'Doppelklick: auf Standard zurücksetzen' : undefined}>{label}</label>
+      <label onDoubleClick={reset !== undefined ? once(() => onChange(reset)) : undefined} title={reset !== undefined ? 'Doppelklick: auf Standard zurücksetzen' : undefined}>{label}</label>
       <input
         type="range"
         min={props.sliderMin ?? min}
@@ -61,6 +70,9 @@ export function PropRow(props: {
         onChange={(e) => {
           const v = parseFloat(e.target.value);
           if (Number.isFinite(v)) onChange(Math.max(min, Math.min(max, v)));
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); // danach greifen die Tastenkürzel wieder
         }}
       />
       <span className="unit">{unit ?? ''}</span>
@@ -106,7 +118,7 @@ export function TextRow({ label, value, onChange, multiline }: { label: string; 
   return (
     <div className="field-row">
       <label>{label}</label>
-      {multiline ? <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} /> : <input type="text" value={value} onChange={(e) => onChange(e.target.value)} />}
+      {multiline ? <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.blur(); }} /> : <input type="text" value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur(); }} />}
     </div>
   );
 }

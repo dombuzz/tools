@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-const P: Record<string, ReactNode> = {
+const P = {
   play: <polygon points="7,4 20,12 7,20" fill="currentColor" stroke="none" />,
   pause: <><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none" /><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none" /></>,
   stepBack: <><rect x="5" y="5" width="2.5" height="14" fill="currentColor" stroke="none" /><polygon points="19,5 9,12 19,19" fill="currentColor" stroke="none" /></>,
@@ -39,8 +39,33 @@ const P: Record<string, ReactNode> = {
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01" /></>,
   chevronUp: <path d="M6 15l6-6 6 6" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
+  trackFwd: <path d="M4 6v12M8 12h12M15 7l5 5-5 5" />,
+  trackBack: <path d="M20 6v12M16 12H4M9 7l-5 5 5 5" />,
+  ripple: <path d="M4 4h5v16H4M13 12h8M18 9l3 3-3 3" />,
+  roll: <path d="M4 4h5v16H4M20 4h-5v16h5M12 8v8" />,
+  stretch: <path d="M4 4v16M20 4v16M8 12h8M10 9l-3 3 3 3M14 9l3 3-3 3" />,
+  razor: <><rect x="3" y="7" width="18" height="10" rx="1" /><path d="M7 12h2M15 12h2M12 10v4" /></>,
+  slip: <><rect x="3" y="6" width="18" height="12" rx="1" /><path d="M10 9l-3 3 3 3M14 9l3 3-3 3" /></>,
+  slide: <><rect x="8" y="6" width="8" height="12" rx="1" /><path d="M5 9l-3 3 3 3M19 9l3 3-3 3" /></>,
+  pen: <path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3" />,
+  hand: <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2 6.5-5.5 6.5-3 0-4.5-1.3-6-4.2L4 13.5c-.6-1.3 1-2.4 2-1.2L8 15" />,
+  marker: <polygon points="6,4 18,4 18,14 12,20 6,14" fill="currentColor" stroke="none" />,
+  link: <><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1" /><path d="M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1" /></>,
+  sync: <path d="M4 8h15l-3-3M20 16H5l3 3" />,
+  syncOff: <path d="M4 8h15l-3-3M20 16H5l3 3M4 21L20 3" />,
+  follow: <path d="M8 3h6v4l-3 3-3-3zM11 10v11M15 16h6M18.5 13l3 3-3 3" />,
+  markIn: <path d="M15 4c-3 0-3.5 1.5-3.5 4S11 12 8.5 12c2.5 0 3 1.5 3 4s.5 4 3.5 4" />,
+  markOut: <path d="M9 4c3 0 3.5 1.5 3.5 4s.5 4 3 4c-2.5 0-3 1.5-3 4S12 20 9 20" />,
+  goIn: <path d="M21 5c-2.5 0-3 1.3-3 3.5S17.5 12 15.5 12c2 0 2.5 1.3 2.5 3.5S18.5 19 21 19M11 12H3M6.5 8.5L3 12l3.5 3.5" />,
+  goOut: <path d="M3 5c2.5 0 3 1.3 3 3.5S6.5 12 8.5 12C6.5 12 6 13.3 6 15.5S5.5 19 3 19M13 12h8M17.5 8.5L21 12l-3.5 3.5" />,
+  insert: <path d="M12 3v8M8.5 7.5L12 11l3.5-3.5M3 15h6v5H3zM15 15h6v5h-6zM12 14v7" />,
+  overwrite: <path d="M12 3v8M8.5 7.5L12 11l3.5-3.5M4 15h16v5H4z" />,
+  lift: <path d="M3 14h5v6H3zM16 14h5v6h-5zM12 14V4M8.5 7.5L12 4l3.5 3.5" />,
+  extract: <path d="M4 14h6v6H4zM14 14h6v6h-6zM12 11V3M8.5 6.5L12 3l3.5 3.5" />,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+  safe: <><rect x="2" y="5" width="20" height="14" /><rect x="6" y="8" width="12" height="8" /></>,
   copy: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>,
-};
+} satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof P;
 

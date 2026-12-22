@@ -1,11 +1,12 @@
 import { CaptionIO } from './CaptionIO';
 import { addCaptionAtPlayhead } from '../store/actions';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useProject } from '../store/projectStore';
+import { useUI } from '../store/uiStore';
 import { useRuntimeVersion, getRuntime, isOnline } from '../engine/mediaRegistry';
-import { pickMediaFiles, supportsFileSystemAccess } from '../engine/fileHandles';
 import { openInSource } from '../store/sourceActions';
-import { appendAtPlayhead, importFiles, importPicked, removeAsset } from '../store/actions';
+import { appendAtPlayhead, pickAndImport, removeAsset } from '../store/actions';
+import { Panel } from './Panel';
 import { dnd, DND_MIME, type DragPayload } from '../store/dnd';
 import { LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { Asset, LowerThirdTemplateId } from '../model/types';
@@ -36,7 +37,15 @@ function AssetItem({ asset }: { asset: Asset }) {
   const online = isOnline(asset.id);
   const payload: DragPayload = { type: 'asset', assetId: asset.id };
   return (
-    <div className={`asset ${online ? '' : 'offline'}`} {...(online ? dragProps(payload) : {})} onDoubleClick={() => online && openInSource(asset.id)} title={online ? 'Auf die Timeline ziehen · Doppelklick öffnet im Quellmonitor' : 'Datei fehlt – über „Medien verknüpfen“ neu verbinden'}>
+    <div className={`asset ${online ? '' : 'offline'}`} {...(online ? dragProps(payload) : {})} onDoubleClick={() => online && openInSource(asset.id)} onContextMenu={(e) => {
+      e.preventDefault();
+      useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: [
+        { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', disabled: !online, run: () => openInSource(asset.id) },
+        { label: 'Am Playhead an freier Stelle einfügen', disabled: !online, run: () => void appendAtPlayhead(payload) },
+        { sep: true },
+        { label: 'Aus Projekt entfernen', run: () => removeAsset(asset.id) },
+      ] } });
+    }} title={online ? 'Auf die Timeline ziehen (überschreibt; mit Strg einfügen) · Doppelklick öffnet im Quellmonitor' : 'Datei fehlt – über „Medien verknüpfen“ neu verbinden'}>
       <div className="thumb" style={rt?.thumb ? { backgroundImage: `url(${rt.thumb})` } : undefined}>
         {!rt?.thumb && <Icon name={KIND_ICON[asset.kind]} size={20} />}
       </div>
@@ -48,7 +57,7 @@ function AssetItem({ asset }: { asset: Asset }) {
           {!online && <span className="badge">offline</span>}
         </div>
       </div>
-      <button className="icon-btn" title="Am Playhead einfügen" disabled={!online} onClick={() => appendAtPlayhead(payload)}>
+      <button className="icon-btn" title="Am Playhead an der nächsten freien Stelle einfügen" disabled={!online} onClick={() => appendAtPlayhead(payload)}>
         <Icon name="plus" size={14} />
       </button>
       <button className="icon-btn" title="Aus Projekt entfernen" onClick={() => removeAsset(asset.id)}>
@@ -60,13 +69,22 @@ function AssetItem({ asset }: { asset: Asset }) {
 
 export function MediaBin() {
   const assets = useProject((s) => s.project.assets);
-  const inputRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<'media' | 'graphics'>('media');
-  const list = Object.values(assets);
+  const [find, setFind] = useState('');
+  const findRef = useRef<HTMLInputElement>(null);
+  const findMedia = useUI((s) => s.findMedia);
+  useEffect(() => {
+    if (!findMedia) return;
+    setTab('media');
+    setTimeout(() => findRef.current?.select(), 0);
+  }, [findMedia]);
+  const all = Object.values(assets);
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = all.filter((a) => words.every((w) => a.name.toLowerCase().includes(w)));
   const custom = useTemplates((s) => s.templates);
 
   return (
-    <div className="panel media-bin">
+    <Panel id="bin" className="media-bin">
       <div className="panel-title tabs">
         <button className={tab === 'media' ? 'on' : ''} onClick={() => setTab('media')}>Medien</button>
         <button className={tab === 'graphics' ? 'on' : ''} onClick={() => setTab('graphics')}>Grafiken</button>
@@ -74,26 +92,22 @@ export function MediaBin() {
       <div className="panel-body">
         {tab === 'media' ? (
           <>
-            <button
-              className="btn wide"
-              onClick={async () => {
-                // Mit File System Access: Handles merken (automatisches Relink); sonst normaler Dateidialog
-                if (supportsFileSystemAccess()) {
-                  try {
-                    const picked = await pickMediaFiles();
-                    if (picked?.length) void importPicked(picked);
-                    return;
-                  } catch {
-                    /* z. B. Dialog nicht erlaubt: auf <input> ausweichen */
-                  }
-                }
-                inputRef.current?.click();
-              }}
-            >
+            <button className="btn wide" title="Strg+I" onClick={() => void pickAndImport()}>
               <Icon name="upload" size={14} /> Medien importieren
             </button>
-            <input ref={inputRef} type="file" hidden multiple accept="video/*,audio/*,image/*,.mkv,.mov,.m4a,.flac,.svg,.webp" onChange={(e) => { void importFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-            {list.length === 0 ? (
+            {(all.length > 5 || findMedia > 0) && (
+              <input
+                ref={findRef} className="bin-find" type="search" placeholder="Medien suchen …" title="Umschalt+F" value={find}
+                onChange={(e) => setFind(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape' && e.key !== 'Enter') return;
+                  if (e.key === 'Escape') setFind('');
+                  e.currentTarget.blur();
+                }}
+              />
+            )}
+            {all.length > 0 && list.length === 0 && <p className="empty">Kein Medium passt zur Suche.</p>}
+            {all.length === 0 ? (
               <p className="empty">Dateien hierher oder irgendwo ins Fenster ziehen.<br />Video, Audio und Bilder (PNG, SVG, WebP mit Alphakanal).</p>
             ) : (
               list.map((a) => <AssetItem key={a.id} asset={a} />)
@@ -110,13 +124,13 @@ export function MediaBin() {
             <div className="group-title">Effekte</div>
             <div className="asset gen" {...dragProps({ type: 'adjustment' })} onDoubleClick={() => appendAtPlayhead({ type: 'adjustment' })}>
               <div className="thumb gen-thumb"><Icon name="sliders" size={20} /></div>
-              <div className="info"><div className="name">Einstellungsebene</div><div className="sub">Farbe &amp; Effekte für alles darunter (Grafikspur)</div></div>
+              <div className="info"><div className="name">Einstellungsebene</div><div className="sub">Farbe &amp; Effekte für alles darunter</div></div>
               <button className="icon-btn" onClick={() => appendAtPlayhead({ type: 'adjustment' })} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
             </div>
             <div className="group-title">Untertitel</div>
             <div className="asset gen" onDoubleClick={() => addCaptionAtPlayhead()}>
               <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>
-              <div className="info"><div className="name">Untertitel</div><div className="sub">Eigene Spur; Import/Export SRT und WebVTT</div><CaptionIO /></div>
+              <div className="info"><div className="name">Untertitel</div><div className="sub">Eigene Spur, SRT und WebVTT</div><CaptionIO /></div>
               <button className="icon-btn" onClick={() => addCaptionAtPlayhead()} title="Untertitel am Playhead anlegen"><Icon name="plus" size={14} /></button>
             </div>
             <div className="group-title">Lower Thirds & Callouts</div>
@@ -144,6 +158,6 @@ export function MediaBin() {
           </>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -83,7 +83,21 @@ describe('EDL (CMX3600)', () => {
     expect(files).toHaveLength(1);
     expect(exportEdlForTrack(p, 'gibt-es-nicht')).toBeNull();
     const g = p.tracks.find((t) => t.kind === 'graphic')!;
-    expect(exportEdlForTrack(p, g.id)).toBeNull();
+    expect(exportEdlForTrack(p, g.id)).toMatchObject({ kind: 'V', events: 0 });
+  });
+  it('Videos auf einer Grafikspur (V2) werden ausgegeben, deaktivierte Clips nicht', () => {
+    const { p, vt } = setup();
+    const g = p.tracks.find((t) => t.kind === 'graphic')!;
+    const c = add(p, 'v1', vt, 0, 25, 0);
+    p.clips[c.id].trackId = g.id;
+    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 1, skipped: 0 });
+    expect(exportOtio(p)).toMatchObject({ clips: 1, tracks: 1 });
+    p.clips[c.id].disabled = true;
+    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 0, skipped: 1 });
+    p.markers = [{ id: 'm', frame: 12, name: 'Szene', color: 'red' }];
+    const o = JSON.parse(exportOtio(p).text);
+    expect(o.tracks.children[0].children[0].enabled).toBe(false);
+    expect(o.tracks.markers[0]).toMatchObject({ name: 'Szene', color: 'RED', marked_range: { start_time: { value: 12 } } });
   });
 });
 

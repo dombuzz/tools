@@ -11,10 +11,11 @@ export interface LoudnessReport extends LoudnessResult {
 }
 
 /** Rendert den Mix wie beim Export (inkl. Master-Limiter) und misst ihn. Wirft bei Abbruch; null, wenn nichts Hörbares im Projekt liegt. */
-export async function measureProjectLoudness(project: Project, signal: AbortSignal, onProgress?: (f: number) => void): Promise<LoudnessReport | null> {
-  const total = projectDuration(project);
+export async function measureProjectLoudness(project: Project, signal: AbortSignal, onProgress?: (f: number) => void, range?: { a: number; b: number } | null): Promise<LoudnessReport | null> {
+  const from = range?.a ?? 0;
+  const total = (range?.b ?? projectDuration(project)) - from;
   if (total <= 0) return null;
-  const segments = collectAudioSegments(project, total, signal);
+  const segments = collectAudioSegments(project, total, signal, from);
   const mix = await renderAudioMix(project, segments, total, signal, onProgress);
   if (!mix.buffer) return null;
   const chans: Float32Array[] = [];
@@ -32,10 +33,10 @@ export interface NormalizeResult {
  * Passt den Master-Pegel einer Kopie des Projekts an die Ziel-Lautheit an (höchstens zwei Messdurchgänge, weil der
  * Limiter das Ergebnis leicht verändern kann). Das Original bleibt unverändert; Master-Pegel ist auf +6 dB begrenzt.
  */
-export async function normalizeProjectLoudness(project: Project, target: number, signal: AbortSignal): Promise<NormalizeResult> {
+export async function normalizeProjectLoudness(project: Project, target: number, signal: AbortSignal, range?: { a: number; b: number } | null): Promise<NormalizeResult> {
   const notes: string[] = [];
   let work: Project = { ...project, master: { ...(project.master ?? { gain: 1 }) } };
-  let report = await measureProjectLoudness(work, signal);
+  let report = await measureProjectLoudness(work, signal, undefined, range);
   if (!report || !Number.isFinite(report.integrated)) return { project, notes: ['Lautheit nicht angepasst: kein hörbarer Ton.'] };
   const before = report.integrated;
   for (let pass = 0; pass < 2; pass++) {
@@ -48,7 +49,7 @@ export async function normalizeProjectLoudness(project: Project, target: number,
       notes.push('Master-Pegel an der Grenze von +6 dB – Ziel evtl. nicht erreicht; Pegel der Spuren/Clips anheben.');
       break;
     }
-    const next = await measureProjectLoudness(work, signal);
+    const next = await measureProjectLoudness(work, signal, undefined, range);
     if (!next) break;
     report = next;
   }

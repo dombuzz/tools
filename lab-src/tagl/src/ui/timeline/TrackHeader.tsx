@@ -1,31 +1,111 @@
-import { memo, useEffect, useState } from 'react';
-import { useProject } from '../../store/projectStore';
+import { memo, useState } from 'react';
+import { fmtDb } from '../../model/level';
+import { isSyncLocked, isTargeted, resolvePatch, trackLabel } from '../../model/tracks';
 import type { Track } from '../../model/types';
-import { assignTrackGroupAction, groupTracksAction, moveTrack, removeTrack, updateTrack } from '../../store/actions';
-import { Icon, type IconName } from '../Icon';
-import { TRACK_H } from './constants';
-
-const KIND_ICON: Record<Track['kind'], IconName> = { video: 'film', audio: 'music', graphic: 'type', caption: 'type' };
-const dB = (g: number) => (g <= 0.0001 ? '-∞' : (20 * Math.log10(g)).toFixed(1));
+import { assignTrackGroupAction, exportEdlFile, groupTracksAction, moveTrack, removeTrack, updateTrack } from '../../store/actions';
+import { toggleTarget, togglePatch, toggleSync, toggleTrackFlag } from '../../store/editing';
+import { useProject } from '../../store/projectStore';
+import { useSourceViewer } from '../../store/sourceViewerStore';
+import { TRACK_H_MAX, TRACK_H_MIN, useUI, type MenuItem } from '../../store/uiStore';
+import { Icon } from '../Icon';
+import { SEP, trackItems } from './menus';
 
 const DRAG_TYPE = 'application/x-nle-track';
 
-export const TrackHeader = memo(function TrackHeader({ track, index, count }: { track: Track; index: number; count: number }) {
+function headerMenu(track: Track, rename: () => void): MenuItem[] {
+  const p = useProject.getState().project;
+  const i = p.tracks.findIndex((t) => t.id === track.id);
+  const groups = Object.values(p.groups ?? {});
+  const visual = track.kind !== 'audio';
+  return [
+    { label: 'Umbenennen …', keys: 'Doppelklick', run: rename },
+    { label: 'Spur nach oben', disabled: i <= 0, run: () => moveTrack(track.id, i - 1) },
+    { label: 'Spur nach unten', disabled: i >= p.tracks.length - 1, run: () => moveTrack(track.id, i + 1) },
+    ...(track.kind !== 'caption' ? [{ label: 'Spur als EDL exportieren', run: () => void exportEdlFile(track.id) }] : []),
+    { label: 'Spur löschen', run: () => removeTrack(track.id) },
+    SEP,
+    ...(visual
+      ? [
+          { label: 'Eigene Spurgruppe (isoliert rendern)', checked: !!track.groupId, run: () => (track.groupId ? assignTrackGroupAction(track.id, null) : void groupTracksAction([track.id])) },
+          ...groups.filter((g) => g.id !== track.groupId).map((g) => ({ label: `Zu Gruppe «${g.name}» hinzufügen`, run: () => assignTrackGroupAction(track.id, g.id) })),
+          SEP,
+        ]
+      : []),
+    ...trackItems(),
+  ];
+}
+
+export const TrackHeader = memo(function TrackHeader({ track, height, last }: { track: Track; height: number; last: boolean }) {
   const [editing, setEditing] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [menu]);
   const [over, setOver] = useState<'above' | 'below' | null>(null);
+  const label = useProject((s) => trackLabel(s.project, track.id));
+  const target = useProject((s) => isTargeted(s.project, track));
+  const patchV = useUI((s) => s.patchV);
+  const patchA = useUI((s) => s.patchA);
+  const patched = useProject((s) => {
+    const r = resolvePatch(s.project, patchV, patchA);
+    return r.video === track.id || r.audio === track.id;
+  });
+  // Quell-Zuordnung nur zeigen, was die geöffnete Quelle auch hat (Bild, Ton)
+  const srcId = useSourceViewer((s) => s.activeAssetId);
+  const src = useProject((s) => (srcId ? s.project.assets[srcId] : undefined));
   const isAudio = track.kind === 'audio';
-  const groups = useProject((st) => st.project.groups);
+  const caption = track.kind === 'caption';
+  const srcHas = !src || (isAudio ? src.kind === 'audio' || (src.kind === 'video' && src.audio !== false) : src.kind !== 'audio');
+  const sync = isSyncLocked({ ...track, locked: false });
+  const two = height >= 52;
+
+  const resize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const key = isAudio ? 'heightA' : 'heightV';
+    const h0 = useUI.getState()[key];
+    const y0 = e.clientY;
+    el.onpointermove = (ev) => useUI.setState({ [key]: Math.round(Math.max(TRACK_H_MIN, Math.min(TRACK_H_MAX, h0 + ev.clientY - y0))) });
+    el.onpointerup = el.onpointercancel = () => {
+      el.onpointermove = el.onpointerup = el.onpointercancel = null;
+    };
+  };
+
+  const name = editing ? (
+    <input
+      autoFocus
+      defaultValue={track.name}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={(e) => {
+        updateTrack(track.id, { name: e.target.value.trim() || track.name });
+        setEditing(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') setEditing(false);
+        e.stopPropagation();
+      }}
+    />
+  ) : (
+    <span
+      className="tname"
+      title={`${track.name} – Doppelklick zum Umbenennen, Ziehen ändert die Reihenfolge`}
+      draggable
+      onDoubleClick={() => setEditing(true)}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_TYPE, track.id);
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+    >
+      {track.name}
+    </span>
+  );
+
   return (
     <div
-      className={`track-header kind-${track.kind} ${track.groupId ? 'in-group' : ''} ${track.locked ? 'locked' : ''} ${over ? 'drop-' + over : ''}`}
-      style={{ height: TRACK_H }}
+      className={`track-header kind-${track.kind}${track.groupId ? ' in-group' : ''}${track.locked ? ' locked' : ''}${over ? ` drop-${over}` : ''}`}
+      style={{ height }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: headerMenu(track, () => setEditing(true)) } });
+      }}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
@@ -39,127 +119,82 @@ export const TrackHeader = memo(function TrackHeader({ track, index, count }: { 
         setOver(null);
         if (!id || !side) return;
         e.preventDefault();
-        // Ziel = Index dieser Spur (+1 darunter); nach dem Herausnehmen der gezogenen Spur verschiebt sich er ggf. um 1
+        e.stopPropagation();
+        // Ziel = Index dieser Spur (+1 darunter); nach dem Herausnehmen der gezogenen Spur verschiebt er sich ggf. um 1
         const all = useProject.getState().project.tracks;
         const from = all.findIndex((t) => t.id === id);
-        let to = index + (side === 'below' ? 1 : 0);
+        let to = all.findIndex((t) => t.id === track.id) + (side === 'below' ? 1 : 0);
         if (from < to) to -= 1;
         moveTrack(id, to);
       }}
     >
       <div className="row1">
-        <span
-          className="grip"
-          draggable
-          title="Ziehen, um die Spur zu verschieben"
-          onDragStart={(e) => {
-            e.dataTransfer.setData(DRAG_TYPE, track.id);
-            e.dataTransfer.effectAllowed = 'move';
-          }}
-        >
-          ⋮⋮
-        </span>
-        <Icon name={KIND_ICON[track.kind]} size={13} />
-        {editing ? (
-          <input
-            autoFocus
-            defaultValue={track.name}
-            onBlur={(e) => {
-              updateTrack(track.id, { name: e.target.value.trim() || track.name });
-              setEditing(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-              if (e.key === 'Escape') setEditing(false);
-              e.stopPropagation();
-            }}
-          />
+        {caption ? (
+          <span className="patch none" />
         ) : (
-          <span className="tname" onDoubleClick={() => setEditing(true)} title="Doppelklick zum Umbenennen">
-            {track.name}
-          </span>
+          <button
+            className={`patch${patched && srcHas ? ' on' : ''}`}
+            title={patched ? `Quelle ${isAudio ? 'A1' : 'V1'} geht auf ${label}. Klick: Zuordnung aus` : `Quelle ${isAudio ? 'A1' : 'V1'} auf ${label} legen`}
+            onClick={() => togglePatch(track)}
+          >
+            {patched && srcHas ? (isAudio ? 'A1' : 'V1') : ''}
+          </button>
         )}
+        <button className={`icon-btn${track.locked ? ' active' : ''}`} title={`${track.locked ? 'Spur entsperren' : 'Spur sperren'} (Umschalt: alle)`} onClick={(e) => toggleTrackFlag(track.id, 'locked', e.shiftKey)}>
+          <Icon name={track.locked ? 'lock' : 'unlock'} size={13} />
+        </button>
+        <button className={`target${target ? ' on' : ''}`} title={`Zielspur ${label}: gilt für Einfügen, Schnitt am Playhead, Heben/Extrahieren und ↑/↓`} aria-pressed={target} onClick={() => toggleTarget(track.id)}>
+          {label}
+        </button>
+        <button className={`icon-btn${sync ? '' : ' off'}`} title={`Sync-Sperre ${sync ? 'ein: Spur rückt bei Einfügen und Ripple mit' : 'aus: Spur bleibt bei Einfügen und Ripple stehen'} (Umschalt: alle)`} aria-pressed={sync} onClick={(e) => toggleSync(track.id, e.shiftKey)}>
+          <Icon name={sync ? 'sync' : 'syncOff'} size={13} />
+        </button>
+        {isAudio ? (
+          <>
+            <button className={`ms${track.muted ? ' m-on' : ''}`} title="Spur stummschalten (Umschalt: alle)" aria-pressed={track.muted} onClick={(e) => toggleTrackFlag(track.id, 'muted', e.shiftKey)}>M</button>
+            <button className={`ms${track.solo ? ' s-on' : ''}`} title="Solo (Umschalt: alle)" aria-pressed={!!track.solo} onClick={(e) => toggleTrackFlag(track.id, 'solo', e.shiftKey)}>S</button>
+          </>
+        ) : (
+          <button className={`icon-btn${track.muted ? ' off' : ''}`} title={`${track.muted ? 'Spur einblenden' : 'Spur ausblenden'} (Umschalt: alle)`} aria-pressed={!track.muted} onClick={(e) => toggleTrackFlag(track.id, 'muted', e.shiftKey)}>
+            <Icon name={track.muted ? 'eyeOff' : 'eye'} size={14} />
+          </button>
+        )}
+        {!two && name}
+        {two && <span className="grow" />}
         <button
-          className={`icon-btn ${menu ? 'active' : ''}`}
-          title="Mehr: Reihenfolge und Gruppe"
+          className="icon-btn"
+          title="Spurmenü"
           aria-haspopup="menu"
-          aria-expanded={!!menu}
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            setMenu(menu ? null : { x: r.left, y: r.bottom + 2 });
+            useUI.setState({ menu: { x: r.left, y: r.bottom + 2, items: headerMenu(track, () => setEditing(true)) } });
           }}
         >
           ⋯
         </button>
-        {menu && (
-          <>
-            <div className="track-menu-back" onClick={() => setMenu(null)} />
-            <div className="track-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
-              <button disabled={index === 0} onClick={() => { moveTrack(track.id, index - 1); setMenu(null); }}>
-                <Icon name="chevronUp" size={13} /> Spur nach oben (weiter nach vorn)
-              </button>
-              <button disabled={index === count - 1} onClick={() => { moveTrack(track.id, index + 1); setMenu(null); }}>
-                <Icon name="chevronDown" size={13} /> Spur nach unten (weiter nach hinten)
-              </button>
-              <label title="Spurgruppe: Inhalt isoliert rendern (Mischmodi wirken nur innerhalb)">
-                Gruppe
-                <select
-                  className="grp-select"
-                  value={track.groupId ?? ''}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === '__new') groupTracksAction([track.id]);
-                    else assignTrackGroupAction(track.id, v || null);
-                    setMenu(null);
-                  }}
-                >
-                  <option value="">–</option>
-                  {Object.values(groups ?? {}).map((g) => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
-                  ))}
-                  <option value="__new">+ Neue Gruppe</option>
-                </select>
-              </label>
-            </div>
-          </>
-        )}
-        <button className="icon-btn danger-hover" title="Spur löschen" onClick={() => removeTrack(track.id)}>
-          <Icon name="trash" size={13} />
-        </button>
       </div>
-      <div className="row2">
-        <button
-          className={`icon-btn ${track.muted ? 'active warn' : ''}`}
-          title={isAudio ? (track.muted ? 'Stummschaltung aufheben' : 'Stummschalten') : track.muted ? 'Einblenden (Spur ist ausgeblendet)' : 'Spur ausblenden (inkl. Ton)'}
-          onClick={() => updateTrack(track.id, { muted: !track.muted })}
-        >
-          <Icon name={isAudio ? (track.muted ? 'volumeOff' : 'volume') : track.muted ? 'eyeOff' : 'eye'} size={14} />
-        </button>
-        {isAudio && (
-          <button className={`icon-btn solo ${track.solo ? 'active' : ''}`} title="Solo" onClick={() => updateTrack(track.id, { solo: !track.solo })}>
-            S
-          </button>
-        )}
-        <button className={`icon-btn ${track.locked ? 'active' : ''}`} title={track.locked ? 'Spur entsperren' : 'Spur sperren'} onClick={() => updateTrack(track.id, { locked: !track.locked })}>
-          <Icon name={track.locked ? 'lock' : 'unlock'} size={14} />
-        </button>
-        {isAudio && (
-          <>
-            <input
-              className="gain"
-              type="range"
-              min={0}
-              max={2}
-              step={0.01}
-              value={track.gain}
-              title="Spur-Pegel (Doppelklick: 0 dB)"
-              onChange={(e) => updateTrack(track.id, { gain: parseFloat(e.target.value) }, `tg:${track.id}`)}
-              onDoubleClick={() => updateTrack(track.id, { gain: 1 })}
-            />
-            <span className="db">{dB(track.gain)}</span>
-          </>
-        )}
-      </div>
+      {two && (
+        <div className="row2">
+          {name}
+          {isAudio && (
+            <>
+              <input
+                className="gain"
+                type="range"
+                min={0}
+                max={2}
+                step={0.01}
+                value={track.gain}
+                title="Spur-Pegel (Doppelklick: 0 dB)"
+                onChange={(e) => updateTrack(track.id, { gain: parseFloat(e.target.value) }, `tg:${track.id}`)}
+                onDoubleClick={() => updateTrack(track.id, { gain: 1 })}
+              />
+              <span className="db">{fmtDb(track.gain, false)}</span>
+            </>
+          )}
+        </div>
+      )}
+      {!caption && <div className="resize" onPointerDown={resize} onMouseDown={(e) => e.preventDefault() /* sonst beginnt der Browser, den Spurnamen zu ziehen */} title={isAudio ? 'Höhe der Audiospuren ziehen' : 'Höhe der Bildspuren ziehen'} style={last ? { bottom: 0 } : undefined} />}
     </div>
   );
 });

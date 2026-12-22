@@ -12,6 +12,7 @@ import type { Track } from '../model/types';
 import { EQ_RANGE_DB, FADER_MAX_DB, anySolo, clampTrackGain, dbToFader, dbToLin, faderToDb, formatDb, hasAudio, linToDb, masterGainOf, meterPos } from '../model/audioMix';
 import { clearSolo, resetTrackMix, setMasterGain, setTrackEq, setTrackGain, setTrackPan, toggleTrackMute, toggleTrackSolo } from '../store/actions';
 import { audioGraph } from '../engine/audio';
+import { hasEmbeddedAudio } from '../model/links';
 import { meters } from '../engine/meters';
 import { Icon } from './Icon';
 import { measureProjectLoudness, type LoudnessReport } from '../export/loudnessRun';
@@ -279,7 +280,9 @@ function MasterStrip() {
 export function Mixer() {
   const tracks = useProject((s) => s.project.tracks);
   const soloActive = useProject((s) => anySolo(s.project));
-  const list = tracks.filter(hasAudio);
+  // Bildspuren nur zeigen, solange (in älteren Projekten) noch Ton in ihren Clips steckt
+  const embedded = useProject((s) => Object.values(s.project.clips).filter(hasEmbeddedAudio).map((c) => c.trackId).sort().filter((id, i, a) => id !== a[i - 1]).join());
+  const list = tracks.filter((t) => t.kind === 'audio' || (hasAudio(t) && embedded.split(',').includes(t.id)));
   const idsRef = useRef<string[]>([]);
   idsRef.current = [...list.map((t) => t.id), 'master'];
   useMeterLoop(idsRef);
@@ -292,12 +295,10 @@ export function Mixer() {
   return (
     <section className="mixer" aria-label="Audio-Mixer">
       <header className="mixer-head">
-        <strong>Mixer</strong>
-        <span className="hint">Ziehen = ändern · Doppelklick = zurücksetzen · Umschalt = fein</span>
+        <span className="hint" title="Ziehen = ändern · Doppelklick = zurücksetzen · Umschalt = fein">Doppelklick = zurücksetzen · Umschalt = fein</span>
         <span className="spacer" />
         {soloActive && <button className="btn small" onClick={() => clearSolo()}>Solo aufheben</button>}
         <button className="btn small" onClick={() => meters.resetClip()} title="Übersteuerungs-Anzeigen und Haltewerte zurücksetzen">Clip zurücksetzen</button>
-        <button className="icon-btn" title="Mixer schliessen" onClick={() => useUI.getState().set({ showMixer: false })}><Icon name="x" size={14} /></button>
       </header>
       <div className="mixer-strips">
         {list.map((t) => (

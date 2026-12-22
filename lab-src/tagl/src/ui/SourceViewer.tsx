@@ -1,13 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useProject } from '../store/projectStore';
 import { useSourceViewer } from '../store/sourceViewerStore';
+import { useUI } from '../store/uiStore';
 import { useRuntimeVersion, getRuntime } from '../engine/mediaRegistry';
 import { sourcePlayer } from '../engine/sourcePlayer';
-import { sendRangeToTimeline } from '../store/actions';
-import { clearMarks, markIn, markOut } from '../store/sourceActions';
-import { clampSourceRange, assetDurationFrames } from '../model/ops';
+import { clampSourceRange, assetDurationFrames, type RangeMode } from '../model/ops';
 import { framesToTimecode } from '../model/timecode';
-import { Icon } from './Icon';
+import { dnd, DND_MIME, type DragPayload } from '../store/dnd';
+import { Icon, type IconName } from './Icon';
+import { MonitorBar } from './MonitorBar';
+import { SourceTimecode } from './TimecodeField';
+import { cmd, SEP } from './timeline/menus';
+import { CmdButton } from './timeline/Toolbar';
 
 /** Wellenform des ganzen Mediums mit markiertem Bereich und Abspielposition. */
 function Wave({ assetId, total, inF, outF, cur }: { assetId: string; total: number; inF: number; outF: number; cur: number }) {
@@ -44,17 +48,20 @@ function Wave({ assetId, total, inF, outF, cur }: { assetId: string; total: numb
   return <canvas ref={ref} className="sv-wave" />;
 }
 
+const MODES: { id: RangeMode; icon: IconName; label: string }[] = [
+  { id: 'both', icon: 'link', label: 'Bild und Ton' },
+  { id: 'video', icon: 'film', label: 'Nur Video' },
+  { id: 'audio', icon: 'music', label: 'Nur Audio' },
+];
+
 export function SourceViewer() {
   const fps = useProject((s) => s.project.fps);
-  const asset = useProject((s) => {
-    const id = useSourceViewer.getState().activeAssetId;
-    return id ? s.project.assets[id] : undefined;
-  });
+  const activeId = useSourceViewer((s) => s.activeAssetId);
+  const asset = useProject((s) => (activeId ? s.project.assets[activeId] : undefined));
   const sv = useSourceViewer();
   useRuntimeVersion((s) => s.v);
   const rt = asset ? getRuntime(asset.id) : undefined;
   const videoRef = useRef<HTMLVideoElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     sourcePlayer.init();
@@ -70,92 +77,92 @@ export function SourceViewer() {
   const hasTime = total !== null && total > 0;
   const range = hasTime ? clampSourceRange(total, sv.inFrame, sv.outFrame) : null;
   const rangeLen = range ? range.out - range.in : 0;
-  const tc = (f: number) => framesToTimecode(f, fps);
+  const canSend = !!asset && !!rt && (isImage || hasTime);
+  const audioOnly = asset?.kind === 'audio';
 
-  const scrub = (e: React.PointerEvent) => {
-    if (!hasTime || !barRef.current) return;
-    const r = barRef.current.getBoundingClientRect();
-    sourcePlayer.pause();
-    sourcePlayer.seekFrame(Math.round(((e.clientX - r.left) / r.width) * (total! - 1)));
-  };
-  const onDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    scrub(e);
-  };
-  const onMove = (e: React.PointerEvent) => {
-    if (e.buttons & 1) scrub(e);
-  };
+  /** Ausschnitt in die Timeline ziehen: aus dem Bild (nach Einstellung) oder über «Nur Video» / «Nur Audio» */
+  const dragProps = (mode: RangeMode) =>
+    canSend
+      ? {
+          draggable: true,
+          onDragStart: (e: React.DragEvent) => {
+            const payload: DragPayload = range ? { type: 'range', assetId: asset!.id, in: range.in, out: range.out, mode } : { type: 'asset', assetId: asset!.id };
+            dnd.payload = payload;
+            e.dataTransfer.setData(DND_MIME, JSON.stringify(payload));
+            e.dataTransfer.effectAllowed = 'copy';
+            if (rt?.thumb) {
+              const img = document.createElement('div');
+              img.className = 'drag-img';
+              img.textContent = `${asset!.name} · ${framesToTimecode(range ? rangeLen : 5 * fps, fps)}`;
+              document.body.appendChild(img);
+              e.dataTransfer.setDragImage(img, 10, 10);
+              setTimeout(() => img.remove(), 0);
+            }
+          },
+          onDragEnd: () => void (dnd.payload = null),
+        }
+      : {};
 
-  const pct = (f: number) => (hasTime ? `${(f / Math.max(1, total! - 1)) * 100}%` : '0%');
-  const isPlaying = sv.isPlaying;
-  const canSend = !!asset && (isImage || hasTime);
-  const audioOnlyAsset = asset?.kind === 'audio';
+  const onMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!asset) return;
+    useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: [cmd('mark.in'), cmd('mark.out'), cmd('mark.clear'), SEP, cmd('source.insert', 'Einfügen'), cmd('source.overwrite', 'Überschreiben'), cmd('seq.reverseMatchFrame'), SEP, cmd('project.exportFrame'), cmd('panel.maximize')] } });
+  };
 
   return (
-    <div
-      className={`panel source-panel ${sv.focused ? 'focused' : ''}`}
-      tabIndex={0}
-      onFocus={() => sv.setFocused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) sv.setFocused(false);
-      }}
-      onPointerDown={(e) => (e.currentTarget as HTMLElement).focus({ preventScroll: true })}
-    >
-      <div className="stage sv-stage">
-        {!asset && <div className="sv-empty">Medium im Media-Bin doppelklicken, um es hier zu öffnen.</div>}
-        {asset && isImage && rt?.url && <img className="sv-media" src={rt.url} alt={asset.name} />}
-        {asset && !isImage && (
-          <video ref={videoRef} className="sv-media" style={{ display: audioOnlyAsset ? 'none' : undefined }} playsInline preload="auto" />
-        )}
-        {asset && audioOnlyAsset && hasTime && <Wave assetId={asset.id} total={total!} inF={range!.in} outF={range!.out} cur={sv.currentFrame} />}
-        {asset && <div className="sv-name">{asset.name}</div>}
+    <>
+      <div className="stage sv-stage" onContextMenu={onMenu} {...dragProps(sv.mode)} title={canSend ? 'In die Timeline ziehen' : undefined}>
+        {!asset && <div className="sv-empty">Medium in «Medien» doppelklicken, um es hier zu öffnen.</div>}
+        {asset && !rt && <div className="sv-empty">«{asset.name}» fehlt – Medien verknüpfen.</div>}
+        {asset && isImage && rt?.url && <img className="sv-media" src={rt.url} alt={asset.name} draggable={false} />}
+        {asset && !isImage && <video ref={videoRef} className="sv-media" style={{ display: audioOnly ? 'none' : undefined }} playsInline preload="auto" />}
+        {asset && audioOnly && hasTime && <Wave assetId={asset.id} total={total!} inF={range!.in} outF={range!.out} cur={sv.currentFrame} />}
       </div>
 
-      <div className="sv-bar" ref={barRef} onPointerDown={onDown} onPointerMove={onMove} title="Klicken oder ziehen zum Suchen">
-        {range && <div className="sv-range" style={{ left: pct(range.in), width: `calc(${pct(range.out)} - ${pct(range.in)})`, opacity: sv.inFrame === null && sv.outFrame === null ? 0.12 : 0.45 }} />}
-        {sv.inFrame !== null && <div className="sv-mark in" style={{ left: pct(sv.inFrame) }} />}
-        {sv.outFrame !== null && <div className="sv-mark out" style={{ left: pct(Math.max(0, sv.outFrame - 1)) }} />}
-        {hasTime && <div className="sv-head" style={{ left: pct(sv.currentFrame) }} />}
-      </div>
-
-      <div className="transport sv-transport">
-        <button className="icon-btn" title="Ein Frame zurück (←)" disabled={!hasTime} onClick={() => sourcePlayer.step(-1)}>
-          <Icon name="stepBack" />
-        </button>
-        <button className="icon-btn" title="Wiedergabe / Pause (Leertaste)" disabled={!hasTime} onClick={() => sourcePlayer.toggle()}>
-          <Icon name={isPlaying ? 'pause' : 'play'} />
-        </button>
-        <button className="icon-btn" title="Ein Frame vor (→)" disabled={!hasTime} onClick={() => sourcePlayer.step(1)}>
-          <Icon name="stepFwd" />
-        </button>
-        <span className="sv-tc" title="Position in der Quelle">{hasTime || isImage ? tc(isImage ? 0 : sv.currentFrame) : '--:--:--:--'}</span>
-        <span className="sv-tc dim" title="Länge des markierten Bereichs / Gesamtdauer">
-          {hasTime ? `Bereich ${tc(rangeLen)} · ${tc(total!)}` : isImage ? 'Standbild' : ''}
-        </span>
-        {isPlaying && Math.abs(sv.rate) !== 1 && <span className="sv-rate">{sv.rate}x</span>}
-      </div>
-
-      <div className="sv-actions">
-        <button className="btn small" disabled={!hasTime} onClick={markIn} title="In-Punkt setzen (I)">In</button>
-        <button className="btn small" disabled={!hasTime} onClick={markOut} title="Out-Punkt setzen (O)">Out</button>
-        <button className="btn small" disabled={!hasTime || (sv.inFrame === null && sv.outFrame === null)} onClick={clearMarks} title="Markierungen löschen (Alt+X)">Löschen</button>
+      <div className="mon-tc">
+        {hasTime ? <SourceTimecode /> : <span className="timecode">{isImage ? framesToTimecode(0, fps) : '--:--:--:--'}</span>}
+        {sv.isPlaying && Math.abs(sv.rate) !== 1 && <span className="rate-badge mono">{sv.rate < 0 ? '◀' : '▶'} {Math.abs(sv.rate)}×</span>}
+        <span className="spacer" />
         {asset?.kind === 'video' && (
-          <span className="seg" role="group" aria-label="Quellspuren">
-            {(['both', 'video', 'audio'] as const).map((m) => (
-              <button key={m} className={`btn small ${sv.mode === m ? 'primary' : ''}`} onClick={() => sv.setMode(m)} title={m === 'both' ? 'Bild und Ton' : m === 'video' ? 'Nur Video (Ton stumm)' : 'Nur Audio'}>
-                {m === 'both' ? 'V+A' : m === 'video' ? 'Nur Video' : 'Nur Audio'}
+          <span className="seg" role="group" aria-label="Was übernommen wird">
+            {MODES.map((m) => (
+              <button key={m.id} className={`icon-btn${sv.mode === m.id ? ' active' : ''}`} aria-pressed={sv.mode === m.id} disabled={m.id !== 'video' && asset.audio === false} title={`${m.label} übernehmen – lässt sich auch direkt in die Timeline ziehen`} onClick={() => sv.setMode(m.id)} {...dragProps(m.id)}>
+                <Icon name={m.icon} size={14} />
               </button>
             ))}
           </span>
         )}
-        <span className="grow" />
-        <button className="btn small primary" disabled={!canSend} onClick={() => sendRangeToTimeline('insert')} title="Am Playhead einfügen, nachfolgende Clips rücken nach hinten ( , )">
-          Einfügen
-        </button>
-        <button className="btn small" disabled={!canSend} onClick={() => sendRangeToTimeline('overwrite')} title="Am Playhead überschreiben ( . )">
-          Überschreiben
-        </button>
+        <span className="mono dim" title={hasTime ? `Dauer In–Out (Medium: ${framesToTimecode(total!, fps)})` : undefined}>{hasTime ? framesToTimecode(rangeLen, fps) : isImage ? 'Standbild' : ''}</span>
       </div>
-    </div>
+      <MonitorBar
+        total={total ?? 0}
+        frame={sv.currentFrame}
+        inF={sv.inFrame}
+        outF={sv.outFrame}
+        disabled={!hasTime}
+        onScrub={(f, phase) => {
+          if (phase === 'start') sourcePlayer.pause();
+          else if (phase === 'move') sourcePlayer.seekFrame(f);
+        }}
+        onRange={(a, b) => {
+          if (a !== null) sv.setIn(a);
+          if (b !== null) sv.setOut(b, total);
+        }}
+      />
+      <div className="transport">
+        <CmdButton id="mark.in" icon="markIn" disabled={!hasTime} />
+        <CmdButton id="mark.out" icon="markOut" disabled={!hasTime} />
+        <CmdButton id="mark.goIn" opt icon="goIn" disabled={!hasTime} />
+        <CmdButton id="transport.frameBack" icon="stepBack" disabled={!hasTime} />
+        <button className="icon-btn play" title="Wiedergabe/Stopp (Leertaste)" disabled={!hasTime} onClick={() => sourcePlayer.toggle()}>
+          <Icon name={sv.isPlaying ? 'pause' : 'play'} size={18} />
+        </button>
+        <CmdButton id="transport.frameForward" icon="stepFwd" disabled={!hasTime} />
+        <CmdButton id="mark.goOut" opt icon="goOut" disabled={!hasTime} />
+        <CmdButton id="source.insert" icon="insert" disabled={!canSend} />
+        <CmdButton id="source.overwrite" icon="overwrite" disabled={!canSend} />
+        <CmdButton id="project.exportFrame" opt icon="camera" disabled={!canSend || audioOnly} />
+      </div>
+    </>
   );
 }

@@ -22,8 +22,8 @@ export type ClockSource = 'audio' | 'wall';
 export const STALL_SECONDS = 0.3;
 /** Grösster plausibler Unterschied von Audio- und Systemzuwachs je Tick. */
 export const MAX_TICK_DIVERGENCE = 0.1;
-/** Obergrenze für die Latenzkorrektur. */
-export const MAX_LATENCY = 0.25;
+/** Obergrenze für die Latenzkorrektur (Ausgabelatenz des Geräts plus Vorlauf beim Start). */
+export const MAX_LATENCY = 0.4;
 
 export class MasterClock {
   private offset = 0;

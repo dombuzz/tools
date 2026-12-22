@@ -24,7 +24,7 @@ function setup() {
 describe('Einstellungsebenen', () => {
   it('passen nur auf Grafikspuren', () => {
     expect(canPlace('graphic', 'adjustment')).toBe(true);
-    expect(canPlace('video', 'adjustment')).toBe(false);
+    expect(canPlace('video', 'adjustment')).toBe(true); // Bildspuren nehmen jeden sichtbaren Inhalt auf
     expect(canPlace('audio', 'adjustment')).toBe(false);
     expect(canPlace('caption', 'adjustment')).toBe(false);
   });

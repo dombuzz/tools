@@ -1,4 +1,6 @@
-# NLE Web – browserbasierter Mehrspur-Videoschnitt
+# Tagl – Mehrspur-Videoschnitt im Browser
+
+Bedienung, Kürzel und Schnittverhalten folgen Adobe Premiere Pro (siehe «Schnittverhalten wie in Premiere Pro»).
 
 React 18/19 · TypeScript · Zustand · Immer · Canvas 2D · WebAudio · Vite · Vitest
 
@@ -22,12 +24,12 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/model/` | `types.ts` Datenmodell · `ops.ts` Split/Trim/Move/Ripple/Crossfade/Spuren/`setTransition` · `transitions.ts` Übergangs-Regeln (Nachbarn, Obergrenzen, prune) · `keyframes.ts` · `snap.ts` · `timecode.ts` · `serialize.ts` (JSON) · `defaults.ts` (Vorlagen). Kein DOM, kein React. |
-| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Audioquellen, reine Funktion) · `compositor.ts` (Canvas-2D) · `playback.ts` (Uhr, Medien-Sync, Rendern) · `audio.ts` (WebAudio-Graph, Medienpool) · `mediaRegistry.ts` (File/Blob-URLs, Thumbnails) · `waveform.ts` |
-| `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen (Canvas-Zeichnung mit Ein-/Ausblend-Animation) |
-| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore` (Auswahl, Werkzeug, Zoom), `transportStore` (Playhead, hochfrequent), `actions.ts` (Benutzerabsichten → Commits), `shortcuts.ts`, `persistence.ts` (Autosave) |
-| `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Fallback), `videoSources.ts` (Demuxer + VideoDecoder), `audioRender.ts` (OfflineAudioContext), `utils.ts` (Timestamps, Bitrate, Backpressure, Fallback) |
-| `src/ui/` | Media-Bin, Preview (inkl. Direktverschieben im Bild), Inspector, Timeline, Dialoge |
+| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `interchange.ts` · `serialize.ts` |
+| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `mediaRegistry.ts`, `waveform.ts` |
+| `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
+| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `persistence.ts` (Autosave) |
+| `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
+| `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `menus.ts` |
 
 ### Datenmodell
 * Alle Zeiten sind **ganzzahlige Frames** bei Projekt-fps (kein Float-Drift, frame-genaue Schnitte).
@@ -40,7 +42,11 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 `commit(label, draft => …)` erzeugt per Immer ein neues Projekt; der Verlauf hält nur Referenzen (strukturelle Teilung). `coalesce`-Schlüssel fassen Slider-/Drag-Folgen zu einem Schritt zusammen.
 
 ### Rendering & Wiedergabe
-`transport.frame` → `evaluateFrame(project, frame)` → `syncMedia()` (ein verstecktes `<video>` pro Clip, Audio über `MediaElementSource → Gain → Master`) → `renderFrame()` auf das Preview-Canvas. Master-Uhr = `performance.now()`; Videoelemente laufen frei und werden bei > 250 ms Drift nachgeführt. Beim Scrubben wird das letzte Bild gehalten, bis alle Videoframes dekodiert sind.
+`transport.frame` → `evaluateFrame(project, frame)` → Bild-Elemente nachführen → `renderFrame()` auf das Vorschau-Canvas. Uhr ist der `AudioContext`.
+
+**Ton** (`audioSources.ts`, `audioPlayer.ts`): Dateien werden stückweise dekodiert (mediabunny + WebCodecs) und samplegenau im AudioContext eingeplant, 1,2 s im Voraus; Pegel, Fades und Überblendungen laufen als Automation. An Schnitten entstehen keine Lücken, Bild und Ton hängen an derselben Uhr. Am stehenden Playhead wird der erste Ton vorgeladen, damit nichts verschluckt wird. Änderungen während der Wiedergabe planen nur das Betroffene neu. Kann der Browser einen Codec so nicht dekodieren, spielt ein Medienelement (`handles()` = false).
+
+**Bild**: stumme `<video>`-Elemente laufen mit; kleine Abweichungen gleicht ihr Tempo aus, grosse ein Sprung. Elemente kommender Clips stehen vorher auf ihrer Position. Beim Scrubben wird das letzte Bild gehalten, bis alle Frames dekodiert sind.
 
 ### Audio-Mixer
 Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Die Kette steckt in `engine/dsp.ts` und wird live (`engine/audio.ts`) und offline (`export/audioRender.ts`) identisch aufgebaut; Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
@@ -62,22 +68,35 @@ Abhängigkeiten: `mp4-muxer`, `webm-muxer` (MIT), `mediabunny` (MPL-2.0).
 
 ## Grenzen im Browser
 * **Codecs:** Es geht nur, was der Browser dekodiert (H.264/AAC je nach Plattform, VP8/VP9/AV1, Opus). ProRes, MKV mit exotischen Codecs usw. werden beim Import abgelehnt – dafür Proxy-Transcodierung (ffmpeg.wasm/Server) vorsehen.
-* **Speicher:** Wellenform nutzt `decodeAudioData` (ganze Datei im RAM, Limit 250 MB). Ein `<video>` pro Clip; sehr viele gleichzeitige 4K-Clips belasten Dekoder und RAM.
+* **Speicher:** Wellenformen grosser Dateien (> 60 MB) und der Ton grosser Dateien im Export (> 120 MB) werden stückweise gelesen. Höchstens 14 Medienelemente; mehrere 4K-Ebenen gleichzeitig belasten den Dekoder.
 * **Frame-Genauigkeit:** `<video>.currentTime` ist beim Scrubben auf Frame-Mitte gezielt, aber nicht garantiert exakt (variable Frameraten). Der WebCodecs-Export schliesst diese Lücke (Decoder-Pfad: exakte Frames nach Zeitstempel).
 * **MediaRecorder-Export** (nur Fallback) läuft in Echtzeit und braucht den Tab im Vordergrund; verpasste Frames sind bei hoher Last möglich.
-* **Projektdatei** enthält keine Medien (nur Metadaten); Relink über Name + Grösse. Ausbau: `FileSystemFileHandle` in IndexedDB.
+* **Projektdatei** enthält keine Medien (nur Metadaten); Relink über Name + Grösse bzw. gemerkte Datei-Handles.
 * Nur ganzzahlige fps (kein 29.97/Drop-Frame).
 
-## Ausbau-Module (Einstiegspunkte)
-| Modul | Wo ansetzen |
+## Schnittverhalten wie in Premiere Pro
+
+Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vollständige Liste in der App: F1). Buchstaben gelten nach dem aufgedruckten Zeichen, Satzzeichen zusätzlich nach ihrer Lage auf der US-Tastatur: Heben (`;`) und Extrahieren (`'`) liegen damit auf Ö und Ä. Der Browser gibt Strg+N/T/W und Strg+Umschalt+N/T nicht her.
+
+**Maus in der Timeline** (`ui/timeline/input.ts`). Die Vorschau eines Zugs ist die echte Operation auf einer Kopie des Projekts (`useTlView.sim`), beim Loslassen wird dieselbe Funktion als ein Undo-Schritt angewandt.
+
+| Geste | Wirkung |
 |---|---|
-| Keyframe-Kurven-Editor | **erledigt** – siehe unten |
-| Audio-Mixer | `AudioSource.gain` in `evaluate.ts`; Pegel/Pan/EQ/Meter in `engine/audio.ts` (`MediaPool`), Panel neu in `ui/` |
-| Lower-Third-Editor | **erledigt** – siehe unten |
-| Export im Worker | Render-Schleife in einen Worker verlagern (`renderFrame` ist canvas-unabhängig) |
-| WebGL-Compositor | **erledigt** – siehe unten (offen: Linear-Light/Farbmanagement, Einstellungsebenen, GPU-Übergänge) |
-| Geschwindigkeit/Rückwärts | **erledigt** – siehe unten |
-| Spuren umsortieren | **erledigt** – siehe unten |
+| Clip ziehen | überschreibt am Ziel; Strg = einfügen, Strg schon beim Anfassen = Lücke am Ursprung schliessen, Strg+Alt = umordnen, Alt = Kopie, Umschalt = Zeit halten |
+| Kante ziehen | trimmen; Strg = Ripple bzw. auf dem Schnitt Rollen; Alt = nur Bild oder nur Ton (J-/L-Schnitt) |
+| Klick auf Kante / Lücke / Übergang | wählt sie; Strg+Pfeile, E, Strg+D, Entf wirken darauf |
+| Medium/Quelle ablegen | Bild und Ton auf ihre Spuren, unter den Spuren entstehen neue; Strg = einfügen, Alt auf einem Clip = Inhalt ersetzen |
+| Doppelklick auf Clip | Quellmonitor an derselben Stelle, In/Out = Ausschnitt des Clips |
+| Pegel-/Deckkraftlinie | ziehen; Strg+Klick oder Zeichenstift setzt Keyframes, Rechtsklick wählt den Verlauf. Deckkraft nur mit dem Zeichenstift, auf hohen Spuren oder wenn sie schon verändert ist |
+
+**Regeln** (`model/sequence.ts`, geprüft mit einem Zufallstest über Bild/Ton-Paare):
+- Spurkopf: Quell-Zuordnung (V1/A1 links), Zielspur, Sync-Sperre, Schloss, Stumm/Solo. Einfügen, Extrahieren und Ripple verschieben alle Spuren mit Sync-Sperre gemeinsam; ein Clip, der dabei durchtrennt würde, wird geteilt oder die Aktion mit Nennung der Spur abgelehnt. Ein verknüpftes Paar gerät dadurch nie unbemerkt auseinander; verschobene Paare tragen die Zahl der Frames.
+- Quelle → Sequenz (`,` `.`): In/Out in Quelle und Sequenz als Drei- oder Vier-Punkt-Schnitt, sonst ab Playhead.
+- Q/W, Umschalt+Q/W, Strg+K, Heben/Extrahieren, Match Frame (F) wirken auf die Zielspuren.
+- Out ist intern exklusiv gespeichert, die Anzeige ist wie in Premiere (der Frame am Out gehört dazu).
+- Clip-Pegel bis +15 dB, Tempo 10–1000 %.
+
+**Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Lumetri-Scopes, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
 
 ## Übergänge, Scrubbing, Shuttle (Schnittgefühl-Update)
 
@@ -92,9 +111,8 @@ Abhängigkeiten: `mp4-muxer`, `webm-muxer` (MIT), `mediabunny` (MPL-2.0).
 - **Dip über Schwarz** wirkt über die Deckkraft; liegt auf tieferen Spuren Material, scheint es durch (kein eigener Schwarz-Layer).
 - **Scrubbing** (`engine/playback.ts`): Seeks sind gebündelt – pro Element läuft höchstens ein Seek; bei `seeked` wird mit dem aktuellsten Ziel
   neu gerendert (Timeout 180 ms gegen hängende Seeks). Ton beim Scrubben stumm, optional kurze Schnipsel («Scrub-Ton»).
-- **Tasten**: `←/→` 1 Frame, `Umschalt+←/→` 10 Frames · `J/K/L` Rückwärts/Pause/Vorwärts, mehrfach `L`/`J` = 1x → 2x → 4x
-  (Rückwärts wird per Seek nachgeführt, ohne Ton; ab 4x ebenfalls stumm) · `Umschalt+Entf` Ripple-Löschen · `T` Standardübergang ·
-  `F` Timeline folgt dem Playhead · `Umschalt+L` Schleife.
+- **Shuttle**: `J/K/L`, mehrfach = 1× → 2× → 4×, `Umschalt+J/L` Zeitlupe, K halten + J/L = Einzelbild. Rückwärts wird das Bild per
+  Seek nachgeführt, ohne Ton; ab 4× ebenfalls stumm.
 
 ## Lower-Third-Editor mit eigenen Vorlagen
 
@@ -102,20 +120,18 @@ Abhängigkeiten: `mp4-muxer`, `webm-muxer` (MIT), `mediabunny` (MPL-2.0).
 * Eigene Vorlagen liegen in `localStorage` (`nle.lowerThirdTemplates.v1`, `store/templateStore.ts`), unabhängig vom Projekt. Sie erscheinen in der Media-Bin unter «Eigene Vorlagen» und lassen sich auf die Timeline ziehen.
 * Inspector: `ui/LowerThirdPanel.tsx` mit den Reitern Inhalt / Stil / Animation / Vorlagen. Regler und Farbwähler fassen Änderungen per `coalesce` zusammen; «Vorlage anwenden» ist ein Undo-Schritt.
 
-## Quellmonitor (Source Viewer)
+## Quellmonitor
 
-* Reiter «Quelle» neben «Programm» über der Vorschau; Doppelklick auf ein Medium in der Media-Bin öffnet es dort.
-* Zustand in `store/sourceViewerStore.ts` (aktives Medium, Frame, In/Out, Wiedergabe, Markierungen je Medium) – bewusst ausserhalb des `projectStore`, In/Out erzeugen keine Undo-Schritte. Erst das Übernehmen committet einen Schritt.
-* `engine/sourcePlayer.ts`: eigenes `<video>`, gebündelte Seeks wie beim Scrubbing, J/K/L mit 1x/2x/4x (rückwärts per Seek); die Timeline-Wiedergabe stoppt den Quellmonitor und umgekehrt.
-* Modell: `ops.addClipFromRange` (Out exklusiv; `clampSourceRange` klemmt auf die Mediendauer und erzwingt mindestens 1 Frame) mit `placement` frei / einfügen / überschreiben und `mode` V+A / Nur Video (Ton stumm) / Nur Audio. Aktion `sendRangeToTimeline` wählt die erste entsperrte passende Spur oder legt eine an und setzt den Playhead ans Clip-Ende.
-* Kürzel (nur mit Fokus im Quellmonitor, `store/sourceActions.ts`): `I`/`O` setzen In/Out, `Alt+X` löscht, `J/K/L`, Leertaste, `←/→` (Umschalt: 10 Frames), Pos1/Ende, `,` einfügen, `.` überschreiben.
-* Audio zeigt die Wellenform mit markiertem Bereich, Bilder eine Standbild-Vorschau.
+* Steht links neben dem Programm; Doppelklick auf ein Medium oder einen Timeline-Clip öffnet ihn. Zweiter Reiter an derselben Stelle: Audio-Mixer.
+* Zustand in `store/sourceViewerStore.ts` (Medium, Frame, In/Out, Markierungen je Medium), bewusst ausserhalb des `projectStore`: In/Out in der Quelle erzeugen keine Undo-Schritte.
+* `engine/sourcePlayer.ts`: eigenes `<video>`, gebündelte Seeks; Wiedergabe in Quelle und Timeline schliessen sich aus. Dieselben Tasten wirken auf den Monitor, der aktiv ist (blauer Rahmen).
+* Bild in die Timeline ziehen, oder über die Symbole nur Video bzw. nur Audio.
 
 ## Tempo, Rückwärts, Spuren sortieren, automatisches Relink (Modul 6)
 
-* **Zeitabbildung** (`model/clipTime.ts`, rein): `Clip.speed` (0.25–4, fehlend = 1) und `Clip.reverse` (fehlend = false), nur für Video/Audio. Der Clip deckt `[srcIn, srcIn + duration·speed]` der Quelle ab. `sourceFrame(c, local)` = `srcIn + local·speed`, rückwärts `srcIn + (duration−1−local)·speed` (bei Tempo 1 exakt gespiegelt); die Funktion ist linear und gilt darum auch für Überblend-Partner ausserhalb des Clips. `evaluateFrame`, Trim (`trimLimits`/`trimClip`: vorwärts wirkt die linke, rückwärts die rechte Kante auf `srcIn`) und Split nutzen sie; `parseProject` setzt fehlende Felder auf 1 / false.
+* **Zeitabbildung** (`model/clipTime.ts`, rein): `Clip.speed` (0.1–10, fehlend = 1) und `Clip.reverse` (fehlend = false), nur für Video/Audio. Der Clip deckt `[srcIn, srcIn + duration·speed]` der Quelle ab. `sourceFrame(c, local)` = `srcIn + local·speed`, rückwärts `srcIn + (duration−1−local)·speed` (bei Tempo 1 exakt gespiegelt); die Funktion ist linear und gilt darum auch für Überblend-Partner ausserhalb des Clips. `evaluateFrame`, Trim (`trimLimits`/`trimClip`: vorwärts wirkt die linke, rückwärts die rechte Kante auf `srcIn`) und Split nutzen sie; `parseProject` setzt fehlende Felder auf 1 / false.
 * **Ops**: `setClipSpeed` behält den überstrichenen Quellbereich, die Länge folgt dem Tempo (begrenzt durch den nächsten Clip und das Medienende); `setClipReverse`; `moveTrack(trackId, targetIndex)` (Index 0 = vorderste Ebene).
-* **Ton**: live läuft `playbackRate = Transportrate × Tempo` mit `preservesPitch = false` (Tonhöhe folgt dem Tempo, wie im Export); Rückwärts-Clips sind in der Vorschau stumm, werden im Export aber aus einem umgekehrten Puffer gerendert (`AudioSegment.rate/reverse`, `reverseBuffer`). Der Inspector weist darauf hin.
+* **Ton**: die Tonhöhe folgt dem Tempo (Vorschau und Export gleich). Rückwärts laufender Ton wird blockweise gelesen und umgedreht (`reverseStream`), im Export aus einem umgekehrten Puffer.
 * **Export-Video** (`export/videoSources.ts`): Tempo ändert nur die Quellzeit je Frame, der sequenzielle Decoder kommt damit zurecht. Rückwärts verlangt Dekodieren ab dem Keyframe davor; ein Puffer von 12 Frames (`REVERSE_BANK_FRAMES`) macht das deutlich schneller (8 s, 720p, ein einziger Keyframe: 37 s → 8,7 s; vorwärts 3,3 s). Kosten bleiben stark vom GOP-Abstand abhängig.
 * **UI**: Inspector «Geschwindigkeit» (0.5×/1×/2×, Slider mit `coalesce`, «Rückwärts»), Badge am Clip (`2×`, `↺`), gespiegelte Wellenform bei Rückwärts; Spurköpfe mit Pfeilen und Drag am Griff.
 * **File-Handles** (`engine/fileHandles.ts`): Import über `showOpenFilePicker` bzw. Drop (`getAsFileSystemHandle`) legt das Handle in IndexedDB ab (Schlüssel = Asset-ID, nicht in der `.nle.json`). Beim Start und beim Öffnen eines Projekts verknüpft `autoRelink` fehlende Medien über `queryPermission`; beim Öffnen wird bei Bedarf `requestPermission` angefragt, sonst bietet der Relink-Dialog «Gemerkte Dateien öffnen». Name und Grösse müssen passen. Ohne API (Firefox, Safari) oder bei verschobenen Dateien bleibt der Dialog mit Name + Grösse.
@@ -154,9 +170,9 @@ Abhängigkeiten: `mp4-muxer`, `webm-muxer` (MIT), `mediabunny` (MPL-2.0).
 
 ## Anregungen aus anderen Editoren (Master-Uhr, Befehle, Schnittarten, Austausch, Cache)
 Nur Ideen übernommen (kein Fremdcode).
-- **Audio als Master-Uhr** (`engine/clock.ts`, rein): Das Bild folgt `AudioContext.currentTime` (abzüglich `outputLatency`, max. 250 ms) statt `performance.now()`. Die Uhr rechnet mit Zuwächsen; fällt das Audio aus (Kontext suspendiert, > 0,3 s ohne Fortschritt) oder springt es, läuft die Systemuhr bis zum nächsten `rebase`. Ohne laufenden AudioContext Systemuhr. Diagnose: `__nlePlayback.clockSource()`.
-- **Command-Register** (`store/commandCore.ts` rein, `store/commands.ts`): jede Aktion hat ID, Parameter-Schema (Typ, Bereich, erlaubte Werte; unbekannte Felder werden abgelehnt) und optional Kürzel/Alias. Tastatur (`shortcuts.ts`), Tests und `globalThis.__nleCommands.list()/exec(id, params)` laufen über denselben Weg; `exec` liefert JSON (`ok`, `code`: unknown/invalid/disabled/error). Kürzel sind für die Schweizer Tastatur gewählt (keine AltGr-Zeichen).
-- **Roll, Slip, Slide, Drei-Punkt** (`model/trimEdits.ts`, rein; Tests `trimEdits.test.ts`): Werkzeuge R/Y/U in der Timeline (Roll: an der Clip-Kante ziehen; Slip/Slide: im Clip ziehen), Vorschau per Simulation auf einer Kopie des Projekts (zeigt exakt das Ergebnis), ein Undo-Schritt. Tastatur: Strg+←/→ Roll, Strg+Umschalt+←/→ Slip, Alt+Umschalt+←/→ Slide. Alles klemmt auf Nachbarn, Quellreserve (inkl. Tempo/Rückwärts) und Mindestlänge 1 Frame. Drei-Punkt aus dem Quellmonitor: Playhead = Timeline-In (wie bisher), Strg+, = Playhead ist Timeline-Out, Strg+. = gewählten Clip durch den Quellausschnitt ersetzen (genau ein Quellpunkt). Bei vier gesetzten Punkten bestimmt der Quellbereich die Länge (kein automatisches Anpassen des Tempos).
+- **Audio als Master-Uhr** (`engine/clock.ts`, rein): Das Bild folgt `AudioContext.currentTime` (abzüglich `outputLatency`, max. 400 ms) statt `performance.now()`. Die Uhr rechnet mit Zuwächsen; fällt das Audio aus (Kontext suspendiert, > 0,3 s ohne Fortschritt) oder springt es, läuft die Systemuhr bis zum nächsten `rebase`. Ohne laufenden AudioContext Systemuhr. Diagnose: `__nlePlayback.clockSource()`.
+- **Command-Register** (`store/commandCore.ts` rein, `store/commands.ts`): jede Aktion hat ID, Parameter-Schema (Typ, Bereich, erlaubte Werte; unbekannte Felder werden abgelehnt) und optional Kürzel/Alias. Tastatur, Kontextmenüs, Befehlssuche (Strg+Alt+K), Hilfe (F1), Tests und `globalThis.__nleCommands.list()/exec(id, params)` laufen über denselben Weg; `exec` liefert JSON (`ok`, `code`: unknown/invalid/disabled/error).
+- **Slip, Slide, Drei-Punkt** (`model/trimEdits.ts`, rein; Tests `trimEdits.test.ts`): klemmen auf Nachbarn, Quellreserve (inkl. Tempo/Rückwärts) und Mindestlänge 1 Frame.
 - **Austausch** (`model/interchange.ts`, rein): Export-Dialog «Schnittliste». EDL (CMX3600, NON-DROP, eine Datei je Video-/Audio-Spur, Record ab 01:00:00:00, Reel-Namen ≤ 8 Zeichen, Tempo als M2, Dissolve als C+D-Ereignis) und OpenTimelineIO (`.otio`: Clips, Lücken, Transitions, LinearTimeWarp, relative Medienverweise). Nicht übertragen: Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Pegel. Dissolve in der EDL ist eine Näherung (Überblendung beginnt am Schnitt, im Projekt liegt sie zentriert). Nicht gegen ein echtes Schnittprogramm geprüft.
 - **Inhaltsbasierter Cache** (`engine/frameKey.ts`, `frameCache.ts`, rein): Der Schlüssel ist der kanonische Text aller bildbestimmenden Eigenschaften (ohne Frame-Nummer und Clip-IDs; Quellzeit nur bei Video), also ohne Kollisionsrisiko. Vorschau: im Stillstand/Scrubben gerenderte Frames werden als `ImageBitmap` gespeichert (LRU, 192 MB / 160 Frames) und beim erneuten Besuch sofort gezeigt; bei Wiedergabe ist der Cache aus. Er wird bei Relink und Schriftladen geleert (`__nleFrameCache.stats()/clear()`). Export: Ist der Inhalt gleich wie beim Frame davor (Standbild, ruhender Titel), entfallen Dekodieren und Compositing; der Encoder bekommt trotzdem einen Frame. Bei Videomaterial greift das nicht, weil sich die Quellzeit je Frame ändert.
 - **Nicht umgesetzt (offen):** Linear-Light-Compositing, Crash-Journal in IndexedDB, Scopes (Waveform/Vektorskop).

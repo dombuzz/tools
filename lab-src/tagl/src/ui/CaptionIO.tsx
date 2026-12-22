@@ -40,14 +40,14 @@ export function CaptionIO({ compact = false }: { compact?: boolean }) {
   return (
     <span className="caption-io">
       <button className="btn small" title="SRT oder WebVTT als neue Untertitel-Spur laden (bei gewähltem Untertitel: auf dessen Spur)" onClick={() => ref.current?.click()}>
-        Untertitel importieren (.srt/.vtt)
+        Importieren …
       </button>
       <input ref={ref} type="file" accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
       <button className="btn small" disabled={!has} title="Alle Untertitel als SRT exportieren" onClick={() => exportCaptionsFile('srt')}>
-        {compact ? '.srt' : 'Untertitel exportieren (.srt)'}
+        als SRT
       </button>
       <button className="btn small" disabled={!has} title="Alle Untertitel als WebVTT exportieren" onClick={() => exportCaptionsFile('vtt')}>
-        {compact ? '.vtt' : '(.vtt)'}
+        als VTT
       </button>
     </span>
   );

@@ -1,11 +1,21 @@
 import { ThemeMenu } from './ThemeMenu';
 import { CaptionIO } from './CaptionIO';
-import { useRef } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
-import { newProject, openProjectFile, saveProjectFile, setProjectSettings } from '../store/actions';
+import { newProject, pickProjectFile, saveProjectFile, setProjectSettings } from '../store/actions';
 import { FPS_OPTIONS, RESOLUTIONS } from '../model/defaults';
 import { Icon } from './Icon';
+
+/** Verlauf als Menü: mehrere Schritte auf einmal zurück oder vor */
+function history(e: React.MouseEvent, dir: 'past' | 'future') {
+  e.preventDefault();
+  const list = [...useProject.getState()[dir]].reverse().slice(0, 25);
+  if (!list.length) return;
+  const run = (n: number) => () => {
+    for (let i = 0; i < n; i++) useProject.getState()[dir === 'past' ? 'undo' : 'redo']();
+  };
+  useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: list.map((s, i) => ({ label: s.label, run: run(i + 1) })) } });
+}
 
 export function Topbar() {
   const project = useProject((s) => s.project);
@@ -13,7 +23,6 @@ export function Topbar() {
   const showMixer = useUI((s) => s.showMixer);
   const undoLabel = useProject((s) => s.past[s.past.length - 1]?.label);
   const redoLabel = useProject((s) => s.future[s.future.length - 1]?.label);
-  const inputRef = useRef<HTMLInputElement>(null);
   const hasClips = Object.keys(project.clips).length > 0;
   const resKey = `${project.width}x${project.height}`;
   const resOptions = RESOLUTIONS.some((r) => `${r.width}x${r.height}` === resKey)
@@ -23,16 +32,15 @@ export function Topbar() {
   return (
     <header className="topbar">
       <a className="brand" href="/lab/" title="Zurück zum Lab" style={{ textDecoration: 'none' }}>TAGL</a>
-      <input className="project-name" value={project.name} onChange={(e) => setProjectSettings({ name: e.target.value })} title="Projektname" />
+      <input className="project-name" value={project.name} onChange={(e) => setProjectSettings({ name: e.target.value })} title="Projektname" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       {dirty && <span className="dirty" title="Ungespeicherte Änderungen">●</span>}
       <div className="sep" />
-      <button className="icon-btn" title="Neues Projekt" onClick={newProject}><Icon name="plus" /></button>
-      <button className="icon-btn" title="Projekt öffnen (.nle.json)" onClick={() => inputRef.current?.click()}><Icon name="folder" /></button>
-      <input ref={inputRef} type="file" hidden accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void openProjectFile(f); e.target.value = ''; }} />
+      <button className="icon-btn" title="Neues Projekt (Strg+Alt+N)" onClick={newProject}><Icon name="plus" /></button>
+      <button className="icon-btn" title="Projekt öffnen (Strg+O)" onClick={() => void pickProjectFile()}><Icon name="folder" /></button>
       <button className="icon-btn" title="Projekt speichern (Strg+S)" onClick={saveProjectFile}><Icon name="save" /></button>
       <div className="sep" />
-      <button className="icon-btn" disabled={!undoLabel} title={undoLabel ? `Rückgängig: ${undoLabel} (Strg+Z)` : 'Rückgängig'} onClick={() => useProject.getState().undo()}><Icon name="undo" /></button>
-      <button className="icon-btn" disabled={!redoLabel} title={redoLabel ? `Wiederholen: ${redoLabel} (Strg+Umschalt+Z)` : 'Wiederholen'} onClick={() => useProject.getState().redo()}><Icon name="redo" /></button>
+      <button className="icon-btn" disabled={!undoLabel} title={undoLabel ? `Rückgängig: ${undoLabel} (Strg+Z)\nRechtsklick: Verlauf` : 'Rückgängig'} onClick={() => useProject.getState().undo()} onContextMenu={(e) => history(e, 'past')}><Icon name="undo" /></button>
+      <button className="icon-btn" disabled={!redoLabel} title={redoLabel ? `Wiederholen: ${redoLabel} (Strg+Umschalt+Z)` : 'Wiederholen'} onClick={() => useProject.getState().redo()} onContextMenu={(e) => history(e, 'future')}><Icon name="redo" /></button>
       <div className="spacer" />
       <select
         value={resKey}
@@ -52,10 +60,10 @@ export function Topbar() {
         ))}
       </select>
       <CaptionIO compact />
-      <button className={`btn ${showMixer ? 'on' : ''}`} title="Audio-Mixer ein-/ausblenden" onClick={() => useUI.getState().set({ showMixer: !showMixer })}><Icon name="sliders" size={14} /> <span className="lbl">Mixer</span></button>
+      <button className={`btn ${showMixer ? 'on' : ''}`} title="Audio-Mixer (Umschalt+6)" onClick={() => useUI.getState().setFocus(showMixer ? 'source' : 'mixer')}><Icon name="sliders" size={14} /> <span className="lbl">Mixer</span></button>
       <ThemeMenu />
-      <button className="btn primary" title="Exportieren (Strg+E)" onClick={() => useUI.getState().set({ showExport: true })}><Icon name="download" size={14} /> <span className="lbl">Export</span></button>
-      <button className="icon-btn" title="Tastaturkürzel" onClick={() => useUI.getState().set({ showHelp: true })}><Icon name="help" /></button>
+      <button className="btn primary" title="Medien exportieren (Strg+M)" onClick={() => useUI.getState().set({ showExport: true })}><Icon name="download" size={14} /> <span className="lbl">Export</span></button>
+      <button className="icon-btn" title="Tastaturkürzel (F1)" onClick={() => useUI.getState().set({ showHelp: true })}><Icon name="help" /></button>
     </header>
   );
 }

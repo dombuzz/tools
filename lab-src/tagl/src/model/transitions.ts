@@ -32,7 +32,8 @@ export const TRANSITION_LABELS: Record<TransitionKind, string> = {
   dipToBlack: 'Über Schwarz',
 };
 
-export const defaultTransitionFrames = (fps: number) => Math.max(1, Math.round(fps * 0.5));
+/** Standardlänge eines Übergangs: 1 Sekunde (wie in Premiere) */
+export const defaultTransitionFrames = (fps: number) => Math.max(1, Math.round(fps));
 
 /** Kinds, die zwei Clips am Schnitt verbinden. */
 export const isPaired = (k: TransitionKind) => k === 'dissolve' || k === 'dipToBlack';

@@ -14,8 +14,6 @@ export interface Marks {
 
 interface SourceViewerState {
   open: boolean;
-  /** Panel hat den Tastaturfokus – nur dann gelten I/O/J/K/L … im Quellmonitor */
-  focused: boolean;
   activeAssetId: string | null;
   /** ganzzahlig bei Projekt-fps */
   currentFrame: number;
@@ -33,13 +31,12 @@ interface SourceViewerState {
   openRange: (assetId: string, frame: number, inFrame: number, outFrame: number, mode?: RangeMode) => void;
   close: () => void;
   setOpen: (o: boolean) => void;
-  setFocused: (f: boolean) => void;
   setFrame: (f: number) => void;
   setPlaying: (p: boolean, rate?: number) => void;
-  /** `frames` = Länge des Mediums, für die Out-Grenze am Dateiende */
   setIn: (frame: number) => void;
+  /** Out ist exklusiv (Frame nach dem letzten Bild); `frames` = Länge des Mediums als Obergrenze */
   setOut: (frame: number, frames?: number | null) => void;
-  clearMarks: () => void;
+  clearMarks: (which?: 'in' | 'out' | 'both') => void;
   setMode: (m: RangeMode) => void;
   forgetAsset: (assetId: string) => void;
 }
@@ -54,7 +51,6 @@ export const useSourceViewer = create<SourceViewerState>()((set, get) => {
   };
   return {
     open: false,
-    focused: false,
     activeAssetId: null,
     currentFrame: 0,
     inFrame: null,
@@ -72,9 +68,8 @@ export const useSourceViewer = create<SourceViewerState>()((set, get) => {
       const m: Marks = { inFrame, outFrame };
       set((s) => ({ open: true, activeAssetId: assetId, ...m, marks: { ...s.marks, [assetId]: m }, isPlaying: false, rate: 1, currentFrame: Math.max(0, Math.round(frame)), ...(mode ? { mode } : {}) }));
     },
-    close: () => set({ open: false, focused: false, isPlaying: false }),
-    setOpen: (open) => set(open ? { open } : { open, focused: false, isPlaying: false }),
-    setFocused: (focused) => set({ focused }),
+    close: () => set({ open: false, isPlaying: false }),
+    setOpen: (open) => set(open ? { open } : { open, isPlaying: false }),
     setFrame: (f) => set({ currentFrame: Math.max(0, Math.round(f)) }),
     setPlaying: (isPlaying, rate) => set({ isPlaying, ...(rate !== undefined ? { rate } : {}) }),
     // In nach Out (oder umgekehrt) macht die Gegenmarke ungültig – wie in gängigen Schnittprogrammen
@@ -85,11 +80,10 @@ export const useSourceViewer = create<SourceViewerState>()((set, get) => {
     },
     setOut: (frame, frames) => {
       const { inFrame } = get();
-      let outFrame = Math.max(0, Math.round(frame));
-      if (frames && outFrame >= frames - 1) outFrame = frames; // letzter Frame → Ende des Mediums
+      const outFrame = Math.max(1, Math.min(Math.round(frame), frames ?? Infinity));
       writeMarks({ inFrame: inFrame !== null && inFrame >= outFrame ? null : inFrame, outFrame });
     },
-    clearMarks: () => writeMarks(NONE),
+    clearMarks: (which = 'both') => writeMarks({ inFrame: which === 'out' ? get().inFrame : null, outFrame: which === 'in' ? get().outFrame : null }),
     setMode: (mode) => set({ mode }),
     forgetAsset: (assetId) =>
       set((s) => {

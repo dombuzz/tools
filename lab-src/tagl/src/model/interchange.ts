@@ -3,13 +3,14 @@
  *
  * EDL ist spurweise (eine Datei je Spur, ein Kanalpaar): Reel-Namen sind auf 8 Zeichen gekürzte, eindeutige
  * Dateinamen; Record-Timecode beginnt bei `startHour` (Standard 01:00:00:00, Schnittplatz-Konvention).
- * Nicht übertragen: Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Blend-Modi, Lautstärke.
+ * Nicht übertragen: deaktivierte Clips, Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Blend-Modi, Lautstärke.
  * Tempo wird als M2-Zeile (negativ = rückwärts) geschrieben, Überblendungen als `D`-Ereignis.
  */
 import type { Asset, Clip, MediaClip, Project, Track } from './types';
 import { clipEnd } from './ops';
 import { clipReverse, clipSpeed } from './clipTime';
 import { framesToTimecode } from './timecode';
+import { isVisualTrack } from './tracks';
 
 export type EdlTrackKind = 'V' | 'A';
 
@@ -24,6 +25,8 @@ export interface EdlFile {
   skipped: number;
 }
 
+/** Bildspur (Video/Grafik) oder Tonspur? Grafikspuren nehmen auch Videos auf und zählen darum mit. */
+const edlKind = (t: Track): EdlTrackKind | null => (t.kind === 'audio' ? 'A' : isVisualTrack(t.kind) ? 'V' : null);
 const isMediaClip = (c: Clip): c is MediaClip => c.kind === 'video' || c.kind === 'audio' || c.kind === 'image';
 
 export function safeFileName(name: string, fallback = 'projekt'): string {
@@ -62,10 +65,10 @@ export function sourceRange(c: MediaClip): { in: number; out: number } {
  */
 export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour?: number; title?: string } = {}): EdlFile | null {
   const track = p.tracks.find((t) => t.id === trackId);
-  if (!track || (track.kind !== 'video' && track.kind !== 'audio')) return null;
-  const kind: EdlTrackKind = track.kind === 'audio' ? 'A' : 'V';
+  const kind = track && edlKind(track);
+  if (!track || !kind) return null;
   const clips = Object.values(p.clips).filter((c) => c.trackId === trackId).sort((a, b) => a.start - b.start);
-  const media = clips.filter(isMediaClip).filter((c) => (kind === 'A' ? c.kind === 'audio' : c.kind !== 'audio'));
+  const media = clips.filter(isMediaClip).filter((c) => !c.disabled && (kind === 'A' ? c.kind === 'audio' : c.kind !== 'audio'));
   const skipped = clips.length - media.length;
   const fps = Math.round(p.fps);
   const offset = Math.max(0, Math.round(opts.startHour ?? 1)) * 3600 * fps;
@@ -110,7 +113,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
 /** Eine EDL je Video-/Audio-Spur, die übertragbare Clips enthält. */
 export function exportEdls(p: Project, opts: { startHour?: number } = {}): EdlFile[] {
   return p.tracks
-    .filter((t: Track) => t.kind === 'video' || t.kind === 'audio')
+    .filter((t) => edlKind(t) !== null)
     .map((t) => exportEdlForTrack(p, t.id, opts))
     .filter((f): f is EdlFile => !!f && f.events > 0);
 }
@@ -131,7 +134,7 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
   let skipped = 0;
   const tracks: unknown[] = [];
   for (const t of [...p.tracks].reverse()) {
-    if (t.kind !== 'video' && t.kind !== 'audio') {
+    if (!edlKind(t)) {
       skipped += Object.values(p.clips).filter((c) => c.trackId === t.id).length;
       continue;
     }
@@ -175,6 +178,7 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
             }
           : { OTIO_SCHEMA: 'MissingReference.1', name: '', available_range: null, metadata: {} },
         effects,
+        enabled: !c.disabled,
         markers: [],
         metadata: { nle: { clipId: c.id, speed, reverse: rev, timelineStart: c.start, timelineDuration: c.duration } },
       });
@@ -188,7 +192,10 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
     OTIO_SCHEMA: 'Timeline.1',
     name: p.name || 'Projekt',
     global_start_time: rt(0, fps),
-    tracks: { OTIO_SCHEMA: 'Stack.1', name: 'tracks', children: tracks, source_range: null, effects: [], markers: [], metadata: {} },
+    tracks: {
+      OTIO_SCHEMA: 'Stack.1', name: 'tracks', children: tracks, source_range: null, effects: [], metadata: {},
+      markers: (p.markers ?? []).map((m) => ({ OTIO_SCHEMA: 'Marker.2', name: m.name, comment: m.note ?? '', color: (m.color ?? 'green').toUpperCase(), marked_range: range(m.frame, 1, fps), metadata: {} })),
+    },
     metadata: { nle: { width: p.width, height: p.height, fps } },
   };
   return { filename: `${safeFileName(p.name)}.otio`, text: JSON.stringify(doc, null, 2), tracks: tracks.length, clips: clipCount, skipped };

@@ -45,7 +45,7 @@ export interface AudioSource {
   srcSeconds: number;
   /** Tempo des Clips (Faktor) */
   rate: number;
-  /** Rückwärts: Vorschau stumm, Export rendert den Ton rückwärts */
+  /** Ton läuft rückwärts */
   reverse: boolean;
   /** Spur, deren Kanalzug (EQ → Pan → Spur-Gain) den Clip aufnimmt */
   trackId: string;
@@ -80,6 +80,9 @@ export function resolveTransform(c: Clip, local: number): Transform {
     opacity: evalKeyframes(k.opacity, local, t.opacity),
   };
 }
+
+/** Clip-Pegel (linear) an einer Stelle: Keyframes, sonst der feste Wert */
+export const resolveGain = (c: Clip, local: number): number => Math.max(0, evalKeyframes(c.keyframes.gain, local, c.gain));
 
 export function fadeFactor(local: number, duration: number, fadeIn: number, fadeOut: number): number {
   let f = 1;
@@ -122,6 +125,7 @@ export function makeEvaluator(p: Project): (frame: number) => FrameState {
   const idx = buildAdjacency(p);
   const byTrack = new Map<string, Clip[]>();
   for (const c of Object.values(p.clips)) {
+    if (c.disabled) continue;
     const l = byTrack.get(c.trackId);
     if (l) l.push(c); else byTrack.set(c.trackId, [c]);
   }
@@ -144,7 +148,7 @@ export function makeEvaluator(p: Project): (frame: number) => FrameState {
 
 export function evaluateFrame(p: Project, frame: number): FrameState {
   const active = new Map<string, Clip>(); // trackId -> aktiver Clip (Spuren sind überlappungsfrei)
-  for (const c of Object.values(p.clips)) if (c.start <= frame && frame < clipEnd(c)) active.set(c.trackId, c);
+  for (const c of Object.values(p.clips)) if (!c.disabled && c.start <= frame && frame < clipEnd(c)) active.set(c.trackId, c);
   return evaluateWith(p, frame, buildAdjacency(p), active);
 }
 
@@ -159,6 +163,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
    * `mix` = Überblend-Gewichte für Bild (alpha) und Ton (gain).
    */
   const emit = (c: Clip, t: (typeof p.tracks)[number], local: number, alpha: number, audioMix: number, ghost: boolean) => {
+    if (c.disabled) return; // deaktivierter Überblend-Partner
     const inside = local >= 0 && local < c.duration;
     const fade = inside ? fadeFactor(local, c.duration, c.fadeIn, c.fadeOut) * edgeFactor(c, local, idx) : 1;
 
@@ -207,7 +212,8 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
       });
     }
 
-    if (c.kind === 'video' || c.kind === 'audio') {
+    // Reine Bild-Clips (Pegel 0, Ton liegt als eigener Clip auf der Tonspur) tragen nichts zum Ton bei
+    if (c.kind === 'audio' || (c.kind === 'video' && (c.gain > 0 || c.keyframes.gain))) {
       const pos = sourceFrame(c, local) / p.fps; // Quellposition des Frames (Bildzeit)
       const dur = p.assets[c.assetId]?.duration;
       const hasMaterial = pos >= 0 && (!dur || pos < dur); // Partner ohne Quellmaterial bleiben stumm
@@ -220,7 +226,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
           srcSeconds: src,
           rate: clipSpeed(c),
           reverse: clipReverse(c),
-          gain: c.gain * fade * audioMix,
+          gain: resolveGain(c, Math.max(0, Math.min(local, c.duration - 1))) * fade * audioMix,
         });
       }
     }

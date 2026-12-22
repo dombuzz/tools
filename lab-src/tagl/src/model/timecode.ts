@@ -33,3 +33,18 @@ export function parseTimecode(input: string, fps: number): number | null {
   const [ff = 0, ss = 0, mm = 0, hh = 0] = nums;
   return ((hh * 60 + mm) * 60 + ss) * nf + ff;
 }
+
+/**
+ * Eingabe wie in Premiere: ohne Trenner zählen die Ziffern von rechts als FF, SS, MM, HH (1205 = 12 s 5 Frames; bis zwei
+ * Ziffern = Frames, dürfen grösser als die Bildrate sein). «+12» / «-100» gilt ab `from`. null = nicht lesbar.
+ */
+export function parseTimecodeInput(input: string, fps: number, from = 0): number | null {
+  const str = input.trim().replace(/^−/, '-');
+  const rel = /^[+-]/.test(str);
+  const body = rel ? str.slice(1).trim() : str;
+  let f: number | null;
+  if (/^\d{3,8}$/.test(body)) f = parseTimecode(body.padStart(8, '0').match(/../g)!.join(':'), fps);
+  else f = parseTimecode(body, fps);
+  if (f === null) return null;
+  return rel ? Math.max(0, from + (str[0] === '-' ? -f : f)) : f;
+}

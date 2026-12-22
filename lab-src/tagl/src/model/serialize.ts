@@ -1,4 +1,5 @@
 import { normalizeGroup, normalizeGroups } from './groups';
+import { normalizeMarks } from './markers';
 import { normalizeCaptionStyle } from './captions';
 import { normalizeKeyframes } from './keyframes';
 import { normalizeClipLook, normalizeLuts } from './color';
@@ -48,6 +49,8 @@ export function parseProject(text: string): Project {
     t.locked ??= false;
     t.solo ??= false;
     t.gain ??= 1;
+    if (typeof t.target !== 'boolean') delete t.target;
+    if (t.syncLock !== false) delete t.syncLock;
     Object.assign(t, normalizeTrackMix(t));
     if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
     else delete t.caption;
@@ -59,6 +62,8 @@ export function parseProject(text: string): Project {
     c.keyframes ??= {};
     normalizeKeyframes(c.keyframes);
     if (typeof c.link !== 'string' || !c.link) delete c.link;
+    if (typeof c.group !== 'string' || !c.group) delete c.group;
+    if (c.disabled !== true) delete c.disabled;
     c.srcIn ??= 0;
     if (c.kind === 'video' || c.kind === 'audio') {
       c.speed = normalizeSpeed(c.speed);
@@ -83,6 +88,7 @@ export function parseProject(text: string): Project {
   if (p.groups && typeof p.groups === 'object') for (const [id, g] of Object.entries(p.groups)) p.groups[id] = normalizeGroup({ ...(g as any), id });
   else delete p.groups;
   normalizeGroups(p);
+  normalizeMarks(p);
   p.master = { gain: clampTrackGain((p.master as any)?.gain ?? 1) };
   pruneTransitions(p);
   return p;

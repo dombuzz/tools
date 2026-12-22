@@ -1,81 +1,101 @@
 import { useEffect } from 'react';
 import { useUI } from './uiStore';
 import { commands } from './commands';
-import { keyString } from './commandCore';
-import { handleSourceKey, SOURCE_SHORTCUTS } from './sourceActions';
+import { keyCandidates } from './keys';
 
-export const SHORTCUTS: { keys: string; action: string }[] = [
-  { keys: 'Strg+K', action: 'Befehlspalette: jeden Befehl suchen und ausführen' },
-  { keys: '?', action: 'Diese Hilfe öffnen' },
-  { keys: 'Leertaste', action: 'Wiedergabe / Pause' },
-  { keys: '← / →', action: 'Ein Frame zurück / vor (Umschalt: 10 Frames)' },
-  { keys: 'J / K / L', action: 'Rückwärts / Pause / Vorwärts – L bzw. J mehrfach: 1x → 2x → 4x' },
-  { keys: '↑ / ↓', action: 'Zum vorigen / nächsten Schnittpunkt' },
-  { keys: 'Pos1 / Ende', action: 'Zum Anfang / Ende' },
-  { keys: 'S', action: 'Clips am Playhead teilen' },
-  { keys: 'V / C', action: 'Auswahl- / Rasierklingen-Werkzeug' },
-  { keys: 'R / Y / U', action: 'Roll- / Slip- / Slide-Werkzeug (an der Kante bzw. im Clip ziehen)' },
-  { keys: 'Strg+← / →', action: 'Roll am Ende des gewählten Clips: −1 / +1 Frame' },
-  { keys: 'Strg+Umschalt+← / →  ·  Alt+Umschalt+← / →', action: 'Slip −1 / +1 Frame · Slide −1 / +1 Frame des gewählten Clips' },
-  { keys: 'Strg+, / Strg+.', action: 'Drei-Punkt-Schnitt: Playhead = Timeline-Out · gewählten Clip durch Quelle ersetzen' },
-  { keys: 'Entf / Rück', action: 'Auswahl löschen (Umschalt: Ripple-Löschen, Lücke schliesst sich)' },
-  { keys: 'T', action: 'Standard-Übergang (Cross-Dissolve) an Schnitt der Auswahl / am Playhead' },
-  { keys: 'F', action: 'Timeline folgt dem Playhead an/aus' },
-  { keys: 'Strg+D', action: 'Auswahl duplizieren' },
-  { keys: 'Strg+A', action: 'Alle Clips auswählen' },
-  { keys: 'Strg+Z / Strg+Umschalt+Z', action: 'Rückgängig / Wiederholen' },
-  { keys: '+ / −  ·  \\', action: 'Timeline zoomen · alles anzeigen' },
-  { keys: 'Strg+Mausrad', action: 'Zoom um den Mauszeiger' },
-  { keys: 'N', action: 'Magnetisches Einrasten an/aus (Alt beim Ziehen: temporär aus)' },
-  { keys: 'Umschalt+L', action: 'Schleife an/aus' },
-  { keys: 'Strg+S · Strg+E', action: 'Projekt speichern · Export' },
-  ...SOURCE_SHORTCUTS,
+/** Mausgesten für die Hilfe (die Tastenkürzel stehen im Befehlsregister) */
+export const MOUSE_HELP: { keys: string; action: string }[] = [
+  { keys: 'Clip ziehen', action: 'Verschieben, überschreibt am Ziel' },
+  { keys: 'Strg + ziehen', action: 'Einfügen: Folgendes rückt auf allen Spuren mit Sync-Sperre nach hinten (Strg schon beim Anfassen: Lücke am Ursprung schliesst sich)' },
+  { keys: 'Strg+Alt + ziehen', action: 'Umordnen: herausnehmen und einfügen, nur auf den betroffenen Spuren' },
+  { keys: 'Alt + ziehen', action: 'Kopie ablegen' },
+  { keys: 'Alt + Medium auf Clip', action: 'Inhalt ersetzen, Position, Länge und Effekte bleiben' },
+  { keys: 'Umschalt + ziehen', action: 'Zeitposition halten, nur die Spur wechseln' },
+  { keys: 'Leerfläche ziehen', action: 'Rahmenauswahl (Umschalt: zur Auswahl hinzufügen)' },
+  { keys: 'Umschalt + Klick', action: 'Clip zur Auswahl hinzufügen/entfernen' },
+  { keys: 'Alt + Klick', action: 'Nur Bild oder nur Ton eines verknüpften Clips wählen' },
+  { keys: 'Kante ziehen', action: 'Trimmen (Lücke bleibt) · mit Strg: Ripple, direkt auf dem Schnitt: Rollen' },
+  { keys: 'Klick auf Kante', action: 'Schnittpunkt wählen, danach Strg+Pfeile, E, Strg+D' },
+  { keys: 'Klick auf Lücke', action: 'Lücke wählen, Entf schliesst sie' },
+  { keys: 'Doppelklick auf Clip', action: 'Ausschnitt im Quellmonitor öffnen' },
+  { keys: 'Rechtsklick', action: 'Menü zu Clip, Lücke, Spur, Zeitleiste oder Monitor' },
+  { keys: 'Mausrad', action: 'Waagrecht scrollen · Strg: senkrecht · Alt: zoomen' },
+  { keys: 'Pegellinie ziehen', action: 'Lautstärke des Clips · Strg+Klick oder Zeichenstift: Keyframe' },
+  { keys: 'Deckkraftlinie ziehen', action: 'dasselbe bei Bild-Clips; sichtbar mit dem Zeichenstift oder auf hohen Spuren (Umschalt+=)' },
 ];
 
+/** Texteingabe? Regler, Häkchen und Farbfelder blockieren die Kürzel nicht. */
 function isTyping(t: EventTarget | null) {
   const el = t as HTMLElement | null;
-  if (!el) return false;
-  const tag = el.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  if (!el || !el.tagName) return false;
+  if (el.tagName === 'INPUT') return !['range', 'checkbox', 'radio', 'button', 'color', 'file'].includes((el as HTMLInputElement).type);
+  return el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
 }
+const modalOpen = () => {
+  const u = useUI.getState();
+  return !!u.dialog || u.showExport || u.showHelp || u.showPalette;
+};
+const HOLD_ONCE = new Set(['transport.toggle', 'transport.shuttleL', 'transport.shuttleJ', 'transport.shuttleK', 'transport.slowL', 'transport.slowJ', 'panel.maximize']);
 
 export function useShortcuts() {
   useEffect(() => {
+    let kHeld = false;
+    let byPointer = false;
     const down = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      const typing = isTyping(e.target);
       const lower = e.key.toLowerCase();
+      // Alt allein öffnet in Windows-Browsern die Menüleiste und nähme der Timeline den Fokus weg
+      if (e.key === 'Alt' && !isTyping(e.target)) return e.preventDefault();
+      if (isTyping(e.target)) {
+        // In Textfeldern gehört die Tastatur dem Feld; nur Speichern bleibt global
+        if (!((e.ctrlKey || e.metaKey) && !e.altKey && lower === 's')) return;
+      }
+      if (modalOpen()) return;
+      byPointer = false;
+      // Mit Tab angesteuerte Regler behalten ihre Pfeiltasten
+      if ((e.target as HTMLInputElement).type === 'range' && /^(Arrow|Home|End|Page)/.test(e.key) && !e.ctrlKey && !e.altKey) return;
 
-      // Eingabefelder: nur Strg-Kombinationen für Speichern/Export zulassen
-      if (typing && !(mod && (lower === 's' || lower === 'e'))) return;
-
-      // Quellmonitor mit Fokus: I/O/J/K/L/Pfeile/Space/,/. gehören ihm
-      if (handleSourceKey(e)) {
+      if (lower === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) kHeld = true;
+      // K halten und L/J tippen: Einzelbild, halten: Zeitlupe
+      if (kHeld && (lower === 'l' || lower === 'j') && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
+        commands.exec(lower === 'l' ? 'transport.frameForward' : 'transport.frameBack');
         return;
       }
-
-      // Gedrückt gehaltene J/K/L/Leertaste dürfen die Geschwindigkeit nicht hochzählen
-      if (e.repeat && (lower === 'j' || lower === 'k' || lower === 'l' || e.key === ' ') && !mod) {
+      for (const k of keyCandidates(e)) {
+        const cmd = commands.byKey(k);
+        if (!cmd) continue;
         e.preventDefault();
+        if (e.repeat && HOLD_ONCE.has(cmd.id)) return; // gehaltene Taste zählt die Geschwindigkeit nicht hoch
+        const r = commands.exec(cmd.id);
+        if (!r.ok && r.code === 'error') useUI.getState().toast(r.error, 'error');
         return;
       }
-
-      const cmd = commands.byKey(keyString(e));
-      if (!cmd) return;
-      e.preventDefault();
-      const r = commands.exec(cmd.id);
-      if (!r.ok && r.code === 'error') useUI.getState().toast(r.error, 'error');
     };
-    // Leertaste löst bei fokussierten Buttons sonst beim Loslassen einen Klick aus
     const up = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k') kHeld = false;
+      if (e.key === 'Alt' && !isTyping(e.target)) e.preventDefault();
+      // Leertaste löst bei fokussierten Knöpfen sonst beim Loslassen einen Klick aus
       if (e.key === ' ' && !isTyping(e.target)) e.preventDefault();
     };
+    // Regler und Auswahllisten geben den Fokus nach der Bedienung ab, damit Leertaste und Kürzel sofort wieder greifen
+    const release = (e: Event) => {
+      if (!byPointer) return;
+      const el = e.target as HTMLElement;
+      if (el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && ['range', 'checkbox', 'radio', 'color'].includes(el.type))) setTimeout(() => el.blur(), 0);
+    };
+    const blurWin = () => (kHeld = false);
+    const pointer = () => (byPointer = true);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', blurWin);
+    document.addEventListener('change', release);
+    window.addEventListener('pointerdown', pointer, true);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blurWin);
+      document.removeEventListener('change', release);
+      window.removeEventListener('pointerdown', pointer, true);
     };
   }, []);
 }

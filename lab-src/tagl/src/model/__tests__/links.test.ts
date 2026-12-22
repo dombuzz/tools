@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from '../defaults';
-import { addVideoWithAudio, expandLinks, linkedPartners, pruneLinks, relinkCopies } from '../links';
+import { expandLinks, linkedPartners, pruneLinks, relinkCopies } from '../links';
+import { addVideoWithAudio } from '../sequence';
 import { deleteClips, splitClip, duplicateClips } from '../ops';
 import { parseProject, serializeProject } from '../serialize';
 import type { Asset, Project } from '../types';

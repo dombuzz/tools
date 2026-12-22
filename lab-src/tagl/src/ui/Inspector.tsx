@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { DEFAULT_CAPTION_STYLE, captionIssues, normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
+import { audioPlayer } from '../engine/audioPlayer';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
 import { BLEND_MODES, FX_RANGES, fxIsNeutral, normalizeBlend, resolveFx } from '../model/color';
@@ -7,26 +8,29 @@ import { detectWebGL2 } from '../engine/gl/glCompositor';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
 import { useTransport } from '../store/transportStore';
-import { resolveTransform } from '../engine/evaluate';
+import { resolveGain, resolveTransform } from '../engine/evaluate';
 import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
-import type { AnimProp, Clip, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
-import { maxTransitionFrames, neighbors } from '../model/transitions';
-import { assignTrackGroupAction, setGroupAction, ungroupAction, addCaptionAtPlayhead, setCaptionStyle, setCaptionText, setCaptionTime, splitAtFrame, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, deleteSelection, duplicateSelection, unlinkSelection, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
+import { defaultTransitionFrames, maxTransitionFrames, neighbors } from '../model/transitions';
+import { assignTrackGroupAction, setGroupAction, ungroupAction, addCaptionAtPlayhead, setCaptionStyle, setCaptionText, setCaptionTime, splitAtFrame, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
+import { hasEmbeddedAudio } from '../model/links';
+import { dbOf, gainOf } from '../model/level';
+import { commands } from '../store/commands';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, sourceSpan } from '../model/clipTime';
 import { framesToSeconds, secondsToFrames } from '../model/timecode';
 import { CurveEditor } from './CurveEditor';
+import { Panel } from './Panel';
 import { LowerThirdPanel } from './LowerThirdPanel';
 import { CheckRow, ColorRow, PropRow, Section, SelectRow, TextRow } from './fields';
 
-const dB = (g: number) => (g <= 0.0001 ? '-∞ dB' : `${(20 * Math.log10(g)).toFixed(1)} dB`);
-
-function TransformSection({ clip }: { clip: Clip }) {
+/** Position des Playheads im Clip und die Keyframe-Knöpfe seiner Eigenschaften */
+function useKeyed(clip: Clip) {
   const frame = useTransport((s) => s.frame);
   const local = Math.max(0, Math.min(clip.duration, frame - clip.start));
   const curveProp = useUI((s) => s.curveProp);
-  const tf = resolveTransform(clip, local);
-  const kf = (prop: AnimProp) => ({
+  const kf = (prop: KeyProp) => ({
     has: !!clip.keyframes[prop]?.length,
     atHead: hasKeyframeAt(clip.keyframes, prop, local),
     onToggle: () => toggleKeyframe(clip.id, prop),
@@ -37,6 +41,12 @@ function TransformSection({ clip }: { clip: Clip }) {
     curveActive: curveProp === prop,
     onCurve: () => useUI.getState().set({ curveProp: curveProp === prop ? null : prop }),
   });
+  return { local, kf };
+}
+
+function TransformSection({ clip }: { clip: Clip }) {
+  const { local, kf } = useKeyed(clip);
+  const tf = resolveTransform(clip, local);
   const set = (prop: AnimProp) => (v: number) => setTransform(clip.id, { [prop]: v });
   if (clip.kind === 'audio') return null;
   return (
@@ -46,21 +56,22 @@ function TransformSection({ clip }: { clip: Clip }) {
       <PropRow label="Skalierung" value={tf.scale * 100} min={1} max={800} sliderMax={300} unit="%" reset={100} onChange={(v) => set('scale')(v / 100)} keyed={kf('scale')} />
       <PropRow label="Rotation" value={tf.rotation} min={-360} max={360} unit="°" reset={0} onChange={set('rotation')} keyed={kf('rotation')} />
       <PropRow label="Deckkraft" value={tf.opacity * 100} min={0} max={100} unit="%" reset={100} onChange={(v) => set('opacity')(v / 100)} keyed={kf('opacity')} />
-      <CurveSection clip={clip} local={local} />
+      <CurveSection clip={clip} local={local} only="look" />
     </Section>
   );
 }
 
 /** Bézier-Editor für das Segment der gewählten Eigenschaft, das den Playhead enthält (vor dem ersten/hinter dem letzten: erstes/letztes Segment). */
-function CurveSection({ clip, local }: { clip: Clip; local: number }) {
-  const prop = useUI((s) => s.curveProp);
+function CurveSection({ clip, local, only }: { clip: Clip; local: number; only: 'look' | 'gain' }) {
+  const sel = useUI((s) => s.curveProp);
+  const prop = sel && (sel === 'gain') === (only === 'gain') ? sel : null;
   const arr = prop ? clip.keyframes[prop] : undefined;
   if (!prop || !arr || arr.length < 2) return null;
   let i = arr.findLastIndex((k) => k.t <= local);
   i = Math.max(0, Math.min(arr.length - 2, i));
   const a = arr[i];
   const b = arr[i + 1];
-  const label = { x: 'Position X', y: 'Position Y', scale: 'Skalierung', rotation: 'Rotation', opacity: 'Deckkraft' }[prop];
+  const label = { x: 'Position X', y: 'Position Y', scale: 'Skalierung', rotation: 'Rotation', opacity: 'Deckkraft', gain: 'Pegel' }[prop];
   return (
     <div className="curve-section">
       <div className="curve-title">
@@ -83,12 +94,9 @@ function FadeSection({ clip }: { clip: Clip }) {
         onChange={(v) => updateClip(clip.id, (c) => void (c.fadeIn = Math.min(c.duration, secondsToFrames(v, fps))), `fi:${clip.id}`)} />
       <PropRow label="Ausblenden" value={framesToSeconds(clip.fadeOut, fps)} min={0} max={maxS} step={0.04} decimals={2} unit="s" reset={0} sliderMax={Math.min(maxS, 5)}
         onChange={(v) => updateClip(clip.id, (c) => void (c.fadeOut = Math.min(c.duration, secondsToFrames(v, fps))), `fo:${clip.id}`)} />
-      <div className="field-row">
-        <label />
-        <button className="btn small" onClick={crossfadeSelected} title="Setzt Aus-/Einblendung passend zur Überlappung mit einem Clip auf einer anderen Spur">
-          Crossfade mit überlappendem Clip
-        </button>
-      </div>
+      <button className="btn small" onClick={crossfadeSelected} title="Setzt Aus-/Einblendung passend zur Überlappung mit einem Clip auf einer anderen Spur">
+        Crossfade mit überlappendem Clip
+      </button>
     </Section>
   );
 }
@@ -120,7 +128,7 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
         options={options}
         onChange={(v) => {
           if (v === 'none') setClipTransition(clip.id, side, null);
-          else setClipTransition(clip.id, side, { kind: v, duration: t?.duration ?? Math.max(1, Math.round(fps * 0.5)) });
+          else setClipTransition(clip.id, side, { kind: v, duration: t?.duration ?? defaultTransitionFrames(fps) });
         }}
       />
       {t && (
@@ -141,9 +149,9 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
 }
 
 function TransitionSection({ clip }: { clip: Clip }) {
-  if (clip.kind === 'text' || clip.kind === 'lowerThird') return null; // Einblender haben eigene Animation
+  if (clip.kind === 'caption') return null;
   return (
-    <Section title="Übergänge (T = Standard)">
+    <Section title={`Übergänge (${clip.kind === 'audio' ? 'Strg+Umschalt+D' : 'Strg+D'} = Standard)`}>
       <TransitionRow clip={clip} side="in" />
       <TransitionRow clip={clip} side="out" />
     </Section>
@@ -162,19 +170,20 @@ function SpeedSection({ clip }: { clip: Clip }) {
     <Section title="Geschwindigkeit">
       <div className="speed-presets">
         {SPEED_PRESETS.map((v) => (
-          <button key={v} className={`btn small ${Math.abs(speed - v) < 1e-9 ? 'primary' : ''}`} onClick={() => setClipSpeed(clip.id, v)} title={`Tempo ${v}×`}>
-            {v}×
+          <button key={v} className={`btn small ${Math.abs(speed - v) < 1e-9 ? 'primary' : ''}`} onClick={() => setClipSpeed(clip.id, v)} title={`Tempo ${v * 100} %`}>
+            {v * 100} %
           </button>
         ))}
+        <button className="btn small" onClick={() => commands.exec('clip.speed')} title="Geschwindigkeit/Dauer mit Nachrücken der folgenden Clips (Strg+R)">Dauer …</button>
       </div>
-      <PropRow label="Tempo" value={speed} min={SPEED_MIN} max={SPEED_MAX} step={0.05} decimals={2} unit="×" reset={1} onChange={(v) => setClipSpeed(clip.id, v, `speed:${clip.id}`)} />
+      <PropRow label="Tempo" value={speed * 100} min={SPEED_MIN * 100} max={SPEED_MAX * 100} sliderMax={400} step={5} decimals={1} unit="%" reset={100} onChange={(v) => setClipSpeed(clip.id, v / 100, `speed:${clip.id}`)} />
       <CheckRow label="Rückwärts" checked={rev} onChange={(v) => setClipReverse(clip.id, v)} />
       <p className="hint">
         Länge {framesToSeconds(clip.duration, fps).toFixed(2)} s · Quelle {framesToSeconds(sourceSpan(clip), fps).toFixed(2)} s
         {speed !== 1 && hasSound ? ' · Tonhöhe folgt dem Tempo' : ''}
       </p>
-      {rev && hasSound && (
-        <p className="hint warn">Rückwärts: Ton ist in der Vorschau stumm, der Export enthält ihn rückwärts.</p>
+      {rev && clip.kind === 'audio' && !audioPlayer.handles(clip.assetId) && (
+        <p className="hint warn">Dieser Ton lässt sich im Browser nicht stückweise lesen: rückwärts ist er in der Vorschau nicht zu hören, der Export enthält ihn.</p>
       )}
     </Section>
   );
@@ -256,7 +265,7 @@ function CaptionPanel({ clip }: { clip: Clip & { kind: 'caption' } }) {
         </div>
         <div className="cue-list">
           {cues.map((c) => (
-            <div key={c.id} className={`cue-item ${c.id === clip.id ? 'on' : ''}`} onClick={() => { useUI.getState().set({ selection: [c.id] }); engine.seek(c.start); }}>
+            <div key={c.id} className={`cue-item ${c.id === clip.id ? 'on' : ''}`} onClick={() => { useUI.getState().select([c.id]); engine.seek(c.start); }}>
               <span className="tc">{framesToTimecode(c.start, fps)}</span>
               <span className="tx">{c.kind === 'caption' ? c.caption.text.replace(/\n/g, ' ⏎ ') : ''}</span>
               {c.kind === 'caption' && captionIssues(c.caption.text, c.duration, fps).length > 0 && <span className="cue-warn" title={captionIssues(c.caption.text, c.duration, fps).map((i) => i.text).join('\n')}>⚠</span>}
@@ -287,7 +296,7 @@ function GroupsSection() {
   const groups = useProject((s) => s.project.groups);
   const tracks = useProject((s) => s.project.tracks);
   const list = Object.values(groups ?? {});
-  if (!list.length) return <p className="hint">Spurgruppen: im Spurkopf «Gruppe» wählen, um Spuren zu bündeln.</p>;
+  if (!list.length) return <p className="hint">Spurgruppen: im Spurmenü (⋯) eine Gruppe anlegen, um Spuren isoliert zu rendern.</p>;
   return (
     <Section title="Spurgruppen">
       {list.map((g) => (
@@ -309,10 +318,16 @@ function GroupsSection() {
 }
 
 function AudioSection({ clip }: { clip: Clip }) {
-  if (clip.kind !== 'video' && clip.kind !== 'audio') return null;
+  const { local, kf } = useKeyed(clip);
+  const old = clip.kind === 'video' && hasEmbeddedAudio(clip);
+  if (clip.kind !== 'audio' && !old) return null; // reine Bild-Clips: der Ton liegt im verknüpften Clip
+  const g = resolveGain(clip, local);
   return (
     <Section title="Audio">
-      <PropRow label={`Pegel (${dB(clip.gain)})`} value={clip.gain * 100} min={0} max={200} unit="%" reset={100} onChange={(v) => updateClip(clip.id, (c) => void (c.gain = v / 100), `gain:${clip.id}`)} />
+      <PropRow label="Pegel" value={Math.max(-96, dbOf(g))} min={-96} max={15} sliderMin={-48} step={0.1} decimals={1} unit="dB" reset={0} onChange={(v) => setGainAtHead(clip.id, gainOf(v))} keyed={kf('gain')} />
+      <CurveSection clip={clip} local={local} only="gain" />
+      <button className="btn small" onClick={() => commands.exec('clip.gain')} title="Verstärkung einstellen, anpassen oder normalisieren (G)">Verstärkung …</button>{' '}
+      {old && <button className="btn small" onClick={() => void detachAudio([clip.id])}>Ton auf eigene Spur legen</button>}
     </Section>
   );
 }
@@ -339,8 +354,29 @@ function TextSection({ clip }: { clip: Clip & { kind: 'text' } }) {
   );
 }
 
+/** Gewählter Schnittpunkt: Trimmart und Frame-Schritte */
+function EdgePanel() {
+  const edges = useUI((s) => s.edges);
+  if (!edges) return null;
+  const names = { trim: 'Trimmen (Lücke bleibt)', ripple: 'Ripple (Folgendes rückt mit)', roll: 'Rollen (beide Seiten)' } as const;
+  return (
+    <Section title="Schnittpunkt">
+      <SelectRow label="Trimmart" value={edges.type} options={(['trim', 'ripple', 'roll'] as const).map((v) => ({ label: names[v], value: v }))} onChange={(type) => useUI.getState().selectEdges(edges.refs, type, edges.exact)} />
+      <div className="fx-actions">
+        {[-5, -1, 1, 5].map((d) => <button key={d} className="btn small mono" onClick={() => void trimSelected(d)} title={`${Math.abs(d)} Frame${Math.abs(d) > 1 ? 's' : ''} nach ${d < 0 ? 'links' : 'rechts'} (Strg${Math.abs(d) > 1 ? '+Umschalt' : ''}+${d < 0 ? '←' : '→'})`}>{d > 0 ? '+' : '−'}{Math.abs(d)}</button>)}
+        <button className="btn small" onClick={cycleTrim} title="Trimmart wechseln (Umschalt+T)">Wechseln</button>
+        <button className="btn small" onClick={() => { applyTransition('video'); }} title="Strg+D">Überblendung</button>
+      </div>
+    </Section>
+  );
+}
+
 export function Inspector() {
-  const selection = useUI((s) => s.selection);
+  const picked = useUI((s) => s.selection);
+  const transition = useUI((s) => s.transition);
+  const edges = useUI((s) => s.edges);
+  const trClip = useProject((s) => (transition ? s.project.clips[transition.clipId] : undefined));
+  const selection = picked;
   // Ein verknüpftes Paar (Bild + Ton) zeigt die Eigenschaften des zuerst gewählten Clips
   const clip = useProject((s) => {
     if (selection.length === 0) return undefined;
@@ -353,7 +389,16 @@ export function Inspector() {
   const asset = useProject((s) => (clip && (clip.kind === 'video' || clip.kind === 'audio' || clip.kind === 'image') ? s.project.assets[clip.assetId] : undefined));
 
   let body;
-  if (selection.length === 0) {
+  if (selection.length === 0 && transition && trClip) {
+    body = (
+      <Section title="Übergang">
+        <TransitionRow clip={trClip} side={transition.side} />
+        <p className="hint">Am Rand des Übergangs in der Timeline ziehen ändert die Dauer, Entf löscht ihn.</p>
+      </Section>
+    );
+  } else if (selection.length === 0 && edges) {
+    body = <EdgePanel />;
+  } else if (selection.length === 0) {
     body = (
       <>
         <p className="empty">Clip auswählen, um Eigenschaften zu bearbeiten.<br />Doppelklick auf ein Medium in der Media-Bin öffnet es im Quellmonitor.</p>
@@ -365,6 +410,8 @@ export function Inspector() {
       <div className="insp-multi">
         <p>{selection.length} Clips ausgewählt</p>
         <button className="btn small" onClick={duplicateSelection}>Duplizieren</button>{' '}
+        <button className="btn small" onClick={() => commands.exec('clip.speed')}>Geschwindigkeit …</button>{' '}
+        <button className="btn small" onClick={() => commands.exec('clip.gain')}>Verstärkung …</button>{' '}
         <button className="btn small danger" onClick={() => deleteSelection(false)}>Löschen</button>
       </div>
     );
@@ -398,9 +445,9 @@ export function Inspector() {
     );
   }
   return (
-    <div className="panel inspector">
+    <Panel id="inspector" className="inspector">
       <div className="panel-title">Inspector</div>
       <div className="panel-body">{body}</div>
-    </div>
+    </Panel>
   );
 }

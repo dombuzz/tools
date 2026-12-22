@@ -114,6 +114,12 @@ async function probeHasAudio(file: File): Promise<boolean | undefined> {
   }
 }
 
+/** Nachträglich feststellen, ob ein (verknüpftes) Medium Ton hat; undefined, wenn unbekannt */
+export const probeAudio = async (assetId: string): Promise<boolean | undefined> => {
+  const rt = runtime.get(assetId);
+  return rt ? probeHasAudio(rt.file) : undefined;
+};
+
 /** Bildrate eines Videos über die Paketzeiten (mediabunny); undefined, wenn nicht lesbar oder zu langsam. */
 async function probeFps(file: File): Promise<number | undefined> {
   try {
@@ -175,7 +181,7 @@ export async function ensurePeaks(assetId: string) {
   if (!rt || rt.peaks || rt.peaksState === 'pending') return;
   rt.peaksState = 'pending';
   try {
-    rt.peaks = await computePeaks(rt.file);
+    rt.peaks = await computePeaks(assetId, rt.file);
     rt.peaksState = 'done';
   } catch {
     rt.peaksState = 'failed';

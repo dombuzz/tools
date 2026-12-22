@@ -17,6 +17,8 @@ export interface ExportOptions {
   forceElementSources?: boolean;
   /** Ziel-Lautheit in LUFS (z. B. −23): der Master-Pegel wird vor dem Export entsprechend angepasst; null/undefined = aus */
   normalizeLufs?: number | null;
+  /** nur diesen Bereich ausgeben (Frames, `b` exklusiv); null/undefined = ganze Sequenz */
+  range?: { a: number; b: number } | null;
 }
 
 /** Fortschritt mit Phase und Frame-Zählern (für „Frame X / Y“ und Restzeit). */

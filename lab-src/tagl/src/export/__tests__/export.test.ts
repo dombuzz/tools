@@ -5,6 +5,9 @@ import {
 } from '../utils';
 import { detectWebCodecs, webCodecsAvailable } from '../webcodecsExport';
 import type { ExportBackend, ExportJob } from '../types';
+import { collectAudioSegments, mergeRanges, segmentRange } from '../audioRender';
+import { createProject } from '../../model/defaults';
+import { addClipFromRange } from '../../model/ops';
 
 describe('Zeitstempel und Dauer', () => {
   it('entspricht Math.round(n·1e6/fps)', () => {
@@ -186,5 +189,26 @@ describe('Feature-Detection und Fallback', () => {
   it('ohne Ersatz kommt ein UnsupportedError', async () => {
     const a = backend('wc', { isSupported: () => false });
     await expect(runWithFallback(a, [], job)).rejects.toBeInstanceOf(UnsupportedError);
+  });
+});
+
+describe('In/Out-Bereich und Quellbereiche beim Export', () => {
+  it('collectAudioSegments ab einem Frame: Zeiten zählen ab dem Bereich, Quellposition stimmt', () => {
+    const p = createProject();
+    p.fps = 25;
+    p.assets = { a: { id: 'a', name: 'a.wav', kind: 'audio', size: 1, lastModified: 0, duration: 20 } };
+    const at = p.tracks.find((t) => t.kind === 'audio')!.id;
+    addClipFromRange(p, { assetId: 'a', sourceInFrame: 50, sourceOutFrame: 150, trackId: at, timelineStartFrame: 10, mode: 'audio' });
+    const [all] = collectAudioSegments(p, 110);
+    expect([all.startFrame, all.srcStart, all.gains.length]).toEqual([10, 2, 100]);
+    const [part] = collectAudioSegments(p, 30, undefined, 40);
+    expect([part.startFrame, part.gains.length]).toEqual([0, 30]);
+    expect(part.srcStart).toBeCloseTo(2 + 30 / 25, 9);
+  });
+  it('benötigte Quellbereiche: Tempo, Richtung, Zusammenfassen', () => {
+    const g = Array(50).fill(1);
+    expect(segmentRange({ srcStart: 10, rate: 2, reverse: false, gains: g }, 25)).toEqual({ a: 10, b: 14 });
+    expect(segmentRange({ srcStart: 10, rate: 1, reverse: true, gains: g }, 25)).toEqual({ a: 8, b: 10 });
+    expect(mergeRanges([{ a: 5, b: 6 }, { a: 0, b: 1 }, { a: 6.5, b: 7 }])).toEqual([{ a: 0, b: 1.1 }, { a: 4.9, b: 7.1 }]);
   });
 });

@@ -1,39 +1,77 @@
-import { openClipInSource } from '../../store/sourceActions';
-import { captionIssues } from '../../model/captions';
-import { clipReverse, clipSpeed, sourceSpan } from '../../model/clipTime';
 import { memo, useEffect, useRef } from 'react';
-import type { Asset, Clip } from '../../model/types';
-import { ANIM_PROPS } from '../../model/types';
+import { captionIssues } from '../../model/captions';
+import { clipReverse, clipSpeed } from '../../model/clipTime';
+import { framesToTimecode } from '../../model/timecode';
+import { ANIM_PROPS, type Asset, type Clip, type MediaClip } from '../../model/types';
 import { getRuntime, useRuntimeVersion } from '../../engine/mediaRegistry';
+import type { TrimType } from '../../store/uiStore';
+import { LINES, lineBox, linePoints, type LineProp } from './lines';
 
-export type DragPart = 'body' | 'l' | 'r';
+/** Sichtbarer Ausschnitt der Timeline in Frames (grob gerastert, damit nicht jedes Rollen neu zeichnet) */
+export interface ViewRange {
+  a: number;
+  b: number;
+}
 
-function Waveform({ assetId, srcInSec, durSec, w, h, flip }: { assetId: string; srcInSec: number; durSec: number; w: number; h: number; flip?: boolean }) {
+/** Wellenform von unten nach oben; gezeichnet wird nur der sichtbare Teil, damit sie auch bei starkem Zoom scharf bleibt. */
+function Waveform({ clip, fps, ppf, h, view }: { clip: MediaClip; fps: number; ppf: number; h: number; view: ViewRange }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const version = useRuntimeVersion((s) => s.v);
+  const from = Math.max(0, Math.floor(view.a - clip.start));
+  const to = Math.min(clip.duration, Math.ceil(view.b - clip.start));
+  const w = Math.max(0, Math.round((to - from) * ppf));
+  const speed = clipSpeed(clip);
+  const rev = clipReverse(clip);
   useEffect(() => {
     const cv = ref.current;
-    const peaks = getRuntime(assetId)?.peaks;
-    if (!cv || !peaks) return;
-    const W = Math.max(1, Math.min(4096, Math.floor(w)));
+    const peaks = getRuntime(clip.assetId)?.peaks;
+    if (!cv || !peaks || w < 1) return;
+    const W = Math.min(8192, w);
     cv.width = W;
     cv.height = Math.max(1, Math.floor(h));
     const ctx = cv.getContext('2d')!;
     ctx.clearRect(0, 0, W, cv.height);
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    const mid = cv.height / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    const src = (x: number) => {
+      const local = from + (x / W) * (to - from);
+      return ((clip.srcIn + (rev ? clip.duration - local : local) * speed) / fps) * peaks.perSec;
+    };
+    ctx.beginPath();
     for (let x = 0; x < W; x++) {
-      const t0 = srcInSec + (x / W) * durSec;
-      const t1 = srcInSec + ((x + 1) / W) * durSec;
-      const i0 = Math.max(0, Math.floor(t0 * peaks.perSec));
-      const i1 = Math.min(peaks.data.length - 1, Math.max(i0, Math.ceil(t1 * peaks.perSec)));
+      const [s0, s1] = [src(x), src(x + 1)].sort((a, b) => a - b);
+      const i0 = Math.max(0, Math.floor(s0));
+      const i1 = Math.min(peaks.data.length - 1, Math.max(i0, Math.ceil(s1) - 1));
       let m = 0;
       for (let i = i0; i <= i1; i++) if (peaks.data[i] > m) m = peaks.data[i];
-      const a = Math.max(1, m * mid * 0.95);
-      ctx.fillRect(x, mid - a, 1, a * 2);
+      const a = Math.max(1, m * cv.height * 0.96);
+      ctx.rect(x, cv.height - a, 1, a);
     }
-  }, [assetId, srcInSec, durSec, w, h, version]);
-  return <canvas ref={ref} className="wave" style={flip ? { transform: 'scaleX(-1)' } : undefined} />;
+    ctx.fill();
+  }, [clip.assetId, clip.srcIn, clip.duration, speed, rev, from, to, w, h, fps, version]);
+  if (w < 1) return null;
+  return <canvas ref={ref} className="wave" style={{ left: from * ppf, width: w, height: h }} />;
+}
+
+/** Pegel- bzw. Deckkraftlinie mit Keyframes (Gummiband) */
+function ValueLine({ clip, prop, ppf, h, w }: { clip: Clip; prop: LineProp; ppf: number; h: number; w: number }) {
+  const L = LINES[prop];
+  const box = lineBox(prop, h);
+  const y = (v: number) => box.top + (1 - L.toH(v)) * box.h;
+  const kfs = clip.keyframes[prop] ?? [];
+  const d = linePoints(clip, prop).map(([t, v], i) => `${i ? 'L' : 'M'}${(t * ppf).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return (
+    <svg className="gain-line" width={w} height={h} data-prop={prop}>
+      <path d={d} className="hit" data-part="line">
+        <title>{`${L.label} ${kfs.length ? 'mit Keyframes' : L.fmt(L.get(clip))} – ziehen ändert, Strg+Klick setzt einen Keyframe`}</title>
+      </path>
+      <path d={d} className="line" />
+      {kfs.map((k, i) => (
+        <rect key={i} data-part="kf" data-kf={i} x={k.t * ppf - 4} y={y(k.v) - 4} width={8} height={8} transform={`rotate(45 ${k.t * ppf} ${y(k.v)})`}>
+          <title>{`${L.fmt(k.v)} – ziehen, Doppelklick löscht, Rechtsklick: Verlauf`}</title>
+        </rect>
+      ))}
+    </svg>
+  );
 }
 
 interface Props {
@@ -41,61 +79,79 @@ interface Props {
   asset?: Asset;
   ppf: number;
   fps: number;
-  top: number;
   height: number;
   selected: boolean;
   locked: boolean;
   ghost: boolean;
   offline: boolean;
-  onPointerDown: (e: React.PointerEvent, clip: Clip, part: DragPart) => void;
-  onPointerMove: (e: React.PointerEvent) => void;
-  onPointerUp: (e: React.PointerEvent) => void;
+  /** Versatz gegen den verknüpften Ton/das Bild in Frames */
+  sync: number;
+  edgeL?: TrimType;
+  edgeR?: TrimType;
+  /** durchgehender Schnitt am Ende (gleiches Material läuft weiter) */
+  through: boolean;
+  /** Deckkraftlinie auf Bild-Clips zeigen (Zeichenstift oder aufgeklappte Spuren) */
+  lines: boolean;
+  view: ViewRange;
 }
 
-export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, top, height, selected, locked, ghost, offline, onPointerDown, onPointerMove, onPointerUp }: Props) {
-  const width = Math.max(3, clip.duration * ppf);
-  const thumb = clip.kind === 'video' ? getRuntime(clip.assetId)?.thumb : clip.kind === 'image' ? getRuntime(clip.assetId)?.thumb : undefined;
+const plain = (c: Clip) => {
+  const t = c.transform;
+  return t.x === 0 && t.y === 0 && t.scale === 1 && t.rotation === 0 && t.opacity === 1 && !c.fx && !c.blend && !ANIM_PROPS.some((p) => c.keyframes[p]?.length);
+};
+
+export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, selected, locked, ghost, offline, sync, edgeL, edgeR, through, lines, view }: Props) {
+  const width = Math.max(2, clip.duration * ppf);
+  const cls = `clip kind-${clip.kind}${selected ? ' selected' : ''}${locked ? ' locked' : ''}${ghost ? ' ghost' : ''}${offline ? ' offline' : ''}${clip.disabled ? ' disabled' : ''}`;
+  // Weit herausgezoomt: nur der Block, ohne Beschriftung, Wellenform und Griffe
+  if (width < 7 && !edgeL && !edgeR) return <div data-clip={clip.id} className={cls} style={{ left: clip.start * ppf, width, height }} />;
+  const thumb = clip.kind === 'video' || clip.kind === 'image' ? getRuntime(clip.assetId)?.thumb : undefined;
   const label = clip.kind === 'lowerThird' ? `${clip.name}: ${clip.lowerThird.title}` : clip.kind === 'text' ? clip.text.text.split('\n')[0] : clip.kind === 'caption' ? clip.caption.text.split('\n')[0] : clip.name;
   const capWarn = clip.kind === 'caption' ? captionIssues(clip.caption.text, clip.duration, fps) : [];
   const media = clip.kind === 'video' || clip.kind === 'audio';
   const speed = media ? clipSpeed(clip) : 1;
   const rev = media && clipReverse(clip);
-  const badge = speed !== 1 || rev;
-  const kfTimes = ANIM_PROPS.flatMap((p) => clip.keyframes[p]?.map((k) => k.t) ?? []);
-  const uniqueKf = [...new Set(kfTimes)];
+  const wide = width > 34;
+  const thumbW = asset?.width && asset.height ? (height * asset.width) / asset.height : height * 1.78;
+  const fades = clip.kind === 'audio' && width > 24 && !locked;
+  // Deckkraft nur zeigen, wenn sie gebraucht wird – sonst greift man beim Verschieben versehentlich die Linie
+  const line: LineProp | null = clip.kind === 'audio' ? 'gain' : clip.kind !== 'caption' && (lines || clip.transform.opacity !== 1 || clip.keyframes.opacity?.length) ? 'opacity' : null;
+  // übrige Keyframes (Position, Grösse, Drehung) als Punkte am unteren Rand
+  const ticks = clip.kind === 'audio' ? [] : [...new Set(ANIM_PROPS.flatMap((p) => (p === line ? [] : clip.keyframes[p]?.map((k) => k.t) ?? [])))];
+  const labelLeft = 6 + Math.max(0, Math.min(width - 60, (view.a - clip.start) * ppf));
 
   return (
     <div
-      className={`clip kind-${clip.kind} ${selected ? 'selected' : ''} ${locked ? 'locked' : ''} ${ghost ? 'ghost' : ''} ${offline ? 'offline' : ''}`}
-      style={{ left: clip.start * ppf, width, top, height }}
-      onPointerDown={(e) => onPointerDown(e, clip, 'body')}
-      onDoubleClick={() => openClipInSource(clip.id)}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      title={`${clip.name}${asset ? ' – ' + asset.name : ''}`}
+      data-clip={clip.id}
+      className={cls}
+      style={{ left: clip.start * ppf, width, height }}
+      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
     >
-      {thumb && width > 40 && <div className="clip-thumb" style={{ backgroundImage: `url(${thumb})` }} />}
-      {clip.kind === 'audio' && asset && <Waveform assetId={clip.assetId} srcInSec={clip.srcIn / fps} durSec={sourceSpan(clip) / fps} flip={clipReverse(clip)} w={width} h={height - 18} />}
+      {thumb && width > 20 && <div className="clip-thumb" style={{ width: Math.min(width, thumbW), backgroundImage: `url(${thumb})` }} />}
+      {clip.kind === 'audio' && asset && <Waveform clip={clip} fps={fps} ppf={ppf} h={height - 4} view={view} />}
       {clip.fadeIn > 0 && <div className="fade fade-in" style={{ width: clip.fadeIn * ppf }} />}
       {clip.fadeOut > 0 && <div className="fade fade-out" style={{ width: clip.fadeOut * ppf }} />}
-      {uniqueKf.map((t) => (
-        <div key={t} className="kf-tick" style={{ left: t * ppf }} />
-      ))}
-      {badge && (
-        <div className="clip-badge" title={`Tempo ${speed}×${rev ? ', rückwärts' : ''}`}>
-          {rev ? '↺ ' : ''}
-          {speed !== 1 ? `${+speed.toFixed(2)}×` : ''}
+      {line && height > 26 && width > 10 && <ValueLine clip={clip} prop={line} ppf={ppf} h={height} w={width} />}
+      {ticks.map((t) => <div key={t} className="kf-tick" style={{ left: t * ppf }} />)}
+      {wide && (
+        <div className="clip-label" style={{ left: labelLeft }}>
+          {clip.kind !== 'audio' && clip.kind !== 'caption' && !plain(clip) && <span className="fx-badge" title="Bewegung, Effekte oder Mischmodus geändert">fx</span>}
+          {clip.link && <span className="linked">{label}</span>}
+          {!clip.link && label}
+          {(speed !== 1 || rev) && <span className="spd"> [{rev ? '−' : ''}{Math.round(speed * 1000) / 10}%]</span>}
         </div>
       )}
+      {sync !== 0 && <div className="sync-badge" title={`Bild und Ton sind um ${Math.abs(sync)} Frame${Math.abs(sync) === 1 ? '' : 's'} gegeneinander verschoben – Rechtsklick: In Sync verschieben`}>{sync > 0 ? '+' : '−'}{Math.abs(sync)}</div>}
       {capWarn.length > 0 && <div className="clip-badge cue-warn-badge" title={capWarn.map((i) => i.text).join('\n')}>⚠</div>}
-      <div className="clip-label">{label}</div>
-      {!locked && (
+      {through && <div className="through" title="Durchgehender Schnitt: das Material läuft unverändert weiter" />}
+      {fades && (
         <>
-          <div className="trim trim-l" onPointerDown={(e) => { e.stopPropagation(); onPointerDown(e, clip, 'l'); }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
-          <div className="trim trim-r" onPointerDown={(e) => { e.stopPropagation(); onPointerDown(e, clip, 'r'); }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
+          <div className="fade-h" data-part="fi" style={{ left: Math.min(width / 2 - 5, clip.fadeIn * ppf - 1) }} title="Einblenden: nach innen ziehen" />
+          <div className="fade-h" data-part="fo" style={{ right: Math.min(width / 2 - 5, clip.fadeOut * ppf - 1) }} title="Ausblenden: nach innen ziehen" />
         </>
       )}
+      {!locked && <div className={`trim trim-l${edgeL ? ` on ${edgeL}` : ''}`} data-part="l" style={width < 24 ? { width: Math.max(1, width / 4) } : undefined} />}
+      {!locked && <div className={`trim trim-r${edgeR ? ` on ${edgeR}` : ''}`} data-part="r" style={width < 24 ? { width: Math.max(1, width / 4) } : undefined} />}
     </div>
   );
 });

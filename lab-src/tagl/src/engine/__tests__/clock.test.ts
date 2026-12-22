@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MasterClock, frameAt, STALL_SECONDS } from '../clock';
+import { MasterClock, frameAt, STALL_SECONDS, MAX_LATENCY } from '../clock';
 
 const run = (c: MasterClock, steps: number, dt: number, audioRate: number, a0 = 100, w0 = 0) => {
   let out = 0;
@@ -46,7 +46,7 @@ describe('MasterClock', () => {
     expect(c.tick({ audio: 0.03, wall: 0.03 })).toBe(0);
     expect(c.tick({ audio: 0.2, wall: 0.2 })).toBeCloseTo(0.15);
     c.rebase({ audio: 0, wall: 0 }, 9);
-    expect(c.latency).toBe(0.25);
+    expect(c.latency).toBe(MAX_LATENCY);
   });
   it('frameAt: vorwärts, rückwärts, Tempo', () => {
     expect(frameAt(0, 2, 25, 1)).toBe(50);

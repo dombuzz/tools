@@ -1,10 +1,11 @@
 /**
- * Erweiterte Schnittarten (rein, auf `Project`): Roll, Slip, Slide und Drei-Punkt-Schnitt.
+ * Erweiterte Schnittarten (rein, auf `Project`): Roll, Slip, Slide für einzelne Clips und die Drei-Punkt-Rechnung.
+ * Die Varianten für verknüpfte Clips und Ripple stehen in `sequence.ts`.
  * Alle Funktionen klemmen auf das Zulässige (Nachbarclips, Quellmaterial, Mindestlänge 1 Frame) und geben den
  * tatsächlich angewendeten Wert zurück (0 / null = nichts geändert, Projekt unverändert).
  */
 import type { Clip, MediaClip, Project } from './types';
-import { assetDurationFrames, clipEnd, clipsOnTrack, addClipFromRange, trimClip, type RangeMode, type RangePlacement } from './ops';
+import { assetDurationFrames, clipEnd, clipsOnTrack, trimClip } from './ops';
 import { clipReverse, clipSpeed, sourceHandles } from './clipTime';
 
 const isMedia = (c: Clip): c is MediaClip => c.kind === 'video' || c.kind === 'audio';
@@ -115,16 +116,12 @@ export function slideClip(p: Project, id: string, delta: number): number {
 
 /* ------------------------------------------------------- Drei-Punkt-Schnitt */
 
+/** Quell-In/Out und Sequenz-In/Out (Out jeweils exklusiv); drei oder mehr müssen gesetzt sein */
 export interface ThreePointArgs {
-  assetId: string;
-  trackId: string;
-  /** Quell-In/Out (Out exklusiv) und Timeline-In/Out (Out exklusiv); genau drei oder mehr müssen gesetzt sein */
   sourceIn?: number | null;
   sourceOut?: number | null;
   timelineIn?: number | null;
   timelineOut?: number | null;
-  mode?: RangeMode;
-  placement?: RangePlacement;
 }
 
 export interface ResolvedPoints {
@@ -141,7 +138,7 @@ const has = (v: number | null | undefined): v is number => v !== null && v !== u
  * (Timeline-Out wird ignoriert; kein Anpassen der Geschwindigkeit). Weniger als drei Punkte: null.
  * Quell-In vor 0 wird auf 0 geklemmt und verkürzt die Länge (bei Out-Vorgabe von hinten gerechnet).
  */
-export function resolveThreePoint(a: Pick<ThreePointArgs, 'sourceIn' | 'sourceOut' | 'timelineIn' | 'timelineOut'>): ResolvedPoints | null {
+export function resolveThreePoint(a: ThreePointArgs): ResolvedPoints | null {
   const si = has(a.sourceIn) ? Math.round(a.sourceIn) : null;
   const so = has(a.sourceOut) ? Math.round(a.sourceOut) : null;
   const ti = has(a.timelineIn) ? Math.round(a.timelineIn) : null;
@@ -162,19 +159,4 @@ export function resolveThreePoint(a: Pick<ThreePointArgs, 'sourceIn' | 'sourceOu
     return { sourceIn: 0, sourceOut: so!, timelineIn: ti!, timelineOut: ti! + l2 };
   }
   return { sourceIn: sin, sourceOut: so!, timelineIn: ti!, timelineOut: ti! + len };
-}
-
-/** Drei-Punkt-Schnitt aus dem Quellmonitor: setzt den Clip so, wie `resolveThreePoint` die Punkte ergibt. */
-export function threePointEdit(p: Project, a: ThreePointArgs): Clip | null {
-  const r = resolveThreePoint(a);
-  if (!r) return null;
-  return addClipFromRange(p, {
-    assetId: a.assetId,
-    trackId: a.trackId,
-    sourceInFrame: r.sourceIn,
-    sourceOutFrame: r.sourceOut,
-    timelineStartFrame: r.timelineIn,
-    mode: a.mode,
-    placement: a.placement ?? 'overwrite',
-  });
 }

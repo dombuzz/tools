@@ -123,9 +123,11 @@ export class CommandRegistry {
 
 /** Kanonische Form eines Kürzels: Modifikatoren in fester Reihenfolge, Taste klein. 'Strg' = Ctrl/Cmd. */
 export function normalizeKey(spec: string): string {
-  const parts = spec.split('+').map((s) => s.trim()).filter(Boolean);
+  // '+' als Taste selbst: '+' oder 'Alt++'
+  const plus = spec === '+' || spec.endsWith('++');
+  const parts = (plus ? spec.slice(0, spec === '+' ? 0 : -2) : spec).split('+').map((s) => s.trim()).filter(Boolean);
   const mods = new Set<string>();
-  let key = '';
+  let key = plus ? '+' : '';
   for (const p of parts) {
     const l = p.toLowerCase();
     if (l === 'strg' || l === 'ctrl' || l === 'cmd' || l === 'meta') mods.add('strg');
@@ -143,7 +145,7 @@ export function keyString(e: { key: string; ctrlKey: boolean; metaKey: boolean; 
   if (e.ctrlKey || e.metaKey) mods.push('strg');
   if (e.altKey) mods.push('alt');
   // Umschalt nur bei Nicht-Zeichen-Tasten oder Buchstaben als eigener Modifikator; '+', '_' usw. tragen es selbst
-  const isChar = e.key.length === 1 && !/[a-z0-9]/i.test(e.key);
+  const isChar = e.key.length === 1 && !/[\p{L}0-9 ]/u.test(e.key);
   if (e.shiftKey && !isChar) mods.push('umschalt');
   const k = e.key === ' ' ? 'Leertaste' : e.key.length === 1 ? e.key.toLowerCase() : e.key;
   return [...mods, k].join('+');

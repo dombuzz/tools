@@ -6,40 +6,52 @@ import { isOnline, useRuntimeVersion } from '../engine/mediaRegistry';
 import { downloadBlob, exportEdlFile, exportOtioFile, grantHandleAccess, relink } from '../store/actions';
 import { describeCodecs, exportHint, probeAudioSupport, type AudioSupport } from '../export/codecInfo';
 import { EXPORT_BACKENDS, QUALITY_LABELS, bitrateFor, defaultBackendId, resolveOutputSize, runExport, type ContainerFormat, type ExportStatus, type QualityPreset } from '../export';
-import { SHORTCUTS } from '../store/shortcuts';
+import { MOUSE_HELP } from '../store/shortcuts';
+import { commands } from '../store/commands';
+import { keyLabel } from '../store/keys';
+import { Modal } from './EditDialogs';
 import { projectDuration } from '../model/ops';
+import { rangeOf } from '../model/markers';
 import { framesToTimecode } from '../model/timecode';
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="modal-backdrop" onPointerDown={onClose}>
-      <div className="modal" onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
-        <div className="modal-head">
-          <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">{children}</div>
-      </div>
-    </div>
-  );
-}
-
+/** Hilfe: alle Kürzel aus dem Befehlsregister, nach Gruppen, plus Mausgesten */
 export function HelpDialog() {
   const open = useUI((s) => s.showHelp);
+  const [q, setQ] = useState('');
+  const groups = useMemo(() => {
+    const m = new Map<string, { id: string; label: string; keys: string }[]>();
+    if (!open) return m;
+    for (const c of commands.list()) {
+      if (!c.key || c.group === 'Automatisierung') continue;
+      (m.get(c.group) ?? m.set(c.group, []).get(c.group)!).push({ id: c.id, label: c.label, keys: keyLabel(c.key) });
+    }
+    return m;
+  }, [open]);
   if (!open) return null;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = (...t: string[]) => words.every((w) => t.join(' ').toLowerCase().includes(w));
+  const mouse = MOUSE_HELP.filter((m) => fits(m.keys, m.action, 'maus'));
   return (
-    <Modal title="Tastaturkürzel" onClose={() => useUI.getState().set({ showHelp: false })}>
-      <table className="keys">
-        <tbody>
-          {SHORTCUTS.map((s) => (
-            <tr key={s.keys}>
-              <td><kbd>{s.keys}</kbd></td>
-              <td>{s.action}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="dim small">Clips: ziehen = verschieben (auch zwischen Spuren), Kanten ziehen = trimmen, Alt gedrückt = Einrasten umgehen. Im Preview lassen sich Grafiken direkt verschieben.</p>
+    <Modal title="Tastaturkürzel" wide onClose={() => useUI.getState().set({ showHelp: false })}>
+      <input className="help-search" type="search" placeholder="Suchen …" autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
+      <p className="dim small">Belegung wie in Adobe Premiere Pro (Windows). Heben ( ; ) liegt auf Schweizer und deutschen Tastaturen auch auf Ö, Extrahieren ( ' ) auch auf Ä.</p>
+      <div className="help-cols">
+        {[...groups].map(([g, list]) => {
+          const hit = list.filter((c) => fits(c.label, c.keys, g));
+          return hit.length > 0 && (
+            <section key={g}>
+              <h4>{g}</h4>
+              <table className="keys"><tbody>{hit.map((c) => <tr key={c.id}><td><kbd>{c.keys}</kbd></td><td>{c.label}</td></tr>)}</tbody></table>
+            </section>
+          );
+        })}
+        {mouse.length > 0 && (
+          <section>
+            <h4>Maus in der Timeline</h4>
+            <table className="keys"><tbody>{mouse.map((m) => <tr key={m.keys}><td>{m.keys}</td><td>{m.action}</td></tr>)}</tbody></table>
+          </section>
+        )}
+      </div>
     </Modal>
   );
 }
@@ -62,13 +74,13 @@ export function RelinkDialog() {
       </ul>
       <input ref={inputRef} type="file" hidden multiple onChange={(e) => { void relink([...(e.target.files ?? [])]); e.target.value = ''; }} />
       <div className="modal-actions">
-        <button className="btn" onClick={() => useUI.getState().set({ relinkDismissed: true })}>Später</button>
+        <button type="button" className="btn" onClick={() => useUI.getState().set({ relinkDismissed: true })}>Später</button>
         {pending > 0 && (
-          <button className="btn" onClick={() => void grantHandleAccess()} title="Der Browser merkt sich, wo diese Dateien liegen – er braucht nur deine Erlaubnis">
+          <button type="button" className="btn" onClick={() => void grantHandleAccess()} title="Der Browser merkt sich, wo diese Dateien liegen – er braucht nur deine Erlaubnis">
             Gemerkte Dateien öffnen ({pending})
           </button>
         )}
-        <button className="btn primary" onClick={() => inputRef.current?.click()}>Dateien auswählen …</button>
+        <button type="button" className="btn primary" onClick={() => inputRef.current?.click()}>Dateien auswählen …</button>
       </div>
     </Modal>
   );
@@ -97,6 +109,7 @@ export function ExportDialog() {
   const [fps, setFps] = useState<number | null>(null);
   const [quality, setQuality] = useState<QualityPreset>('medium');
   const [normalize, setNormalize] = useState(false);
+  const [scope, setScope] = useState<'marked' | 'all'>('marked');
   const [progress, setProgress] = useState<number | null>(null);
   const [status, setStatus] = useState<ExportStatus | null>(null);
   const [eta, setEta] = useState<number | null>(null);
@@ -112,7 +125,10 @@ export function ExportDialog() {
   }, [open]);
   if (!open) return null;
 
-  const duration = projectDuration(project);
+  const total = projectDuration(project);
+  const marked = rangeOf(project, total);
+  const useRange = !!marked && scope === 'marked';
+  const duration = useRange ? marked.b - marked.a : total;
   const backend = EXPORT_BACKENDS.find((b) => b.id === backendId)!;
   const isWc = backend.id === 'webcodecs';
   const running = progress !== null;
@@ -140,7 +156,7 @@ export function ExportDialog() {
       const bits = bitrateFor(project.width, project.height, project.fps, quality, 'avc');
       const out = await runExport(backendId, {
         project,
-        options: { videoBitsPerSecond: bits, container, height, fps, quality, normalizeLufs: normalize ? TARGET_LUFS : null },
+        options: { videoBitsPerSecond: bits, container, height, fps, quality, normalizeLufs: normalize ? TARGET_LUFS : null, range: useRange ? marked : null },
         signal: ac.signal,
         onProgress: (f) => {
           const now = performance.now();
@@ -225,7 +241,7 @@ export function ExportDialog() {
               {hint.suggestWebm && !running && (
                 <>
                   {' '}
-                  <button className="btn small" onClick={() => setContainer('webm')}>Auf WebM (VP9/Opus) umstellen</button>
+                  <button type="button" className="btn small" onClick={() => setContainer('webm')}>Auf WebM (VP9/Opus) umstellen</button>
                 </>
               )}
             </p>
@@ -250,6 +266,13 @@ export function ExportDialog() {
           </div>
         </>
       )}
+      <div className="field-row">
+        <label>Bereich</label>
+        <select value={useRange ? 'marked' : 'all'} disabled={running || !marked} onChange={(e) => setScope(e.target.value as typeof scope)}>
+          <option value="all">Ganze Sequenz ({framesToTimecode(total, project.fps)})</option>
+          {marked && <option value="marked">In bis Out ({framesToTimecode(marked.b - marked.a, project.fps)})</option>}
+        </select>
+      </div>
       <div className="field-row">
         <label>Qualität</label>
         <select value={quality} disabled={running} onChange={(e) => setQuality(e.target.value as QualityPreset)}>
@@ -285,11 +308,11 @@ export function ExportDialog() {
       ))}
       <div className="modal-actions">
         {running ? (
-          <button className="btn danger" onClick={() => abort.current?.abort()}>Abbrechen</button>
+          <button type="button" className="btn danger" onClick={() => abort.current?.abort()}>Abbrechen</button>
         ) : (
           <>
-            <button className="btn" onClick={close}>Schliessen</button>
-            <button className="btn primary" disabled={duration === 0} onClick={start}>Export starten</button>
+            <button type="button" className="btn" onClick={close}>Schliessen</button>
+            <button type="button" className="btn primary" disabled={duration === 0} onClick={start}>Export starten</button>
           </>
         )}
       </div>
@@ -301,7 +324,7 @@ export function ExportDialog() {
 /** Schnittlisten für Schnittplätze (Sony Hive, Premiere, Resolve …): EDL je Spur und OpenTimelineIO. */
 function InterchangeSection() {
   const allTracks = useProject((s) => s.project.tracks);
-  const tracks = useMemo(() => allTracks.filter((t) => t.kind === 'video' || t.kind === 'audio'), [allTracks]);
+  const tracks = useMemo(() => allTracks.filter((t) => t.kind !== 'caption'), [allTracks]);
   const [trackId, setTrackId] = useState('');
   const sel = tracks.find((t) => t.id === trackId)?.id ?? tracks[0]?.id ?? '';
   return (
@@ -312,8 +335,8 @@ function InterchangeSection() {
           <option key={t.id} value={t.id}>{t.name}</option>
         ))}
       </select>
-      <button className="btn small" disabled={!sel} onClick={() => exportEdlFile(sel)}>EDL (.edl)</button>
-      <button className="btn small" onClick={() => exportOtioFile()}>OTIO (.otio)</button>
+      <button type="button" className="btn small" disabled={!sel} onClick={() => exportEdlFile(sel)}>EDL (.edl)</button>
+      <button type="button" className="btn small" onClick={() => exportOtioFile()}>OTIO (.otio)</button>
     </div>
   );
 }
