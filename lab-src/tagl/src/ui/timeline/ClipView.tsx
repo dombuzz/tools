@@ -1,3 +1,4 @@
+import { openClipInSource } from '../../store/sourceActions';
 import { captionIssues } from '../../model/captions';
 import { clipReverse, clipSpeed, sourceSpan } from '../../model/clipTime';
 import { memo, useEffect, useRef } from 'react';
@@ -68,6 +69,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, top, hei
       className={`clip kind-${clip.kind} ${selected ? 'selected' : ''} ${locked ? 'locked' : ''} ${ghost ? 'ghost' : ''} ${offline ? 'offline' : ''}`}
       style={{ left: clip.start * ppf, width, top, height }}
       onPointerDown={(e) => onPointerDown(e, clip, 'body')}
+      onDoubleClick={() => openClipInSource(clip.id)}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}

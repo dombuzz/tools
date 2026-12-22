@@ -2,6 +2,8 @@
 import { useSourceViewer } from './sourceViewerStore';
 import { useProject } from './projectStore';
 import { sendRangeToTimeline } from './actions';
+import { useTransport } from './transportStore';
+import { sourceFrame, sourceSpan } from '../model/clipTime';
 import { sourcePlayer } from '../engine/sourcePlayer';
 import { ensurePeaks } from '../engine/mediaRegistry';
 
@@ -12,6 +14,32 @@ export function openInSource(assetId: string) {
   sourcePlayer.pause();
   useSourceViewer.getState().openAsset(assetId);
   if (a.kind !== 'image') void ensurePeaks(assetId);
+}
+
+/**
+ * Doppelklick auf einen Clip in der Timeline: öffnet sein Medium im Quellmonitor an der Stelle, an der der Playhead
+ * im Clip liegt (ausserhalb: Clipanfang). In/Out entsprechen dem Ausschnitt des Clips (Out exklusiv).
+ */
+export function openClipInSource(clipId: string): boolean {
+  const p = useProject.getState().project;
+  const c = p.clips[clipId];
+  if (!c || (c.kind !== 'video' && c.kind !== 'audio' && c.kind !== 'image')) return false;
+  const a = p.assets[c.assetId];
+  if (!a) return false;
+  sourcePlayer.pause();
+  if (c.kind === 'image') {
+    useSourceViewer.getState().openAsset(a.id);
+    return true;
+  }
+  const head = useTransport.getState().frame;
+  const local = Math.min(Math.max(head - c.start, 0), c.duration - 1);
+  const span = sourceSpan(c);
+  const inF = Math.round(c.srcIn);
+  const outF = Math.max(inF + 1, Math.round(c.srcIn + span));
+  const frame = Math.min(Math.max(Math.round(sourceFrame(c, local)), inF), outF - 1);
+  useSourceViewer.getState().openRange(a.id, frame, inF, outF, c.kind === 'audio' && a.kind === 'video' ? 'audio' : 'both');
+  void ensurePeaks(a.id);
+  return true;
 }
 
 export function markIn() {

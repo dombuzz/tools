@@ -29,6 +29,8 @@ interface SourceViewerState {
   mode: RangeMode;
 
   openAsset: (assetId: string, startFrame?: number) => void;
+  /** Medium mit Position und In/Out öffnen (z. B. aus einem Timeline-Clip); die Markierungen ersetzen die gemerkten */
+  openRange: (assetId: string, frame: number, inFrame: number, outFrame: number, mode?: RangeMode) => void;
   close: () => void;
   setOpen: (o: boolean) => void;
   setFocused: (f: boolean) => void;
@@ -65,6 +67,10 @@ export const useSourceViewer = create<SourceViewerState>()((set, get) => {
     openAsset: (assetId, startFrame) => {
       const m = get().marks[assetId] ?? NONE;
       set({ open: true, activeAssetId: assetId, ...m, isPlaying: false, rate: 1, currentFrame: startFrame ?? m.inFrame ?? 0 });
+    },
+    openRange: (assetId, frame, inFrame, outFrame, mode) => {
+      const m: Marks = { inFrame, outFrame };
+      set((s) => ({ open: true, activeAssetId: assetId, ...m, marks: { ...s.marks, [assetId]: m }, isPlaying: false, rate: 1, currentFrame: Math.max(0, Math.round(frame)), ...(mode ? { mode } : {}) }));
     },
     close: () => set({ open: false, focused: false, isPlaying: false }),
     setOpen: (open) => set(open ? { open } : { open, focused: false, isPlaying: false }),
