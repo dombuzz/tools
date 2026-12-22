@@ -309,7 +309,7 @@ window.addEventListener('paste',e=>{
   const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
   if(fs.length){e.preventDefault();add(fs)}
 });
-window.addEventListener('beforeunload',e=>{if(list.length){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(list.length&&!handoff){e.preventDefault();e.returnValue=''}});
 
 /* ---------- Spustar e zoomar ---------- */
 function attach(c,get,grid){
@@ -431,6 +431,35 @@ $('exAll').onclick=async()=>{
     }
   }finally{b.textContent='Tuts ils maletgs (ZIP)';ui()}
 };
+/* ---------- Maletgs a l’autra pagina (Revista/Prevista) purtar ---------- */
+let handoff=false;
+const toBlob=c=>new Promise(ok=>c.toBlob(ok,'image/png'));
+document.querySelectorAll('.sw a').forEach(a=>a.addEventListener('click',async e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.button||a.getAttribute('aria-current'))return;
+  e.preventDefault();handoff=true;
+  try{
+    if(list.length){
+      const items=[];
+      for(const m of list)items.push({name:m.name,blob:await toBlob(m.src),zoom:m.zoom,x:m.x,y:m.y,sel:m===sel});
+      await prefs('readwrite',s=>s.put(items,'depot'));
+    }
+  }catch(_){}
+  location.href=a.href;
+}));
+(async()=>{
+  try{
+    const items=await prefs('readonly',s=>s.get('depot'));
+    if(!items||!items.length)return;
+    await prefs('readwrite',s=>s.delete('depot'));
+    for(const it of items){
+      const m=await load(new File([it.blob],it.name,{type:'image/png'}));
+      if(!m)continue;
+      m.zoom=it.zoom;m.x=it.x;m.y=it.y;list.push(m);if(it.sel)sel=m;
+    }
+    if(!sel)sel=list[0]||null;
+    build();changed();
+  }catch(_){}
+})();
 ui();
 })();
 </script>
