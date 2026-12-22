@@ -4,9 +4,10 @@ import App from './App';
 import { initPersistence } from './store/persistence';
 import './styles.css';
 
-import { applyTheme } from './ui/theme';
+import { applyFont, applyTheme } from './ui/theme';
 
 applyTheme();
+applyFont();
 initPersistence();
 
 createRoot(document.getElementById('root')!).render(
