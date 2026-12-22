@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { normalizeGroups } from '../model/groups';
 import { pruneTransitions } from '../model/transitions';
+import { pruneLinks } from '../model/links';
 import { produce } from 'immer';
 import type { Project } from '../model/types';
 import { createProject } from '../model/defaults';
@@ -51,6 +52,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
     const next = produce(s.project, (d) => {
       recipe(d);
       normalizeGroups(d); // Spurgruppen konsistent halten
+      pruneLinks(d);
       pruneTransitions(d); // Übergänge nach jeder Änderung auf Gültigkeit prüfen (Nachbarn, Dauer)
     });
     if (next === s.project) return false;

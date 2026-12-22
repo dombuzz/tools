@@ -13,6 +13,8 @@ interface UIState {
   /** Timeline-Zoom: Pixel pro Frame */
   pxPerFrame: number;
   snapping: boolean;
+  /** Verknüpfte Clips (Bild + Ton) gemeinsam auswählen und bearbeiten */
+  linkSel: boolean;
   timelineH: number;
   toasts: Toast[];
   showExport: boolean;
@@ -31,6 +33,7 @@ interface UIState {
   setTool: (t: Tool) => void;
   setZoom: (ppf: number) => void;
   toggleSnapping: () => void;
+  toggleLinkSel: () => void;
   setTimelineH: (h: number) => void;
   toast: (text: string, kind?: Toast['kind']) => void;
   set: (p: Partial<UIState>) => void;
@@ -42,6 +45,7 @@ export const MAX_PPF = 48;
 
 export const useUI = create<UIState>()((set, get) => ({
   selection: [],
+  linkSel: true,
   tool: 'select',
   pxPerFrame: 3,
   snapping: true,
@@ -68,6 +72,7 @@ export const useUI = create<UIState>()((set, get) => ({
   setTool: (tool) => set({ tool }),
   setZoom: (ppf) => set({ pxPerFrame: Math.min(MAX_PPF, Math.max(MIN_PPF, ppf)) }),
   toggleSnapping: () => set({ snapping: !get().snapping }),
+  toggleLinkSel: () => set({ linkSel: !get().linkSel }),
   setTimelineH: (h) => set({ timelineH: Math.round(h) }),
   toast: (text, kind = 'info') => {
     const id = toastId++;

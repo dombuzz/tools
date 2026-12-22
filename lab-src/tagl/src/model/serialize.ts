@@ -58,6 +58,7 @@ export function parseProject(text: string): Project {
     c.transform = { ...DEFAULT_TRANSFORM, ...c.transform };
     c.keyframes ??= {};
     normalizeKeyframes(c.keyframes);
+    if (typeof c.link !== 'string' || !c.link) delete c.link;
     c.srcIn ??= 0;
     if (c.kind === 'video' || c.kind === 'audio') {
       c.speed = normalizeSpeed(c.speed);

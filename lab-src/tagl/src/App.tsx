@@ -16,6 +16,7 @@ import { Timeline } from './ui/timeline/Timeline';
 import { ExportDialog, HelpDialog, RelinkDialog } from './ui/Dialogs';
 import { Palette } from './ui/Palette';
 import { Toasts } from './ui/Toasts';
+import { initLinkSelection } from './store/linkSelection';
 
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
@@ -24,6 +25,7 @@ export default function App() {
 
   useEffect(() => {
     useSourceViewer.getState().setOpen(true); // Quelle und Programm stehen nebeneinander, der Quellmonitor ist immer offen
+    const offLinks = initLinkSelection();
     engine.init();
     void autoRelink(false); // Autosave-Projekt: Medien über gemerkte Handles wiederherstellen (ohne Nachfrage)
     const warn = (e: BeforeUnloadEvent) => {
@@ -43,6 +45,7 @@ export default function App() {
     window.addEventListener('dragover', over);
     window.addEventListener('drop', drop);
     return () => {
+      offLinks();
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('dragover', over);
       window.removeEventListener('drop', drop);

@@ -7,7 +7,7 @@ import { engine } from '../engine/playback';
 import { editPoints, projectDuration } from '../model/ops';
 import { timelineApi } from '../ui/timeline/Timeline';
 import {
-  addDefaultTransition, addTrack, newProject, addCaptionAtPlayhead, exportCaptionsFile, deleteSelection, duplicateSelection, nudgeSelected, rollEditAction, saveProjectFile, slideAction, slipAction,
+  addDefaultTransition, addTrack, newProject, addCaptionAtPlayhead, exportCaptionsFile, deleteSelection, duplicateSelection, linkSelection, unlinkSelection, nudgeSelected, rollEditAction, saveProjectFile, slideAction, slipAction,
   splitAtPlayhead, threePointFromSource, trimClip,
 } from './actions';
 import { CommandRegistry } from './commandCore';
@@ -114,6 +114,9 @@ reg({ id: 'tool.slide', label: 'Slide-Werkzeug', group: 'Werkzeuge', key: 'u', r
 reg({ id: 'view.zoomIn', label: 'Timeline vergrössern', group: 'Ansicht', key: '+', alias: ['='], run: () => timelineApi.zoomBy(1.4) });
 reg({ id: 'view.zoomOut', label: 'Timeline verkleinern', group: 'Ansicht', key: '-', alias: ['_'], run: () => timelineApi.zoomBy(1 / 1.4) });
 reg({ id: 'view.zoomFit', label: 'Alles anzeigen', group: 'Ansicht', key: '\\', run: () => timelineApi.zoomFit() });
+reg({ id: 'view.linkSel', label: 'Verknüpfte Auswahl an/aus', group: 'Ansicht', run: () => useUI.getState().toggleLinkSel() });
+reg({ id: 'edit.unlink', label: 'Verknüpfung lösen', group: 'Bearbeiten', key: 'Strg+Umschalt+l', enabled: hasSelection, run: () => void unlinkSelection() });
+reg({ id: 'edit.link', label: 'Gewählte Clips verknüpfen', group: 'Bearbeiten', enabled: hasSelection, run: () => void linkSelection() });
 reg({ id: 'view.snapping', label: 'Magnetisches Einrasten an/aus', group: 'Ansicht', key: 'n', run: () => useUI.getState().toggleSnapping() });
 
 /* ---- Projekt ---- */

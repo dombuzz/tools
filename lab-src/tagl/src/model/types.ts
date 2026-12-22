@@ -155,6 +155,8 @@ export interface LutAsset {
 
 interface ClipCommon {
   id: string;
+  /** Gemeinsame Kennung verknüpfter Clips (Bild + Ton); fehlt = nicht verknüpft */
+  link?: string;
   trackId: string;
   name: string;
   /** Frames auf der Timeline */
@@ -252,6 +254,8 @@ export interface TrackEq {
 
 export interface Asset {
   id: string;
+  /** Hat das Video eine Tonspur? fehlt = unbekannt (gilt als ja) */
+  audio?: boolean;
   name: string;
   kind: AssetKind;
   size: number;

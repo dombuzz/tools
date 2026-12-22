@@ -137,6 +137,7 @@ export function Timeline() {
   const ppf = useUI((s) => s.pxPerFrame);
   const tool = useUI((s) => s.tool);
   const snapping = useUI((s) => s.snapping);
+  const linkSel = useUI((s) => s.linkSel);
   const selection = useUI((s) => s.selection);
   useRuntimeVersion((s) => s.v);
 
@@ -525,6 +526,7 @@ export function Timeline() {
         <button className={`icon-btn ${snapping ? 'active' : ''}`} title="Magnetisches Einrasten (N) – Alt beim Ziehen = temporär aus" onClick={() => useUI.getState().toggleSnapping()}>
           <Icon name="magnet" />
         </button>
+        <button className={`btn ${linkSel ? 'on' : ''}`} title="Verknüpfte Clips (Bild + Ton) gemeinsam wählen, verschieben und schneiden" aria-pressed={linkSel} onClick={() => useUI.getState().toggleLinkSel()}>Verknüpft</button>
         <span className="sep" />
         <button className="btn small" onClick={() => addTrack('graphic')}><Icon name="plus" size={12} /> Grafik</button>
         <button className="btn small" onClick={() => addTrack('caption')}><Icon name="plus" size={12} /> Untertitel</button>

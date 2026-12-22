@@ -5,6 +5,8 @@
 import type { Asset, AnimProp, Clip, ClipKind, LowerThirdTemplateId, Project, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import { defaultTransitionFrames, neighbors } from '../model/transitions';
 import * as ops from '../model/ops';
+import { newId } from '../model/ids';
+import { addVideoWithAudio, linkedPartners, relinkCopies } from '../model/links';
 import { clampBezier } from '../model/keyframes';
 import type { BezierPoints, Interpolation } from '../model/types';
 import { hasKeyframeAt, removeKeyframe, setKeyframe } from '../model/keyframes';
@@ -150,6 +152,21 @@ export function placeOnTrack(payload: DragPayload, trackId: string, start: numbe
   const clip = makeClip(p, payload, trackId);
   if (!clip) return null;
   const track = p.tracks.find((t) => t.id === trackId)!;
+  const linkedAsset = payload.type === 'asset' && clip.kind === 'video' && track.kind === 'video' && !track.locked;
+  if (linkedAsset) {
+    // Video mit Ton: Bild auf der Videospur, Ton als eigener verknüpfter Clip auf einer Audiospur darunter
+    let vid: string | null = null;
+    const ok = guarded('Clip einfügen', (d) => {
+      const c = addVideoWithAudio(d, { assetId: (payload as { assetId: string }).assetId, sourceInFrame: null, sourceOutFrame: null, trackId, timelineStartFrame: start, mode: 'both', placement: 'free' });
+      vid = c?.id ?? null;
+    });
+    if (ok && vid) {
+      const sel = [vid, ...linkedPartners(project(), vid).map((c) => c.id)];
+      useUI.getState().select(sel);
+      return vid;
+    }
+    return null;
+  }
   if (!ops.canPlace(track.kind, clip.kind)) {
     toast('Dieser Inhalt passt nicht auf diesen Spurtyp', 'error');
     return null;
@@ -218,13 +235,13 @@ export function sendRangeToTimeline(placement: ops.RangePlacement): string | nul
   let end = start;
   const label = placement === 'insert' ? 'Quelle einfügen' : placement === 'overwrite' ? 'Quelle überschreiben' : 'Quelle übernehmen';
   const ok = guarded(label, (d) => {
-    const c = ops.addClipFromRange(d, { assetId: asset.id, sourceInFrame: sv.inFrame, sourceOutFrame: sv.outFrame, trackId, timelineStartFrame: start, mode, placement });
+    const c = addVideoWithAudio(d, { assetId: asset.id, sourceInFrame: sv.inFrame, sourceOutFrame: sv.outFrame, trackId, timelineStartFrame: start, mode, placement });
     if (!c) throw new Error('Ausschnitt konnte nicht eingefügt werden (Spur gesperrt oder unpassend)');
     clipId = c.id;
     end = c.start + c.duration;
   });
   if (!ok || !clipId) return null;
-  useUI.getState().select([clipId]);
+  useUI.getState().select([clipId, ...linkedPartners(project(), clipId).map((c) => c.id)]);
   engine.seek(end);
   return clipId;
 }
@@ -251,10 +268,16 @@ export function moveTrack(trackId: string, targetIndex: number) {
 
 /** Tempo eines Clips setzen; `coalesce` fasst Slider-Bewegungen zu einem Undo-Schritt zusammen. */
 export function setClipSpeed(id: string, speed: number, coalesce?: string) {
-  commit('Tempo ändern', (d) => void ops.setClipSpeed(d, id, speed), coalesce);
+  commit('Tempo ändern', (d) => {
+    ops.setClipSpeed(d, id, speed);
+    if (d.clips[id]?.link && useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipSpeed(d, o.id, speed);
+  }, coalesce);
 }
 export function setClipReverse(id: string, reverse: boolean) {
-  commit(reverse ? 'Rückwärts' : 'Vorwärts', (d) => void ops.setClipReverse(d, id, reverse));
+  commit(reverse ? 'Rückwärts' : 'Vorwärts', (d) => {
+    ops.setClipReverse(d, id, reverse);
+    if (d.clips[id]?.link && useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setClipReverse(d, o.id, reverse);
+  });
 }
 
 export function updateTrack(trackId: string, patch: Partial<Project['tracks'][number]>, coalesce?: string) {
@@ -291,10 +314,15 @@ export function splitAtFrame(frame: number, ids?: string[]) {
   const targets = ids ?? Object.values(p.clips).filter((c) => c.start < frame && frame < ops.clipEnd(c)).map((c) => c.id);
   const created: string[] = [];
   commit('Clip teilen', (d) => {
+    const pairs: Array<[string, string]> = [];
     for (const id of targets) {
       const r = ops.splitClip(d, id, frame);
-      if (r) created.push(r);
+      if (r) {
+        created.push(r);
+        pairs.push([id, r]);
+      }
     }
+    relinkCopies(d, pairs); // rechte Hälften bilden eine neue Verknüpfung
   });
   return created.length;
 }
@@ -357,7 +385,10 @@ export function addDefaultTransition() {
 export function duplicateSelection() {
   const sel = useUI.getState().selection;
   let created: string[] = [];
-  commit('Duplizieren', (d) => void (created = ops.duplicateClips(d, sel)));
+  commit('Duplizieren', (d) => {
+    created = ops.duplicateClips(d, sel);
+    relinkCopies(d, sel.filter((id) => d.clips[id]).map((id, i) => [id, created[i]] as const));
+  });
   if (created.length) useUI.getState().select(created);
 }
 
@@ -365,7 +396,23 @@ export function moveClips(moves: ops.Move[]) {
   commit('Clips verschieben', (d) => void ops.moveClips(d, moves));
 }
 export function trimClip(id: string, want: { start?: number; end?: number }) {
-  commit('Clip trimmen', (d) => void ops.trimClip(d, id, want));
+  commit('Clip trimmen', (d) => {
+    const c = d.clips[id];
+    if (!c) return;
+    const s0 = c.start;
+    const e0 = ops.clipEnd(c);
+    ops.trimClip(d, id, want);
+    const c2 = d.clips[id];
+    if (!c2 || !c2.link || !useUI.getState().linkSel) return;
+    const ds = c2.start - s0;
+    const de = ops.clipEnd(c2) - e0;
+    for (const o of linkedPartners(d, id)) {
+      const w: { start?: number; end?: number } = {};
+      if (ds !== 0) w.start = o.start + ds;
+      if (de !== 0) w.end = ops.clipEnd(o) + de;
+      if (w.start !== undefined || w.end !== undefined) ops.trimClip(d, o.id, w);
+    }
+  });
 }
 
 export function crossfadeSelected() {
@@ -782,5 +829,30 @@ export function exportOtioFile(): boolean {
   }
   downloadBlob(new Blob([o.text], { type: 'application/json' }), o.filename);
   toast(`${o.filename}: ${o.tracks} Spuren, ${o.clips} Clips${o.skipped ? `, ${o.skipped} nicht übertragbar (Titel, Untertitel …)` : ''}`);
+  return true;
+}
+
+/* ---------------------------------------------------------- Verknüpfung */
+
+/** Verknüpfung der gewählten Clips lösen (ein Undo-Schritt). Danach bleiben sie einzeln auswählbar. */
+export function unlinkSelection(): number {
+  const sel = useUI.getState().selection;
+  let n = 0;
+  commit('Verknüpfung lösen', (d) => {
+    for (const id of sel) if (d.clips[id]?.link) {
+      delete d.clips[id].link;
+      n++;
+    }
+  });
+  return n;
+}
+/** Die gewählten Clips (mindestens zwei) verknüpfen. */
+export function linkSelection(): boolean {
+  const sel = useUI.getState().selection;
+  if (sel.length < 2) return false;
+  const link = newId('link');
+  commit('Verknüpfen', (d) => {
+    for (const id of sel) if (d.clips[id]) d.clips[id].link = link;
+  });
   return true;
 }

@@ -98,6 +98,22 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
   return img;
 }
 
+/** Hat das Video eine Tonspur? undefined, wenn nicht feststellbar. */
+async function probeHasAudio(file: File): Promise<boolean | undefined> {
+  try {
+    const mb = await import('mediabunny');
+    const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
+    try {
+      const work = input.getPrimaryAudioTrack().then((t) => t !== null);
+      return await Promise.race([work, new Promise<undefined>((r) => setTimeout(() => r(undefined), 4000))]);
+    } finally {
+      input.dispose();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 /** Bildrate eines Videos über die Paketzeiten (mediabunny); undefined, wenn nicht lesbar oder zu langsam. */
 async function probeFps(file: File): Promise<number | undefined> {
   try {
@@ -139,7 +155,7 @@ export async function importFile(file: File): Promise<Asset | null> {
         asset.width = el.videoWidth;
         asset.height = el.videoHeight;
         rt.thumb = await videoThumb(el);
-        asset.fps = await probeFps(file);
+        [asset.fps, asset.audio] = await Promise.all([probeFps(file), probeHasAudio(file)]);
       }
       el.removeAttribute('src');
       el.load();
