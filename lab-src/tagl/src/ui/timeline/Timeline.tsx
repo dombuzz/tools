@@ -125,7 +125,7 @@ export function Timeline() {
             style={{ gridTemplateColumns: `${HEADER_W}px ${contentW}px`, gridTemplateRows: `${RULER_H}px ${rows.map((r) => `${r.height}px`).join(' ')} minmax(${TAIL_H}px, 1fr)`, width: HEADER_W + contentW, minHeight: size.h }}
           >
             <div className="corner" style={{ gridColumn: 1, gridRow: 1 }}>
-              <TimecodeField />
+              <TimecodeField place="timeline" />
             </div>
             <Ruler scrollRef={scrollRef} width={Math.max(10, viewW)} />
             {rows.map((r, i) => (

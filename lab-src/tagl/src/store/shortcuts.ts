@@ -19,6 +19,8 @@ export const MOUSE_HELP: { keys: string; action: string }[] = [
   { keys: 'Klick auf Lücke', action: 'Lücke wählen, Entf schliesst sie' },
   { keys: 'Doppelklick auf Clip', action: 'Ausschnitt im Quellmonitor öffnen' },
   { keys: 'Rechtsklick', action: 'Menü zu Clip, Lücke, Spur, Zeitleiste oder Monitor' },
+  { keys: 'Ziffern + Enter', action: 'Zu diesem Timecode springen (1205 = 12 s 5 Frames)' },
+  { keys: '+ / − (Ziffernblock) + Zahl + Enter', action: 'Playhead um so viele Frames versetzen; sind Clips oder ein Schnittpunkt gewählt, diese' },
   { keys: 'Mausrad', action: 'Waagrecht scrollen · Strg: senkrecht · Alt: zoomen' },
   { keys: 'Pegellinie ziehen', action: 'Lautstärke des Clips · Strg+Klick oder Zeichenstift: Keyframe' },
   { keys: 'Deckkraftlinie ziehen', action: 'dasselbe bei Bild-Clips; sichtbar mit dem Zeichenstift oder auf hohen Spuren (Umschalt+=)' },
@@ -60,6 +62,12 @@ export function useShortcuts() {
         e.preventDefault();
         commands.exec(lower === 'l' ? 'transport.frameForward' : 'transport.frameBack');
         return;
+      }
+      // Ziffern beginnen wie in Premiere eine Timecode-Eingabe, + und − vom Ziffernblock eine relative
+      const digit = e.ctrlKey || e.metaKey || e.altKey ? '' : /^\d$/.test(e.key) ? e.key : e.code === 'NumpadAdd' ? '+' : e.code === 'NumpadSubtract' ? '-' : '';
+      if (digit) {
+        e.preventDefault();
+        return useUI.setState({ tcEntry: digit });
       }
       for (const k of keyCandidates(e)) {
         const cmd = commands.byKey(k);

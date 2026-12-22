@@ -98,6 +98,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - Q/W, Umschalt+Q/W, Strg+K, Heben/Extrahieren, Match Frame (F) wirken auf die Zielspuren.
 - Out ist intern exklusiv gespeichert, die Anzeige ist wie in Premiere (der Frame am Out gehört dazu).
 - Clip-Pegel bis +15 dB, Tempo 10–1000 %.
+- Ziffern tippen + Enter springt zum Timecode (1205 = 12 s 5 Frames); `+`/`−` vom Ziffernblock versetzt den Playhead bzw. die gewählten Clips oder den gewählten Schnittpunkt. `[` `]` ändern den Clip-Pegel um 1 dB, `{` `}` um 6 dB.
 - Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
 
 **Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Lumetri-Scopes, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).

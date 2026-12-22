@@ -35,7 +35,7 @@ export function HelpDialog() {
   return (
     <Modal title="Tastaturkürzel" wide onClose={() => useUI.getState().set({ showHelp: false })}>
       <input className="help-search" type="search" placeholder="Suchen …" autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
-      <p className="dim small">Belegung wie in Adobe Premiere Pro (Windows). Heben ( ; ) liegt auf Schweizer und deutschen Tastaturen auch auf Ö, Extrahieren ( ' ) auch auf Ä.</p>
+      <p className="dim small">Belegung wie in Adobe Premiere Pro (Windows). Auf Schweizer und deutschen Tastaturen liegt Heben ( ; ) auch auf Ö, Extrahieren ( {"'"} ) auf Ä, Maximieren ( ` ) auf Ü und «Ganze Sequenz zeigen» ( \ ) auf der Taste $ bzw. #.</p>
       <div className="help-cols">
         {[...groups].map(([g, list]) => {
           const hit = list.filter((c) => fits(c.label, c.keys, g));

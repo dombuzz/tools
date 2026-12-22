@@ -64,7 +64,7 @@ export function Transport() {
   return (
     <>
       <div className="mon-tc">
-        <TimecodeField />
+        <TimecodeField place="program" />
         {playing && rate !== 1 && <span className="rate-badge mono">{rate < 0 ? '◀' : '▶'} {Math.abs(rate)}×</span>}
         <span className="spacer" />
         <span className="mon-opts">

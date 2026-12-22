@@ -53,6 +53,10 @@ reg({ id: 'edit.clearSelection', label: 'Auswahl aufheben', group: 'Bearbeiten',
 /* ---- Clip ---- */
 reg({ id: 'clip.speed', label: 'Geschwindigkeit/Dauer …', group: 'Clip', key: 'Strg+r', enabled: hasSelection, run: () => UI().set({ dialog: { kind: 'speed', ids: UI().selection } }) });
 reg({ id: 'clip.gain', label: 'Audioverstärkung …', group: 'Clip', key: 'g', enabled: hasSelection, run: () => UI().set({ dialog: { kind: 'gain', ids: UI().selection } }) });
+for (const [id, key, alias, d] of [
+  ['volDown', '[', ['Strg+Alt+[', 'Alt+['], -1], ['volUp', ']', ['Strg+Alt+]', 'Alt+]'], 1],
+  ['volDownMany', '{', ['Strg+Alt+{', 'Alt+{'], -6], ['volUpMany', '}', ['Strg+Alt+}', 'Alt+}'], 6],
+] as const) reg({ id: `clip.${id}`, label: `Clip-Lautstärke ${d > 0 ? '+' : '−'}${Math.abs(d)} dB`, group: 'Clip', key, alias: [...alias], enabled: hasSelection, run: () => E.changeGain(UI().selection, (g) => Math.max(g, 1e-3) * 10 ** (d / 20), 'Clip-Lautstärke', 'clipvol') });
 reg({ id: 'source.insert', label: 'Quelle einfügen (Folgendes rückt nach hinten)', group: 'Clip', key: ',', run: () => void E.editFromSource('insert') });
 reg({ id: 'source.overwrite', label: 'Quelle überschreiben', group: 'Clip', key: '.', run: () => void E.editFromSource('overwrite') });
 reg({ id: 'clip.enable', label: 'Clip aktivieren/deaktivieren', group: 'Clip', key: 'Umschalt+e', enabled: hasSelection, run: () => E.toggleEnabled() });
@@ -186,7 +190,7 @@ reg({ id: 'view.snapping', label: 'In Timeline einrasten an/aus', group: 'Timeli
 reg({ id: 'view.linkSel', label: 'Verknüpfte Auswahl an/aus', group: 'Timeline', run: () => UI().toggleLinkSel() });
 reg({ id: 'view.zoomIn', label: 'Timeline vergrössern', group: 'Timeline', key: '=', alias: ['+'], run: () => timelineApi.zoomBy(1.5) });
 reg({ id: 'view.zoomOut', label: 'Timeline verkleinern', group: 'Timeline', key: '-', run: () => timelineApi.zoomBy(1 / 1.5) });
-reg({ id: 'view.zoomFit', label: 'Ganze Sequenz zeigen (nochmals: zurück)', group: 'Timeline', key: '\\', run: () => timelineApi.zoomFit() });
+reg({ id: 'view.zoomFit', label: 'Ganze Sequenz zeigen (nochmals: zurück)', group: 'Timeline', key: '\\', alias: ['Strg+Alt+\\'], run: () => timelineApi.zoomFit() });
 reg({ id: 'view.pageNext', label: 'Eine Bildschirmseite weiter', group: 'Timeline', key: 'PageDown', run: () => timelineApi.page(1) });
 reg({ id: 'view.pagePrev', label: 'Eine Bildschirmseite zurück', group: 'Timeline', key: 'PageUp', run: () => timelineApi.page(-1) });
 const heights = (v: number, a: number) => UI().set({ heightV: Math.max(TRACK_H_MIN, Math.min(TRACK_H_MAX, v)), heightA: Math.max(TRACK_H_MIN, Math.min(TRACK_H_MAX, a)) });

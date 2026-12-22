@@ -70,6 +70,10 @@ interface UIState {
   showMixer: boolean;
   /** zählt hoch, wenn das Suchfeld der Medien den Fokus bekommen soll */
   findMedia: number;
+  /** Medium, das im Media-Bin gezeigt werden soll */
+  revealAsset: string | null;
+  /** Getippte Ziffer, mit der eine Timecode-Eingabe beginnt */
+  tcEntry: string | null;
   relinkDismissed: boolean;
   /** Medien mit gemerktem Datei-Handle, die einen Klick für die Zugriffserlaubnis brauchen */
   pendingHandleAccess: number;
@@ -143,6 +147,8 @@ export const useUI = create<UIState>()((set, get) => ({
   showPalette: false,
   showMixer: false,
   findMedia: 0,
+  revealAsset: null,
+  tcEntry: null,
   relinkDismissed: false,
   pendingHandleAccess: 0,
   curveProp: null,

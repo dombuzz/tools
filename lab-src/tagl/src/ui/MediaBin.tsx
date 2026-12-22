@@ -52,7 +52,7 @@ function AssetItem({ asset }: { asset: Asset }) {
   const online = isOnline(asset.id);
   const payload: DragPayload = { type: 'asset', assetId: asset.id };
   return (
-    <div className={`asset ${online ? '' : 'offline'}`} {...(online ? dragProps(payload) : {})} onDoubleClick={() => online && openInSource(asset.id)} onContextMenu={(e) => {
+    <div data-asset={asset.id} className={`asset ${online ? '' : 'offline'}`} {...(online ? dragProps(payload) : {})} onDoubleClick={() => online && openInSource(asset.id)} onContextMenu={(e) => {
       e.preventDefault();
       useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: [
         { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', disabled: !online, run: () => openInSource(asset.id) },
@@ -93,6 +93,19 @@ export function MediaBin() {
     setTab('media');
     setTimeout(() => findRef.current?.select(), 0);
   }, [findMedia]);
+  const reveal = useUI((s) => s.revealAsset);
+  useEffect(() => {
+    if (!reveal) return;
+    setTab('media');
+    setFind('');
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`.media-bin [data-asset="${reveal}"]`);
+      el?.scrollIntoView({ block: 'nearest' });
+      el?.animate([{ boxShadow: '0 0 0 2px var(--accent)' }, { boxShadow: '0 0 0 2px transparent' }], { duration: 1500, easing: 'ease-in' });
+      useUI.setState({ revealAsset: null });
+    }, 30);
+    return () => clearTimeout(t);
+  }, [reveal]);
   const all = Object.values(assets);
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
   const list = all.filter((a) => words.every((w) => a.name.toLowerCase().includes(w)));

@@ -4,7 +4,7 @@ import { EASE_PRESETS, presetIdOf } from '../../model/keyframes';
 import { syncOffset } from '../../model/links';
 import { MARKER_COLORS } from '../../model/markers';
 import { TRANSITION_LABELS } from '../../model/transitions';
-import type { Track, TransitionKind } from '../../model/types';
+import type { MediaClip, Track, TransitionKind } from '../../model/types';
 import * as A from '../../store/actions';
 import { commands } from '../../store/commands';
 import * as E from '../../store/editing';
@@ -78,7 +78,7 @@ export function clipMenu(id: string, frame: number, kf?: { prop: LineProp; index
   if (c.kind === 'audio' || c.gain > 0) out.push(cmd('clip.gain'));
   if (c.kind === 'video' && c.gain > 0) out.push({ label: 'Ton auf eigene Spur legen', run: () => void E.detachAudio([id]) });
   out.push(cmd('seq.transitions'), cmd('clip.join'));
-  if (media || c.kind === 'image') out.push(SEP, { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', run: () => void openClipInSource(id) }, { label: 'Durch Quelle ersetzen', disabled: !useSourceViewer.getState().activeAssetId, run: () => void E.replaceWith(id) }, { label: 'Hier schneiden', run: () => void E.razorAt(id, frame) });
+  if (media || c.kind === 'image') out.push(SEP, { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', run: () => void openClipInSource(id) }, { label: 'In den Medien zeigen', run: () => useUI.getState().set({ revealAsset: (c as MediaClip).assetId }) }, { label: 'Durch Quelle ersetzen', disabled: !useSourceViewer.getState().activeAssetId, run: () => void E.replaceWith(id) }, { label: 'Hier schneiden', run: () => void E.razorAt(id, frame) });
   return out;
 }
 
