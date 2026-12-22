@@ -264,7 +264,9 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .lt-tpl-row .swatch { width: 6px; height: 22px; border-radius: 2px; flex: none; }
 
 /* ---- Quellmonitor ---- */
-.monitor { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.monitor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; min-width: 0; min-height: 0; background: var(--line); }
+.monitor-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.monitor-title { flex: none; padding: 5px 10px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); background: var(--panel); border-bottom: 1px solid var(--line); }
 .monitor-tabs { display: flex; gap: 2px; padding: 4px 6px 0; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
 .monitor-tabs button { background: transparent; border: 0; color: var(--dim); padding: 5px 12px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; font-size: 12px; }
 .monitor-tabs button.on { background: var(--sunk); color: var(--text, #e6e9f2); }
@@ -273,7 +275,7 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .source-panel { background: var(--stage); display: flex; flex-direction: column; outline: none; }
 .source-panel.focused { box-shadow: inset 0 0 0 1px var(--accent); }
 .sv-stage { position: relative; }
-.sv-media { max-width: 100%; max-height: 100%; background: #000; }
+.sv-media { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: contain; background: #000; }
 .sv-empty { color: #6b7387; font-size: 13px; text-align: center; padding: 20px; }
 .sv-name { position: absolute; left: 10px; top: 8px; font-size: 11px; color: #9aa3b8; background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px; pointer-events: none; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sv-wave { position: absolute; inset: 20px 10px; width: calc(100% - 20px); height: calc(100% - 40px); }

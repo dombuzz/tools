@@ -41,7 +41,7 @@ class SourcePlayer {
         useSourceViewer.getState().forgetAsset(id);
       }
     });
-    // Reiter «Quelle» verlassen → Wiedergabe anhalten
+    // Quellmonitor geschlossen → Wiedergabe anhalten
     useSourceViewer.subscribe((s, prev) => {
       if (!s.open && prev.open) this.pause();
     });

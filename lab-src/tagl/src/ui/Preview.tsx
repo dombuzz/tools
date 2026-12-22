@@ -25,12 +25,14 @@ export function Preview() {
   useEffect(() => {
     const el = stageRef.current!;
     const fit = () => {
-      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const aw = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const ah = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       const a = width / height;
-      let w = r.width - 2;
+      let w = aw - 2;
       let h = w / a;
-      if (h > r.height - 2) {
-        h = r.height - 2;
+      if (h > ah - 2) {
+        h = ah - 2;
         w = h * a;
       }
       setSize({ w: Math.max(40, Math.floor(w)), h: Math.max(40, Math.floor(h)) });

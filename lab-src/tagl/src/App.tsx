@@ -20,11 +20,10 @@ import { Toasts } from './ui/Toasts';
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
   const showMixer = useUI((s) => s.showMixer);
-  const svOpen = useSourceViewer((s) => s.open);
-  const setSvOpen = useSourceViewer((s) => s.setOpen);
   useShortcuts();
 
   useEffect(() => {
+    useSourceViewer.getState().setOpen(true); // Quelle und Programm stehen nebeneinander, der Quellmonitor ist immer offen
     engine.init();
     void autoRelink(false); // Autosave-Projekt: Medien über gemerkte Handles wiederherstellen (ohne Nachfrage)
     const warn = (e: BeforeUnloadEvent) => {
@@ -67,15 +66,13 @@ export default function App() {
       <div className="workspace">
         <MediaBin />
         <div className="monitor">
-          <div className="monitor-tabs" role="tablist">
-            <button role="tab" aria-selected={!svOpen} className={!svOpen ? 'on' : ''} onClick={() => setSvOpen(false)}>Programm</button>
-            <button role="tab" aria-selected={svOpen} className={svOpen ? 'on' : ''} onClick={() => setSvOpen(true)}>Quelle</button>
+          <div className="monitor-col">
+            <div className="monitor-title">Quelle</div>
+            <div className="monitor-body"><SourceViewer /></div>
           </div>
-          <div className="monitor-body" style={{ display: svOpen ? 'none' : undefined }}>
-            <Preview />
-          </div>
-          <div className="monitor-body" style={{ display: svOpen ? undefined : 'none' }}>
-            <SourceViewer />
+          <div className="monitor-col">
+            <div className="monitor-title">Programm</div>
+            <div className="monitor-body"><Preview /></div>
           </div>
         </div>
         <Inspector />
