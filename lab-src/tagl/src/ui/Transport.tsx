@@ -44,13 +44,17 @@ function ProgramBar() {
   );
 }
 
+/** Lautstärke vor dem Stummschalten */
+let lastVol = 1;
+const ZOOMS = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 4];
+
 export function Transport() {
   const playing = useTransport((s) => s.playing);
   const loop = useTransport((s) => s.loop);
   const rate = useTransport((s) => s.rate);
-  const scrubAudio = useTransport((s) => s.scrubAudio);
   const vol = useTransport((s) => s.masterVolume);
   const safe = useUI((s) => s.safeMargins);
+  const zoom = useUI((s) => s.monitorZoom);
   const fps = useProject((s) => s.project.fps);
   const duration = useProject((s) => projectDuration(s.project));
   const marked = useProject((s) => {
@@ -64,11 +68,19 @@ export function Transport() {
         {playing && rate !== 1 && <span className="rate-badge mono">{rate < 0 ? '◀' : '▶'} {Math.abs(rate)}×</span>}
         <span className="spacer" />
         <span className="mon-opts">
+          <select className="mon-zoom" aria-label="Zoomstufe" title="Zoomstufe des Programmmonitors" value={zoom} onChange={(e) => useUI.getState().set({ monitorZoom: Number(e.target.value) })}>
+            {ZOOMS.map((z) => <option key={z} value={z}>{z ? `${z * 100} %` : 'Einpassen'}</option>)}
+          </select>
           <CmdButton id="transport.loop" icon="loop" on={loop} title="Schleife (zwischen In und Out, wenn der Playhead darin läuft)" />
           <CmdButton id="view.safeMargins" icon="safe" on={safe} />
           <CmdButton id="view.fullscreen" icon="fit" />
-          <CmdButton id="transport.scrubAudio" icon="music" on={scrubAudio} />
-          <Icon name={vol === 0 ? 'volumeOff' : 'volume'} size={14} />
+          <button className="icon-btn" aria-pressed={vol === 0} title="Abhören stumm schalten (wirkt nicht auf den Export)" onClick={() => {
+            const t = useTransport.getState();
+            if (vol > 0) lastVol = vol;
+            t.setMasterVolume(vol > 0 ? 0 : lastVol);
+          }}>
+            <Icon name={vol === 0 ? 'volumeOff' : 'volume'} />
+          </button>
           <input type="range" className="vol" min={0} max={1} step={0.01} value={vol} onChange={(e) => useTransport.getState().setMasterVolume(parseFloat(e.target.value))} title="Abhörlautstärke (wirkt nicht auf den Export)" />
         </span>
         <span className="mono dim" title={marked !== null ? `Dauer In–Out (Sequenz: ${framesToTimecode(duration, fps)})` : 'Dauer der Sequenz'}>{framesToTimecode(marked ?? duration, fps)}</span>

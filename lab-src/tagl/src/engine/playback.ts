@@ -94,6 +94,7 @@ export class PlaybackEngine {
     if (typeof document !== 'undefined' && document.fonts?.addEventListener) document.fonts.addEventListener('loadingdone', () => this.invalidateCache());
     useTransport.subscribe((s, prev) => {
       if (s.masterVolume !== prev.masterVolume) audioGraph.setMasterVolume(s.masterVolume);
+      if ((prev.playing && !s.playing) || (prev.scrubbing && !s.scrubbing)) this.requestRender(); // Standbild in voller Auflösung
     });
   }
 
@@ -373,6 +374,32 @@ export class PlaybackEngine {
     this.requestRender();
   }
 
+  /** Breite des Programmbilds auf dem Bildschirm in Gerätepixeln */
+  private viewW = Infinity;
+  setViewWidth(px: number) {
+    this.viewW = px;
+  }
+  /**
+   * Bildverkleinerung der Vorschau: Wiedergabe und Scrubben rechnen nur so viele Pixel, wie der Monitor zeigt (½ oder ¼ der
+   * Projektgrösse), das stehende Bild immer die volle Auflösung.
+   */
+  private quality(p: Project): number {
+    const t = useTransport.getState();
+    if (t.playing || t.scrubbing) for (const q of [0.25, 0.5]) if (p.width * q >= this.viewW && Number.isInteger(p.width * q) && Number.isInteger(p.height * q)) return q;
+    return 1;
+  }
+
+  /** Grösse ändern, ohne dass das bisherige Bild kurz schwarz wird */
+  private resizeCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const old = document.createElement('canvas');
+    old.width = w;
+    old.height = h;
+    old.getContext('2d', { alpha: false })!.drawImage(canvas, 0, 0, w, h);
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(old, 0, 0);
+  }
+
   private renderPeek(ctx: CanvasRenderingContext2D) {
     const { project: p, frames } = this.peek!;
     const states = frames.map((f) => evaluateFrame(p, f));
@@ -438,21 +465,20 @@ export class PlaybackEngine {
     const ctx = this.ctx;
     if (!canvas || !ctx) return;
     const p = useProject.getState().project;
-    if (canvas.width !== p.width || canvas.height !== p.height) {
-      canvas.width = p.width;
-      canvas.height = p.height;
-    }
+    const q = this.quality(p);
+    if (canvas.width !== p.width * q || canvas.height !== p.height * q) this.resizeCanvas(canvas, ctx, p.width * q, p.height * q);
     if (this.peek && !this.playing) return this.renderPeek(ctx);
     const frame = useTransport.getState().frame;
     const state = evaluateFrame(p, frame);
     const ready = this.syncMedia(state, frame);
     // Cache nur im Stillstand/Scrubben: bei Wiedergabe wäre das Kopieren jedes Frames teurer als das Rendern
     const useCache = !this.playing && this.cacheEnabled;
-    const key = useCache ? frameKey(state, p.width, p.height, this.cacheEpoch) : '';
+    const key = useCache ? frameKey(state, canvas.width, canvas.height, this.cacheEpoch) : '';
     if (useCache) {
       const hit = this.frameCache.get(key);
       if (hit) {
         this.pendingSince = 0;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(hit.bitmap, 0, 0);
         this.publishBounds(hit.bounds);
         return;
@@ -468,7 +494,7 @@ export class PlaybackEngine {
         return;
       }
     } else this.pendingSince = 0;
-    const bounds = renderFrame(ctx, p.width, p.height, state, this.media);
+    const bounds = renderFrame(ctx, p.width, p.height, state, this.media, q);
     this.publishBounds(bounds);
     if (useCache && frameIsCacheable(state, ready) && !this.playing) this.remember(key, canvas, bounds);
   }
@@ -643,6 +669,7 @@ export const engine = new PlaybackEngine();
   },
   runtime: getRuntime,
   timeOf: (frame: number) => audioPlayer.timeOf(frame),
+  viewWidth: (px: number) => engine.setViewWidth(px),
   drift: () => {
     const d = Object.fromEntries(engine.drift);
     engine.drift.clear();

@@ -93,14 +93,19 @@ interface Plan {
   adjust?: boolean;
 }
 
+/**
+ * Zeichnet einen Frame in Projektkoordinaten (W × H). `q` verkleinert die Ausgabe (Vorschau in Monitorauflösung): das
+ * Canvas ist dann W·q × H·q gross.
+ */
 export function renderFrame(
   ctx: Ctx2D,
   W: number,
   H: number,
   state: FrameState,
   media: MediaAccess,
+  q = 1,
 ): LayerBounds[] {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(q, 0, 0, q, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowColor = 'transparent';
@@ -178,15 +183,15 @@ export function renderFrame(
     plans.push({ L, ox, oy, w, h, draw, gl });
   }
 
-  const wantsGl = chooseBackendFor(state, W, H, media);
-  if (wantsGl && tryGl(ctx, W, H, plans, state, media)) {
+  const wantsGl = chooseBackendFor(state, W * q, H * q, media);
+  if (wantsGl && tryGl(ctx, W, H, plans, state, media, q)) {
     lastBackend = 'gl';
     backendFrames.gl++;
     return bounds;
   }
   lastBackend = '2d';
   backendFrames['2d']++;
-  draw2D(ctx, plans, state.groups);
+  draw2D(ctx, plans, state.groups, q);
   return bounds;
 }
 
@@ -215,17 +220,17 @@ function chooseBackendFor(state: FrameState, W: number, H: number, media: MediaA
   return chooseBackend(mode, needs, gc.health) === 'gl' && gc.usable;
 }
 
-function tryGl(ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameState, media: MediaAccess): boolean {
-  const gc = getGlCompositor(W, H, media.glScope ?? 'preview');
+function tryGl(ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameState, media: MediaAccess, q: number): boolean {
+  const gc = getGlCompositor(W * q, H * q, media.glScope ?? 'preview');
   try {
     const layers: GlLayer[] = [];
     for (const p of plans) {
       if (!p.gl) continue;
       const tf = p.L.transform;
-      const g = p.gl(tf.scale);
+      const g = p.gl(tf.scale * q);
       const f = p.L.fx;
       layers.push({
-        cx: p.ox + tf.x, cy: p.oy + tf.y, w: g.w, h: g.h, scale: p.adjust ? 1 : tf.scale, rotation: p.adjust ? 0 : tf.rotation,
+        cx: (p.ox + tf.x) * q, cy: (p.oy + tf.y) * q, w: g.w, h: g.h, scale: (p.adjust ? 1 : tf.scale) * q, rotation: p.adjust ? 0 : tf.rotation,
         opacity: tf.opacity, blend: blendIndex(p.L.blend), snap: g.snap, group: p.L.group,
         fx: f, lut: f.lutId ? (state.luts?.[f.lutId] ?? null) : null, source: g.source,
       });
@@ -233,7 +238,7 @@ function tryGl(ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameStat
     const groups: Record<string, { blend: number; opacity: number }> = {};
     for (const [id, d] of Object.entries(state.groups ?? {})) groups[id] = { blend: blendIndex(d.blend), opacity: d.opacity };
     gc.render(layers, groups);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(q, 0, 0, q, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(gc.canvas as CanvasImageSource, 0, 0, W, H);
@@ -243,7 +248,7 @@ function tryGl(ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameStat
     gc.health.recordFailure();
     if (typeof console !== 'undefined') console.warn('[compositor] WebGL-Fehler, Canvas 2D springt ein:', (e as Error).message);
     // 2D-Ziel für den Fallback sauber neu beginnen
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(q, 0, 0, q, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#000';
@@ -273,7 +278,7 @@ function filterString(fx: VisualLayer['fx'], H: number): string {
  * Canvas-2D-Pfad: Näherung für Mischmodi und Farbe (ctx.filter, falls vorhanden). Einstellungsebenen zeichnen das
  * bisherige Bild gefiltert über sich selbst; isolierte Gruppen laufen über ein eigenes transparentes Canvas.
  */
-function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups']) {
+function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups'], q: number) {
   let i = 0;
   while (i < plans.length) {
     const g = plans[i].L.group;
@@ -286,8 +291,10 @@ function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups']) {
     let j = i;
     while (j < plans.length && plans[j].L.group === g) j++;
     const { c, g: gctx } = makeLayerCanvas(ctx);
+    gctx.setTransform(q, 0, 0, q, 0, 0);
     for (let k = i; k < j; k++) drawPlan2D(gctx, plans[k]);
     ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = def.opacity;
     ctx.globalCompositeOperation = CANVAS_BLEND[def.blend] ?? 'source-over';
     ctx.drawImage(c as CanvasImageSource, 0, 0);
@@ -305,6 +312,7 @@ function drawPlan2D(ctx: Ctx2D, { L, ox, oy, draw, adjust }: Plan) {
   ctx.globalCompositeOperation = CANVAS_BLEND[L.blend] ?? 'source-over';
   if (adjust) {
     if (filter) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       (ctx as any).filter = filter;
       ctx.drawImage(ctx.canvas as CanvasImageSource, 0, 0); // Bild darunter, gefiltert, mit Deckkraft zurück
     }

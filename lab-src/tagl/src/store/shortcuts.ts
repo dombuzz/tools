@@ -46,8 +46,8 @@ export function useShortcuts() {
       // Alt allein öffnet in Windows-Browsern die Menüleiste und nähme der Timeline den Fokus weg
       if (e.key === 'Alt' && !isTyping(e.target)) return e.preventDefault();
       if (isTyping(e.target)) {
-        // In Textfeldern gehört die Tastatur dem Feld; nur Speichern bleibt global
-        if (!((e.ctrlKey || e.metaKey) && !e.altKey && lower === 's')) return;
+        // In Textfeldern gehört die Tastatur dem Feld; nur Speichern, Öffnen und Exportieren bleiben global
+        if (!((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && ['s', 'o', 'm'].includes(lower))) return;
       }
       if (modalOpen()) return;
       byPointer = false;

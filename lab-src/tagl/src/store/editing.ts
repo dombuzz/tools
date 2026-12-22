@@ -440,15 +440,16 @@ export const canDetachAudio = () => Object.values(P().clips).some(hasEmbeddedAud
 /* ----------------------------------------------------------------- Übergänge */
 
 type Medium = 'video' | 'audio';
+type CutTransition = 'dissolve' | 'dipToBlack';
 const matches = (c: Clip, m: Medium) => (m === 'audio' ? c.kind === 'audio' : c.kind !== 'audio' && c.kind !== 'caption');
 
-/** Standardübergang an einer Kante: Überblendung mit dem Nachbarn, am freien Ende Ein-/Ausblenden. */
-function putTransition(d: Project, e: seq.EdgeRef, dur: number): number {
+/** Übergang an einer Kante: Überblendung mit dem Nachbarn, am freien Ende Ein-/Ausblenden. */
+function putTransition(d: Project, e: seq.EdgeRef, dur: number, kind: CutTransition = 'dissolve'): number {
   const c = d.clips[e.id];
   if (!c) return 0;
   const side = e.side === 'l' ? 'in' : 'out';
   const nb = neighbors(d, c)[side === 'in' ? 'prev' : 'next'];
-  const t: Transition = nb ? { kind: 'dissolve', duration: dur } : { kind: 'fade', duration: Math.min(dur, c.duration) };
+  const t: Transition = nb ? { kind: c.kind === 'audio' ? 'dissolve' : kind, duration: dur } : { kind: 'fade', duration: Math.min(dur, c.duration) };
   return ops.setTransition(d, c.id, side, t) ? 1 : 0;
 }
 
@@ -456,7 +457,7 @@ function putTransition(d: Project, e: seq.EdgeRef, dur: number): number {
  * Strg+D (Bild) / Strg+Umschalt+D (Ton): am gewählten Schnittpunkt, sonst an beiden Enden der gewählten Clips, sonst am
  * Schnitt beim Playhead auf den Zielspuren (höchstens eine Sekunde entfernt).
  */
-export function applyTransition(m: Medium): void {
+export function applyTransition(m: Medium, kind: CutTransition = 'dissolve'): void {
   const p = P();
   const dur = defaultTransitionFrames(p.fps);
   const ui = UI();
@@ -475,9 +476,23 @@ export function applyTransition(m: Medium): void {
   }
   let n = 0;
   if (refs.length) commit(m === 'audio' ? 'Audio-Überblendung' : 'Video-Überblendung', (d) => {
-    for (const e of refs) n += putTransition(d, e, dur);
+    for (const e of refs) n += putTransition(d, e, dur, kind);
   });
   if (!n) toast('Kein Schnitt gefunden: Schnittpunkt anklicken, Clip wählen oder den Playhead auf einen Schnitt setzen');
+}
+/** Übergang auf einen Clip ziehen: die nähere Kante bekommt ihn. Liefert auch den Bereich für die Vorschau. */
+export function transitionDrop(id: string, frame: number): { edge: seq.EdgeRef; trackId: string; start: number; duration: number } | null {
+  const p = P();
+  const c = p.clips[id];
+  if (!c || c.kind === 'caption' || p.tracks.find((t) => t.id === c.trackId)?.locked) return null;
+  const side = frame - c.start < ops.clipEnd(c) - frame ? 'l' : 'r';
+  const nb = neighbors(p, c)[side === 'l' ? 'prev' : 'next'];
+  const duration = Math.min(defaultTransitionFrames(p.fps), c.duration, nb ? 2 * nb.duration : Infinity);
+  const at = side === 'l' ? c.start : ops.clipEnd(c);
+  return { edge: { id, side }, trackId: c.trackId, start: nb ? at - Math.floor(duration / 2) : side === 'l' ? at : at - duration, duration };
+}
+export function dropTransition(edge: seq.EdgeRef, kind: CutTransition): void {
+  commit('Übergang', (d) => void putTransition(d, edge, defaultTransitionFrames(d.fps), kind));
 }
 /** Umschalt+D: Standardübergänge an allen Schnitten der Auswahl (Bild und Ton). */
 export function applyTransitionsToSelection(): void {

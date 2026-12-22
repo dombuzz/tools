@@ -35,6 +35,7 @@ export function Preview() {
   const selection = useUI((s) => s.selection);
   const safe = useUI((s) => s.safeMargins);
   const tool = useUI((s) => s.tool);
+  const zoom = useUI((s) => s.monitorZoom);
   const playing = useTransport((s) => s.playing);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -49,7 +50,15 @@ export function Preview() {
 
   useEffect(() => {
     const el = stageRef.current!;
+    const apply = (w: number, h: number) => {
+      setSize({ w, h });
+      engine.setViewWidth(w * (window.devicePixelRatio || 1));
+    };
     const fit = () => {
+      if (zoom) {
+        const k = zoom / (window.devicePixelRatio || 1);
+        return apply(Math.round(width * k), Math.round(height * k));
+      }
       const cs = getComputedStyle(el);
       const aw = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const ah = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -60,13 +69,13 @@ export function Preview() {
         h = ah - 2;
         w = h * a;
       }
-      setSize({ w: Math.max(40, Math.floor(w)), h: Math.max(40, Math.floor(h)) });
+      apply(Math.max(40, Math.floor(w)), Math.max(40, Math.floor(h)));
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     fit();
     return () => ro.disconnect();
-  }, [width, height]);
+  }, [width, height, zoom]);
 
   const s = size.w / width;
 
@@ -173,7 +182,7 @@ export function Preview() {
       }
       items.push({ label: 'Zentrieren', run: () => setTransform(clip.id, { x: 0, y: 0 }) }, cmd('clip.resetAttributes'), SEP);
     }
-    items.push(cmd('project.exportFrame'), { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, cmd('panel.maximize'), cmd('view.fullscreen'));
+    items.push(cmd('project.exportFrame'), { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, SEP, cmd('panel.maximize'), cmd('view.fullscreen'));
     useUI.setState({ menu: { x: e.clientX, y: e.clientY, items } });
   };
 
@@ -181,7 +190,7 @@ export function Preview() {
 
   return (
     <>
-      <div className="stage" ref={stageRef}>
+      <div className={`stage${zoom ? ' zoomed' : ''}`} ref={stageRef}>
         <div className={`canvas-wrap${tool === 'text' ? ' text-tool' : ''}`} style={{ width: size.w, height: size.h }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={onMenu}>
           <canvas ref={canvasRef} width={width} height={height} style={{ width: size.w, height: size.h }} />
           {safe && (

@@ -8,6 +8,7 @@ import { shownEdges, type DropPlan } from '../../store/editing';
 import { useProject } from '../../store/projectStore';
 import { useTransport } from '../../store/transportStore';
 import { useUI, type TrimType } from '../../store/uiStore';
+import { LevelMeter } from '../Meters';
 import { Panel } from '../Panel';
 import { TimecodeField } from '../TimecodeField';
 import { ClipView, type ViewRange } from './ClipView';
@@ -117,44 +118,47 @@ export function Timeline() {
   return (
     <Panel id="timeline" className="timeline">
       <Toolbar />
-      <div className={`tl-scroll tool-${tool}`} ref={scrollRef}>
-        <div
-          className="tl-grid"
-          style={{ gridTemplateColumns: `${HEADER_W}px ${contentW}px`, gridTemplateRows: `${RULER_H}px ${rows.map((r) => `${r.height}px`).join(' ')} minmax(${TAIL_H}px, 1fr)`, width: HEADER_W + contentW, minHeight: size.h }}
-        >
-          <div className="corner" style={{ gridColumn: 1, gridRow: 1 }}>
-            <TimecodeField />
+      <div className="tl-body">
+        <div className={`tl-scroll tool-${tool}`} ref={scrollRef}>
+          <div
+            className="tl-grid"
+            style={{ gridTemplateColumns: `${HEADER_W}px ${contentW}px`, gridTemplateRows: `${RULER_H}px ${rows.map((r) => `${r.height}px`).join(' ')} minmax(${TAIL_H}px, 1fr)`, width: HEADER_W + contentW, minHeight: size.h }}
+          >
+            <div className="corner" style={{ gridColumn: 1, gridRow: 1 }}>
+              <TimecodeField />
+            </div>
+            <Ruler scrollRef={scrollRef} width={Math.max(10, viewW)} />
+            {rows.map((r, i) => (
+              <TrackRow
+                key={r.track.id}
+                track={r.track}
+                row={i + 2}
+                height={r.height}
+                last={i === rows.length - 1}
+                clips={byTrack.get(r.track.id) ?? NO_CLIPS}
+                project={project}
+                ppf={ppf}
+                view={view}
+                selected={selected}
+                moving={moving}
+                edges={edgeMap}
+                sync={sync}
+                gap={!sim && gap?.trackId === r.track.id ? gap : null}
+                transition={transition}
+                dragging={!!sim}
+                drop={drop}
+                replace={replace}
+                lines={tool === 'pen' || heightV >= 80}
+              />
+            ))}
+            <div className="tl-tail" data-zone="tail" style={{ gridColumn: '1 / span 2', gridRow: rows.length + 2 }}>
+              {duration === 0 && <span className="tl-hint">Clips aus «Medien» oder aus dem Quellmonitor hierher ziehen</span>}
+            </div>
           </div>
-          <Ruler scrollRef={scrollRef} width={Math.max(10, viewW)} />
-          {rows.map((r, i) => (
-            <TrackRow
-              key={r.track.id}
-              track={r.track}
-              row={i + 2}
-              height={r.height}
-              last={i === rows.length - 1}
-              clips={byTrack.get(r.track.id) ?? NO_CLIPS}
-              project={project}
-              ppf={ppf}
-              view={view}
-              selected={selected}
-              moving={moving}
-              edges={edgeMap}
-              sync={sync}
-              gap={!sim && gap?.trackId === r.track.id ? gap : null}
-              transition={transition}
-              dragging={!!sim}
-              drop={drop}
-              replace={replace}
-              lines={tool === 'pen' || heightV >= 80}
-            />
-          ))}
-          <div className="tl-tail" data-zone="tail" style={{ gridColumn: '1 / span 2', gridRow: rows.length + 2 }}>
-            {duration === 0 && <span className="tl-hint">Clips aus «Medien» oder aus dem Quellmonitor hierher ziehen</span>}
-          </div>
+          <PlayheadLine />
+          <Overlay bottom={bottom} />
         </div>
-        <PlayheadLine />
-        <Overlay bottom={bottom} />
+        <LevelMeter />
       </div>
     </Panel>
   );

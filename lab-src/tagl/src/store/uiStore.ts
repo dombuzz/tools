@@ -58,6 +58,8 @@ interface UIState {
   heightV: number;
   heightA: number;
   safeMargins: boolean;
+  /** Zoomstufe des Programmmonitors; 0 = einpassen, 1 = ein Bildpixel je Bildschirmpixel */
+  monitorZoom: number;
   timelineH: number;
   toasts: Toast[];
   menu: { x: number; y: number; items: MenuItem[] } | null;
@@ -131,6 +133,7 @@ export const useUI = create<UIState>()((set, get) => ({
   heightV: 60,
   heightA: 60,
   safeMargins: false,
+  monitorZoom: 0,
   timelineH: 340,
   toasts: [],
   menu: null,

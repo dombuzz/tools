@@ -48,12 +48,14 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 **Bild**: stumme `<video>`-Elemente laufen mit; kleine Abweichungen gleicht ihr Tempo aus, grosse ein Sprung. Elemente kommender Clips stehen vorher auf ihrer Position. Beim Scrubben wird das letzte Bild gehalten, bis alle Frames dekodiert sind.
 
+**Vorschauauflösung**: Wiedergabe und Scrubben rechnen nur so viele Pixel, wie der Monitor zeigt (½ oder ¼ der Projektgrösse, `renderFrame(…, q)`); das stehende Bild und der Export haben immer die volle Auflösung.
+
 ### Audio-Mixer
 Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Die Kette steckt in `engine/dsp.ts` und wird live (`engine/audio.ts`) und offline (`export/audioRender.ts`) identisch aufgebaut; Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
 
 **Solo:** Sobald mindestens eine Spur mit Ton (Audio oder Video) Solo hat, sind nur Solo-Spuren hörbar (mehrere gleichzeitig möglich). Mute schlägt Solo. Grafik-Spuren zählen nicht.
 
-**Metering:** Pro Spur und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige läuft über eine eigene rAF-Schleife direkt auf DOM-Refs (kein React-Rendering pro Frame), nur bei offenem Mixer. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
+**Metering:** Pro Spur und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige (`ui/Meters.tsx`) läuft über eine gemeinsame rAF-Schleife direkt auf DOM-Elementen (kein React-Rendering pro Frame) und ruht bei Stille. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
 
 Alte `.nle.json` ohne `pan`/`eq`/`master` laden mit neutralen Werten. Der Monitor-Regler in der Transportleiste wirkt nur auf die Lautsprecher, nicht auf den Export.
 
@@ -86,6 +88,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 | Kante ziehen | trimmen; Strg = Ripple bzw. auf dem Schnitt Rollen; Alt = nur Bild oder nur Ton (J-/L-Schnitt) |
 | Klick auf Kante / Lücke / Übergang | wählt sie; Strg+Pfeile, E, Strg+D, Entf wirken darauf |
 | Medium/Quelle ablegen | Bild und Ton auf ihre Spuren, unter den Spuren entstehen neue; Strg = einfügen, Alt auf einem Clip = Inhalt ersetzen |
+| Überblendung / Über Schwarz (Reiter «Grafiken & Effekte») | auf einen Schnitt ziehen; am freien Clip-Ende wird daraus eine Ein-/Ausblendung |
 | Doppelklick auf Clip | Quellmonitor an derselben Stelle, In/Out = Ausschnitt des Clips |
 | Pegel-/Deckkraftlinie | ziehen; Strg+Klick oder Zeichenstift setzt Keyframes, Rechtsklick wählt den Verlauf. Deckkraft nur mit dem Zeichenstift, auf hohen Spuren oder wenn sie schon verändert ist |
 
@@ -95,6 +98,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - Q/W, Umschalt+Q/W, Strg+K, Heben/Extrahieren, Match Frame (F) wirken auf die Zielspuren.
 - Out ist intern exklusiv gespeichert, die Anzeige ist wie in Premiere (der Frame am Out gehört dazu).
 - Clip-Pegel bis +15 dB, Tempo 10–1000 %.
+- Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
 
 **Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Lumetri-Scopes, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
 

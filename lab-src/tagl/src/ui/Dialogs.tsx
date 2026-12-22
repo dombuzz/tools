@@ -12,6 +12,7 @@ import { keyLabel } from '../store/keys';
 import { Modal } from './EditDialogs';
 import { projectDuration } from '../model/ops';
 import { rangeOf } from '../model/markers';
+import { audioTracks, trackLabel, visualTracks } from '../model/tracks';
 import { framesToTimecode } from '../model/timecode';
 
 /** Hilfe: alle Kürzel aus dem Befehlsregister, nach Gruppen, plus Mausgesten */
@@ -323,16 +324,18 @@ export function ExportDialog() {
 
 /** Schnittlisten für Schnittplätze (Sony Hive, Premiere, Resolve …): EDL je Spur und OpenTimelineIO. */
 function InterchangeSection() {
-  const allTracks = useProject((s) => s.project.tracks);
-  const tracks = useMemo(() => allTracks.filter((t) => t.kind !== 'caption'), [allTracks]);
+  const p = useProject((s) => s.project);
+  // Reihenfolge V1, V2 …, A1, A2 …; vorgewählt ist die unterste Bildspur mit Material
+  const tracks = useMemo(() => [...visualTracks(p), ...audioTracks(p)], [p]);
+  const filled = useMemo(() => tracks.find((t) => Object.values(p.clips).some((c) => c.trackId === t.id && 'assetId' in c)), [p, tracks]);
   const [trackId, setTrackId] = useState('');
-  const sel = tracks.find((t) => t.id === trackId)?.id ?? tracks[0]?.id ?? '';
+  const sel = (tracks.find((t) => t.id === trackId) ?? filled ?? tracks[0])?.id ?? '';
   return (
     <div className="field-row interchange" title="Nur die Schnittliste (Clips, Zeiten, Tempo, Überblendungen) – Titel, Untertitel und Effekte werden nicht übertragen">
       <label>Schnittliste</label>
       <select value={sel} onChange={(e) => setTrackId(e.target.value)} aria-label="Spur für EDL">
         {tracks.map((t) => (
-          <option key={t.id} value={t.id}>{t.name}</option>
+          <option key={t.id} value={t.id}>{trackLabel(p, t.id)} · {t.name}</option>
         ))}
       </select>
       <button type="button" className="btn small" disabled={!sel} onClick={() => exportEdlFile(sel)}>EDL (.edl)</button>

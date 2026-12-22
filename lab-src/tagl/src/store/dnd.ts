@@ -9,5 +9,8 @@ export type DragPayload =
   | { type: 'adjustment' }
   | { type: 'lowerThird'; template: LowerThirdTemplateId; /** eigene Vorlage: Stil überschreibt die Standardwerte */ style?: LowerThirdStyle };
 
-export const dnd: { payload: DragPayload | null } = { payload: null };
+/** Übergang aus den Effekten, wird auf einen Schnitt gezogen */
+export type TransitionPayload = { type: 'transition'; kind: 'dissolve' | 'dipToBlack' };
+
+export const dnd: { payload: DragPayload | null; transition: TransitionPayload | null } = { payload: null, transition: null };
 export const DND_MIME = 'application/x-nle-item';

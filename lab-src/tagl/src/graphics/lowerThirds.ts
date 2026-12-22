@@ -8,7 +8,7 @@
  */
 import type { LowerThirdContent } from '../model/types';
 import { lowerThirdAnimState } from '../model/lowerThird';
-import { hexToRgba, type Ctx2D } from './text';
+import { hexToRgba, shadowPx, type Ctx2D } from './text';
 
 export interface LTLayout {
   w: number;
@@ -101,7 +101,7 @@ function drawBody(ctx: Ctx2D, c: LowerThirdContent, m: LTLayout) {
     case 'minimal': {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = shadowPx(ctx, 10);
       drawTexts(ctx, c, m, -w / 2, -h / 2);
       ctx.restore();
       ctx.fillStyle = c.accent;

@@ -12,6 +12,7 @@ import { keyLabel } from '../../store/keys';
 import { useProject } from '../../store/projectStore';
 import { openClipInSource } from '../../store/sourceActions';
 import { useSourceViewer } from '../../store/sourceViewerStore';
+import { useTransport } from '../../store/transportStore';
 import { useUI, type MenuItem } from '../../store/uiStore';
 import { LINES, type LineProp } from './lines';
 
@@ -114,7 +115,7 @@ export function rulerMenu(frame: number, markerId?: string): MenuItem[] {
     SEP,
     { ...cmd('marker.add', 'Marke hier setzen'), run: at(frame, () => E.markerAtPlayhead()) },
     cmd('marker.next'), cmd('marker.prev'), { ...cmd('marker.deleteAll'), disabled: !p.markers?.length },
-    SEP, cmd('seq.lift', 'Heben'), cmd('seq.extract', 'Extrahieren'), cmd('view.zoomFit', 'Ganze Sequenz zeigen'),
+    SEP, cmd('seq.lift', 'Heben'), cmd('seq.extract', 'Extrahieren'), SEP, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, { ...cmd('view.snapping', 'Einrasten'), checked: useUI.getState().snapping }, cmd('view.zoomFit', 'Ganze Sequenz zeigen'),
   ];
 }
 

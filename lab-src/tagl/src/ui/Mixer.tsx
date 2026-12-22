@@ -1,106 +1,20 @@
 /**
- * Audio-Mixer: ein Kanalzug pro Audio-/Videospur + Master.
- * Pegelanzeigen laufen über eine eigene rAF-Schleife und schreiben direkt in DOM-Refs (kein React-Rendering pro Frame);
- * die Schleife läuft nur, solange das Panel offen ist, und überspringt DOM-Schreibzugriffe, wenn alles still ist.
+ * Audio-Mixer: ein Kanalzug pro Audio-/Videospur + Master. Pegelanzeigen: Meters.tsx.
  * Alle Regler gehen über store/actions (coalesce) → ein Undo-Schritt pro Drag.
  */
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
-import { useTransport } from '../store/transportStore';
 import type { Track } from '../model/types';
-import { EQ_RANGE_DB, FADER_MAX_DB, anySolo, clampTrackGain, dbToFader, dbToLin, faderToDb, formatDb, hasAudio, linToDb, masterGainOf, meterPos } from '../model/audioMix';
+import { EQ_RANGE_DB, FADER_MAX_DB, anySolo, clampTrackGain, dbToFader, dbToLin, faderToDb, formatDb, hasAudio, linToDb, masterGainOf } from '../model/audioMix';
 import { clearSolo, resetTrackMix, setMasterGain, setTrackEq, setTrackGain, setTrackPan, toggleTrackMute, toggleTrackSolo } from '../store/actions';
 import { audioGraph } from '../engine/audio';
 import { hasEmbeddedAudio } from '../model/links';
 import { meters } from '../engine/meters';
+import { MeterView, useMeters } from './Meters';
 import { Icon } from './Icon';
 import { measureProjectLoudness, type LoudnessReport } from '../export/loudnessRun';
 import { TARGET_LUFS, formatLufs, gainToTarget } from '../model/loudness';
-
-/* ------------------------------------------------------------ Meter-Anzeige */
-
-interface MeterEls {
-  fill: [HTMLElement, HTMLElement];
-  peak: [HTMLElement, HTMLElement];
-  clip: HTMLElement;
-  val: HTMLElement;
-  cache: { fl: string; fr: string; pl: string; pr: string; clip: boolean; val: string };
-}
-const registry = new Map<string, MeterEls>();
-
-function MeterView({ id }: { id: string }) {
-  const ref = useCallback(
-    (root: HTMLDivElement | null) => {
-      if (!root) {
-        registry.delete(id);
-        return;
-      }
-      const q = (s: string) => root.querySelector<HTMLElement>(s)!;
-      registry.set(id, {
-        fill: [q('.mf-l'), q('.mf-r')],
-        peak: [q('.mp-l'), q('.mp-r')],
-        clip: q('.mclip'),
-        val: q('.mval'),
-        cache: { fl: '', fr: '', pl: '', pr: '', clip: false, val: '' },
-      });
-    },
-    [id],
-  );
-  return (
-    <div className="meter-wrap" ref={ref}>
-      <button className="mclip" title="Übersteuerung (0 dBFS) – Klick zum Zurücksetzen" onClick={() => meters.resetClip(id)} />
-      <div className="meter">
-        <div className="mbar"><div className="mfill mf-l" /><div className="mpeak mp-l" /></div>
-        <div className="mbar"><div className="mfill mf-r" /><div className="mpeak mp-r" /></div>
-      </div>
-      <span className="mval" title="Spitzen-Haltewert (dBFS)">-∞</span>
-    </div>
-  );
-}
-
-function paintMeters(ids: string[]) {
-  for (const id of ids) {
-    const els = registry.get(id);
-    if (!els) continue;
-    const m = meters.get(id);
-    const c = els.cache;
-    const fl = `inset(${(1 - meterPos(m.l.rmsDb)) * 100}% 0 0 0)`;
-    const fr = `inset(${(1 - meterPos(m.r.rmsDb)) * 100}% 0 0 0)`;
-    const pl = `${meterPos(m.l.holdDb) * 100}%`;
-    const pr = `${meterPos(m.r.holdDb) * 100}%`;
-    if (fl !== c.fl) els.fill[0].style.clipPath = c.fl = fl;
-    if (fr !== c.fr) els.fill[1].style.clipPath = c.fr = fr;
-    if (pl !== c.pl) els.peak[0].style.bottom = c.pl = pl;
-    if (pr !== c.pr) els.peak[1].style.bottom = c.pr = pr;
-    const clip = m.l.clipped || m.r.clipped;
-    if (clip !== c.clip) els.clip.classList.toggle('on', (c.clip = clip));
-    const hold = Math.max(m.l.holdDb, m.r.holdDb);
-    const val = hold > -90 ? hold.toFixed(1) : '-∞';
-    if (val !== c.val) els.val.textContent = c.val = val;
-  }
-}
-
-/** rAF-Schleife der Anzeige: nur bei offenem Mixer; bei Stille wird nicht mehr in den DOM geschrieben. */
-function useMeterLoop(idsRef: React.MutableRefObject<string[]>) {
-  useEffect(() => {
-    let raf = 0;
-    let wasActive = true;
-    meters.restart();
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      if (document.hidden) return;
-      const ids = idsRef.current;
-      const live = useTransport.getState().playing || useTransport.getState().scrubbing || wasActive;
-      if (!live && !audioGraph.hasContext) return;
-      const active = meters.sample(ids);
-      if (active || wasActive) paintMeters(ids);
-      wasActive = active;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [idsRef]);
-}
 
 /* ------------------------------------------------------------------- Regler */
 
@@ -283,9 +197,7 @@ export function Mixer() {
   // Bildspuren nur zeigen, solange (in älteren Projekten) noch Ton in ihren Clips steckt
   const embedded = useProject((s) => Object.values(s.project.clips).filter(hasEmbeddedAudio).map((c) => c.trackId).sort().filter((id, i, a) => id !== a[i - 1]).join());
   const list = tracks.filter((t) => t.kind === 'audio' || (hasAudio(t) && embedded.split(',').includes(t.id)));
-  const idsRef = useRef<string[]>([]);
-  idsRef.current = [...list.map((t) => t.id), 'master'];
-  useMeterLoop(idsRef);
+  useMeters([...list.map((t) => t.id), 'master']);
 
   // Kanalzüge anlegen, damit Pegelabgriffe existieren, sobald der Mixer offen ist
   useEffect(() => {
@@ -305,9 +217,9 @@ export function Mixer() {
           <Strip key={t.id} track={t} dimmed={soloActive && !t.solo} />
         ))}
         <div className="strips-gap" />
-        <LoudnessBox />
         <MasterStrip />
       </div>
+      <LoudnessBox />
     </section>
   );
 }

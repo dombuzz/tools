@@ -20,6 +20,12 @@ export const fontString = (t: Pick<TextContent, 'bold' | 'fontSize' | 'fontFamil
 /** Zeichenkontext der Vorschau (DOM-Canvas) oder des Exports (OffscreenCanvas). */
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
+/** Schatten folgen der Transformation des Canvas nicht: Radius selbst auf die aktuelle Skalierung umrechnen. */
+export function shadowPx(ctx: Ctx2D, r: number): number {
+  const m = ctx.getTransform?.();
+  return m ? r * Math.hypot(m.a, m.b) : r;
+}
+
 export function measureTextBlock(ctx: Ctx2D, t: TextContent): TextMetrics {
   ctx.font = fontString(t);
   const lines = (t.text || ' ').split('\n');
@@ -39,7 +45,7 @@ export function drawTextBlock(ctx: Ctx2D, t: TextContent, m: TextMetrics) {
     ctx.fillRect(-m.w / 2, -m.h / 2, m.w, m.h);
   } else {
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = Math.max(4, t.fontSize * 0.08);
+    ctx.shadowBlur = shadowPx(ctx, Math.max(4, t.fontSize * 0.08));
   }
   ctx.fillStyle = t.color;
   ctx.textAlign = t.align;

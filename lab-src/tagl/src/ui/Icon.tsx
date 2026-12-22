@@ -62,6 +62,8 @@ const P = {
   overwrite: <path d="M12 3v8M8.5 7.5L12 11l3.5-3.5M4 15h16v5H4z" />,
   lift: <path d="M3 14h5v6H3zM16 14h5v6h-5zM12 14V4M8.5 7.5L12 4l3.5 3.5" />,
   extract: <path d="M4 14h6v6H4zM14 14h6v6h-6zM12 11V3M8.5 6.5L12 3l3.5 3.5" />,
+  dissolve: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 19L21 5" /></>,
+  dip: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 5l9 14 9-14z" fill="currentColor" /></>,
   camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
   safe: <><rect x="2" y="5" width="20" height="14" /><rect x="6" y="8" width="12" height="8" /></>,
   copy: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>,

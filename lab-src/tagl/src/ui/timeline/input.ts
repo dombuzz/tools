@@ -854,8 +854,25 @@ export class TimelineInput {
     const start = f + s.delta;
     return { trackId: row?.track.id ?? null, start: Math.max(0, start), snap: start < 0 ? null : s.to };
   }
+  /** Übergang über einem Clip: welche Kante bekommt ihn? */
+  private transitionTarget(e: DragEvent) {
+    const row = this.side(e.clientY) === 'rows' ? this.rowAt(e.clientY) : null;
+    if (!row) return null;
+    const f = this.frameAt(e.clientX);
+    const near = 12 / this.ppf;
+    // Nach Lage statt nach Element: über dem Schnitt kann schon ein Übergang liegen
+    const list = Object.values(P().clips).filter((c) => c.trackId === row.track.id && f >= c.start - near && f <= clipEnd(c) + near);
+    const c = list.find((x) => f >= x.start && f < clipEnd(x)) ?? list[0];
+    return c ? E.transitionDrop(c.id, f) : null;
+  }
   private onDragOver = (e: DragEvent) => {
     const payload = dnd.payload;
+    if (dnd.transition) {
+      const t = this.transitionTarget(e);
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = t ? 'copy' : 'none';
+      return setView({ drop: t && { items: [{ trackId: t.trackId, start: t.start, duration: t.duration }], ok: true } });
+    }
     if (!payload) {
       if (e.dataTransfer?.types.includes('Files')) {
         e.preventDefault();
@@ -891,6 +908,14 @@ export class TimelineInput {
   private onDrop = async (e: DragEvent) => {
     const payload = dnd.payload;
     resetView();
+    if (dnd.transition) {
+      const t = this.transitionTarget(e);
+      e.preventDefault();
+      e.stopPropagation();
+      if (t) E.dropTransition(t.edge, dnd.transition.kind);
+      dnd.transition = null;
+      return UI().setFocus('timeline');
+    }
     const insert = e.ctrlKey || e.metaKey;
     if (payload) {
       e.preventDefault();

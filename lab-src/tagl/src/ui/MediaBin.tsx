@@ -6,6 +6,7 @@ import { useUI } from '../store/uiStore';
 import { useRuntimeVersion, getRuntime, isOnline } from '../engine/mediaRegistry';
 import { openInSource } from '../store/sourceActions';
 import { appendAtPlayhead, pickAndImport, removeAsset } from '../store/actions';
+import { applyTransition } from '../store/editing';
 import { Panel } from './Panel';
 import { dnd, DND_MIME, type DragPayload } from '../store/dnd';
 import { LOWER_THIRD_PRESETS } from '../model/defaults';
@@ -29,6 +30,20 @@ function dragProps(payload: DragPayload) {
     },
   };
 }
+
+const TRANSITIONS = [
+  { kind: 'dissolve', name: 'Überblendung', sub: 'auf einen Schnitt ziehen · Strg+D', title: 'Am gewählten Schnitt bzw. beim Playhead anwenden (Strg+D, Ton: Strg+Umschalt+D)' },
+  { kind: 'dipToBlack', name: 'Über Schwarz', sub: 'auf einen Schnitt ziehen', title: 'Am gewählten Schnitt bzw. beim Playhead anwenden' },
+] as const;
+const transitionDrag = (kind: (typeof TRANSITIONS)[number]['kind']) => ({
+  draggable: true,
+  onDragStart: (e: React.DragEvent) => {
+    dnd.transition = { type: 'transition', kind };
+    e.dataTransfer.setData(DND_MIME, JSON.stringify(dnd.transition));
+    e.dataTransfer.effectAllowed = 'copy';
+  },
+  onDragEnd: () => void (dnd.transition = null),
+});
 
 function AssetItem({ asset }: { asset: Asset }) {
   useRuntimeVersion((s) => s.v);
@@ -87,7 +102,7 @@ export function MediaBin() {
     <Panel id="bin" className="media-bin">
       <div className="panel-title tabs">
         <button className={tab === 'media' ? 'on' : ''} onClick={() => setTab('media')}>Medien</button>
-        <button className={tab === 'graphics' ? 'on' : ''} onClick={() => setTab('graphics')}>Grafiken</button>
+        <button className={tab === 'graphics' ? 'on' : ''} onClick={() => setTab('graphics')}>Grafiken &amp; Effekte</button>
       </div>
       <div className="panel-body">
         {tab === 'media' ? (
@@ -127,6 +142,13 @@ export function MediaBin() {
               <div className="info"><div className="name">Einstellungsebene</div><div className="sub">Farbe &amp; Effekte für alles darunter</div></div>
               <button className="icon-btn" onClick={() => appendAtPlayhead({ type: 'adjustment' })} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
             </div>
+            {TRANSITIONS.map((t) => (
+              <div key={t.kind} className="asset gen" {...transitionDrag(t.kind)}>
+                <div className="thumb gen-thumb"><Icon name={t.kind === 'dissolve' ? 'dissolve' : 'dip'} size={20} /></div>
+                <div className="info"><div className="name">{t.name}</div><div className="sub">{t.sub}</div></div>
+                <button className="icon-btn" onClick={() => applyTransition('video', t.kind)} title={t.title}><Icon name="plus" size={14} /></button>
+              </div>
+            ))}
             <div className="group-title">Untertitel</div>
             <div className="asset gen" onDoubleClick={() => addCaptionAtPlayhead()}>
               <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>
