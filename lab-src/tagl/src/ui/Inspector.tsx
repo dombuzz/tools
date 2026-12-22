@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { captionIssues, normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
+import { DEFAULT_CAPTION_STYLE, captionIssues, normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
 import { BLEND_MODES, FX_RANGES, fxIsNeutral, normalizeBlend, resolveFx } from '../model/color';
@@ -9,10 +9,10 @@ import { useUI } from '../store/uiStore';
 import { useTransport } from '../store/transportStore';
 import { resolveTransform } from '../engine/evaluate';
 import { hasKeyframeAt } from '../model/keyframes';
-import { FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
+import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
 import { maxTransitionFrames, neighbors } from '../model/transitions';
-import { assignTrackGroupAction, setGroupAction, ungroupAction, addCaptionAtPlayhead, setCaptionStyle, setCaptionText, setCaptionTime, splitAtFrame, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, deleteSelection, duplicateSelection, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { assignTrackGroupAction, setGroupAction, ungroupAction, addCaptionAtPlayhead, setCaptionStyle, setCaptionText, setCaptionTime, splitAtFrame, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, deleteSelection, duplicateSelection, unlinkSelection, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, sourceSpan } from '../model/clipTime';
 import { framesToSeconds, secondsToFrames } from '../model/timecode';
 import { CurveEditor } from './CurveEditor';
@@ -41,11 +41,11 @@ function TransformSection({ clip }: { clip: Clip }) {
   if (clip.kind === 'audio') return null;
   return (
     <Section title="Transformation">
-      <PropRow label="Position X" value={tf.x} min={-4000} max={4000} sliderMin={-1000} sliderMax={1000} unit="px" onChange={set('x')} keyed={kf('x')} />
-      <PropRow label="Position Y" value={tf.y} min={-4000} max={4000} sliderMin={-1000} sliderMax={1000} unit="px" onChange={set('y')} keyed={kf('y')} />
-      <PropRow label="Skalierung" value={tf.scale * 100} min={1} max={800} sliderMax={300} unit="%" onChange={(v) => set('scale')(v / 100)} keyed={kf('scale')} />
-      <PropRow label="Rotation" value={tf.rotation} min={-360} max={360} unit="°" onChange={set('rotation')} keyed={kf('rotation')} />
-      <PropRow label="Deckkraft" value={tf.opacity * 100} min={0} max={100} unit="%" onChange={(v) => set('opacity')(v / 100)} keyed={kf('opacity')} />
+      <PropRow label="Position X" value={tf.x} min={-4000} max={4000} sliderMin={-1000} sliderMax={1000} unit="px" reset={0} onChange={set('x')} keyed={kf('x')} />
+      <PropRow label="Position Y" value={tf.y} min={-4000} max={4000} sliderMin={-1000} sliderMax={1000} unit="px" reset={0} onChange={set('y')} keyed={kf('y')} />
+      <PropRow label="Skalierung" value={tf.scale * 100} min={1} max={800} sliderMax={300} unit="%" reset={100} onChange={(v) => set('scale')(v / 100)} keyed={kf('scale')} />
+      <PropRow label="Rotation" value={tf.rotation} min={-360} max={360} unit="°" reset={0} onChange={set('rotation')} keyed={kf('rotation')} />
+      <PropRow label="Deckkraft" value={tf.opacity * 100} min={0} max={100} unit="%" reset={100} onChange={(v) => set('opacity')(v / 100)} keyed={kf('opacity')} />
       <CurveSection clip={clip} local={local} />
     </Section>
   );
@@ -79,9 +79,9 @@ function FadeSection({ clip }: { clip: Clip }) {
   const maxS = framesToSeconds(clip.duration, fps);
   return (
     <Section title="Ein-/Ausblendung">
-      <PropRow label="Einblenden" value={framesToSeconds(clip.fadeIn, fps)} min={0} max={maxS} step={0.04} decimals={2} unit="s" sliderMax={Math.min(maxS, 5)}
+      <PropRow label="Einblenden" value={framesToSeconds(clip.fadeIn, fps)} min={0} max={maxS} step={0.04} decimals={2} unit="s" reset={0} sliderMax={Math.min(maxS, 5)}
         onChange={(v) => updateClip(clip.id, (c) => void (c.fadeIn = Math.min(c.duration, secondsToFrames(v, fps))), `fi:${clip.id}`)} />
-      <PropRow label="Ausblenden" value={framesToSeconds(clip.fadeOut, fps)} min={0} max={maxS} step={0.04} decimals={2} unit="s" sliderMax={Math.min(maxS, 5)}
+      <PropRow label="Ausblenden" value={framesToSeconds(clip.fadeOut, fps)} min={0} max={maxS} step={0.04} decimals={2} unit="s" reset={0} sliderMax={Math.min(maxS, 5)}
         onChange={(v) => updateClip(clip.id, (c) => void (c.fadeOut = Math.min(c.duration, secondsToFrames(v, fps))), `fo:${clip.id}`)} />
       <div className="field-row">
         <label />
@@ -115,6 +115,7 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
     <>
       <SelectRow
         label={label}
+        reset={'none' as typeof kind}
         value={kind}
         options={options}
         onChange={(v) => {
@@ -166,7 +167,7 @@ function SpeedSection({ clip }: { clip: Clip }) {
           </button>
         ))}
       </div>
-      <PropRow label="Tempo" value={speed} min={SPEED_MIN} max={SPEED_MAX} step={0.05} decimals={2} unit="×" onChange={(v) => setClipSpeed(clip.id, v, `speed:${clip.id}`)} />
+      <PropRow label="Tempo" value={speed} min={SPEED_MIN} max={SPEED_MAX} step={0.05} decimals={2} unit="×" reset={1} onChange={(v) => setClipSpeed(clip.id, v, `speed:${clip.id}`)} />
       <CheckRow label="Rückwärts" checked={rev} onChange={(v) => setClipReverse(clip.id, v)} />
       <p className="hint">
         Länge {framesToSeconds(clip.duration, fps).toFixed(2)} s · Quelle {framesToSeconds(sourceSpan(clip), fps).toFixed(2)} s
@@ -201,10 +202,10 @@ function ColorFxSection({ clip }: { clip: Clip }) {
   };
   return (
     <Section title="Farbe & Effekte">
-      <SelectRow label="Mischmodus" value={blend} options={BLEND_MODES.map((b) => ({ label: b.label, value: b.id }))} onChange={(v) => setBlendMode(clip.id, v)} />
+      <SelectRow label="Mischmodus" reset={'normal' as typeof blend} value={blend} options={BLEND_MODES.map((b) => ({ label: b.label, value: b.id }))} onChange={(v) => setBlendMode(clip.id, v)} />
       {FX_RANGES.filter((r) => r.key !== 'lutIntensity').map((r) => (
         <PropRow
-          key={r.key} label={r.label} value={fx[r.key]} min={r.min} max={r.max} step={r.step} decimals={2}
+          key={r.key} label={r.label} value={fx[r.key]} min={r.min} max={r.max} step={r.step} decimals={2} reset={r.neutral}
           onChange={(v) => setClipFx(clip.id, { [r.key]: v }, `fx:${clip.id}:${r.key}`)}
         />
       ))}
@@ -214,7 +215,7 @@ function ColorFxSection({ clip }: { clip: Clip }) {
         onChange={(v) => setClipFx(clip.id, { lutId: v || undefined })}
       />
       {fx.lutId && (
-        <PropRow label="LUT-Stärke" value={fx.lutIntensity} min={0} max={1} step={0.01} decimals={2} onChange={(v) => setClipFx(clip.id, { lutIntensity: v }, `fx:${clip.id}:lutIntensity`)} />
+        <PropRow label="LUT-Stärke" value={fx.lutIntensity} min={0} max={1} step={0.01} decimals={2} reset={1} onChange={(v) => setClipFx(clip.id, { lutIntensity: v }, `fx:${clip.id}:lutIntensity`)} />
       )}
       <div className="fx-actions">
         <button className="btn small" onClick={() => fileRef.current?.click()}>.cube importieren…</button>{' '}
@@ -264,15 +265,15 @@ function CaptionPanel({ clip }: { clip: Clip & { kind: 'caption' } }) {
         </div>
       </Section>
       <Section title="Untertitel-Stil (Spur)">
-        <SelectRow label="Position" value={style.position} options={[{ label: 'Unten', value: 'bottom' }, { label: 'Mitte', value: 'middle' }, { label: 'Oben', value: 'top' }]} onChange={(v) => setStyle({ position: v })} />
-        <PropRow label="Grösse" value={style.fontSize} min={12} max={200} unit="px" onChange={(v) => setStyle({ fontSize: v })} />
-        <PropRow label="Abstand" value={style.margin} min={0} max={40} unit="%" onChange={(v) => setStyle({ margin: v })} />
+        <SelectRow label="Position" reset={DEFAULT_CAPTION_STYLE.position} value={style.position} options={[{ label: 'Unten', value: 'bottom' }, { label: 'Mitte', value: 'middle' }, { label: 'Oben', value: 'top' }]} onChange={(v) => setStyle({ position: v })} />
+        <PropRow label="Grösse" value={style.fontSize} min={12} max={200} unit="px" reset={DEFAULT_CAPTION_STYLE.fontSize} onChange={(v) => setStyle({ fontSize: v })} />
+        <PropRow label="Abstand" value={style.margin} min={0} max={40} unit="%" reset={DEFAULT_CAPTION_STYLE.margin} onChange={(v) => setStyle({ margin: v })} />
         <ColorRow label="Farbe" value={style.color} onChange={(v) => setStyle({ color: v })} />
         <CheckRow label="Hintergrund-Box" checked={style.background !== null} onChange={(v) => setStyle({ background: v ? '#000000' : null })} />
         {style.background !== null && (
           <>
             <ColorRow label="Boxfarbe" value={style.background} onChange={(v) => setStyle({ background: v })} />
-            <PropRow label="Deckkraft" value={style.bgOpacity * 100} min={0} max={100} unit="%" onChange={(v) => setStyle({ bgOpacity: v / 100 })} />
+            <PropRow label="Deckkraft" value={style.bgOpacity * 100} min={0} max={100} unit="%" reset={DEFAULT_CAPTION_STYLE.bgOpacity * 100} onChange={(v) => setStyle({ bgOpacity: v / 100 })} />
           </>
         )}
         <CheckRow label="Sprecher anzeigen" checked={style.showSpeaker} onChange={(v) => setStyle({ showSpeaker: v })} />
@@ -296,7 +297,7 @@ function GroupsSection() {
           {g.isolated && (
             <>
               <SelectRow label="Mischmodus" value={g.blend ?? 'normal'} options={BLEND_MODES.map((b) => ({ label: b.label, value: b.id }))} onChange={(v) => setGroupAction(g.id, { blend: v })} />
-              <PropRow label="Deckkraft" value={(g.opacity ?? 1) * 100} min={0} max={100} unit="%" onChange={(v) => setGroupAction(g.id, { opacity: v / 100 }, `grpo:${g.id}`)} />
+              <PropRow label="Deckkraft" value={(g.opacity ?? 1) * 100} min={0} max={100} unit="%" reset={100} onChange={(v) => setGroupAction(g.id, { opacity: v / 100 }, `grpo:${g.id}`)} />
             </>
           )}
           <p className="hint">{tracks.filter((t) => t.groupId === g.id).map((t) => t.name).join(', ')}</p>
@@ -311,7 +312,7 @@ function AudioSection({ clip }: { clip: Clip }) {
   if (clip.kind !== 'video' && clip.kind !== 'audio') return null;
   return (
     <Section title="Audio">
-      <PropRow label={`Pegel (${dB(clip.gain)})`} value={clip.gain * 100} min={0} max={200} unit="%" onChange={(v) => updateClip(clip.id, (c) => void (c.gain = v / 100), `gain:${clip.id}`)} />
+      <PropRow label={`Pegel (${dB(clip.gain)})`} value={clip.gain * 100} min={0} max={200} unit="%" reset={100} onChange={(v) => updateClip(clip.id, (c) => void (c.gain = v / 100), `gain:${clip.id}`)} />
     </Section>
   );
 }
@@ -323,7 +324,7 @@ function TextSection({ clip }: { clip: Clip & { kind: 'text' } }) {
     <Section title="Text">
       <TextRow label="Text" value={t.text} multiline onChange={(v) => set({ text: v })} />
       <SelectRow label="Schrift" value={t.fontFamily} options={FONT_FAMILIES} onChange={(v) => set({ fontFamily: v })} />
-      <PropRow label="Grösse" value={t.fontSize} min={8} max={400} unit="px" onChange={(v) => set({ fontSize: v })} />
+      <PropRow label="Grösse" value={t.fontSize} min={8} max={400} unit="px" reset={makeTextContent().fontSize} onChange={(v) => set({ fontSize: v })} />
       <ColorRow label="Farbe" value={t.color} onChange={(v) => set({ color: v })} />
       <CheckRow label="Fett" checked={t.bold} onChange={(v) => set({ bold: v })} />
       <SelectRow label="Ausrichtung" value={t.align} options={[{ label: 'Links', value: 'left' }, { label: 'Zentriert', value: 'center' }, { label: 'Rechts', value: 'right' }]} onChange={(v) => set({ align: v })} />
@@ -331,7 +332,7 @@ function TextSection({ clip }: { clip: Clip & { kind: 'text' } }) {
       {t.background !== null && (
         <>
           <ColorRow label="Hintergrundfarbe" value={t.background} onChange={(v) => set({ background: v })} />
-          <PropRow label="Hintergr.-Deckkraft" value={t.bgOpacity * 100} min={0} max={100} unit="%" onChange={(v) => set({ bgOpacity: v / 100 })} />
+          <PropRow label="Hintergr.-Deckkraft" value={t.bgOpacity * 100} min={0} max={100} unit="%" reset={makeTextContent().bgOpacity * 100} onChange={(v) => set({ bgOpacity: v / 100 })} />
         </>
       )}
     </Section>
@@ -340,7 +341,15 @@ function TextSection({ clip }: { clip: Clip & { kind: 'text' } }) {
 
 export function Inspector() {
   const selection = useUI((s) => s.selection);
-  const clip = useProject((s) => (selection.length === 1 ? s.project.clips[selection[0]] : undefined));
+  // Ein verknüpftes Paar (Bild + Ton) zeigt die Eigenschaften des zuerst gewählten Clips
+  const clip = useProject((s) => {
+    if (selection.length === 0) return undefined;
+    const first = s.project.clips[selection[0]];
+    if (selection.length === 1) return first;
+    const l = first?.link;
+    return l && selection.every((id) => s.project.clips[id]?.link === l) ? first : undefined;
+  });
+  const pair = !!clip && selection.length > 1;
   const asset = useProject((s) => (clip && (clip.kind === 'video' || clip.kind === 'audio' || clip.kind === 'image') ? s.project.assets[clip.assetId] : undefined));
 
   let body;
@@ -351,7 +360,7 @@ export function Inspector() {
         <GroupsSection />
       </>
     );
-  } else if (selection.length > 1 || !clip) {
+  } else if (!clip) {
     body = (
       <div className="insp-multi">
         <p>{selection.length} Clips ausgewählt</p>
@@ -364,6 +373,12 @@ export function Inspector() {
       <>
         <Section title="Clip">
           <TextRow label="Name" value={clip.name} onChange={(v) => updateClip(clip.id, (c) => void (c.name = v), `name:${clip.id}`)} />
+          {pair && (
+            <div className="meta">
+              Verknüpft mit {clip.kind === 'audio' ? 'Bild' : 'Ton'}-Clip · Anzeige: {clip.kind === 'audio' ? 'Ton' : 'Bild'}{' '}
+              <button className="btn small" onClick={() => void unlinkSelection()}>Verknüpfung lösen</button>
+            </div>
+          )}
           {asset && <div className="meta">{asset.name}{asset.width ? ` · ${asset.width}×${asset.height}` : ''}</div>}
         </Section>
         {clip.kind === 'text' && <TextSection clip={clip} />}

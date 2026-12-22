@@ -402,3 +402,6 @@ html[data-theme='light'][data-scheme='tools'] { --accent: #d02843; --accent-2: #
 html[data-theme='light'] .toast.error { background: #fde8ec; border-color: #e5a3b0; color: #7a1020; }
 .theme-row.wrap { flex-wrap: wrap; }
 .theme-row.wrap .btn { flex: 1 1 45%; }
+.field-row > select.with-reset { grid-column: 2; }
+.reset-btn { color: var(--dim); }
+.reset-btn:hover { color: var(--accent); }

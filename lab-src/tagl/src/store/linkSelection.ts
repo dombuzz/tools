@@ -9,16 +9,15 @@ export function initLinkSelection(): () => void {
     const sel = s.selection;
     const full = expandLinks(useProject.getState().project, sel);
     if (full.length === sel.length) return;
-    // Wurde ein Clip abgewählt, dessen Partner noch gewählt ist, gehört der Partner ebenfalls raus.
-    const removed = prev.selection.filter((id) => !sel.includes(id));
-    if (removed.length && sel.length < prev.selection.length) {
-      const gone = new Set(expandLinks(useProject.getState().project, removed));
-      const kept = sel.filter((id) => !gone.has(id));
-      if (kept.length !== sel.length) {
-        useUI.getState().select(kept);
-        return;
-      }
-    }
     useUI.getState().select(full);
   });
+}
+
+/** Umschalt-Klick: ein verknüpftes Paar wird gemeinsam gewählt bzw. abgewählt. */
+export function toggleWithLinks(id: string) {
+  const ui = useUI.getState();
+  if (!ui.linkSel) return ui.toggle(id);
+  const group = expandLinks(useProject.getState().project, [id]);
+  const on = ui.selection.includes(id);
+  ui.select(on ? ui.selection.filter((x) => !group.includes(x)) : [...ui.selection, ...group.filter((x) => !ui.selection.includes(x))]);
 }

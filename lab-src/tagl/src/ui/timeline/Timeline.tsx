@@ -5,6 +5,7 @@ import { useTransport } from '../../store/transportStore';
 import { useRuntimeVersion, isOnline } from '../../engine/mediaRegistry';
 import { engine } from '../../engine/playback';
 import * as ops from '../../model/ops';
+import { toggleWithLinks } from '../../store/linkSelection';
 import { snapPoints, snapRange, snapValue } from '../../model/snap';
 import { framesToTimecode } from '../../model/timecode';
 import type { Clip, Track } from '../../model/types';
@@ -278,7 +279,7 @@ export function Timeline() {
       return;
     }
     if ((e.shiftKey || e.ctrlKey || e.metaKey) && part === 'body') {
-      ui.toggle(clip.id);
+      toggleWithLinks(clip.id);
       return;
     }
     const wasSelected = ui.selection.includes(clip.id);

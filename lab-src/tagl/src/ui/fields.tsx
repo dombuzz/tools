@@ -10,6 +10,15 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+/** Kleiner «↺»-Knopf; bleibt unsichtbar (aber im Layout), solange nichts zurückzusetzen ist. */
+export function ResetBtn({ show, onClick }: { show: boolean; onClick: () => void }) {
+  return (
+    <button className="icon-btn kf-btn reset-btn" style={{ visibility: show ? 'visible' : 'hidden' }} tabIndex={show ? 0 : -1} title="Auf Standard zurücksetzen" aria-label="Auf Standard zurücksetzen" onClick={onClick}>
+      ↺
+    </button>
+  );
+}
+
 const round = (v: number, d: number) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : 0);
 
 export function PropRow(props: {
@@ -23,14 +32,17 @@ export function PropRow(props: {
   onChange: (v: number) => void;
   /** Keyframe-Steuerung (optional) */
   keyed?: { has: boolean; atHead: boolean; onToggle: () => void; onClear: () => void; count?: number; onPrev?: () => void; onNext?: () => void; curveActive?: boolean; onCurve?: () => void };
+  /** Standardwert (in Anzeigeeinheit): zeigt «↺» zum Zurücksetzen dieses Parameters, solange der Wert abweicht */
+  reset?: number;
   /** Wertebereich des Sliders enger als Eingabefeld */
   sliderMin?: number;
   sliderMax?: number;
 }) {
-  const { label, value, min, max, step = 1, decimals = 0, unit, onChange, keyed } = props;
+  const { label, value, min, max, step = 1, decimals = 0, unit, onChange, keyed, reset } = props;
+  const changed = reset !== undefined && Math.abs(value - reset) > 10 ** -(decimals + 1);
   return (
     <div className="prop-row">
-      <label>{label}</label>
+      <label onDoubleClick={reset !== undefined ? () => onChange(reset) : undefined} title={reset !== undefined ? 'Doppelklick: auf Standard zurücksetzen' : undefined}>{label}</label>
       <input
         type="range"
         min={props.sliderMin ?? min}
@@ -54,6 +66,7 @@ export function PropRow(props: {
       <span className="unit">{unit ?? ''}</span>
       {keyed ? (
         <span className="kf">
+          {reset !== undefined && <ResetBtn show={changed} onClick={() => onChange(reset)} />}
           {keyed.has && keyed.onPrev && (
             <button className="icon-btn kf-btn" title="Zum vorigen Keyframe" onClick={keyed.onPrev}>
               ‹
@@ -83,7 +96,7 @@ export function PropRow(props: {
           )}
         </span>
       ) : (
-        <span className="kf" />
+        <span className="kf">{reset !== undefined && <ResetBtn show={changed} onClick={() => onChange(reset)} />}</span>
       )}
     </div>
   );
@@ -98,11 +111,11 @@ export function TextRow({ label, value, onChange, multiline }: { label: string; 
   );
 }
 
-export function SelectRow<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { label: string; value: T }[]; onChange: (v: T) => void }) {
+export function SelectRow<T extends string | number>({ label, value, options, onChange, reset }: { label: string; value: T; options: { label: string; value: T }[]; onChange: (v: T) => void; reset?: T }) {
   return (
     <div className="field-row">
       <label>{label}</label>
-      <select
+      <select className={reset !== undefined ? 'with-reset' : undefined}
         value={String(value)}
         onChange={(e) => {
           const o = options.find((x) => String(x.value) === e.target.value);
@@ -115,6 +128,7 @@ export function SelectRow<T extends string | number>({ label, value, options, on
           </option>
         ))}
       </select>
+      {reset !== undefined && <ResetBtn show={value !== reset} onClick={() => onChange(reset)} />}
     </div>
   );
 }
