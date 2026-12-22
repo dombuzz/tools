@@ -3,7 +3,7 @@ Neue Seite hier eintragen, dann `python3 i18n/build_de.py` ausführen (läuft so
 PAGES = [
     'index', 'info', 'versiuns',
     'rtr-picture', 'visual', 'maletgs', 'Resizer2000',
-    'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'revistas',
+    'Plan', 'persunal', 'artitgel', 'artitgel-challenge', 'revistas', 'previstas',
     'audio-recorder', 'srt2ttml', 'UTstudio',
     'data', 'votaziuns', 'votgr', 'avis-votelec',
     'segnapaginas', 'votEmbed',

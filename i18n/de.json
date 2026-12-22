@@ -1352,7 +1352,16 @@
 "Titels provisorics (tudestg) da admin.ch – las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes suondan l'ordinaziun da VoteInfo; suenter la publicaziun controllar qua il titel.": "Provisorische Titel (deutsch) von admin.ch – die Daten von VoteInfo werden erst am Abstimmungssonntag veröffentlicht. Die Codes folgen der Reihenfolge von VoteInfo; nach der Veröffentlichung hier den Titel prüfen.",
 "Las datas da VoteInfo vegnan publitgadas pir la dumengia da votaziun. Ils codes (e1, e2 … federal, gr1, gr2 … chantunal) suondan l'ordinaziun da VoteInfo – suenter la publicaziun controllar qua il titel.": "Die Daten von VoteInfo werden erst am Abstimmungssonntag veröffentlicht. Die Codes (e1, e2 … eidgenössisch, gr1, gr2 … kantonal) folgen der Reihenfolge von VoteInfo – nach der Veröffentlichung hier den Titel prüfen.",
 "Votaziun federala {n}": "Eidgenössische Vorlage {n}",
-"Votaziun chantunala {n}": "Kantonale Vorlage {n}"
+"Votaziun chantunala {n}": "Kantonale Vorlage {n}",
+"Revista": "Rückblick",
+"Prevista da l’onn": "Jahresausblick",
+"Visuals «Quai ans spetga il 2027»: metter en plirs maletgs, zoomar, spustar ed exportar tuts en ina giada. Tut en il browser.": "Visuals «Quai ans spetga il 2027»: mehrere Bilder einfügen, zoomen, verschieben und alle auf einmal exportieren. Alles im Browser.",
+"Visuals «Quai ans spetga il …» en 1920 × 1080: metter en plirs maletgs en ina giada, zoomar e spustar mintgin, exportar tuts ensemen. Ils maletgs restan en il browser.": "Visuals «Quai ans spetga il …» in 1920 × 1080: mehrere Bilder auf einmal einfügen, jedes zoomen und verschieben, alle zusammen exportieren. Die Bilder bleiben im Browser.",
+"Per 2027 fin 2030 na dovri nagina scrittira. Per in auter onn sto la SRG SSR Type Medium vegnir chargiada ina giada.": "Für 2027 bis 2030 braucht es keine Schrift. Für ein anderes Jahr muss die SRG SSR Type Medium einmal hochgeladen werden.",
+"Visuals «Quai ans spetga il …» per la prevista da l’onn: plirs maletgs en ina giada, zoomar e spustar, export sco PNG u ZIP. Avrir sur il buttun en «Magazin / Il di».": "Visuals «Quai ans spetga il …» für den Jahresausblick: mehrere Bilder auf einmal, zoomen und verschieben, Export als PNG oder ZIP. Öffnen über den Knopf in «Magazin / Il di».",
+"<b>Nov tool: Prevista da l’onn</b>": "<b>Neues Tool: Jahresausblick</b>",
+"Nov tool: Prevista da l’onn": "Neues Tool: Jahresausblick",
+"Visuals «Quai ans spetga il 2027»: sco la Revista da l’onn, cun plirs maletgs en ina giada, zoomar e spustar ed export sco ZIP. Onns 2027 fin 2030 da tscherner, auters onns cun la scrittira. Ils buttuns «Revista» e «Prevista» en «Magazin / Il di» cumparan mo en december.": "Visuals «Quai ans spetga il 2027»: wie der Jahresrückblick, mit mehreren Bildern auf einmal, zoomen und verschieben und Export als ZIP. Jahre 2027 bis 2030 zur Auswahl, andere Jahre mit der Schrift. Die Knöpfe «Revista» und «Prevista» in «Magazin / Il di» erscheinen nur im Dezember."
 },
 "pages": {
 "index": {
@@ -1380,6 +1389,13 @@
 "revistas": {
 "Revista": "Jahres",
 "da l’onn": "rückblick"
+},
+"previstas": {
+"Prevista": "Jahres",
+"da l’onn": "ausblick"
+},
+"visual": {
+"Prevista": "Ausblick"
 }
 }
 }
