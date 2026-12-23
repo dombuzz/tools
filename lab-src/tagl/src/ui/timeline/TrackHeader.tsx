@@ -2,17 +2,19 @@ import { memo, useState } from 'react';
 import { fmtDb } from '../../model/level';
 import { isSyncLocked, isTargeted, resolvePatch, trackLabel } from '../../model/tracks';
 import type { Track } from '../../model/types';
-import { assignTrackGroupAction, exportEdlFile, groupTracksAction, moveTrack, removeTrack, updateTrack } from '../../store/actions';
+import { isAutomated } from '../../model/audioMix';
+import { assignTrackGroupAction, clearTrackAutomation, exportEdlFile, groupTracksAction, moveTrack, removeTrack, setTrackGain, updateTrack } from '../../store/actions';
 import { toggleTarget, togglePatch, toggleSync, toggleTrackFlag } from '../../store/editing';
 import { useProject } from '../../store/projectStore';
 import { useSourceViewer } from '../../store/sourceViewerStore';
 import { TRACK_H_MAX, TRACK_H_MIN, useUI, type MenuItem } from '../../store/uiStore';
 import { Icon } from '../Icon';
+import { showAutoLine, useAutoLine, useTrackLevel } from '../trackLevel';
 import { SEP, trackItems } from './menus';
 
 const DRAG_TYPE = 'application/x-nle-track';
 
-function headerMenu(track: Track, rename: () => void): MenuItem[] {
+function headerMenu(track: Track, shown: boolean, rename: () => void): MenuItem[] {
   const p = useProject.getState().project;
   const i = p.tracks.findIndex((t) => t.id === track.id);
   const groups = Object.values(p.groups ?? {});
@@ -24,6 +26,13 @@ function headerMenu(track: Track, rename: () => void): MenuItem[] {
     ...(track.kind !== 'caption' ? [{ label: 'Spur als EDL exportieren', run: () => void exportEdlFile(track.id) }] : []),
     { label: 'Spur löschen', run: () => removeTrack(track.id) },
     SEP,
+    ...(track.kind === 'audio'
+      ? [
+          { label: 'Pegelautomation zeigen', checked: shown, run: () => showAutoLine(track, !shown) },
+          { label: 'Pegelautomation löschen', disabled: !isAutomated(track) || track.locked, run: () => clearTrackAutomation(track.id) },
+          SEP,
+        ]
+      : []),
     ...(visual
       ? [
           { label: 'Eigene Spurgruppe (isoliert rendern)', checked: !!track.groupId, run: () => (track.groupId ? assignTrackGroupAction(track.id, null) : void groupTracksAction([track.id])) },
@@ -33,6 +42,30 @@ function headerMenu(track: Track, rename: () => void): MenuItem[] {
       : []),
     ...trackItems(),
   ];
+}
+
+function HeaderGain({ track }: { track: Track }) {
+  const lvl = useTrackLevel(track);
+  return (
+    <>
+      <input
+        className="gain"
+        type="range"
+        min={0}
+        max={2}
+        step={0.01}
+        value={lvl.gain}
+        disabled={track.locked && lvl.auto}
+        title={lvl.auto ? 'Spur-Pegel am Playhead: ziehen setzt einen Keyframe, während der Wiedergabe schreibt der Regler mit' : 'Spur-Pegel (Doppelklick: 0 dB)'}
+        onPointerDown={lvl.grab}
+        onPointerUp={lvl.release}
+        onPointerCancel={lvl.release}
+        onChange={(e) => lvl.change(parseFloat(e.target.value))}
+        onDoubleClick={() => setTrackGain(track.id, 1, false)}
+      />
+      <span className={`db${lvl.auto ? ' auto' : ''}`}>{fmtDb(lvl.gain, false)}</span>
+    </>
+  );
 }
 
 export const TrackHeader = memo(function TrackHeader({ track, height, last }: { track: Track; height: number; last: boolean }) {
@@ -53,6 +86,7 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
   const caption = track.kind === 'caption';
   const srcHas = !src || (isAudio ? src.kind === 'audio' || (src.kind === 'video' && src.audio !== false) : src.kind !== 'audio');
   const sync = isSyncLocked({ ...track, locked: false });
+  const autoLine = useAutoLine(track);
   const two = height >= 52;
 
   const resize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -104,7 +138,7 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
       style={{ height }}
       onContextMenu={(e) => {
         e.preventDefault();
-        useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: headerMenu(track, () => setEditing(true)) } });
+        useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: headerMenu(track, autoLine, () => setEditing(true)) } });
       }}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
@@ -153,6 +187,9 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
           <>
             <button className={`ms${track.muted ? ' m-on' : ''}`} title="Spur stummschalten (Umschalt: alle)" aria-pressed={track.muted} onClick={(e) => toggleTrackFlag(track.id, 'muted', e.shiftKey)}>M</button>
             <button className={`ms${track.solo ? ' s-on' : ''}`} title="Solo (Umschalt: alle)" aria-pressed={!!track.solo} onClick={(e) => toggleTrackFlag(track.id, 'solo', e.shiftKey)}>S</button>
+            <button className={`icon-btn auto${autoLine ? ' active' : ''}${isAutomated(track) ? ' has' : ''}`} title={`Pegelautomation der Spur ${autoLine ? 'ausblenden (zeigt wieder die Clip-Pegel)' : 'zeigen: ein Pegel über alle Clips hinweg'}`} aria-pressed={autoLine} onClick={() => showAutoLine(track, !autoLine)}>
+              <Icon name="automation" size={13} />
+            </button>
           </>
         ) : (
           <button className={`icon-btn${track.muted ? ' off' : ''}`} title={`${track.muted ? 'Spur einblenden' : 'Spur ausblenden'} (Umschalt: alle)`} aria-pressed={!track.muted} onClick={(e) => toggleTrackFlag(track.id, 'muted', e.shiftKey)}>
@@ -167,7 +204,7 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
           aria-haspopup="menu"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            useUI.setState({ menu: { x: r.left, y: r.bottom + 2, items: headerMenu(track, () => setEditing(true)) } });
+            useUI.setState({ menu: { x: r.left, y: r.bottom + 2, items: headerMenu(track, autoLine, () => setEditing(true)) } });
           }}
         >
           ⋯
@@ -177,20 +214,7 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
         <div className="row2">
           {name}
           {isAudio && (
-            <>
-              <input
-                className="gain"
-                type="range"
-                min={0}
-                max={2}
-                step={0.01}
-                value={track.gain}
-                title="Spur-Pegel (Doppelklick: 0 dB)"
-                onChange={(e) => updateTrack(track.id, { gain: parseFloat(e.target.value) }, `tg:${track.id}`)}
-                onDoubleClick={() => updateTrack(track.id, { gain: 1 })}
-              />
-              <span className="db">{fmtDb(track.gain, false)}</span>
-            </>
+            <HeaderGain track={track} />
           )}
         </div>
       )}

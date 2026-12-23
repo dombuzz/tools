@@ -6,8 +6,11 @@
  */
 import { engine } from '../engine/playback';
 import { sourcePlayer } from '../engine/sourcePlayer';
+import { dbToLin, hasAudio } from '../model/audioMix';
+import { EASE_PRESETS } from '../model/keyframes';
 import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
+import { trackLabel } from '../model/tracks';
 import * as A from './actions';
 import * as E from './editing';
 import { CommandRegistry } from './commandCore';
@@ -253,6 +256,19 @@ reg({ id: 'ui.help', label: 'Tastaturkürzel anzeigen', group: 'Fenster', key: '
 reg({ id: 'clip.select', label: 'Clips wählen', group: 'Automatisierung', params: { ids: { type: 'string', doc: 'IDs, mit Komma getrennt' }, exact: { type: 'boolean', optional: true } }, run: (p: { ids: string; exact?: boolean }) => UI().select(p.ids.split(',').filter((id) => P().clips[id]), p.exact) });
 reg({ id: 'edge.select', label: 'Schnittpunkt wählen', group: 'Automatisierung', params: { id: { type: 'string' }, side: { type: 'string', oneOf: ['l', 'r'] }, type: { type: 'string', oneOf: ['trim', 'ripple', 'roll'] } }, run: (p: { id: string; side: 'l' | 'r'; type: 'trim' | 'ripple' | 'roll' }) => A.selectEdge(p.id, p.side, p.type) });
 reg({ id: 'edge.trim', label: 'Gewählten Schnittpunkt verschieben', group: 'Automatisierung', params: DELTA, run: (p: { delta: number }) => E.trimSelected(p.delta) });
+reg({
+  id: 'track.gainKey', label: 'Spur-Pegel-Keyframe setzen', group: 'Automatisierung',
+  params: { track: { type: 'string', doc: 'Spurkennung, z. B. A1' }, frame: { type: 'integer', min: 0 }, db: { type: 'number', min: -100, max: 6 }, curve: { type: 'string', oneOf: EASE_PRESETS.map((x) => x.id), optional: true } },
+  run: (p: { track: string; frame: number; db: number; curve?: string }) => {
+    const t = P().tracks.find((x) => trackLabel(P(), x.id) === p.track);
+    if (!t || !hasAudio(t)) return void UI().toast(`Spur ${p.track} nicht gefunden`, 'error');
+    A.putTrackKey(t.id, p.frame, dbToLin(p.db), EASE_PRESETS.find((x) => x.id === p.curve));
+  },
+});
+reg({ id: 'track.clearGainKeys', label: 'Pegelautomation einer Spur löschen', group: 'Automatisierung', params: { track: { type: 'string', doc: 'Spurkennung, z. B. A1' } }, run: (p: { track: string }) => {
+  const t = P().tracks.find((x) => trackLabel(P(), x.id) === p.track);
+  if (t) A.clearTrackAutomation(t.id);
+} });
 
 /** Steuerschnittstelle für Tests und Automatisierung: `__nleCommands.exec('seq.addEdit')`, `.list()`. */
 (globalThis as Record<string, unknown>).__nleCommands = {

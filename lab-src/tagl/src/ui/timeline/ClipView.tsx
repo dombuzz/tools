@@ -5,7 +5,7 @@ import { framesToTimecode } from '../../model/timecode';
 import { ANIM_PROPS, type Asset, type Clip, type MediaClip } from '../../model/types';
 import { getRuntime, useRuntimeVersion } from '../../engine/mediaRegistry';
 import type { TrimType } from '../../store/uiStore';
-import { LINES, lineBox, linePoints, type LineProp } from './lines';
+import { LINES, curvePath, lineBox, linePoints, type LineProp } from './lines';
 
 /** Sichtbarer Ausschnitt der Timeline in Frames (grob gerastert, damit nicht jedes Rollen neu zeichnet) */
 export interface ViewRange {
@@ -58,7 +58,7 @@ function ValueLine({ clip, prop, ppf, h, w }: { clip: Clip; prop: LineProp; ppf:
   const box = lineBox(prop, h);
   const y = (v: number) => box.top + (1 - L.toH(v)) * box.h;
   const kfs = clip.keyframes[prop] ?? [];
-  const d = linePoints(clip, prop).map(([t, v], i) => `${i ? 'L' : 'M'}${(t * ppf).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const d = curvePath(linePoints(clip, prop, ppf), ppf, y);
   return (
     <svg className="gain-line" width={w} height={h} data-prop={prop}>
       <path d={d} className="hit" data-part="line">
@@ -92,6 +92,8 @@ interface Props {
   through: boolean;
   /** Deckkraftlinie auf Bild-Clips zeigen (Zeichenstift oder aufgeklappte Spuren) */
   lines: boolean;
+  /** Die Spur zeigt ihre Pegelautomation: Linie und Blenden-Griffe des Clips treten zurück */
+  covered: boolean;
   view: ViewRange;
 }
 
@@ -100,7 +102,7 @@ const plain = (c: Clip) => {
   return t.x === 0 && t.y === 0 && t.scale === 1 && t.rotation === 0 && t.opacity === 1 && !c.fx && !c.blend && !ANIM_PROPS.some((p) => c.keyframes[p]?.length);
 };
 
-export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, selected, locked, ghost, offline, sync, edgeL, edgeR, through, lines, view }: Props) {
+export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, selected, locked, ghost, offline, sync, edgeL, edgeR, through, lines, covered, view }: Props) {
   const width = Math.max(2, clip.duration * ppf);
   const cls = `clip kind-${clip.kind}${selected ? ' selected' : ''}${locked ? ' locked' : ''}${ghost ? ' ghost' : ''}${offline ? ' offline' : ''}${clip.disabled ? ' disabled' : ''}`;
   // Weit herausgezoomt: nur der Block, ohne Beschriftung, Wellenform und Griffe
@@ -115,7 +117,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
   const thumbW = asset?.width && asset.height ? (height * asset.width) / asset.height : height * 1.78;
   const fades = clip.kind === 'audio' && width > 24 && !locked;
   // Deckkraft nur zeigen, wenn sie gebraucht wird – sonst greift man beim Verschieben versehentlich die Linie
-  const line: LineProp | null = clip.kind === 'audio' ? 'gain' : clip.kind !== 'caption' && (lines || clip.transform.opacity !== 1 || clip.keyframes.opacity?.length) ? 'opacity' : null;
+  const line: LineProp | null = covered ? null : clip.kind === 'audio' ? 'gain' : clip.kind !== 'caption' && (lines || clip.transform.opacity !== 1 || clip.keyframes.opacity?.length) ? 'opacity' : null;
   // übrige Keyframes (Position, Grösse, Drehung) als Punkte am unteren Rand
   const ticks = clip.kind === 'audio' ? [] : [...new Set(ANIM_PROPS.flatMap((p) => (p === line ? [] : clip.keyframes[p]?.map((k) => k.t) ?? [])))];
   const labelLeft = 6 + Math.max(0, Math.min(width - 60, (view.a - clip.start) * ppf));

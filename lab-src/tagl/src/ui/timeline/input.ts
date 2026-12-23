@@ -16,7 +16,7 @@ import { snapPoints, snapValue } from '../../model/snap';
 import { framesToTimecode } from '../../model/timecode';
 import { familyOf, familyTracks, trackNumber } from '../../model/tracks';
 import type { Clip, Keyframe, Project, Track } from '../../model/types';
-import { importPicked, setClipTransition } from '../../store/actions';
+import { deleteTrackKey, importPicked, setClipTransition } from '../../store/actions';
 import { dnd } from '../../store/dnd';
 import * as E from '../../store/editing';
 import { useProject } from '../../store/projectStore';
@@ -25,12 +25,31 @@ import { timelineApi } from '../../store/timelineApi';
 import { useTransport } from '../../store/transportStore';
 import { MAX_PPF, MIN_PPF, TRACK_H_MAX, TRACK_H_MIN, useUI, type TrimType } from '../../store/uiStore';
 import { CLIP_PAD, HEADER_W, RULER_H, layoutRows, type Row } from './constants';
-import { LINES, lineBox, type LineProp } from './lines';
-import { clipMenu, deleteKeyframe, gapMenu, laneMenu, rulerMenu, transitionMenu } from './menus';
+import { LINES, TRACK_LINE, lineBox, type LineProp, type LineScale } from './lines';
+import { autoMenu, clipMenu, deleteKeyframe, gapMenu, laneMenu, rulerMenu, transitionMenu } from './menus';
 import { resetView, setView, useTlView } from './view';
 
 /** Zu welcher Linie (Pegel/Deckkraft) gehört dieses Element? */
 const propOf = (t: HTMLElement) => t.closest<SVGElement>('[data-prop]')!.dataset.prop as LineProp;
+
+/** Träger einer Wertelinie: ein Clip (Pegel, Deckkraft) oder eine Spur (Pegelautomation) */
+interface LineOwner {
+  scale: LineScale;
+  list: readonly Keyframe[];
+  /** Wert, der ohne Keyframes gilt */
+  base: number;
+  /** Frame der Sequenz, an dem die Zeit der Keyframes beginnt, und ihr spätester Wert */
+  origin: number;
+  length: number;
+  trackId: string;
+  box: { top: number; h: number };
+  /** Bezeichnung des Undo-Schritts, wenn die Linie als Ganzes bewegt wird */
+  label: string;
+  /** Punkte, an denen Keyframes einrasten */
+  snap?: readonly number[];
+  read: (p: Project) => { list: readonly Keyframe[] | undefined; base: number } | null;
+  write: (d: Project, next: { list?: Keyframe[]; base?: number }) => void;
+}
 
 interface Ptr {
   x: number;
@@ -322,6 +341,9 @@ export class TimelineInput {
     if (tool === 'hand') return this.start(e, this.hand());
     if (tool === 'zoom') return this.start(e, this.zoomRect());
 
+    const auto = t.closest<HTMLElement>('[data-track-line]')?.dataset.trackLine;
+    if (auto && (tool === 'select' || tool === 'pen')) return this.start(e, this.trackLineDrag(auto, t.dataset.part === 'tkf' ? Number(t.dataset.kf) : -1));
+
     const tr = t.closest<HTMLElement>('[data-tr]');
     if (tr && (tool === 'select' || t.dataset.part === 'trh')) return this.start(e, this.transitionDrag(tr, t));
 
@@ -564,55 +586,96 @@ export class TimelineInput {
   /* -------------------------------------------- Pegel- und Deckkraftlinie, Fades */
 
   private lineDrag(clip: Clip, prop: LineProp, kf: number): Drag {
-    const p0 = P();
-    const tool = UI().tool;
     const L = LINES[prop];
     if (!UI().selection.includes(clip.id)) UI().select([clip.id]);
     const row = this.rows().find((r) => r.track.id === clip.trackId)!;
-    const box = lineBox(prop, row.height - 2 * CLIP_PAD);
+    return this.valueDrag({
+      scale: L, list: clip.keyframes[prop] ?? [], base: L.get(clip), origin: clip.start, length: clip.duration, trackId: clip.trackId,
+      box: lineBox(prop, row.height - 2 * CLIP_PAD), label: prop === 'gain' ? 'Clip-Pegel' : 'Deckkraft',
+      read: (p) => (p.clips[clip.id] ? { list: p.clips[clip.id].keyframes[prop], base: L.get(p.clips[clip.id]) } : null),
+      write: (d, { list, base }) => {
+        const c = d.clips[clip.id];
+        if (!c) return;
+        if (list) c.keyframes[prop] = list;
+        if (base !== undefined) L.set(c, base);
+      },
+    }, kf);
+  }
+
+  /** Pegelautomation einer Spur; ihre Keyframes rasten wie Clips an Schnitten, Marken und am Playhead ein */
+  private trackLineDrag(trackId: string, kf: number): Drag | null {
+    const row = this.rows().find((r) => r.track.id === trackId);
+    if (!row || row.track.locked) return null;
+    const at = (p: Project) => p.tracks.find((t) => t.id === trackId);
+    return this.valueDrag({
+      scale: TRACK_LINE, list: row.track.gainKeyframes ?? [], base: row.track.gain, origin: 0, length: Infinity, trackId,
+      box: { top: 0, h: row.height - 2 * CLIP_PAD }, label: 'Spur-Pegel', snap: this.points(),
+      read: (p) => ({ list: at(p)?.gainKeyframes, base: at(p)?.gain ?? 1 }),
+      write: (d, { list, base }) => {
+        const t = at(d);
+        if (!t) return;
+        if (list) t.gainKeyframes = list;
+        if (base !== undefined) t.gain = base;
+      },
+    }, kf);
+  }
+
+  /** Wertelinie bearbeiten: `kf` ≥ 0 verschiebt diesen Keyframe, Zeichenstift oder Strg setzt einen neuen, sonst wandert die Linie */
+  private valueDrag(o: LineOwner, kf: number): Drag {
+    const p0 = P();
+    const L = o.scale;
+    const { list, box } = o;
+    const row = this.rows().find((r) => r.track.id === o.trackId)!;
     const heightAt = (y: number) => 1 - (this.laneY(y) - row.top - CLIP_PAD - box.top) / box.h;
-    const local = (x: number) => Math.max(0, Math.min(clip.duration, Math.round(this.frameAt(x) - clip.start)));
-    const add = kf < 0 && (tool === 'pen' || this.down.ctrl);
+    const local = (x: number) => Math.max(0, Math.min(o.length, Math.round(this.frameAt(x) - o.origin)));
+    const add = kf < 0 && (UI().tool === 'pen' || this.down.ctrl);
     const at0 = local(this.down.x);
-    const list = clip.keyframes[prop] ?? [];
-    const valueAt = (t: number) => evalKeyframes(list, t, L.get(clip));
+    const valueAt = (t: number) => evalKeyframes(list, t, o.base);
     /** Wert, um so viel verschoben wie der Zeiger seit dem Drücken */
     const pull = (v: number, y: number) => L.fromH(L.toH(v) + heightAt(y) - heightAt(this.down.y));
+    let snapped: number | null = null;
+    /** Wert des bewegten Keyframes (Anzeige am Zeiger) */
+    let shown: number | null = null;
     /** Ergebnis für eine Zeigerposition */
     const apply = (d: Project, q: Ptr, drag: boolean) => {
-      const c = d.clips[clip.id];
-      if (!c) return;
       if (add || kf >= 0) {
         // Keyframe setzen oder verschieben: zwischen seinen Nachbarn, Umschalt hält die Zeit
         const rest: Keyframe[] = kf >= 0 ? list.filter((_, i) => i !== kf) : [...list];
         const from = kf >= 0 ? list[kf] : { t: at0, v: L.clamp(valueAt(at0)), ease: 'linear' as const };
         let t = drag && !q.shift ? local(q.x) - (local(this.down.x) - from.t) : from.t;
+        snapped = null;
+        if (o.snap && drag && t !== from.t) {
+          const s = this.snap(0, [t + o.origin], o.snap);
+          t += s.delta;
+          snapped = s.to;
+        }
         const prev = [...rest].reverse().find((k) => k.t < from.t);
         const next = rest.find((k) => k.t > from.t);
-        t = Math.max(prev ? prev.t + 1 : 0, Math.min(next ? next.t - 1 : clip.duration, t));
+        t = Math.max(prev ? prev.t + 1 : 0, Math.min(next ? next.t - 1 : o.length, t));
+        if (snapped !== null && snapped !== t + o.origin) snapped = null;
         const v = drag ? L.clamp(pull(from.v, q.y)) : from.v;
-        c.keyframes[prop] = [...rest.filter((k) => k.t !== t), { ...from, t, v }].sort((x, y) => x.t - y.t);
+        shown = v;
+        o.write(d, { list: [...rest.filter((k) => k.t !== t), { ...from, t, v }].sort((x, y) => x.t - y.t) });
         return;
       }
       if (!drag) return;
-      // Linie ziehen: ganzer Clip bzw. das Stück zwischen zwei Keyframes
+      // Linie ziehen: alles bzw. das Stück zwischen zwei Keyframes
       const base = valueAt(at0);
       const to = pull(base, q.y);
-      if (!list.length) L.set(c, L.shift(L.get(clip), base, to));
+      if (!list.length) o.write(d, { base: L.shift(o.base, base, to) });
       else {
         const i = list.findIndex((k) => k.t > at0);
         const near = i === -1 ? [list.length - 1] : i === 0 ? [0] : [i - 1, i];
-        c.keyframes[prop] = list.map((k, j) => (near.includes(j) ? { ...k, v: L.shift(k.v, base, to) } : k));
+        o.write(d, { list: list.map((k, j) => (near.includes(j) ? { ...k, v: L.shift(k.v, base, to) } : k)) });
       }
     };
-    const label = add ? `${L.label}-Keyframe setzen` : kf >= 0 ? `${L.label}-Keyframe verschieben` : prop === 'gain' ? 'Clip-Pegel' : 'Deckkraft';
+    const label = add ? `${L.label}-Keyframe setzen` : kf >= 0 ? `${L.label}-Keyframe verschieben` : o.label;
     return {
       threshold: 3,
       move: (q) => {
         const sim = produce(p0, (d) => apply(d, q, true));
-        const c = sim.clips[clip.id];
-        const v = evalKeyframes(c.keyframes[prop], kf >= 0 || add ? local(q.x) : at0, L.get(c));
-        setView({ sim, tip: { x: q.x, y: q.y, text: L.fmt(v) } });
+        const now = o.read(sim);
+        setView({ sim, snap: snapped, tip: { x: q.x, y: q.y, text: L.fmt(shown ?? (now ? evalKeyframes(now.list, at0, now.base) : 0)) } });
       },
       up: (q, moved) => {
         if (moved || add) useProject.getState().commit(label, (d) => apply(d, q, moved));
@@ -808,6 +871,12 @@ export class TimelineInput {
     if (t.closest('.header-cell, .corner')) return;
     const m = t.closest<HTMLElement>('[data-marker]');
     if (m) return useUI.setState({ dialog: { kind: 'marker', id: m.dataset.marker! } });
+    const line = t.closest<HTMLElement>('[data-track-line]')?.dataset.trackLine;
+    if (line) {
+      const k = t.dataset.part === 'tkf' ? P().tracks.find((x) => x.id === line)?.gainKeyframes?.[Number(t.dataset.kf)] : undefined;
+      if (k) deleteTrackKey(line, k.t);
+      return;
+    }
     const el = t.closest<HTMLElement>('[data-clip]');
     const tool = UI().tool;
     if (!el || (tool !== 'select' && tool !== 'pen')) return; // bei Zoom, Hand, Rasierklinge … sind es einfach zwei Klicks
@@ -823,6 +892,8 @@ export class TimelineInput {
     const open = (items: ReturnType<typeof clipMenu>) => useUI.setState({ menu: { ...at, items } });
     const m = t.closest<HTMLElement>('[data-marker]');
     if (t.closest('[data-zone="ruler"]')) return open(rulerMenu(f, m?.dataset.marker));
+    const line = t.closest<HTMLElement>('[data-track-line]')?.dataset.trackLine;
+    if (line) return open(autoMenu(line, f, t.dataset.part === 'tkf' ? Number(t.dataset.kf) : undefined));
     const tr = t.closest<HTMLElement>('[data-tr]');
     if (tr) {
       const [clipId, side] = tr.dataset.tr!.split(':') as [string, 'in' | 'out'];

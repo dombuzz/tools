@@ -5,15 +5,17 @@
  *    und Ton können deshalb nicht auseinanderlaufen, und an Schnitten entstehen keine Lücken.
  *  - Ein Vorlauf (AHEAD) wird mit derselben `evaluateFrame()`-Auswertung wie im Export abgesucht: Pegel, Fades und
  *    Überblendungen laufen als Automation, je Frame-Mitte ein Punkt.
+ *  - Die Pegelautomation der Spuren läuft mit demselben Vorlauf auf dem Automations-Knoten ihres Kanalzugs (gainAutomation.ts).
  *  - Ändert sich das Projekt während der Wiedergabe, wird der Vorlauf neu abgesucht; Stimmen, deren Lage gleich bleibt,
  *    spielen ohne Unterbruch weiter.
  * Nicht dekodierbare Medien meldet `handles()` mit false – sie laufen weiter über Medienelemente (playback.ts).
  */
-import { effectiveTrackGain } from '../model/audioMix';
-import type { Project } from '../model/types';
+import { effectiveTrackGain, hasAudio, isAutomated, trackGainAt } from '../model/audioMix';
+import type { Project, Track } from '../model/types';
 import { audioGraph } from './audio';
 import { audioReader, audioReaderState, readRange, reverseStream } from './audioSources';
 import { makeEvaluator, type AudioSource } from './evaluate';
+import { gainAtStart, gainReader, scheduleGain } from './gainAutomation';
 import { StreamResampler } from './resample';
 
 /** So weit im Voraus wird eingeplant (s) */
@@ -129,15 +131,65 @@ class AudioPlayer {
     // auf das Sampleraster legen, damit aufeinander folgende Puffer exakt anschliessen
     this.t0 = Math.ceil(at * audioGraph.ctx.sampleRate) / audioGraph.ctx.sampleRate;
     this.setProject(p);
-    this.scanned = frame;
+    this.scanned = this.planned = frame;
+    for (const t of p.tracks) if (hasAudio(t)) {
+      const g = this.autoOf(t);
+      g.cancelScheduledValues(0);
+      g.setValueAtTime(isAutomated(t) ? gainAtStart(gainReader(t), frame) : 1, this.t0);
+    }
     this.tick(frame);
   }
   stop(): void {
+    if (this.active) for (const t of this.p!.tracks) if (isAutomated(t)) this.autoOf(t).cancelScheduledValues(0);
     this.active = false;
     this.run++;
     for (const v of this.voices.values()) this.kill(v);
     this.voices.clear();
   }
+
+  /* ------------------------------------------------- Pegelautomation */
+
+  /** bis zu diesem Frame (exklusiv) ist die Automation eingeplant */
+  private planned = 0;
+  /** Spuren, deren Regler gerade von Hand geführt wird: ihre Automation ruht so lange */
+  private held = new Set<string>();
+  private autoOf = (t: Track) => audioGraph.channelFor(t.id).auto.gain;
+
+  private planAutomation(to: number) {
+    for (const t of this.p!.tracks) if (isAutomated(t) && !this.held.has(t.id)) scheduleGain(this.autoOf(t), gainReader(t), this.planned, to, (f) => this.timeOf(f));
+    this.planned = Math.max(this.planned, to);
+  }
+  /** Automation einer Spur ab `from` neu einplanen; der Übergang vom jetzigen Pegel dauert höchstens anderthalb Frames */
+  private replan(t: Track, from: number) {
+    if (this.held.has(t.id)) return;
+    const g = this.autoOf(t);
+    const now = audioGraph.ctx.currentTime;
+    const cur = g.value;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(cur, now);
+    if (!isAutomated(t)) return void g.linearRampToValueAtTime(1, now + 0.03);
+    const read = gainReader(t);
+    g.linearRampToValueAtTime(read(from), Math.max(now + 0.005, this.timeOf(from + 0.5)));
+    scheduleGain(g, read, from + 1, this.planned, (f) => this.timeOf(f));
+  }
+
+  /** Regler während der Wiedergabe führen: der Pegel gilt sofort und bis `null` (danach wieder die Automation des Projekts) */
+  hold(trackId: string, gain: number | null): void {
+    const t = this.p?.tracks.find((x) => x.id === trackId);
+    if (gain === null) {
+      if (this.held.delete(trackId) && this.active && t) this.replan(t, this.frameNow() + 1);
+      return;
+    }
+    if (!this.active || !t) return;
+    this.held.add(trackId);
+    const g = this.autoOf(t);
+    const now = audioGraph.ctx.currentTime;
+    const cur = g.value;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(cur, now);
+    g.setTargetAtTime(gain, now, 0.015);
+  }
+  private frameNow = () => Math.floor(this.f0 + (audioGraph.ctx.currentTime - this.t0) * this.p!.fps * this.rate);
 
   private setProject(p: Project) {
     this.p = p;
@@ -165,6 +217,7 @@ class AudioPlayer {
       v.lastGain = cur;
     }
     this.scanned = Math.min(this.scanned, from);
+    for (const t of p.tracks) if (hasAudio(t) && old.tracks.find((x) => x.id === t.id)?.gainKeyframes !== t.gainKeyframes) this.replan(t, from);
     this.tick(frame);
   }
 
@@ -173,6 +226,7 @@ class AudioPlayer {
     if (!this.active || !this.p) return;
     const until = frame + Math.ceil(AHEAD * this.p.fps * this.rate);
     for (; this.scanned <= until; this.scanned++) this.scan(this.scanned);
+    if (until >= this.planned) this.planAutomation(until + 1);
     for (const [id, v] of this.voices) if (v.dead || (v.endFrame !== null && v.endFrame < frame - 2)) {
       this.kill(v);
       this.voices.delete(id);
@@ -313,14 +367,15 @@ class AudioPlayer {
     }
   }
 
-  /** Kurzer Tonschnipsel beim Ziehen des Playheads */
-  async scrub(p: Project, sources: readonly AudioSource[]): Promise<void> {
+  /** Kurzer Tonschnipsel beim Ziehen des Playheads (`frame`) */
+  async scrub(p: Project, sources: readonly AudioSource[], frame: number): Promise<void> {
     const now = performance.now();
     if (now - this.scrubAt < 45) return;
     this.scrubAt = now;
     const id = ++this.scrubRun;
     audioGraph.resume();
     const ctx = audioGraph.ctx;
+    for (const t of p.tracks) if (hasAudio(t)) this.autoOf(t).setTargetAtTime(isAutomated(t) ? trackGainAt(t, frame) : 1, ctx.currentTime, 0.003);
     for (const a of sources) {
       const t = p.tracks.find((x) => x.id === a.trackId);
       if (!t || a.gain <= 1e-4 || effectiveTrackGain(p, t) <= 1e-4) continue;

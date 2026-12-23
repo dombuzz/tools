@@ -106,6 +106,8 @@ export class PlaybackEngine {
       mediaPool.refreshAssets();
       this.requestRender();
     });
+    // Den Audio-Kontext schon bei der ersten Bedienung anlegen: sein Limiter blendet nach dem Start kurz ein, das soll vor dem ersten Ton vorbei sein
+    for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => audioGraph.resume(), { once: true, capture: true });
     // Neu geladene Schriften ändern das Aussehen von Text: zwischengespeicherte Frames verwerfen
     if (typeof document !== 'undefined' && document.fonts?.addEventListener) document.fonts.addEventListener('loadingdone', () => this.invalidateCache());
     useTransport.subscribe((s, prev) => {
@@ -652,7 +654,7 @@ export class PlaybackEngine {
       if (w) Object.assign(w, { gain: A.gain, use: 'both' });
       else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, gain: A.gain, hold: false, use: 'sound' });
     }
-    if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)));
+    if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)), frame);
     this.scrubbedFrame = frame;
     const ids = [...want.keys()].join();
     if (ids !== this.wanted) {

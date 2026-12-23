@@ -10,6 +10,7 @@ import { useTransport } from '../../store/transportStore';
 import { useUI, type TrimType } from '../../store/uiStore';
 import { LevelMeter } from '../Meters';
 import { Panel } from '../Panel';
+import { useAutoLine } from '../trackLevel';
 import { TimecodeField } from '../TimecodeField';
 import { ClipView, type ViewRange } from './ClipView';
 import { CLIP_PAD, HEADER_W, RULER_H, TAIL_H, layoutRows } from './constants';
@@ -17,6 +18,7 @@ import { TimelineInput } from './input';
 import { Ruler } from './Ruler';
 import { Toolbar } from './Toolbar';
 import { TrackHeader } from './TrackHeader';
+import { TrackLine } from './TrackLine';
 import { TransitionMarks } from './TransitionMarks';
 import { EMPTY, useTlView } from './view';
 
@@ -189,6 +191,7 @@ const TrackRow = memo(function TrackRow(props: {
   const { track, row, height, clips, project, ppf, view, moving } = props;
   useRuntimeVersion((s) => s.v);
   const h = height - 2 * CLIP_PAD;
+  const auto = useAutoLine(track) && track.kind === 'audio';
   const visible = useMemo(() => clips.filter((c) => clipEnd(c) > view.a && c.start < view.b), [clips, view]);
   return (
     <>
@@ -217,11 +220,13 @@ const TrackRow = memo(function TrackRow(props: {
                 edgeR={props.edges.get(`${c.id}r`)}
                 through={!!next && isThroughEdit(c, next)}
                 lines={props.lines}
+                covered={auto}
                 view={view}
               />
             );
           })}
           {!props.dragging && <TransitionMarks clips={visible} project={project} ppf={ppf} height={h} selected={props.transition} />}
+          {auto && <TrackLine track={track} ppf={ppf} h={h} view={view} />}
           {props.gap && <div className="gap-sel" style={{ left: props.gap.start * ppf, width: (props.gap.end - props.gap.start) * ppf, height: h }} />}
           {props.drop?.items.map((d, i) => d.trackId === track.id && <div key={i} className={`drop-prev ${props.drop!.ok ? 'ok' : 'bad'}`} style={{ left: d.start * ppf, width: Math.max(4, d.duration * ppf), height: h }} />)}
         </div>

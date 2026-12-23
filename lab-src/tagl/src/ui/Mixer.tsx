@@ -7,12 +7,14 @@ import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
 import type { Track } from '../model/types';
 import { EQ_RANGE_DB, FADER_MAX_DB, anySolo, clampTrackGain, dbToFader, dbToLin, faderToDb, formatDb, hasAudio, linToDb, masterGainOf } from '../model/audioMix';
-import { clearSolo, resetTrackMix, setMasterGain, setTrackEq, setTrackGain, setTrackPan, toggleTrackMute, toggleTrackSolo } from '../store/actions';
+import { clearSolo, resetTrackMix, seekTrackKey, setMasterGain, setTrackEq, setTrackGain, setTrackPan, toggleTrackKey, toggleTrackMute, toggleTrackSolo } from '../store/actions';
+import { useTransport } from '../store/transportStore';
 import { audioGraph } from '../engine/audio';
 import { hasEmbeddedAudio } from '../model/links';
 import { meters } from '../engine/meters';
 import { MeterView, useMeters } from './Meters';
 import { Icon } from './Icon';
+import { useTrackLevel } from './trackLevel';
 import { measureProjectLoudness, type LoudnessReport } from '../export/loudnessRun';
 import { TARGET_LUFS, formatLufs, gainToTarget } from '../model/loudness';
 
@@ -61,7 +63,7 @@ function Knob({ label, value, min, max, center = 0, unit, decimals = 1, format, 
   );
 }
 
-function Fader({ gain, onChange, onReset }: { gain: number; onChange: (g: number) => void; onReset: () => void }) {
+function Fader({ gain, onChange, onReset, onGrab, onRelease, title = 'Pegel (Doppelklick: 0 dB)' }: { gain: number; onChange: (g: number) => void; onReset: () => void; onGrab?: () => void; onRelease?: () => void; title?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const pos = dbToFader(linToDb(gain));
   const setFromY = (clientY: number) => {
@@ -74,9 +76,11 @@ function Fader({ gain, onChange, onReset }: { gain: number; onChange: (g: number
   return (
     <div
       className="fader" ref={ref} role="slider" tabIndex={0} aria-label="Pegel" aria-valuenow={Math.round(linToDb(gain))}
-      title="Pegel (Doppelklick: 0 dB)"
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setFromY(e.clientY); }}
+      title={title}
+      onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); onGrab?.(); setFromY(e.clientY); }}
       onPointerMove={(e) => { if (e.buttons & 1) setFromY(e.clientY); }}
+      onPointerUp={onRelease}
+      onPointerCancel={onRelease}
       onDoubleClick={onReset}
       onKeyDown={(e) => {
         if (e.key === 'ArrowUp') { e.preventDefault(); nudge(e.shiftKey ? 0.1 : 1); }
@@ -93,8 +97,33 @@ function Fader({ gain, onChange, onReset }: { gain: number; onChange: (g: number
 
 /* ----------------------------------------------------------------- Kanalzüge */
 
+/** Fader und Keyframe-Knöpfe der Pegelautomation; eigene Komponente, weil sie dem Playhead folgt */
+function TrackFader({ track }: { track: Track }) {
+  const lvl = useTrackLevel(track);
+  const atHead = useTransport((s) => !!track.gainKeyframes?.some((k) => k.t === s.frame));
+  const nav = { visibility: lvl.auto ? 'visible' : 'hidden' } as const;
+  return (
+    <>
+      <div className="s-fader">
+        <Fader
+          gain={lvl.gain} onChange={lvl.change} onGrab={lvl.grab} onRelease={lvl.release} onReset={() => setTrackGain(track.id, 1, false)}
+          title={lvl.auto ? 'Pegel am Playhead: ziehen setzt einen Keyframe, während der Wiedergabe schreibt der Regler mit (Doppelklick: 0 dB)' : undefined}
+        />
+        <MeterView id={track.id} />
+      </div>
+      <div className={`s-db${lvl.auto ? ' auto' : ''}`}>{formatDb(linToDb(lvl.gain))} dB</div>
+      <div className="s-auto" role="group" aria-label="Pegelautomation">
+        <button className="icon-btn kf-btn" style={nav} title="Zum vorigen Keyframe des Spur-Pegels" onClick={() => seekTrackKey(track.id, -1)}>‹</button>
+        <button className={`icon-btn kf-btn${atHead ? ' on' : lvl.auto ? ' has' : ''}`} disabled={track.locked} title={atHead ? 'Keyframe am Playhead entfernen' : lvl.auto ? 'Keyframe am Playhead setzen' : 'Pegelautomation beginnen: Keyframe am Playhead setzen'} onClick={() => toggleTrackKey(track.id)}>
+          <Icon name={atHead ? 'diamondFill' : 'diamond'} size={12} />
+        </button>
+        <button className="icon-btn kf-btn" style={nav} title="Zum nächsten Keyframe des Spur-Pegels" onClick={() => seekTrackKey(track.id, 1)}>›</button>
+      </div>
+    </>
+  );
+}
+
 const Strip = memo(function Strip({ track, dimmed }: { track: Track; dimmed: boolean }) {
-  const db = linToDb(track.gain);
   return (
     <div className={`strip kind-${track.kind} ${dimmed ? 'dim' : ''} ${track.muted ? 'muted' : ''}`}>
       <div className="s-name" title={track.name}>{track.name}</div>
@@ -108,12 +137,8 @@ const Strip = memo(function Strip({ track, dimmed }: { track: Track; dimmed: boo
         <button className={`msbtn ${track.muted ? 'm-on' : ''}`} title={track.kind === 'video' ? 'Stumm (blendet bei Videospuren auch das Bild aus)' : 'Stumm'} onClick={() => toggleTrackMute(track.id)}>M</button>
         <button className={`msbtn ${track.solo ? 's-on' : ''}`} title="Solo: nur Solo-Spuren sind hörbar" onClick={() => toggleTrackSolo(track.id)}>S</button>
       </div>
-      <div className="s-fader">
-        <Fader gain={track.gain} onChange={(g) => setTrackGain(track.id, g)} onReset={() => setTrackGain(track.id, 1, false)} />
-        <MeterView id={track.id} />
-      </div>
-      <div className="s-db">{formatDb(db)} dB</div>
-      <button className="s-reset" title="Pan, EQ und Pegel zurücksetzen" onClick={() => resetTrackMix(track.id)}>↺</button>
+      <TrackFader track={track} />
+      <button className="s-reset" title="Pan, EQ und Pegel (samt Automation) zurücksetzen" onClick={() => resetTrackMix(track.id)}>↺</button>
     </div>
   );
 });

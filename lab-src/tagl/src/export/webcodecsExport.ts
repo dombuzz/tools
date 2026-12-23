@@ -182,9 +182,8 @@ const safeClose = (enc: { state: string; close(): void } | null) => {
 };
 
 /** Audio-Puffer in Blöcken enkodieren; jedes AudioData wird direkt danach geschlossen. */
-async function encodeAudio(buffer: AudioBuffer, enc: AudioEncoder, signal: AbortSignal, failed: () => void, onProgress: (f: number) => void) {
-  const ch = Array.from({ length: AUDIO_CHANNELS }, (_, i) => buffer.getChannelData(Math.min(i, buffer.numberOfChannels - 1)));
-  const total = buffer.length;
+async function encodeAudio(ch: readonly Float32Array[], enc: AudioEncoder, signal: AbortSignal, failed: () => void, onProgress: (f: number) => void) {
+  const total = ch[0].length;
   for (let i = 0; i < total; i += AUDIO_CHUNK_FRAMES) {
     signal.throwIfAborted();
     failed();
@@ -263,13 +262,13 @@ export const webCodecsBackend: ExportBackend = {
       const audioChunks: { chunk: EncodedAudioChunk; meta?: EncodedAudioChunkMetadata }[] = [];
       let hasAudio = false;
       if (segments.length) {
-        const mix = await renderAudioMix(project, segments, totalFrames, signal, (f) => job.onProgress(0.02 + f * 0.1));
+        const mix = await renderAudioMix(project, segments, totalFrames, signal, (f) => job.onProgress(0.02 + f * 0.1), from);
         warnings.push(...mix.warnings);
-        if (mix.buffer && plan.audio) {
+        if (mix.channels && plan.audio) {
           hasAudio = true;
           audioEnc = new AudioEncoder({ output: (chunk, meta) => audioChunks.push({ chunk, meta }), error: (e) => (fatal = e) });
           audioEnc.configure(plan.audio);
-          await encodeAudio(mix.buffer, audioEnc, signal, checkFatal, (f) => job.onProgress(0.12 + f * 0.03));
+          await encodeAudio(mix.channels, audioEnc, signal, checkFatal, (f) => job.onProgress(0.12 + f * 0.03));
           safeClose(audioEnc);
           audioEnc = null;
         }

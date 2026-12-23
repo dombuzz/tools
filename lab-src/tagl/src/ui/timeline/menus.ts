@@ -1,5 +1,6 @@
 /** Kontextmenüs der Timeline. Einträge mit Kürzel kommen aus dem Befehlsregister, damit Menü und Taste dasselbe tun. */
 import { engine } from '../../engine/playback';
+import { isAutomated } from '../../model/audioMix';
 import { EASE_PRESETS, presetIdOf } from '../../model/keyframes';
 import { syncOffset } from '../../model/links';
 import { MARKER_COLORS } from '../../model/markers';
@@ -55,6 +56,25 @@ function keyframeItems(id: string, prop: LineProp, i: number): MenuItem[] {
     { label: `${LINES[prop].label}-Keyframe löschen`, run: () => deleteKeyframe(id, prop, i) },
     ...CURVES.map(([preset, label]) => ({ label: `Verlauf danach: ${label}`, checked: presetIdOf(k) === preset, run: () => A.setKeyframeCurve(id, prop, k.t, EASE_PRESETS.find((x) => x.id === preset)!) })),
     SEP,
+  ];
+}
+
+/** Menü der Pegelautomation einer Spur; `kf` = Keyframe unter dem Zeiger */
+export function autoMenu(trackId: string, frame: number, kf?: number): MenuItem[] {
+  const t = P().tracks.find((x) => x.id === trackId);
+  if (!t) return [];
+  const k = kf === undefined ? undefined : t.gainKeyframes?.[kf];
+  const off = t.locked;
+  return [
+    ...(k
+      ? [
+          { label: 'Spur-Pegel-Keyframe löschen', disabled: off, run: () => A.deleteTrackKey(trackId, k.t) },
+          ...CURVES.map(([preset, label]) => ({ label: `Verlauf danach: ${label}`, disabled: off, checked: presetIdOf(k) === preset, run: () => A.setTrackKeyCurve(trackId, k.t, EASE_PRESETS.find((x) => x.id === preset)!) })),
+        ]
+      : [{ label: 'Spur-Pegel-Keyframe hier setzen', keys: 'Strg+Klick', disabled: off, run: () => A.toggleTrackKey(trackId, frame) }]),
+    SEP,
+    { label: 'Pegelautomation löschen', disabled: off || !isAutomated(t), run: () => A.clearTrackAutomation(trackId) },
+    { label: 'Pegelautomation ausblenden', run: () => useUI.setState({ autoLines: { ...useUI.getState().autoLines, [trackId]: false } }) },
   ];
 }
 

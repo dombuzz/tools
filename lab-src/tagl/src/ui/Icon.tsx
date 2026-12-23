@@ -64,6 +64,7 @@ const P = {
   extract: <path d="M4 14h6v6H4zM14 14h6v6h-6zM12 11V3M8.5 6.5L12 3l3.5 3.5" />,
   dissolve: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 19L21 5" /></>,
   dip: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 5l9 14 9-14z" fill="currentColor" /></>,
+  automation: <><path d="M3 17l5.5-6.5L14 15l7-9" /><circle cx="8.5" cy="10.5" r="2" fill="currentColor" stroke="none" /><circle cx="14" cy="15" r="2" fill="currentColor" stroke="none" /></>,
   popout: <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5" /></>,
   camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
   safe: <><rect x="2" y="5" width="20" height="14" /><rect x="6" y="8" width="12" height="8" /></>,

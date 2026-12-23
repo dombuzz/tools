@@ -3,7 +3,8 @@
  * Wird von der Live-Engine, dem Offline-Export (identische Werte!), der UI und den Tests genutzt.
  *
  * Signalweg pro Spur (siehe engine/dsp.ts):
- *   Clip-Gain (inkl. Fades/Equal-Power-Crossfade, aus evaluateFrame) → EQ → Pan → Spur-Gain → Master-Bus
+ *   Clip-Gain (inkl. Fades/Equal-Power-Crossfade, aus evaluateFrame) → EQ → Pan → Automation → Spur-Gain → Master-Bus
+ * Trägt die Spur Pegel-Keyframes, liegt ihr Verlauf auf dem Knoten «Automation» und der Spur-Gain regelt nur noch Mute/Solo.
  *
  * MUTE / SOLO
  *  - `muted`: Die Spur ist stumm (bei Video-Spuren: ausgeblendet, inkl. Ton).
@@ -12,6 +13,7 @@
  *  - Mute schlägt Solo: eine stumme Solo-Spur bleibt stumm.
  *  - Grafik-Spuren haben keinen Ton und zählen für Solo nicht.
  */
+import { evalKeyframes } from './keyframes';
 import type { Project, Track, TrackEq } from './types';
 
 export const EQ_RANGE_DB = 12;
@@ -65,9 +67,17 @@ export function trackAudible(p: Pick<Project, 'tracks'>, t: Track): boolean {
   return !anySolo(p) || t.solo;
 }
 
-/** Linearer Gain des Spur-Gain-Knotens inkl. Mute/Solo (0 = stumm). */
+/** Trägt die Spur eine Pegelautomation? */
+export const isAutomated = (t: Pick<Track, 'gainKeyframes'>): boolean => !!t.gainKeyframes?.length;
+
+/** Pegel der Spur an einem Frame der Sequenz: Automation, sonst der feste Spur-Gain (ohne Mute/Solo) */
+export function trackGainAt(t: Pick<Track, 'gain' | 'gainKeyframes'>, frame: number): number {
+  return clampTrackGain(evalKeyframes(t.gainKeyframes, frame, t.gain));
+}
+
+/** Linearer Gain des Spur-Gain-Knotens inkl. Mute/Solo (0 = stumm). Bei Automation nur Mute/Solo: den Verlauf trägt ein eigener Knoten. */
 export function effectiveTrackGain(p: Pick<Project, 'tracks'>, t: Track): number {
-  return trackAudible(p, t) ? clampTrackGain(t.gain) : 0;
+  return trackAudible(p, t) ? (isAutomated(t) ? 1 : clampTrackGain(t.gain)) : 0;
 }
 
 export const masterGainOf = (p: Pick<Project, 'master'>) => clampTrackGain(p.master?.gain ?? 1);

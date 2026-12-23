@@ -243,6 +243,11 @@ export interface Track {
   solo: boolean;
   /** Spur-Gain (linear, 0..2 = -∞..+6 dB); wirkt auf Audio- und Video-Spuren (Ton der Clips) */
   gain: number;
+  /**
+   * Pegelautomation: Keyframes über Clipgrenzen hinweg, `t` = Frame der Sequenz, `v` = Spur-Gain (linear, 0..2).
+   * Sind welche gesetzt, gelten sie anstelle von `gain`; fehlt = keine Automation (model/automation.ts)
+   */
+  gainKeyframes?: Keyframe[];
   /** Stereo-Position -1 (links) … +1 (rechts); fehlt in alten Dateien = 0 */
   pan: number;
   /** 3-Band-EQ in dB (je -12…+12); fehlt in alten Dateien = 0 */

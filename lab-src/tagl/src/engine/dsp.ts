@@ -5,7 +5,7 @@
  *
  *   Quelle → Clip-Gain (pro Clip/Segment, inkl. Fades + Equal-Power-Crossfade aus evaluateFrame)
  *          → [Kanalzug] input → EQ low (lowshelf 120 Hz) → EQ mid (peaking 1 kHz) → EQ high (highshelf 8 kHz)
- *                      → StereoPanner → Spur-Gain (Mute/Solo eingerechnet) → (Meter-Abgriff)
+ *                      → StereoPanner → Automation → Spur-Gain (Mute/Solo eingerechnet) → (Meter-Abgriff)
  *          → [Master-Bus] Master-Gain → Limiter (DynamicsCompressor) → Ausgang
  *
  * Der Kanalzug-Eingang erzwingt 2 Kanäle (Mono wird dupliziert), damit der Panner live (MediaElement) und offline
@@ -72,6 +72,8 @@ export interface TrackChannel {
   mid: BiquadFilterNode;
   high: BiquadFilterNode;
   panner: StereoPannerNode;
+  /** Pegelautomation (engine/gainAutomation.ts); ohne Keyframes unverändert 1 */
+  auto: GainNode;
   /** Spur-Gain inkl. Mute/Solo (Ausgang des Kanalzugs) */
   out: GainNode;
   meter: MeterTap | null;
@@ -93,8 +95,9 @@ export function createTrackChannel(ctx: BaseAudioContext, destination: AudioNode
   const mid = mk(EQ_BANDS.mid);
   const high = mk(EQ_BANDS.high);
   const panner = ctx.createStereoPanner();
+  const auto = ctx.createGain();
   const out = ctx.createGain();
-  input.connect(low).connect(mid).connect(high).connect(panner).connect(out).connect(destination);
+  input.connect(low).connect(mid).connect(high).connect(panner).connect(auto).connect(out).connect(destination);
   const meter = opts.meter ? createMeterTap(ctx, out) : null;
   return {
     input,
@@ -102,11 +105,12 @@ export function createTrackChannel(ctx: BaseAudioContext, destination: AudioNode
     mid,
     high,
     panner,
+    auto,
     out,
     meter,
     dispose() {
       meter?.dispose();
-      for (const n of [input, low, mid, high, panner, out]) {
+      for (const n of [input, low, mid, high, panner, auto, out]) {
         try {
           n.disconnect();
         } catch {

@@ -4,8 +4,9 @@
  * Clip-Pegel pro Frame (Clip-Gain, Fades, Cross-Dissolve/Equal-Power-Crossfade) stammen aus derselben
  * `evaluateFrame()`-Auswertung wie die Vorschau. Pro zusammenhängendem Auftreten eines Clips (Segment) entsteht ein
  * AudioBufferSourceNode mit Gain-Automation (lineare Rampen zwischen den Frame-Mitten). Jedes Segment speist den
- * Kanalzug seiner Spur (EQ → Pan → Spur-Gain inkl. Mute/Solo) und der Master-Bus (Master-Gain → Limiter) – gebaut mit
- * denselben Funktionen und Parametern wie die Live-Wiedergabe (engine/dsp.ts), damit der Export wie die Vorschau klingt.
+ * Kanalzug seiner Spur (EQ → Pan → Pegelautomation → Spur-Gain inkl. Mute/Solo) und der Master-Bus (Master-Gain → Limiter) –
+ * gebaut mit denselben Funktionen und Parametern wie die Live-Wiedergabe (engine/dsp.ts, engine/gainAutomation.ts), damit der
+ * Export wie die Vorschau klingt.
  * Anschliessend rendert ein OfflineAudioContext die ganze Timeline schneller als Echtzeit.
  *
  * Kleine Dateien werden am Stück dekodiert (decodeAudioData, bestes Resampling); aus grossen Videodateien liest der Export
@@ -15,11 +16,19 @@ import { makeEvaluator } from '../engine/evaluate';
 import { audioReader, readRange } from '../engine/audioSources';
 import { getRuntime } from '../engine/mediaRegistry';
 import type { Project } from '../model/types';
-import { channelMixOf, effectiveTrackGain, masterGainOf } from '../model/audioMix';
+import { channelMixOf, effectiveTrackGain, isAutomated, masterGainOf } from '../model/audioMix';
 import { applyChannelMix, createMasterBus, createTrackChannel, type TrackChannel } from '../engine/dsp';
+import { gainAtStart, gainReader, scheduleGain } from '../engine/gainAutomation';
 
 export const AUDIO_SAMPLE_RATE = 48_000;
 export const AUDIO_CHANNELS = 2;
+/**
+ * Der Limiter (DynamicsCompressorNode) blendet nach dem Start des Graphen rund 0,2 s lang ein und verzögert um 6 ms. Darum wird so
+ * viel Stille vorweg gerechnet und wieder weggeschnitten: der erste Ton kommt voll und genau an seiner Stelle.
+ */
+const SETTLE_S = 0.5;
+const LOOKAHEAD_S = 0.006;
+
 /** Ab dieser Dateigrösse nur die benötigten Bereiche lesen */
 const RANGE_BYTES = 120 * 1024 * 1024;
 /** Lässt sich eine Datei nicht bereichsweise lesen, wird sie bis zu dieser Grösse ganz dekodiert (RAM) */
@@ -127,22 +136,28 @@ async function decodeAsset(ctx: BaseAudioContext, id: string, file: File, ranges
 }
 
 export interface AudioMix {
-  buffer: AudioBuffer | null;
+  /** Links und rechts bei AUDIO_SAMPLE_RATE; null, wenn nichts Hörbares übrig bleibt */
+  channels: Float32Array[] | null;
   warnings: string[];
 }
 
-/** Dekodiert die benötigten Assets und rendert den Mix. `buffer` ist null, wenn nichts Hörbares übrig bleibt. */
+/** Dekodiert die benötigten Assets und rendert den Mix ab Frame `from` (wie bei `collectAudioSegments`). */
 export async function renderAudioMix(
   project: Project,
   segments: AudioSegment[],
   totalFrames: number,
   signal: AbortSignal,
   onProgress?: (fraction: number) => void,
+  from = 0,
 ): Promise<AudioMix> {
   const warnings: string[] = [];
-  if (!segments.length) return { buffer: null, warnings };
-  const length = Math.ceil((totalFrames / project.fps) * AUDIO_SAMPLE_RATE);
-  const ctx = new OfflineAudioContext(AUDIO_CHANNELS, length, AUDIO_SAMPLE_RATE);
+  if (!segments.length) return { channels: null, warnings };
+  const fps = project.fps;
+  const length = Math.ceil((totalFrames / fps) * AUDIO_SAMPLE_RATE);
+  const skip = Math.round((SETTLE_S + LOOKAHEAD_S) * AUDIO_SAMPLE_RATE);
+  const ctx = new OfflineAudioContext(AUDIO_CHANNELS, skip + length, AUDIO_SAMPLE_RATE);
+  /** Zeit im Graphen zu einem Frame des Ausschnitts */
+  const at = (frame: number) => SETTLE_S + frame / fps;
 
   // Master-Bus und Kanalzüge: dieselbe Kette wie live (ohne Pegelabgriffe)
   const bus = createMasterBus(ctx, ctx.destination);
@@ -155,6 +170,11 @@ export async function renderAudioMix(
       if (!t) return null;
       ch = createTrackChannel(ctx, bus.input);
       applyChannelMix(ch, channelMixOf(project, t), ctx, false);
+      if (isAutomated(t)) {
+        const read = gainReader(t);
+        ch.auto.gain.setValueAtTime(gainAtStart(read, from), at(0));
+        scheduleGain(ch.auto.gain, read, from, from + totalFrames, (f) => at(f - from));
+      }
       channels.set(trackId, ch);
     }
     return ch;
@@ -181,7 +201,6 @@ export async function renderAudioMix(
 
   const reversed = new Map<AudioBuffer, AudioBuffer>();
   let scheduled = 0;
-  const fps = project.fps;
   for (const seg of segments) {
     const need = segmentRange(seg, fps);
     const list = parts.get(seg.assetId);
@@ -206,24 +225,24 @@ export async function renderAudioMix(
     src.buffer = buf;
     src.playbackRate.value = seg.rate;
     const g = ctx.createGain();
-    const t0 = seg.startFrame / fps;
+    const t0 = at(seg.startFrame);
     const n = seg.gains.length;
     g.gain.setValueAtTime(seg.gains[0], t0);
     for (let i = 0; i < n; i++) {
       // Konstante Abschnitte brauchen keine Zwischenpunkte
       if (i > 0 && i < n - 1 && seg.gains[i] === seg.gains[i - 1] && seg.gains[i] === seg.gains[i + 1]) continue;
-      g.gain.linearRampToValueAtTime(seg.gains[i], (seg.startFrame + i + 0.5) / fps);
+      g.gain.linearRampToValueAtTime(seg.gains[i], at(seg.startFrame + i + 0.5));
     }
-    g.gain.linearRampToValueAtTime(seg.gains[n - 1], (seg.startFrame + n) / fps);
+    g.gain.linearRampToValueAtTime(seg.gains[n - 1], at(seg.startFrame + n));
     src.connect(g).connect(ch.input);
     src.start(t0, offset, (n / fps) * seg.rate); // Dauer in Puffersekunden (unabhängig vom Tempo)
     scheduled++;
   }
-  if (!scheduled) return { buffer: null, warnings };
+  if (!scheduled) return { channels: null, warnings };
 
   signal.throwIfAborted();
   onProgress?.(0.6);
   const rendered = await ctx.startRendering();
   onProgress?.(1);
-  return { buffer: rendered, warnings };
+  return { channels: Array.from({ length: AUDIO_CHANNELS }, (_, c) => rendered.getChannelData(c).subarray(skip)), warnings };
 }

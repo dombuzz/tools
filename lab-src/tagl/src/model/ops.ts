@@ -503,13 +503,14 @@ export function setTrackGain(p: Project, trackId: string, gain: number) {
 export function setMasterGain(p: Project, gain: number) {
   p.master = { gain: clampTrackGain(gain) };
 }
-/** Setzt Pan, EQ und Gain einer Spur auf neutral. */
+/** Setzt Pan, EQ und Pegel (samt Automation) einer Spur auf neutral. */
 export function resetTrackMix(p: Project, trackId: string) {
   const t = trackOf(p, trackId);
   if (!t) return;
   t.pan = 0;
   t.eq = { lowGainDb: 0, midGainDb: 0, highGainDb: 0 };
   t.gain = 1;
+  delete t.gainKeyframes;
 }
 /** Hebt alle Solo-Schaltungen auf. */
 export function clearSolo(p: Project) {

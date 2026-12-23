@@ -36,6 +36,10 @@ function invariants(p: Project) {
   const links = new Map<string, number>();
   for (const c of Object.values(p.clips)) if (c.link) links.set(c.link, (links.get(c.link) ?? 0) + 1);
   for (const [l, n] of links) expect(n, `Verknüpfung ${l} allein`).toBeGreaterThan(1);
+  for (const t of p.tracks) t.gainKeyframes?.forEach((k, i, a) => {
+    expect(Number.isInteger(k.t) && k.t >= 0 && Number.isFinite(k.v), `Automation ${t.name}: ${k.t}`).toBe(true);
+    if (i) expect(k.t, `Automation ${t.name}`).toBeGreaterThan(a[i - 1].t);
+  });
   const m = p.markers ?? [];
   for (let i = 1; i < m.length; i++) expect(m[i].frame).toBeGreaterThanOrEqual(m[i - 1].frame);
 }
@@ -64,6 +68,9 @@ function run(seed: number, steps: number) {
   addTrack(p, 'caption');
   const V = p.tracks.filter((t) => t.kind === 'video' || t.kind === 'graphic').map((t) => t.id).reverse();
   const A = p.tracks.filter((t) => t.kind === 'audio').map((t) => t.id);
+  // eigene Zufallsreihe, damit die Startwerte weiter dieselben Abläufe ergeben
+  const auto = rng(seed + 1e6);
+  for (const t of p.tracks) if (t.kind === 'audio') t.gainKeyframes = [...new Set(Array.from({ length: 6 }, () => Math.floor(auto() * 600)))].sort((x, y) => x - y).map((t) => ({ t, v: auto() * 2, ease: auto() < 0.3 ? 'hold' : 'linear' }));
   const log: string[] = [];
   for (let i = 0; i < steps; i++) {
     const ids = Object.keys(p.clips);

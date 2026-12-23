@@ -16,12 +16,10 @@ export async function measureProjectLoudness(project: Project, signal: AbortSign
   const total = (range?.b ?? projectDuration(project)) - from;
   if (total <= 0) return null;
   const segments = collectAudioSegments(project, total, signal, from);
-  const mix = await renderAudioMix(project, segments, total, signal, onProgress);
-  if (!mix.buffer) return null;
-  const chans: Float32Array[] = [];
-  for (let c = 0; c < mix.buffer.numberOfChannels; c++) chans.push(mix.buffer.getChannelData(c));
-  const r = measureLoudness(chans, AUDIO_SAMPLE_RATE);
-  return { ...r, seconds: mix.buffer.length / AUDIO_SAMPLE_RATE, warnings: mix.warnings };
+  const mix = await renderAudioMix(project, segments, total, signal, onProgress, from);
+  if (!mix.channels) return null;
+  const r = measureLoudness(mix.channels, AUDIO_SAMPLE_RATE);
+  return { ...r, seconds: mix.channels[0].length / AUDIO_SAMPLE_RATE, warnings: mix.warnings };
 }
 
 export interface NormalizeResult {
@@ -56,3 +54,10 @@ export async function normalizeProjectLoudness(project: Project, target: number,
   notes.unshift(`Lautheit angepasst: ${formatLufs(before)} → ${formatLufs(report.integrated)} LUFS (Ziel ${formatLufs(target)}), Spitze ${formatLufs(report.samplePeak)} dBFS.`);
   return { project: work, notes };
 }
+
+/** Diagnose: Mischung ab Frame `from` offline rechnen, wie im Export (Vergleich mit der Wiedergabe) */
+(globalThis as Record<string, unknown>).__nleMix = async (project: Project, from: number, frames: number) => {
+  const signal = new AbortController().signal;
+  const mix = await renderAudioMix(project, collectAudioSegments(project, frames, signal, from), frames, signal, undefined, from);
+  return mix.channels && { rate: AUDIO_SAMPLE_RATE, left: mix.channels[0], right: mix.channels[1] };
+};

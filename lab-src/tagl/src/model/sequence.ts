@@ -10,6 +10,7 @@
  * Geschlossen wird eine Lücke nur, wenn keine mitrückende Spur im Weg ist: beginnt dort im Bereich ein Clip oder würde
  * einer anstossen, bleibt alles stehen und die Funktion nennt die Spur (`blocked`). So geht der Sync nie still verloren.
  */
+import { rippleGainKeys } from './automation';
 import { shiftMarkers } from './markers';
 import { newId } from './ids';
 import { assetHasAudio, audioTrackBelow, linkedPartners, relinkAfterSplit } from './links';
@@ -58,6 +59,12 @@ export function clearRange(p: Project, trackIds: Iterable<string>, a: number, b:
   for (const c of Object.values(p.clips)) if (on.has(c.trackId) && !keep.has(c.id) && c.start >= a && clipEnd(c) <= b) delete p.clips[c.id];
 }
 
+/** Was neben den Clips mitrückt: Marken und die Pegelautomation der mitrückenden Spuren. `delta` < 0: [from + delta, from) fällt weg. */
+function shiftRest(p: Project, from: number, delta: number, tracks: ReadonlySet<string>, markersFrom = from) {
+  shiftMarkers(p, markersFrom, delta);
+  for (const t of p.tracks) if (tracks.has(t.id) && t.gainKeyframes) t.gainKeyframes = rippleGainKeys(t.gainKeyframes, from, delta);
+}
+
 /** Bei `at` Platz für `len` Frames schaffen: teilen und alles Folgende auf den mitrückenden Spuren nach hinten schieben. */
 export function openGap(p: Project, at: number, len: number, opts: { own?: Iterable<string>; onlyOwn?: boolean; keep?: ReadonlySet<string> } = {}): void {
   if (len <= 0) return;
@@ -65,7 +72,7 @@ export function openGap(p: Project, at: number, len: number, opts: { own?: Itera
   const on = opts.onlyOwn ? unlockedOf(p, opts.own ?? []) : rippleTracks(p, opts.own);
   splitAt(p, spanning(p, on, at, keep), at);
   for (const c of Object.values(p.clips)) if (on.has(c.trackId) && !keep.has(c.id) && c.start >= at) c.start += len;
-  if (!opts.onlyOwn) shiftMarkers(p, at, len);
+  if (!opts.onlyOwn) shiftRest(p, at, len, on);
 }
 
 /**
@@ -119,9 +126,10 @@ function planClose(p: Project, atOf: (trackId: string) => number, len: number, t
   return { blocked, ids };
 }
 
-function shiftLeft(p: Project, a: number, b: number, ids: Iterable<string>) {
+/** `tracks`: Spuren, die mitrücken; null = nur die Clips (Umordnen innerhalb der Spur, der Rest der Sequenz bleibt stehen) */
+function shiftLeft(p: Project, a: number, b: number, ids: Iterable<string>, tracks: ReadonlySet<string> | null) {
   for (const id of ids) p.clips[id].start -= b - a;
-  shiftMarkers(p, b, a - b);
+  if (tracks) shiftRest(p, b, a - b, tracks);
 }
 
 export interface RippleResult {
@@ -148,7 +156,7 @@ export function extractRange(p: Project, a: number, b: number, targets: Iterable
   const { blocked } = planClose(p, () => b, b - a, all, { cut: own });
   if (blocked) return { ok: false, blocked };
   clearRange(p, own, a, b);
-  shiftLeft(p, a, b, followers(p, all, () => b));
+  shiftLeft(p, a, b, followers(p, all, () => b), all);
   return { ok: true };
 }
 
@@ -168,9 +176,10 @@ export function gapAt(p: Project, trackId: string, frame: number): { start: numb
 export function closeTrackGap(p: Project, trackId: string, frame: number): RippleResult {
   const g = gapAt(p, trackId, frame);
   if (!g || lockedTrack(p, trackId)) return { ok: false };
-  const { blocked, ids } = planClose(p, () => g.end, g.end - g.start, rippleTracks(p, [trackId]));
+  const tracks = rippleTracks(p, [trackId]);
+  const { blocked, ids } = planClose(p, () => g.end, g.end - g.start, tracks);
   if (blocked) return { ok: false, blocked };
-  shiftLeft(p, g.start, g.end, ids);
+  shiftLeft(p, g.start, g.end, ids, tracks);
   return { ok: true };
 }
 
@@ -184,7 +193,7 @@ export function closeAllGaps(p: Project): number {
     if (s > cursor) gaps.push([cursor, s]);
     cursor = Math.max(cursor, e);
   }
-  for (const [a, b] of gaps.reverse()) shiftLeft(p, a, b, followers(p, on, () => b));
+  for (const [a, b] of gaps.reverse()) shiftLeft(p, a, b, followers(p, on, () => b), on);
   return gaps.length;
 }
 
@@ -225,8 +234,9 @@ export function rippleDeleteClips(p: Project, ids: readonly string[]): { removed
   }
   let blocked: string | null = null;
   const tryClose = (a: number, b: number, own: Iterable<string>) => {
-    const { blocked: by, ids: later } = planClose(p, () => b, b - a, rippleTracks(p, own));
-    if (!by) shiftLeft(p, a, b, later);
+    const tracks = rippleTracks(p, own);
+    const { blocked: by, ids: later } = planClose(p, () => b, b - a, tracks);
+    if (!by) shiftLeft(p, a, b, later, tracks);
     return by;
   };
   for (const m of merged.reverse()) {
@@ -302,7 +312,7 @@ export function moveClipsTo(p: Project, moves: readonly SeqMove[], how: Placemen
     const all = how.onlyDest ? unlockedOf(p, origins.flatMap((o) => [...o.tracks])) : rippleTracks(p, origins.flatMap((o) => [...o.tracks]));
     const plan = planClose(p, () => b, b - a, all);
     if (!plan.blocked) {
-      shiftLeft(p, a, b, plan.ids);
+      shiftLeft(p, a, b, plan.ids, how.onlyDest ? null : all);
       if (at >= b) shift = a - b;
       else if (at > a) shift = a - at;
     }
@@ -556,7 +566,7 @@ export function rippleEdges(p: Project, edges: readonly EdgeRef[], delta: number
     move();
   }
   // Marken: im weggeschnittenen Stück fallen sie auf die Schnittstelle, dahinter rücken sie mit
-  shiftMarkers(p, side === 'r' ? ref : d > 0 ? ref + d : ref + 1, shift);
+  shiftRest(p, side === 'l' && d > 0 ? ref + d : ref, shift, tracks, side === 'r' ? ref : d > 0 ? ref + d : ref + 1);
   return d;
 }
 
@@ -711,7 +721,7 @@ function speedWithRipple(p: Project, u: MediaClip[], factor: number, res: { bloc
     return false;
   }
   for (const id of later) p.clips[id].start += diff;
-  shiftMarkers(p, end, diff);
+  shiftRest(p, end, diff, tracks);
   plan.forEach((x, i) => {
     x.c.start = x.start;
     setSpeedFor(p, x.c, x.span, x.end - x.start);

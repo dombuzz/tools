@@ -24,12 +24,12 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `interchange.ts` · `serialize.ts` |
-| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
+| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts` · `interchange.ts` · `serialize.ts` |
+| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts`, `gainAutomation.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
 | `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
 | `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
-| `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `menus.ts` |
+| `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `TrackLine.tsx` (Linie der Pegelautomation), `menus.ts` |
 
 ### Datenmodell
 * Alle Zeiten sind **ganzzahlige Frames** bei Projekt-fps (kein Float-Drift, frame-genaue Schnitte).
@@ -51,9 +51,17 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 **Vorschauauflösung**: Wiedergabe und Scrubben rechnen nur so viele Pixel, wie der Monitor zeigt (½ oder ¼ der Projektgrösse, `renderFrame(…, q)`); das stehende Bild und der Export haben immer die volle Auflösung.
 
 ### Audio-Mixer
-Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Die Kette steckt in `engine/dsp.ts` und wird live (`engine/audio.ts`) und offline (`export/audioRender.ts`) identisch aufgebaut; Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
+Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Pegelautomation → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Die Kette steckt in `engine/dsp.ts` und wird live (`engine/audio.ts`) und offline (`export/audioRender.ts`) identisch aufgebaut; Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
 
 **Solo:** Sobald mindestens eine Spur mit Ton (Audio oder Video) Solo hat, sind nur Solo-Spuren hörbar (mehrere gleichzeitig möglich). Mute schlägt Solo. Grafik-Spuren zählen nicht.
+
+**Pegelautomation** (`Track.gainKeyframes`, fehlt = keine): Keyframes in Frames der Sequenz, unabhängig von den Clips, mit denselben Kurven wie überall (`model/keyframes.ts`). Sind welche gesetzt, gelten sie anstelle des festen Spur-Pegels.
+- *Timeline:* Der Knopf mit der Kurve im Spurkopf zeigt die Linie der Spur statt der Clip-Pegel. Ziehen ändert, Strg+Klick oder Zeichenstift setzt einen Keyframe, Doppelklick löscht, Rechtsklick wählt den Verlauf (Linear, Weich, Halten). Keyframes rasten an Schnitten, Marken und am Playhead ein.
+- *Mixer und Spurkopf:* Der Regler folgt dem Playhead. Im Stillstand setzt er dort einen Keyframe; während der Wiedergabe schreibt er mit, solange man ihn hält (`ui/trackLevel.ts`, `writeRide`: ausgedünnt, ein Undo-Schritt, danach in 0,5 s zurück zum bisherigen Verlauf).
+- *Gleicher Ton live und im Export:* `engine/gainAutomation.ts` erzeugt den Ablauf für beide (Wert je Frame-Mitte, dazwischen `linearRampToValueAtTime`), live stückweise im Voraus, offline am Stück; darauf misst auch die Lautheit. Er liegt auf einem eigenen Gain-Knoten, Mute und Solo bleiben davon unberührt.
+- *Einfügen, Extrahieren, Ripple:* Die Automation der mitrückenden Spuren rückt mit wie die Marken (`rippleGainKeys`). In Premiere bleibt sie stehen.
+
+**Export-Anfang:** Der Limiter des Browsers blendet nach dem Start rund 0,2 s lang ein. `audioRender.ts` rechnet deshalb 0,5 s Stille vorweg und schneidet sie samt den 6 ms Vorlauf weg; live wird der AudioContext schon bei der ersten Bedienung angelegt.
 
 **Metering:** Pro Spur und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige (`ui/Meters.tsx`) läuft über eine gemeinsame rAF-Schleife direkt auf DOM-Elementen (kein React-Rendering pro Frame) und ruht bei Stille. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
 

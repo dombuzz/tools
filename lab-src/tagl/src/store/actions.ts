@@ -2,12 +2,14 @@
  * Anwendungslogik zwischen UI und Modell: übersetzt Benutzerabsichten in commit()-Aufrufe.
  * Hier liegt kein UI-Code und keine Zeichenlogik.
  */
-import type { Asset, AnimProp, Clip, KeyProp, LowerThirdTemplateId, Project, TrackEq, TrackKind, Transform, Transition } from '../model/types';
+import type { Asset, AnimProp, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
+import { isAutomated, trackGainAt } from '../model/audioMix';
+import { clearGainKeys, removeGainKey, setGainKey, writeRide, type RidePoint } from '../model/automation';
 import { newId } from '../model/ids';
 import { detachEmbeddedAudio, hasEmbeddedAudio, linkedPartners } from '../model/links';
 import { addVideoWithAudio, linkedEdges, splitAt } from '../model/sequence';
-import { clampBezier } from '../model/keyframes';
+import { clampBezier, specFromPreset, type EasePreset } from '../model/keyframes';
 import type { BezierPoints, Interpolation } from '../model/types';
 import { hasKeyframeAt, removeKeyframe, setKeyframe } from '../model/keyframes';
 import { resolveGain, resolveTransform } from '../engine/evaluate';
@@ -251,7 +253,17 @@ export function updateTrack(trackId: string, patch: Partial<Project['tracks'][nu
 export const setTrackPan = (id: string, pan: number, coalesce = true) => commit('Pan', (d) => ops.setTrackPan(d, id, pan), coalesce ? `pan:${id}` : undefined);
 export const setTrackEq = (id: string, patch: Partial<TrackEq>, coalesce = true) =>
   commit('EQ', (d) => ops.setTrackEq(d, id, patch), coalesce ? `eq:${id}:${Object.keys(patch).join('')}` : undefined);
-export const setTrackGain = (id: string, gain: number, coalesce = true) => commit('Spur-Pegel', (d) => ops.setTrackGain(d, id, gain), coalesce ? `tg:${id}` : undefined);
+/** Spur-Pegel ändern; trägt die Spur eine Automation, entsteht dafür ein Keyframe am Playhead */
+export function setTrackGain(id: string, gain: number, coalesce = true) {
+  const t0 = project().tracks.find((t) => t.id === id);
+  const auto = !!t0 && isAutomated(t0);
+  if (auto && t0.locked) return toast('Spur ist gesperrt', 'error');
+  const f = playhead();
+  commit('Spur-Pegel', (d) => {
+    if (auto) setGainKey(d.tracks.find((t) => t.id === id)!, f, gain);
+    else ops.setTrackGain(d, id, gain);
+  }, coalesce ? `tg:${id}${auto ? `:${f}` : ''}` : undefined);
+}
 export const setMasterGain = (gain: number, coalesce = true) => commit('Master-Pegel', (d) => ops.setMasterGain(d, gain), coalesce ? 'master' : undefined);
 export const toggleTrackSolo = (id: string) =>
   commit('Solo', (d) => {
@@ -265,6 +277,56 @@ export const toggleTrackMute = (id: string) =>
   });
 export const resetTrackMix = (id: string) => commit('Kanalzug zurücksetzen', (d) => ops.resetTrackMix(d, id));
 export const clearSolo = () => commit('Solo aufheben', (d) => ops.clearSolo(d));
+
+/* --------------------------------------------------- Pegelautomation einer Spur */
+
+const onTrack = (label: string, id: string, recipe: (t: Track) => void, coalesce?: string) =>
+  commit(label, (d) => {
+    const t = d.tracks.find((x) => x.id === id);
+    if (t && !t.locked) recipe(t);
+  }, coalesce);
+
+/** Keyframe am Frame setzen (Vorgabe: Playhead) oder entfernen; der erste beginnt die Automation */
+export function toggleTrackKey(id: string, frame = playhead()) {
+  onTrack('Spur-Pegel-Keyframe', id, (t) => (t.gainKeyframes?.some((k) => k.t === frame) ? removeGainKey(t, frame) : setGainKey(t, frame, trackGainAt(t, frame))));
+}
+/** Keyframe mit Wert (und Verlauf bis zum nächsten) setzen */
+export const putTrackKey = (id: string, frame: number, gain: number, curve?: EasePreset) =>
+  onTrack('Spur-Pegel-Keyframe', id, (t) => {
+    setGainKey(t, frame, gain);
+    const k = t.gainKeyframes!.find((x) => x.t === frame);
+    if (k && curve) applyCurve(k, curve);
+  });
+const applyCurve = (k: Keyframe, spec: EasePreset) => {
+  delete k.bezier;
+  Object.assign(k, specFromPreset(spec));
+};
+export const deleteTrackKey = (id: string, frame: number) => onTrack('Spur-Pegel-Keyframe löschen', id, (t) => removeGainKey(t, frame));
+/** Verlauf vom Keyframe zum nächsten */
+export function setTrackKeyCurve(id: string, frame: number, spec: EasePreset) {
+  onTrack('Keyframe-Kurve', id, (t) => {
+    const k = t.gainKeyframes?.find((x) => x.t === frame);
+    if (k) applyCurve(k, spec);
+  });
+}
+/** Playhead auf den vorigen/nächsten Keyframe der Automation setzen */
+export function seekTrackKey(id: string, dir: -1 | 1) {
+  const list = project().tracks.find((t) => t.id === id)?.gainKeyframes ?? [];
+  const f = playhead();
+  const k = dir < 0 ? list.findLast((x) => x.t < f) : list.find((x) => x.t > f);
+  if (k) engine.seek(k.t);
+}
+/** Automation löschen; der Pegel am Playhead bleibt als fester Spur-Pegel */
+export function clearTrackAutomation(id: string) {
+  const f = playhead();
+  onTrack('Pegelautomation löschen', id, (t) => clearGainKeys(t, trackGainAt(t, f)));
+}
+/** Am Regler mitgeschriebenen Verlauf übernehmen (ein Undo-Schritt) */
+export const writeTrackRide = (id: string, ride: readonly RidePoint[]) =>
+  commit('Pegelautomation schreiben', (d) => {
+    const t = d.tracks.find((x) => x.id === id);
+    if (t) t.gainKeyframes = writeRide(t, ride, d.fps);
+  });
 
 /* ------------------------------------------------------------------ Schnitt */
 

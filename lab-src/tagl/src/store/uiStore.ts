@@ -60,6 +60,8 @@ interface UIState {
   /** Spurhöhen in px (Bild-/Untertitelspuren, Tonspuren) */
   heightV: number;
   heightA: number;
+  /** Pegelautomation in der Timeline zeigen, je Spur; ohne Eintrag erscheint sie, sobald es eine gibt */
+  autoLines: Record<string, boolean>;
   safeMargins: boolean;
   /** Zoomstufe des Programmmonitors; 0 = einpassen, 1 = ein Bildpixel je Bildschirmpixel */
   monitorZoom: number;
@@ -145,6 +147,7 @@ export const useUI = create<UIState>()((set, get) => ({
   patchA: undefined,
   heightV: 60,
   heightA: 60,
+  autoLines: {},
   safeMargins: false,
   monitorZoom: 0,
   timelineH: 340,

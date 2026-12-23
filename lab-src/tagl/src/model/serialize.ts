@@ -8,7 +8,8 @@ import type { Project } from './types';
 import { DEFAULT_TRANSFORM } from './defaults';
 import { normalizeLowerThird } from './lowerThird';
 import { pruneTransitions } from './transitions';
-import { clampTrackGain, normalizeTrackMix } from './audioMix';
+import { clampTrackGain, hasAudio, normalizeTrackMix } from './audioMix';
+import { cleanGainKeyframes } from './automation';
 
 const KINDS = ['fade', 'dissolve', 'dipToBlack'];
 const cleanTransition = (t: any) =>
@@ -52,6 +53,9 @@ export function parseProject(text: string): Project {
     if (typeof t.target !== 'boolean') delete t.target;
     if (t.syncLock !== false) delete t.syncLock;
     Object.assign(t, normalizeTrackMix(t));
+    const auto = hasAudio(t) ? cleanGainKeyframes(t.gainKeyframes) : undefined;
+    if (auto) t.gainKeyframes = auto;
+    else delete t.gainKeyframes;
     if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
     else delete t.caption;
   }
