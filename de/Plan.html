@@ -338,7 +338,7 @@ async function readArch(d){
     catch(e){errs.push(f.name+": nicht lesbar")}
   }
   try{sessionStorage.setItem("planonline-arch",JSON.stringify({sources:src,others:oth,errs}))}
-  catch(_){try{sessionStorage.setItem("planonline-arch",JSON.stringify({sources:{},others:{},errs:["Archiv zu gross für den Zwischenspeicher: PDFs in der Statistik direkt ablegen"]}))}catch(__){}}
+  catch(_){try{sessionStorage.setItem("planonline-arch",JSON.stringify({sources:{},others:{},errs:["Archiv zu gross für den Zwischenspeicher"]}))}catch(__){}}
   try{sessionStorage.removeItem("planonline-arch-wait")}catch(_){}
 }
 // Knopf «Statistica»: solange das Archiv noch gelesen wird, kurz warten (sonst ginge es beim Seitenwechsel verloren)
