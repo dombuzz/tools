@@ -109,7 +109,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - Ziffern tippen + Enter springt zum Timecode (1205 = 12 s 5 Frames); `+`/`−` vom Ziffernblock versetzt den Playhead bzw. die gewählten Clips oder den gewählten Schnittpunkt. `[` `]` ändern den Clip-Pegel um 1 dB, `{` `}` um 6 dB.
 - Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü), zusätzlich in einem eigenen Fenster (Strg+Umschalt+Ü, siehe unten). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
 
-**Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Lumetri-Scopes, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
+**Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
 
 ## Übergänge, Scrubbing, Shuttle (Schnittgefühl-Update)
 
@@ -206,4 +206,4 @@ Nur Ideen übernommen (kein Fremdcode).
 - **Slip, Slide, Drei-Punkt** (`model/trimEdits.ts`, rein; Tests `trimEdits.test.ts`): klemmen auf Nachbarn, Quellreserve (inkl. Tempo/Rückwärts) und Mindestlänge 1 Frame.
 - **Austausch** (`model/interchange.ts`, rein): Export-Dialog «Schnittliste». EDL (CMX3600, NON-DROP, eine Datei je Video-/Audio-Spur, Record ab 01:00:00:00, Reel-Namen ≤ 8 Zeichen, Tempo als M2, Dissolve als C+D-Ereignis) und OpenTimelineIO (`.otio`: Clips, Lücken, Transitions, LinearTimeWarp, relative Medienverweise). Nicht übertragen: Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Pegel. Dissolve in der EDL ist eine Näherung (Überblendung beginnt am Schnitt, im Projekt liegt sie zentriert). Nicht gegen ein echtes Schnittprogramm geprüft.
 - **Inhaltsbasierter Cache** (`engine/frameKey.ts`, `frameCache.ts`, rein): Der Schlüssel ist der kanonische Text aller bildbestimmenden Eigenschaften (ohne Frame-Nummer und Clip-IDs; Quellzeit nur bei Video), also ohne Kollisionsrisiko. Vorschau: im Stillstand/Scrubben gerenderte Frames werden als `ImageBitmap` gespeichert (LRU, 192 MB / 160 Frames) und beim erneuten Besuch sofort gezeigt; bei Wiedergabe ist der Cache aus. Er wird bei Relink und Schriftladen geleert (`__nleFrameCache.stats()/clear()`). Export: Ist der Inhalt gleich wie beim Frame davor (Standbild, ruhender Titel), entfallen Dekodieren und Compositing; der Encoder bekommt trotzdem einen Frame. Bei Videomaterial greift das nicht, weil sich die Quellzeit je Frame ändert.
-- **Nicht umgesetzt (offen):** Linear-Light-Compositing, Crash-Journal in IndexedDB, Scopes (Waveform/Vektorskop).
+- **Nicht umgesetzt (offen):** Linear-Light-Compositing, Crash-Journal in IndexedDB.
