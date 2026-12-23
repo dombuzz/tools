@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { DEFAULT_CAPTION_STYLE, captionIssues, normalizeCaptionStyle, type CaptionStyle } from '../model/captions';
 import { audioPlayer } from '../engine/audioPlayer';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
@@ -13,7 +12,7 @@ import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
 import { defaultTransitionFrames, maxTransitionFrames, neighbors } from '../model/transitions';
-import { assignTrackGroupAction, setGroupAction, ungroupAction, addCaptionAtPlayhead, setCaptionStyle, setCaptionText, setCaptionTime, splitAtFrame, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
@@ -22,6 +21,7 @@ import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, sourceSpan } from '../mod
 import { framesToSeconds, secondsToFrames } from '../model/timecode';
 import { CurveEditor } from './CurveEditor';
 import { Panel } from './Panel';
+import { CaptionPanel } from './CaptionPanel';
 import { LowerThirdPanel } from './LowerThirdPanel';
 import { CheckRow, ColorRow, PropRow, Section, SelectRow, TextRow } from './fields';
 
@@ -237,57 +237,6 @@ function ColorFxSection({ clip }: { clip: Clip }) {
       {!gl && <p className="hint warn">WebGL2 nicht verfügbar: Canvas-2D-Näherung. Mischmodi, Belichtung, Kontrast, Sättigung und Weichzeichnen wirken, LUT/Temperatur/Tönung/Vignette/Schärfen nicht.</p>}
       <p className="hint">Rechnung im sRGB-kodierten Raum (kein Linear-Light). Gilt in Vorschau und Export.</p>
     </Section>
-  );
-}
-
-function CaptionPanel({ clip }: { clip: Clip & { kind: 'caption' } }) {
-  const fps = useProject((st) => st.project.fps);
-  const track = useProject((st) => st.project.tracks.find((t) => t.id === clip.trackId));
-  const clips = useProject((st) => st.project.clips);
-  const style = normalizeCaptionStyle(track?.caption);
-  const cues = Object.values(clips).filter((c) => c.kind === 'caption' && c.trackId === clip.trackId).sort((a, b) => a.start - b.start);
-  const end = clip.start + clip.duration;
-  const setStyle = (patch: Partial<CaptionStyle>) => setCaptionStyle(clip.trackId, patch);
-  return (
-    <>
-      <Section title="Untertitel">
-        <TextRow label="Text" value={clip.caption.text} multiline onChange={(v) => setCaptionText(clip.id, { text: v })} />
-        <TextRow label="Sprecher" value={clip.caption.speaker ?? ''} onChange={(v) => setCaptionText(clip.id, { speaker: v })} />
-        <PropRow label="Beginn" value={clip.start} min={0} max={1_000_000} step={1} unit="Fr" onChange={(v) => setCaptionTime(clip.id, { start: Math.round(v) })} />
-        <PropRow label="Ende" value={end} min={1} max={1_000_000} step={1} unit="Fr" onChange={(v) => setCaptionTime(clip.id, { end: Math.round(v) })} />
-        <p className="hint mono">{framesToTimecode(clip.start, fps)} → {framesToTimecode(end, fps)} · {framesToSeconds(clip.duration, fps).toFixed(2)} s</p>
-        {captionIssues(clip.caption.text, clip.duration, fps).map((i) => (
-          <p key={i.kind} className="hint warn" title="Richtwerte, keine harten Grenzen">⚠ {i.text}</p>
-        ))}
-        <div className="fx-actions">
-          <button className="btn small" onClick={() => splitAtFrame(useTransport.getState().frame, [clip.id])} title="Am Playhead teilen (Text wird an einer Wortgrenze aufgeteilt)">Am Playhead teilen</button>
-          <button className="btn small" onClick={() => addCaptionAtPlayhead(clip.trackId)}>Neu am Playhead</button>
-        </div>
-        <div className="cue-list">
-          {cues.map((c) => (
-            <div key={c.id} className={`cue-item ${c.id === clip.id ? 'on' : ''}`} onClick={() => { useUI.getState().select([c.id]); engine.seek(c.start); }}>
-              <span className="tc">{framesToTimecode(c.start, fps)}</span>
-              <span className="tx">{c.kind === 'caption' ? c.caption.text.replace(/\n/g, ' ⏎ ') : ''}</span>
-              {c.kind === 'caption' && captionIssues(c.caption.text, c.duration, fps).length > 0 && <span className="cue-warn" title={captionIssues(c.caption.text, c.duration, fps).map((i) => i.text).join('\n')}>⚠</span>}
-            </div>
-          ))}
-        </div>
-      </Section>
-      <Section title="Untertitel-Stil (Spur)">
-        <SelectRow label="Position" reset={DEFAULT_CAPTION_STYLE.position} value={style.position} options={[{ label: 'Unten', value: 'bottom' }, { label: 'Mitte', value: 'middle' }, { label: 'Oben', value: 'top' }]} onChange={(v) => setStyle({ position: v })} />
-        <PropRow label="Grösse" value={style.fontSize} min={12} max={200} unit="px" reset={DEFAULT_CAPTION_STYLE.fontSize} onChange={(v) => setStyle({ fontSize: v })} />
-        <PropRow label="Abstand" value={style.margin} min={0} max={40} unit="%" reset={DEFAULT_CAPTION_STYLE.margin} onChange={(v) => setStyle({ margin: v })} />
-        <ColorRow label="Farbe" value={style.color} onChange={(v) => setStyle({ color: v })} />
-        <CheckRow label="Hintergrund-Box" checked={style.background !== null} onChange={(v) => setStyle({ background: v ? '#000000' : null })} />
-        {style.background !== null && (
-          <>
-            <ColorRow label="Boxfarbe" value={style.background} onChange={(v) => setStyle({ background: v })} />
-            <PropRow label="Deckkraft" value={style.bgOpacity * 100} min={0} max={100} unit="%" reset={DEFAULT_CAPTION_STYLE.bgOpacity * 100} onChange={(v) => setStyle({ bgOpacity: v / 100 })} />
-          </>
-        )}
-        <CheckRow label="Sprecher anzeigen" checked={style.showSpeaker} onChange={(v) => setStyle({ showSpeaker: v })} />
-      </Section>
-    </>
   );
 }
 

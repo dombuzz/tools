@@ -202,10 +202,10 @@ export interface LowerThirdClip extends ClipCommon {
   kind: 'lowerThird';
   lowerThird: LowerThirdContent;
 }
-/** Ein Untertitel-Cue als Clip auf einer Untertitel-Spur (Stil sitzt an der Spur: `Track.caption`) */
+/** Ein Untertitel-Cue als Clip auf einer Untertitel-Spur. Der Stil sitzt an der Spur (`Track.caption`); `style` überschreibt einzelne Werte nur für diesen Cue */
 export interface CaptionClip extends ClipCommon {
   kind: 'caption';
-  caption: { text: string; speaker?: string };
+  caption: { text: string; speaker?: string; style?: CaptionOverride };
 }
 /**
  * Einstellungsebene: kein eigenes Bild, wendet `fx` (und Mischmodus/Deckkraft) auf alles darunter an –
@@ -230,7 +230,7 @@ export interface TrackGroup {
   opacity?: number;
 }
 
-import type { CaptionStyle } from './captions';
+import type { CaptionOverride, CaptionStyle } from './captions';
 
 export interface Track {
   id: string;

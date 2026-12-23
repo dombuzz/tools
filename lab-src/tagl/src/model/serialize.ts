@@ -1,6 +1,6 @@
 import { normalizeGroup, normalizeGroups } from './groups';
 import { normalizeMarks } from './markers';
-import { normalizeCaptionStyle } from './captions';
+import { cleanCaptionOverride, normalizeCaptionStyle } from './captions';
 import { normalizeKeyframes } from './keyframes';
 import { normalizeClipLook, normalizeLuts } from './color';
 import { normalizeSpeed } from './clipTime';
@@ -79,7 +79,11 @@ export function parseProject(text: string): Project {
     c.fadeIn ??= 0;
     c.fadeOut ??= 0;
     c.gain ??= 1;
-    if (c.kind === 'caption') c.caption = { text: typeof c.caption?.text === 'string' ? c.caption.text : '', ...(typeof c.caption?.speaker === 'string' && c.caption.speaker ? { speaker: c.caption.speaker } : {}) };
+    if (c.kind === 'caption') {
+      const { text, speaker, style } = (c.caption ?? {}) as Partial<typeof c.caption>;
+      const own = cleanCaptionOverride(style);
+      c.caption = { text: typeof text === 'string' ? text : '', ...(typeof speaker === 'string' && speaker ? { speaker } : {}), ...(own ? { style: own } : {}) };
+    }
     if (c.kind === 'lowerThird') c.lowerThird = normalizeLowerThird(c.lowerThird);
     // ältere Dateien kennen keine Übergänge; ungültige Einträge verwerfen
     const ti = cleanTransition((c as any).transitionIn);

@@ -170,12 +170,13 @@ function GainDialog({ ids }: { ids: string[] }) {
 }
 
 function PasteDialog() {
-  const [w, setW] = useState({ motion: true, opacity: true, volume: true, color: true, fades: false });
+  const [w, setW] = useState({ motion: true, opacity: true, volume: true, color: true, fades: false, caption: true });
   const src = E.clipboardFirst();
   const row = (k: keyof typeof w, label: string) => <label className="check-inline" key={k}><input type="checkbox" checked={w[k]} onChange={(e) => setW({ ...w, [k]: e.target.checked })} /> {label}</label>;
   return (
     <Modal title="Attribute einfügen" onClose={close} onOk={() => { close(); E.pasteAttributes(w); }}>
       <p className="dim">Von «{src?.name ?? '–'}» auf die Auswahl:</p>
+      {src?.kind === 'caption' && row('caption', 'Eigener Untertitel-Stil')}
       {row('motion', 'Bewegung (Position, Skalierung, Drehung)')}
       {row('opacity', 'Deckkraft und Mischmodus')}
       {row('color', 'Farbe und Effekte')}

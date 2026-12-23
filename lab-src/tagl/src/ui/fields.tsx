@@ -19,14 +19,30 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
+/** Zurücksetzen nach eigener Regel statt auf einen festen Wert (z. B. «wie die Spur») */
+export interface OwnReset {
+  /** weicht ab, lässt sich also zurücksetzen */
+  on: boolean;
+  run: () => void;
+  title: string;
+}
+
 /** Kleiner «↺»-Knopf; bleibt unsichtbar (aber im Layout), solange nichts zurückzusetzen ist. */
-export function ResetBtn({ show, onClick }: { show: boolean; onClick: () => void }) {
+export function ResetBtn({ on, run, title }: OwnReset) {
   return (
-    <button className="icon-btn kf-btn reset-btn" style={{ visibility: show ? 'visible' : 'hidden' }} tabIndex={show ? 0 : -1} title="Auf Standard zurücksetzen" aria-label="Auf Standard zurücksetzen" onClick={once(onClick)}>
+    <button className="icon-btn kf-btn reset-btn" style={{ visibility: on ? 'visible' : 'hidden' }} tabIndex={on ? 0 : -1} title={title} aria-label={title} onClick={once(run)}>
       ↺
     </button>
   );
 }
+
+/** `reset` einer Zeile: fester Standardwert oder eigene Regel */
+function resetOf<T extends string | number | boolean>(reset: T | OwnReset | undefined, onChange: (v: T) => void, differs: (std: T) => boolean): OwnReset | null {
+  if (reset === undefined) return null;
+  return typeof reset === 'object' ? reset : { on: differs(reset), run: () => onChange(reset), title: 'Auf Standard zurücksetzen' };
+}
+/** Zeilen mit eigener Regel tragen `own` (eigener Wert) oder `inherit` (übernommen) */
+export const rowClass = (base: string, reset: unknown) => (typeof reset === 'object' && reset ? `${base} ${(reset as OwnReset).on ? 'own' : 'inherit'}` : base);
 
 const round = (v: number, d: number) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : 0);
 
@@ -41,17 +57,17 @@ export function PropRow(props: {
   onChange: (v: number) => void;
   /** Keyframe-Steuerung (optional) */
   keyed?: { has: boolean; atHead: boolean; onToggle: () => void; onClear: () => void; count?: number; onPrev?: () => void; onNext?: () => void; curveActive?: boolean; onCurve?: () => void };
-  /** Standardwert (in Anzeigeeinheit): zeigt «↺» zum Zurücksetzen dieses Parameters, solange der Wert abweicht */
-  reset?: number;
+  /** Standardwert (in Anzeigeeinheit) oder eigene Regel: zeigt «↺» zum Zurücksetzen dieses Parameters, solange der Wert abweicht */
+  reset?: number | OwnReset;
   /** Wertebereich des Sliders enger als Eingabefeld */
   sliderMin?: number;
   sliderMax?: number;
 }) {
-  const { label, value, min, max, step = 1, decimals = 0, unit, onChange, keyed, reset } = props;
-  const changed = reset !== undefined && Math.abs(value - reset) > 10 ** -(decimals + 1);
+  const { label, value, min, max, step = 1, decimals = 0, unit, onChange, keyed } = props;
+  const reset = resetOf(props.reset, onChange, (std) => Math.abs(value - std) > 10 ** -(decimals + 1));
   return (
-    <div className="prop-row">
-      <label onDoubleClick={reset !== undefined ? once(() => onChange(reset)) : undefined} title={reset !== undefined ? 'Doppelklick: auf Standard zurücksetzen' : undefined}>{label}</label>
+    <div className={rowClass('prop-row', props.reset)}>
+      <label onDoubleClick={reset ? once(reset.run) : undefined} title={reset ? `Doppelklick: ${reset.title[0].toLowerCase()}${reset.title.slice(1)}` : undefined}>{label}</label>
       <input
         type="range"
         min={props.sliderMin ?? min}
@@ -78,7 +94,7 @@ export function PropRow(props: {
       <span className="unit">{unit ?? ''}</span>
       {keyed ? (
         <span className="kf">
-          {reset !== undefined && <ResetBtn show={changed} onClick={() => onChange(reset)} />}
+          {reset && <ResetBtn {...reset} />}
           {keyed.has && keyed.onPrev && (
             <button className="icon-btn kf-btn" title="Zum vorigen Keyframe" onClick={keyed.onPrev}>
               ‹
@@ -108,7 +124,7 @@ export function PropRow(props: {
           )}
         </span>
       ) : (
-        <span className="kf">{reset !== undefined && <ResetBtn show={changed} onClick={() => onChange(reset)} />}</span>
+        <span className="kf">{reset && <ResetBtn {...reset} />}</span>
       )}
     </div>
   );
@@ -123,11 +139,12 @@ export function TextRow({ label, value, onChange, multiline }: { label: string; 
   );
 }
 
-export function SelectRow<T extends string | number>({ label, value, options, onChange, reset }: { label: string; value: T; options: { label: string; value: T }[]; onChange: (v: T) => void; reset?: T }) {
+export function SelectRow<T extends string | number>({ label, value, options, onChange, reset }: { label: string; value: T; options: { label: string; value: T }[]; onChange: (v: T) => void; reset?: T | OwnReset }) {
+  const r = resetOf(reset, onChange, (std) => value !== std);
   return (
-    <div className="field-row">
+    <div className={rowClass('field-row', reset)}>
       <label>{label}</label>
-      <select className={reset !== undefined ? 'with-reset' : undefined}
+      <select className={r ? 'with-reset' : undefined}
         value={String(value)}
         onChange={(e) => {
           const o = options.find((x) => String(x.value) === e.target.value);
@@ -140,26 +157,29 @@ export function SelectRow<T extends string | number>({ label, value, options, on
           </option>
         ))}
       </select>
-      {reset !== undefined && <ResetBtn show={value !== reset} onClick={() => onChange(reset)} />}
+      {r && <ResetBtn {...r} />}
     </div>
   );
 }
 
-export function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function ColorRow({ label, value, onChange, reset }: { label: string; value: string; onChange: (v: string) => void; reset?: string | OwnReset }) {
+  const r = resetOf(reset, onChange, (std) => value.toLowerCase() !== std.toLowerCase());
   return (
-    <div className="field-row">
+    <div className={rowClass('field-row', reset)}>
       <label>{label}</label>
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} />
-      <span className="mono">{value}</span>
+      <span className="color-field"><input type="color" value={value} onChange={(e) => onChange(e.target.value)} /> <span className="mono">{value}</span></span>
+      {r && <ResetBtn {...r} />}
     </div>
   );
 }
 
-export function CheckRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function CheckRow({ label, checked, onChange, reset }: { label: string; checked: boolean; onChange: (v: boolean) => void; reset?: boolean | OwnReset }) {
+  const r = resetOf(reset, onChange, (std) => checked !== std);
   return (
-    <div className="field-row">
+    <div className={rowClass('field-row', reset)}>
       <label>{label}</label>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {r && <ResetBtn {...r} />}
     </div>
   );
 }

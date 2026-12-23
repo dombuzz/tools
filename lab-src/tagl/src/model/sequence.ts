@@ -933,6 +933,8 @@ export interface AttributeSet {
   volume?: boolean;
   color?: boolean;
   fades?: boolean;
+  /** Eigener Stil eines Untertitels (nur zwischen Untertiteln) */
+  caption?: boolean;
 }
 
 /** Eigenschaften von `src` auf die Clips übertragen (nur, was zum Clip passt). Gibt die Anzahl geänderter Clips zurück. */
@@ -961,6 +963,10 @@ export function pasteAttributes(p: Project, src: Clip, ids: readonly string[], w
       c.gain = src.gain;
       if (src.keyframes.gain) c.keyframes.gain = copy(src.keyframes.gain);
       else delete c.keyframes.gain;
+    }
+    if (what.caption && c.kind === 'caption' && src.kind === 'caption') {
+      if (src.caption.style) c.caption.style = copy(src.caption.style);
+      else delete c.caption.style;
     }
     if (what.fades) {
       c.fadeIn = Math.min(src.fadeIn, c.duration);

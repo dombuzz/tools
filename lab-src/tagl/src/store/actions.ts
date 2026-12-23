@@ -569,7 +569,7 @@ export function removeLut(id: string) {
 
 /* -------------------------------------------------------- Untertitel */
 
-import { exportSrt, exportVtt, normalizeCaptionStyle, parseCaptions, type CaptionStyle } from '../model/captions';
+import { exportSrt, exportVtt, normalizeCaptionStyle, parseCaptions, patchCaptionOverride, type CaptionPatch, type CaptionStyle } from '../model/captions';
 
 /** Untertitel-Datei (.srt/.vtt) importieren: neue Spur (oder gewählte Untertitel-Spur), ein Undo-Schritt. */
 export function importCaptionsText(fileName: string, text: string, trackId?: string): number {
@@ -627,7 +627,26 @@ export function setCaptionStyle(trackId: string, patch: Partial<CaptionStyle>, c
   commit('Untertitel-Stil', (d) => {
     const t = d.tracks.find((x) => x.id === trackId);
     if (t?.kind === 'caption') t.caption = normalizeCaptionStyle({ ...(t.caption ?? {}), ...patch });
-  }, coalesce ?? `capstyle:${trackId}`);
+  }, coalesce);
+}
+
+/** Stil nur für diesen Untertitel; `undefined` oder der Wert der Spur gibt ein Feld an den Spurstil zurück. */
+export function setCueStyle(id: string, patch: CaptionPatch, coalesce?: string) {
+  commit('Stil des Untertitels', (d) => {
+    const c = d.clips[id];
+    if (c?.kind !== 'caption') return;
+    const own = patchCaptionOverride(c.caption.style, patch, d.tracks.find((t) => t.id === c.trackId)?.caption);
+    if (own) c.caption.style = own;
+    else delete c.caption.style;
+  }, coalesce);
+}
+
+/** Alle eigenen Werte entfernen: es gilt wieder der Spurstil (ein eigener Undo-Schritt). */
+export function resetCueStyle(id: string) {
+  commit('Untertitel auf Spurstil zurücksetzen', (d) => {
+    const c = d.clips[id];
+    if (c?.kind === 'caption') delete c.caption.style;
+  });
 }
 
 
@@ -689,7 +708,7 @@ export function goToCaption(dir: -1 | 1) {
   useUI.getState().select([c.id]);
 }
 
-/** Bewegung, Deckkraft, Farbe, Mischmodus, Pegel und Blenden auf Standard setzen */
+/** Bewegung, Deckkraft, Farbe, Mischmodus, Pegel und Blenden auf Standard setzen; Untertitel zurück auf den Spurstil */
 export function resetAttributes(ids: string[]) {
   commit('Attribute zurücksetzen', (d) => {
     for (const id of ids) {
@@ -700,6 +719,7 @@ export function resetAttributes(ids: string[]) {
       delete c.fx;
       delete c.blend;
       if (c.kind === 'audio') c.gain = 1;
+      if (c.kind === 'caption') delete c.caption.style;
       c.fadeIn = 0;
       c.fadeOut = 0;
     }

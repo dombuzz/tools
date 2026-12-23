@@ -105,7 +105,7 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 /* ---- Inspector ---- */
 .insp-section { border-bottom: 1px solid var(--line); padding: 8px 0 10px; }
 .insp-section h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); font-weight: 600; }
-.prop-row { display: grid; grid-template-columns: 72px minmax(40px, 1fr) 52px 12px auto; gap: 6px; align-items: center; margin-bottom: 5px; }
+.prop-row { display: grid; grid-template-columns: 72px minmax(40px, 1fr) 58px 14px auto; gap: 6px; align-items: center; margin-bottom: 5px; }
 .prop-row label, .field-row label { color: var(--lbl); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prop-row input[type='range'] { width: 100%; min-width: 0; }
 .prop-row .num { width: 58px; text-align: right; padding: 2px 4px; }
@@ -552,6 +552,14 @@ html[data-theme='light'] .toast.error { background: #fde8ec; border-color: #e5a3
 .theme-row.wrap { flex-wrap: wrap; }
 .theme-row.wrap .btn { flex: 1 1 45%; }
 .field-row > select.with-reset { grid-column: 2; }
+.field-row > input[type='checkbox'] { justify-self: start; margin: 0; }
+.color-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.color-field input[type='checkbox'] { margin: 0; }
+/* Stil nur für einen Untertitel: von der Spur übernommene Werte matt, eigene voll */
+.cue-style .inherit > :is(label, .num, .unit, select, input[type='range']):not(:hover, :focus), .cue-style .inherit .mono { opacity: .62; }
+.cue-style .own > label { color: var(--text); font-weight: 600; }
+.own-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e8c84a; flex: none; }
+.clip-label .own-dot { margin-right: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
 .reset-btn { color: var(--dim); }
 .reset-btn:hover { color: var(--accent); }
 

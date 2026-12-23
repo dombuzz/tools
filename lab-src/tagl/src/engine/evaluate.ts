@@ -2,7 +2,7 @@
  * Frame-Auswertung: Timeline-Modell + Zeitpunkt -> was muss JETZT gezeichnet / gehört werden?
  * Reine Funktion ohne DOM-Zugriff – deshalb testbar und von Preview UND Export identisch nutzbar.
  */
-import { captionLayer, normalizeCaptionStyle } from '../model/captions';
+import { captionLayer, mergeCaptionStyle } from '../model/captions';
 import { lowerThirdProgress } from '../model/lowerThird';
 import { normalizeBlend, resolveFx, type ResolvedFx } from '../model/color';
 import type { BlendMode, Clip, LutAsset, LowerThirdContent, Project, TextContent, Transform } from '../model/types';
@@ -19,6 +19,8 @@ export interface VisualLayer {
   kind: 'video' | 'image' | 'text' | 'lowerThird' | 'adjustment';
   assetId?: string;
   text?: TextContent;
+  /** Untertitel links/rechts: `transform.x` gilt für diese Kante des Textblocks statt für seine Mitte */
+  anchor?: 'left' | 'right';
   lowerThird?: LowerThirdContent;
   /** Transform inkl. Keyframes und Fades (opacity bereits multipliziert) */
   transform: Transform;
@@ -187,9 +189,12 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         }
       }
       let capText: TextContent | undefined;
+      let anchor: VisualLayer['anchor'];
       if (c.kind === 'caption') {
-        const cl = captionLayer(normalizeCaptionStyle(t.caption), c.caption, p.width, p.height);
+        const cl = captionLayer(mergeCaptionStyle(t.caption, c.caption.style), c.caption, p.width, p.height);
         capText = cl.text;
+        anchor = cl.anchor;
+        tf.x += cl.x;
         tf.y += cl.y;
       }
       const grp = t.groupId && p.groups?.[t.groupId]?.isolated ? p.groups[t.groupId] : undefined;
@@ -199,6 +204,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         kind: c.kind === 'caption' ? 'text' : c.kind,
         assetId: c.kind === 'video' || c.kind === 'image' ? c.assetId : undefined,
         text: c.kind === 'text' ? c.text : capText,
+        anchor,
         lowerThird: c.kind === 'lowerThird' ? c.lowerThird : undefined,
         transform: tf,
         localFrame: local,

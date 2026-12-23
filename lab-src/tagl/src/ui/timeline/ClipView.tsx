@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { captionIssues } from '../../model/captions';
+import { captionIssues, captionOverrideLabel } from '../../model/captions';
 import { clipReverse, clipSpeed } from '../../model/clipTime';
 import { framesToTimecode } from '../../model/timecode';
 import { ANIM_PROPS, type Asset, type Clip, type MediaClip } from '../../model/types';
@@ -127,7 +127,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
       data-clip={clip.id}
       className={cls}
       style={{ left: clip.start * ppf, width, height }}
-      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
+      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.kind === 'caption' && clip.caption.style ? `\n${captionOverrideLabel(clip.caption.style)}` : ''}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
     >
       {thumb && width > 20 && <div className="clip-thumb" style={{ width: Math.min(width, thumbW), backgroundImage: `url(${thumb})` }} />}
       {clip.kind === 'audio' && asset && <Waveform clip={clip} fps={fps} ppf={ppf} h={height - 4} view={view} />}
@@ -138,6 +138,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
       {wide && (
         <div className="clip-label" style={{ left: labelLeft }}>
           {clip.kind !== 'audio' && clip.kind !== 'caption' && !plain(clip) && <span className="fx-badge" title="Bewegung, Effekte oder Mischmodus geändert">fx</span>}
+          {clip.kind === 'caption' && clip.caption.style && <span className="own-dot" />}
           {clip.link && <span className="linked">{label}</span>}
           {!clip.link && label}
           {(speed !== 1 || rev) && <span className="spd"> [{rev ? '−' : ''}{Math.round(speed * 1000) / 10}%]</span>}

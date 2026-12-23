@@ -159,6 +159,13 @@ export function renderFrame(
         const m = measureTextBlock(ctx, L.text!);
         w = m.w;
         h = m.h;
+        if (L.anchor) {
+          // Block hängt an seiner Kante: Mitte um die halbe Breite versetzen (mit Skalierung und Drehung)
+          const d = ((L.anchor === 'left' ? 1 : -1) * w * tf.scale) / 2;
+          const a = (tf.rotation * Math.PI) / 180;
+          ox += d * Math.cos(a);
+          oy += d * Math.sin(a);
+        }
         const t = L.text!;
         draw = () => drawTextBlock(ctx, t, m);
         gl = (scale) => raster(`t|${JSON.stringify(t)}`, w, h, scale, (c) => drawTextBlock(c, t, m));
