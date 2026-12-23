@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Automatisch erzeugt aus Plan.html (i18n/build_de.py) – nicht von Hand ändern -->
 <html lang="de">
-<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=38a4845c"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
+<head><style id="dbz-i18n-hide">html{visibility:hidden}</style><script>window.DBZ_LANG="de"</script><script src="/i18n/de.js?v=9155410b"></script><script src="/i18n/i18n.js?v=ffbe4291"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="/theme.js"></script>
@@ -452,6 +452,14 @@ document.querySelectorAll("#sparte button").forEach(b=>b.addEventListener("click
 if(/\.html$/i.test(location.pathname)){try{history.replaceState(null,"",location.pathname.replace(/\.html$/i,"")+location.hash)}catch(e){}}
 { const h=location.hash.slice(1), st=store.get("sparte");
   sparte=SPARTEN[h]?h:SPARTEN[st]?st:"newsdesk"; }
+// Doppelklick auf einen Namen: /persunal mit dieser Person (Plan kommt ueber das Handoff mit)
+$("out").addEventListener("dblclick",e=>{
+  const s=e.target.closest&&e.target.closest("span.p[title]"); if(!s) return;
+  try{getSelection().removeAllRanges()}catch(_){}
+  try{saveHandoff(sources,others)}catch(_){}
+  store.set("servetsch-who",JSON.stringify([s.getAttribute("title")]));
+  location.href=(window.DBZ_LANG==="de"?"/de":"")+"/persunal";
+});
 // events
 const drop=$("drop"), file=$("file");
 drop.addEventListener("click",()=>file.click());
