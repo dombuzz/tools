@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tun: Erkennung prüfen</title>
+<style>body{margin:0;background:#000;color:#ddd;font:13px/1.5 ui-monospace,monospace}canvas{display:block;image-rendering:pixelated}pre{margin:0;padding:8px;white-space:pre-wrap;word-break:break-all}</style>
+</head>
+<body>
+<!-- Werkzeug zum Abstimmen der rumantschen Texterkennung von lab/tun.html (siehe lab/tun-rm/README.md).
+     ?audio=Adresse&from=Sekunde&to=Sekunde  rechnet das Sprachmodell und zeichnet die Wahrscheinlichkeiten je Zeitschritt und Zeichen als Bild (1 Pixel = 3 Werte). -->
+<canvas id="c" width="512" height="1"></canvas>
+<pre id="p">Start …</pre>
+<script>
+(async () => {
+  const u = new URLSearchParams(location.search), out = s => { document.getElementById('p').textContent = s; };
+  const page = await (await fetch('/lab/tun.html', { cache: 'no-cache' })).text(), part = id => page.match(new RegExp('<script id="' + id + '"[^>]*>([\\s\\S]*?)<\/script>'))[1];
+  const K = new Function(part('core') + ';return {Peaks,speechParts}')(), w = new Worker(URL.createObjectURL(new Blob([part('core'), '\n', part('asrjob')], { type: 'text/javascript' })));
+  const raw = await (await fetch(u.get('audio'))).arrayBuffer(), b48 = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(raw.slice(0)), b16 = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(raw);
+  const mono = b => { const o = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) b.getChannelData(c).forEach((v, i) => o[i] += v / b.numberOfChannels); return o; }, x48 = mono(b48), x16 = mono(b16);
+  const pk = new K.Peaks(1, x48.length); pk.push([x48]); const r = pk.finish(), from = +u.get('from') || 0, to = Math.min(+u.get('to') || 1e9, b48.duration), parts = K.speechParts(r.levels[0].ch[0].rms, r.gate, from, to, 18);
+  const ask = (m, tr) => new Promise((ok, no) => { w.onmessage = ({ data }) => { if (data.type === 'load') out('Modell ' + Math.round(data.n / 1e6) + ' MB'); else if (data.type === 'error') { out('Fehler ' + data.msg); no(data.msg); } else if (data.type !== 'init') ok(data); }; w.postMessage(m, tr || []); });
+  await ask({ op: 'start', engine: 'omni', raw: true, lang: 'rm' });
+  const all = [], info = []; let chars = []; const t0 = performance.now();
+  for (const [i, [a, b]] of parts.entries()) {
+    out(`Teil ${i + 1} von ${parts.length}, ${Math.round((performance.now() - t0) / 1000)} s`);
+    const m = await ask({ op: 'part', i, t0: a, audio: x16.slice(Math.round(a * 16000), Math.round(b * 16000)) }), { e, T } = m.words; chars = m.words.chars; info.push([+a.toFixed(3), T]); for (const v of e) all.push(Math.min(255, Math.round(-v * 16)));
+  }
+  const n = Math.ceil(all.length / 3), W = 512, H = Math.ceil(n / W), c = document.getElementById('c'); c.width = W; c.height = H; c.style.width = W / devicePixelRatio + 'px';
+  const g = c.getContext('2d'), im = g.createImageData(W, H); for (let i = 0; i < W * H; i++) { im.data[i * 4] = all[i * 3] ?? 0; im.data[i * 4 + 1] = all[i * 3 + 1] ?? 0; im.data[i * 4 + 2] = all[i * 3 + 2] ?? 0; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
+  let sum = 0; for (const v of all) sum = (sum * 31 + v) % 1000003;
+  out('FERTIG ' + JSON.stringify({ n: all.length, sum, dpr: devicePixelRatio, chars: chars.join(''), parts: info, sek: Math.round((performance.now() - t0) / 1000) }));
+})();
+</script>
+</body>
+</html>

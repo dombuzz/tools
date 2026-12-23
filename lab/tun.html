@@ -146,7 +146,7 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 #txt{max-height:min(46vh,430px);overflow:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;line-height:1.85;font-size:1rem;position:relative}
 .run{border-left:3px solid var(--c);padding:0 0 4px 12px;margin:0 0 14px}
 .run .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted);line-height:1.4;user-select:none;-webkit-user-select:none}
-.run .top b{color:var(--text)}
+.run .top b{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60%,420px)}
 .run p{margin:2px 0 8px}
 .w{border-radius:4px;padding:1px 0;cursor:pointer;transition:background .1s}
 .w:hover{background:color-mix(in srgb,var(--c) 22%,transparent)}
@@ -1061,7 +1061,7 @@ onmessage = async ({ data: { k, op, id, arg } }) => {
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 const OMNI = 'https://huggingface.co/OpenVoiceOS/omnilingual-asr-ctc-300m-onnx/resolve/98c94f141593f68cbd5f180d267ca9b8e92f2a3f/';
-const threads = self.crossOriginIsolated ? clamp((navigator.hardwareConcurrency || 2) >> 1, 1, 6) : 1;
+const cores = navigator.hardwareConcurrency || 2, threads = self.crossOriginIsolated ? clamp(cores > 4 ? cores >> 1 : cores - 1, 1, 6) : 1;
 const say = (type, o) => postMessage({ type, ...o });
 let run = null;
 
@@ -1085,24 +1085,23 @@ async function omni(o) {
   tok[0] = '';
   const latin = new RegExp("^[" + (o.chars || "a-zàáâäèéêëìíîïòóôöùúûüçñ") + "'’ -]$");
   const use = [0]; tok.forEach((t, i) => { if (i && latin.test(t)) use.push(i); });
+  /* Modell rechnen lassen und nur die brauchbaren Zeichen behalten: Tabelle Zeit × Zeichen, logarithmierte Wahrscheinlichkeiten */
+  const K = use.length, chars = use.map(i => tok[i]);
   const infer = async x => {
     let m = 0, v = 0; for (const a of x) m += a; m /= x.length; for (const a of x) v += (a - m) ** 2; v = 1 / Math.sqrt(v / x.length + 1e-7);
     const n = new Float32Array(x.length); for (let i = 0; i < n.length; i++) n[i] = (x[i] - m) * v;
-    const r = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', n, [1, n.length]) }), l = r[s.outputNames[0]];
-    return { d: l.data, T: l.dims[1], V: l.dims[2] };
+    const r = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', n, [1, n.length]) }), l = r[s.outputNames[0]], d = l.data, T = l.dims[1], V = l.dims[2], e = new Float32Array(T * K);
+    for (let t = 0; t < T; t++) { const q = t * V; let m = -Infinity, z = 0; for (const i of use) if (d[q + i] > m) m = d[q + i]; for (const i of use) z += Math.exp(d[q + i] - m); z = m + Math.log(z); for (let k = 0; k < K; k++) e[t * K + k] = d[q + use[k]] - z; }
+    return { e, T };
   };
-  if (!o.words) return { async part(x) { const l = await infer(x); return ctcWords(l.d, l.T, l.V, tok, use, 0.02); } };
+  if (o.raw) return { async part(x) { return { ...await infer(x), chars }; } };                // nur für tests/asr-probe.html
+  if (!o.words) return { async part(x) { const { e, T } = await infer(x); return ctcWords(e, T, K, chars, chars.map((_, i) => i), 0.02); } };
   /* Text ist bekannt: Wahrscheinlichkeiten nur für seine Zeichen sammeln und am Schluss alles auf einmal ausrichten */
-  const col = new Map([['', 0]]), ids = [], owner = [], src = [0], back = new Map(tok.map((t, i) => [t, i]));
-  const add = (c, w) => { const id = back.get(c); if (id === undefined || !c) return; if (!col.has(c)) { col.set(c, src.length); src.push(id); } ids.push(col.get(c)); owner.push(w); };
+  const back = new Map(chars.map((t, i) => [t, i])), ids = [], owner = [], em = [], time = [];
+  const add = (c, w) => { const id = back.get(c); if (!id) return; ids.push(id); owner.push(w); };
   o.words.forEach((w, i) => { if (i) add(' ', -1); for (const c of w.toLowerCase().replace(/’/g, "'")) add(c, i); });
-  const K = src.length, em = [], time = [];
   return {
-    async part(x, t0) {
-      const { d, T, V } = await infer(x), e = new Float32Array(T * K);
-      for (let t = 0; t < T; t++) { let m = -Infinity, z = 0; const q = t * V; for (const i of use) if (d[q + i] > m) m = d[q + i]; for (const i of use) z += Math.exp(d[q + i] - m); z = m + Math.log(z); for (let k = 0; k < K; k++) e[t * K + k] = d[q + src[k]] - z; time.push(t0 + t * 0.02); }
-      em.push(e); return [];
-    },
+    async part(x, t0) { const { e, T } = await infer(x); for (let t = 0; t < T; t++) time.push(t0 + t * 0.02); em.push(e); return []; },
     finish() {
       const T = time.length, all = new Float32Array(T * K); let p = 0; for (const e of em) { all.set(e, p); p += e.length; }
       // Schätzung aus den bisherigen Wortzeiten: welches Zeichen ist bei Frame t etwa dran?
@@ -1954,7 +1953,7 @@ function layoutText(force) {
         if (prevW && ((/[.!?…]["»)]*$/.test(prevW.t) && (g > 0.7 || n > 70)) || (g > 1.3 && n > 8) || n > 160)) { h += '</p><p>'; n = 0; }
         const k = TK.push({ k: 'w', c, i, w, r: ri, t0: c.start + w.a - c.in, t1: c.start + w.b - c.in }) - 1; TW.push(k); h += `<span class="w${w.p < 0.55 ? ' weak' : ''}" data-k="${k}">${esc(w.t)}</span> `; p = w.b; prevW = w; n++; had = true;
       }
-      gap(p, end, had, false);
+      if (!ASR || ASR.asset !== r.asset) gap(p, end, had, false);       // während der Erkennung ist der Rest keine Pause, nur noch nicht dran
     });
     h += '</p></div>';
   });
@@ -2102,7 +2101,7 @@ async function recognise(id, exact) {
   const box = $('asr'); box.classList.remove('hidden'); box.innerHTML = '<div class="hd"><b></b><span class="grow"></span><button class="sm">Abbrechen</button></div><div class="barw"><i></i></div><span class="hint" style="margin:0"></span>'; const [ti, bar, sub] = [box.querySelector('b'), box.querySelector('i'), box.querySelector('.hint')], show = (t, f, s) => { ti.textContent = t; bar.style.width = (f * 100).toFixed(1) + '%'; sub.textContent = s; };
   const mb = v => Math.round(v / 1e6); show('Sprachmodell wird vorbereitet …', 0.01, 'Beim ersten Mal wird es geladen und bleibt danach im Browser. Dein Ton verlässt den Computer nicht.');
   w.onmessage = ({ data: m }) => { if (m.type === 'load') show('Sprachmodell wird geladen', m.n / m.total, `${mb(m.n)} von ${mb(m.total)} MB, nur beim ersten Mal. Dein Ton verlässt den Computer nicht.`); else if (m.type === 'init') show('Sprachmodell startet …', 1, 'Das dauert einige Sekunden.'); else if (m.type === 'error') { if (wait) wait[1](new Error(m.msg)); } else if (wait) wait[0](m); };
-  w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true);
+  w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   let fail = '';
   try {
     const r = await ask({ op: 'start', engine, lang, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null }); const t0 = performance.now(); let heard = 0;
