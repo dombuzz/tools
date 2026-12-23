@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/theme.js"></script>
+<script src="/motion.js" defer></script>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark light">
+<title>Statistica 2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.9 -4.9 105.9 105.9'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='18' y='24' width='64' height='56' rx='7'/%3E%3Cpath d='M18 40h64M36 16v14M64 16v14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Auswertung der Dienstpläne; alle Daten bleiben im Browser (PDFs kommen von /Plan oder per Ablegen, nichts wird gespeichert oder gesendet) */
+:root{--bg:#121214;--card:#1c1c1f;--text:#ececef;--muted:#9a9aa2;--accent:#ff4d64;--border:#2f2f34;--mono:#26262a;--ok:#4caf6f;--err:#ff6b7d;
+  --bar:var(--accent);--soft:color-mix(in srgb,var(--accent) 42%,transparent);--sel:color-mix(in srgb,var(--accent) 16%,transparent);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px;padding-block:40px 56px;line-height:1.45}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.homelink{display:inline-block;margin:0 0 10px;font-size:.85rem;color:var(--muted);text-decoration:none}
+.homelink:hover,.homelink:focus-visible{color:var(--accent)}
+h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance;outline:0!important}
+h2{font-size:1.05rem;margin:0}
+.sub{color:var(--muted);margin:0 0 22px;font-size:.9rem}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);margin:0 -16px;padding:10px 16px}
+.bar .in{max-width:1160px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.btn{font-size:.85rem;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 14px;background:var(--card);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover,.btn[aria-current]{color:var(--text);border-color:var(--accent)}
+.btn[aria-current]{background:var(--sel)}
+.dd{position:relative}
+.panel{position:absolute;left:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:12px}
+.panel[hidden]{display:none}
+.panel input[type=search]{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--mono)}
+.list{max-height:min(52vh,420px);overflow:auto;margin:8px 0}
+.list label{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer}
+.list label:hover{background:var(--sel)}
+.list label[hidden]{display:none}
+.list input,.cfg input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.foot{display:flex;justify-content:space-between;gap:8px}
+.leer{color:var(--muted);padding:6px 8px;margin:0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--sel);border-radius:8px;padding:4px 4px 4px 10px;font-size:.85rem}
+.chip button{border:0;background:none;cursor:pointer;font-size:1.05rem;line-height:1;padding:3px 7px;border-radius:4px}
+.chip button:hover{background:var(--mono)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card summary{cursor:pointer;font-weight:600;font-size:.95rem}
+.card .body{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:22px 16px;text-align:center;background:var(--mono);cursor:pointer;color:var(--muted);font-size:.85rem}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop b{display:block;font-size:1rem;margin-bottom:4px;color:var(--text)}
+.status{font-size:.85rem;color:var(--muted)}
+.status.err{color:var(--err)}
+.row2{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:.85rem;color:var(--muted)}
+select{background:var(--mono);border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+.cfg{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 18px;align-items:center;font-size:.88rem}
+.cfg .h{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.03em}
+.cfg label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.r{display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 14px;align-items:center;margin:0 0 9px}
+.n{text-align:right;line-height:1.25}
+.t{display:flex;align-items:center;padding-right:104px;white-space:nowrap}
+.b{flex:none;height:26px;line-height:26px;background:var(--bar);color:var(--on-accent,#fff);border-radius:0 4px 4px 0;font-size:.8rem;padding-left:5px;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.v{margin-left:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.v span{font-weight:400;font-size:.8rem;color:var(--muted)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.g>.rest{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.g .r{margin:0 0 5px}
+.g .b{height:18px;padding:0;background:var(--soft)}
+.g .first .b{background:var(--bar)}
+.g .first a{font-weight:600}
+.g .n{font-size:.85rem}
+.g .n a,.m th a{color:var(--text);text-decoration:none}
+.g .n a:hover,.m th a:hover{color:var(--accent);text-decoration:underline}
+.g .sub{margin:2px 0 10px;font-size:.85rem}
+.g .hin{font-size:.78rem;color:var(--muted);margin:-4px 0 10px}
+.mehr{margin:6px 0 0 184px;font-size:.85rem}
+.g:not(.alle) .rest:not(.auf)>.x{display:none}
+dl{display:flex;flex-wrap:wrap;gap:14px 36px;margin:10px 0 0}
+dt{font-size:.8rem;color:var(--muted)}
+dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+section.s{margin-top:8px;padding-top:18px;border-top:1px solid var(--border)}
+section.s p{margin:8px 0 0;max-width:80ch}
+.note{font-size:.8rem;color:var(--muted);margin:14px 0 0;max-width:90ch}
+.opt{display:flex;flex-wrap:wrap;gap:4px 18px;border:0;padding:0;margin:0 0 16px}
+.opt legend{float:left;margin-right:18px;color:var(--muted)}
+.opt label{cursor:pointer}
+.wrapx{overflow-x:auto;border-bottom:1px solid var(--border)}
+.m{border-collapse:separate;border-spacing:0;width:100%}
+.m th,.m td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--border);min-width:200px;vertical-align:middle}
+.m tr:last-child>*{border-bottom:0}
+.m thead th{vertical-align:bottom;line-height:1.3}
+.m small{display:block;font-size:.78rem;font-weight:400;color:var(--muted)}
+.m th:first-child{position:sticky;left:0;background:var(--card);z-index:1;min-width:170px;width:170px;font-weight:400}
+.m .t{padding-right:98px}
+.m .b{height:20px;padding:0;background:var(--soft)}
+.m .max .b{background:var(--bar)}
+.m .nul{color:var(--muted)}
+.m .sum>*{font-weight:600}
+.m .grp th{padding-top:26px;font-weight:600;font-size:1rem}
+.empty{color:var(--muted);font-size:.95rem}
+@media(max-width:860px){.dd{position:static}.panel{left:16px;right:16px;top:58px;width:auto;max-width:420px}.g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.r{grid-template-columns:116px minmax(0,1fr);gap:0 8px}.n,.g .n{font-size:.8rem}.t{padding-right:92px}.mehr{margin-left:124px}
+.m th:first-child{min-width:112px;width:112px;font-size:.8rem;padding-right:8px}.m th,.m td{min-width:168px}.card{padding:16px}}
+@media print{.bar,.opt,.mehr,#data,.homelink{display:none}.g .rest>.x{display:grid!important}.g>div,.r,.m tr{break-inside:avoid}.wrapx{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><a class="homelink" href="/Plan">← Plans da teams</a></div>
+  <div class="bar"><div class="in">
+    <a class="btn" id="home" href="#">Übersicht</a>
+    <div class="dd"><button class="btn" id="dd" type="button" aria-expanded="false" aria-controls="panel">Personen auswählen ▾</button>
+      <div class="panel" id="panel" hidden>
+        <input type="search" id="such" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off">
+        <div class="list" id="list" role="group" aria-label="Personen"></div>
+        <div class="foot"><button class="btn" type="button" id="weg">Auswahl löschen</button><button class="btn" type="button" id="zu">Fertig</button></div>
+      </div></div>
+    <div id="chips" style="display:contents"></div>
+  </div></div>
+
+  <details class="card" id="data">
+    <summary id="datasum">Daten</summary>
+    <div class="body">
+      <div class="status" id="status"></div>
+      <div class="row2"><label>Jahr <select id="year"></select></label><button class="btn" type="button" id="clear">Zusätzlich abgelegte PDFs entfernen</button></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="PDFs auswählen oder hierher ziehen"><b>PDFs hierher ziehen</b><small>oder klicken zum Auswählen · Export «Team Published Shifts by Month» (auch Archiv-PDFs)</small></div>
+      <input type="file" id="file" accept="application/pdf" multiple hidden>
+      <details id="cfgd"><summary class="status" style="cursor:pointer">Einstellungen pro Person</summary>
+        <p class="note">Ausgeblendete Personen fehlen in allen Ansichten und im Total. «Leere Tage = Ferien» zählt Tage ohne Eintrag zwischen erstem und letztem Eintrag als Ferien/Absenzen. Die Auswahl bleibt nur in diesem Browser.</p>
+        <div class="cfg" id="cfg"></div></details>
+      <label class="note" for="map" style="margin:0">Bezeichnung pro Person überschreiben (eine Zeile pro Regel, Format «Vorname Nachname: code = Bezeichnung»; gilt nur für diese Person)</label>
+      <textarea id="map" rows="3" spellcheck="false" placeholder="Vorname Nachname: plan = plan da lavur" style="width:100%;background:var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:.85rem"></textarea>
+      <p class="note">Alle Daten bleiben in diesem Browser. Es wird nichts hochgeladen, gespeichert oder an einen Server gesendet; die Seite liest die PDFs lokal aus.</p>
+    </div>
+  </details>
+
+  <main id="main"></main>
+</div>
+
+<script src="/vendor/pdfjs/pdf.min.js"></script>
+<script src="/plan-core.js?v=20261224"></script>
+<script>
+// ---- Regeln (Codeliste, ohne Personendaten) ----
+const LBL={"N2":"N2","N1":"N1","O1So":"Online fin d'emna","O1Du":"Online fin d'emna","O1":"O1","O2":"O2","O4":"O4","O3":"O3","sNov":"sNov","rRad":"reporterA radio","intr":"introducziun","vota":"Votaziuns","Zern":"Zern","pCGR":"Cussegl grond","rCGR":"Cussegl grond","0800":"Normalarbeitszeit","elec":"elecziuns","TrCr":"TrCr","Onli":"Online supplementar","r_GR":"reporterA radio","cTSG":"reporterA Telesguard","vNew":"videonews","scol":"scolaziun","Cuor":"Cuors","TSG":"Telesguard","prep":"prep","Brei":"Brei","FHGR":"FHGR","soc1":"Social","Show":"La Show","kick":"kick","O1N":"O1","DDP":"Discurs da Persunal","pWEF":"WEF","oP1":"ProducentA radio 1","p1":"ProducentA radio 1","p1_s":"ProducentA radio 1","WEF":"WEF","p2":"ProducentA radio 2","pl/m":"di grisch","WS_s":"WS_s","s_Al":"s_Al","0870":"Ausbildner","i_SB":"introducziun","Bern":"Berna","plan":"plan","0860":"scolaziun","disp":"Dispo","CuPr":"Cussegl da Pressa","SSM":"SSM","sesB":"sesB","0830":"Gewerkschaftsarbeit","incS":"incumbensa speziala","Esta":"Esta","Intr":"introducziun","pOn":"ProducentA Online","sond":"sond","Tsch":"Tsch","prof":"Profil","rSpo":"reporterA sport","hMSG":"moderaziun Minisguard","Savo":"Savognin","Glio":"reporterA radio","acc":"accumpagnar","prau":"prau","cuor":"Cuors","i_no":"introducziun","prog":"prog","sesi":"sesi","Hock":"Hock","MAZ":"MAZ","LaDi":"LaDi","lutg":"lutga","OAL":"Open Air Lumnezia","DDL":"Dis da Litteratura","O_ts":"O_ts","ELEC":"elecziuns","stga":"stga","oV1":"moderaziun 1","m1":"moderaziun 1","m1_s":"moderaziun 1","m2":"moderaziun 2","Vita":"Vita e cretta","p_le":"p_le","m2_s":"moderaziun 2","m2_d":"moderaziun 2","lesA":"lesA","cusc":"en cuschina","sRep":"sRep","sRef":"sRef","p_fe":"p_fe","fest":"fest","p_Ki":"p_Ki","Kike":"Kike","sali":"sali","Nada":"Nada","p_ra":"p_ra","mara":"mara","rSph":"reporterA sport","mana":"mana","pMSG":"ProducentA MSG","mTSG":"moderaziun Telesguard","styl":"styl","pRev":"pRev","p_ma":"p_ma","m_ma":"moderaziun magazin","chat":"chat","orga":"orga","sCli":"sCli","oDdi":"on demand divertiment","s_ta":"s_ta","clic":"Clic","Clic":"Clic","p_vo":"Votaziuns","giur":"giur","Mgmt":"Mgmt","pBli":"pBli","CM":"CM","Bien":"Bienna","VJ":"VJ","p_ca":"p_ca","O2N":"O2","I2DN":"I2DN","mare":"Marella","M2":"moderaziun 2","rep/":"rep/","MSG":"Minisguard","Must":"reporterA radio","pass":"pass","m/re":"m/re","SRF":"SRF","comm":"comm","t_TS":"t_TS","prem":"prem","1 d'":"1 d'avust","1avu":"1 d'avust","viad":"viad","accP":"accumpagnar","prod":"prod","i_Gi":"introducziun","song":"song","oDs&":"on demand societad e cultura","f_Ro":"f_Ro","Futu":"Futu","Batt":"Battas","DusN":"Dus da nus","musi":"musica","gimn":"gimn","Chal":"Chal","Mila":"Mila","GOPD":"GOPD","0850":"scolaziun"};
+const LBLL={}; for(const k in LBL) LBLL[k.toLowerCase()]=LBL[k];
+const ABS={"0130":"Freitage","0135":"Freitage","0132":"Freitage","0120":"Feiertage","?":"Ferien/Absenzen","vaca":"Ferien/Absenzen","0280":"Ferien/Absenzen","*":"Ohne Dienst","unav":"Nicht verfügbar"};
+const ABS_ORDER=["Freitage","Feiertage","Ferien/Absenzen","Ohne Dienst","Nicht verfügbar","Ohne Eintrag"];
+const ABS_PRIO=["Feiertage","Ferien/Absenzen","Freitage","Ohne Dienst","Nicht verfügbar"]; // bei mehreren Absenz-Codes am selben Tag
+const ALWAYS_UE=new Set(["La Show","Cussegl da Pressa","Open Air Lumnezia","Bienna","1 d'avust","Normalarbeitszeit"]);
+const OF="Online fin d'emna";
+const TOP=["O1","O2","O3","O4","ProducentA Online",OF,"N1","N2","ProducentA radio 1","ProducentA radio 2","moderaziun 1","moderaziun 2","moderaziun magazin","moderaziun Telesguard","reporterA Telesguard","reporterA radio"];
+const RR="reporterA radio enthält auch Grischun Central (r_GR), Glio und Must. Diese Dienste sind zusammengefügt.";
+const ARCH="planonline-arch", EXTRA="dbz-stat26-extra", CFGK="dbz-stat26-cfg";
+
+const $=i=>document.getElementById(i), main=$("main"), panel=$("panel"), dd=$("dd");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+" %":"–";
+const p2=n=>String(n).padStart(2,"0");
+const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const dlong=s=>{const [y,m,d]=s.split("-").map(Number);return d+". "+MON[m-1]};
+const dshort=s=>{const [y,m,d]=s.split("-").map(Number);return d+"."+m+"."+y};
+const ssGet=k=>{try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(e){return null}};
+const ssSet=(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let cfg={excl:[],ferien:[],map:""}; try{const c=JSON.parse(localStorage.getItem(CFGK)||"null"); if(c&&Array.isArray(c.excl)) cfg={excl:c.excl,ferien:c.ferien||[],map:c.map||""}}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(CFGK,JSON.stringify(cfg))}catch(e){}};
+
+// Bezeichnung pro Person und Code überschreiben: Zeilen «Vorname Nachname: code = Bezeichnung» (nur in diesem Browser gespeichert)
+let OVER={};
+function parseOver(){OVER={}; for(const ln of cfg.map.split(/\n/)){const m=ln.match(/^\s*(.+?)\s*:\s*(.+?)\s*=\s*(.+?)\s*$/); if(m) OVER[norm(m[1])+"|"+m[2].toLowerCase()]=m[3]}}
+const over=(n,c)=>OVER[norm(dispName(n).name)+"|"+c.toLowerCase()];
+
+// ---- Daten sammeln ----
+let layers=[], extra={sources:{},others:{}}, year=2026, DATEN=[], RAW=[], info={}, modus="anzahl", wahl=[], unk={};
+function loadLayers(){
+  layers=[];
+  const a=ssGet(ARCH); if(a&&a.sources&&Object.keys(a.sources).length) layers.push({kind:"Archiv",sources:a.sources,others:a.others||{},errs:a.errs||[]});
+  const cur={kind:"Aktuell",sources:{},others:{}};
+  let h=null; try{h=loadHandoff()}catch(e){}
+  if(h){Object.assign(cur.sources,h.sources);Object.assign(cur.others,h.others||{})}
+  const x=ssGet(EXTRA); if(x){extra=x} Object.assign(cur.sources,extra.sources||{}); Object.assign(cur.others,extra.others||{});
+  if(Object.keys(cur.sources).length) layers.push(cur);
+}
+const tokens=text=>{const a=String(text).replace(/\s+\/\s+/g," / ").split(/\s+/).filter(t=>t&&t!=="/"&&!/^[-–—·.,:;_]+$/.test(t)&&!/^\d{1,2}:\d{2}$/.test(t));
+  const o=[]; for(let i=0;i<a.length;i++){ if(a[i]==="1"&&/^d'/.test(a[i+1]||"")){o.push("1 d'");i++} else o.push(a[i]) } return o};
+const cleanName=n=>n.replace(/^\([^)]*\)\s*/,"").replace(/\s*\(RTR\)\s*$/,"").replace(/\s+z$/,"").trim();
+function dispName(n){const c=cleanName(n);let s,f; if(c.includes(",")){s=c.split(",")[0].trim();f=c.split(",").slice(1).join(",").trim()} else {const a=c.split(" ");s=a[0];f=a.slice(1).join(" ")} return {v:f,n:s,name:(f?f+" ":"")+s}}
+const labelOf=c=>LBL[c]||LBLL[c.toLowerCase()]||null;
+
+function build(){
+  parseOver();
+  const P={}, mset=new Set(); unk={};
+  layers.forEach(L=>{
+    const tmp={};
+    const add=(n,d,toks)=>{if(!d.startsWith(year+"-"))return; ((tmp[n]??={})[d]??=[]).push(...toks)};
+    for(const f of Object.keys(L.sources)) for(const [d,svc,n] of L.sources[f]) add(n,d,[svc]);
+    for(const f of Object.keys(L.others)) for(const o of L.others[f]||[]) add(o.name,o.date,tokens(o.text));
+    for(const n in tmp) for(const d in tmp[n]) ((P[n]??={})[d])=tmp[n][d];
+  });
+  RAW=Object.keys(P).sort((a,b)=>dispName(a).n.localeCompare(dispName(b).n,"de")||dispName(a).v.localeCompare(dispName(b).v,"de"));
+  const out=[], ids=new Set();
+  let gmin=13,gmax=0,ymax=""; for(const n in P) for(const d in P[n]){const m=+d.slice(5,7); if(m<gmin)gmin=m; if(m>gmax)gmax=m; if(d>ymax)ymax=d}
+  for(const n of RAW){
+    if(cfg.excl.includes(n)) continue;
+    const dates=Object.keys(P[n]).sort();
+    const nonblank=dates.filter(x=>tokens(P[n][x].join(" ")).length); if(!nonblank.length) continue;
+    const first=nonblank[0], last=nonblank[nonblank.length-1], m0=+first.slice(5,7), m1=+last.slice(5,7);
+    const endD=m1<gmax?last:`${year}-${p2(gmax)}-${p2(new Date(year,gmax,0).getDate())}`;
+    const d={}, ab={}; let tot=0, days=0;
+    for(let t=new Date(year,m0-1,+first.slice(8));;t.setDate(t.getDate()+1)){
+      const ds=`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`; if(ds>endD) break; days++;
+      const tk=P[n][ds]||[];
+      if(!tk.length){ const c=cfg.ferien.includes(n)?"Ferien/Absenzen":"Ohne Eintrag"; ab[c]=(ab[c]||0)+1; continue }
+      const svc=tk.filter(c=>!ABS[c.toLowerCase()]);
+      if(svc.length){ for(const c of svc){ let l=over(n,c)||labelOf(c); if(!l){l=c;unk[c]=(unk[c]||0)+1} d[l]=(d[l]||0)+1; tot++ } }
+      else { const cs=tk.map(c=>ABS[c.toLowerCase()]); const c=ABS_PRIO.find(x=>cs.includes(x)); ab[c]=(ab[c]||0)+1 }
+    }
+    // Hinweise: Eintritt/Austritt innerhalb des Plans
+    const h=[], le=new Date(year,m1,0).getDate();
+    if(first>`${year}-01-01`) h.push("Im Plan ab "+dlong(first));
+    if(m1<gmax) h.push(last.slice(8)==p2(le)?"Bis Ende "+MON[m1-1]+" tätig":"Bis "+dlong(last)+" tätig");
+    const big=Object.keys(d).filter(l=>!ALWAYS_UE.has(l)&&(d[l]>3||l===OF)).sort((a,b)=>d[b]-d[a]||a.localeCompare(b,"de"));
+    const nm=dispName(n); let id=norm(nm.name).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"p"; while(ids.has(id)) id+="x"; ids.add(id);
+    out.push({id,raw:n,v:nm.v,n:nm.n,name:nm.name,tot,d,big,ab:ABS_ORDER.filter(c=>ab[c]).map(c=>[c,ab[c]]),h:h.join(". "),days});
+  }
+  DATEN=out;
+  // Kontrollen und Hinweise zum Stand
+  const all=new Set(); for(const n in P) for(const d in P[n]) all.add(d);
+  const today=new Date(); const ts=`${today.getFullYear()}-${p2(today.getMonth()+1)}-${p2(today.getDate())}`;
+  let fut=0; if(String(year)===ts.slice(0,4)) for(const n of RAW) if(!cfg.excl.includes(n)) for(const d in P[n]) if(d>ts&&P[n][d].some(c=>!ABS[c.toLowerCase()])) fut++;
+  const tm=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1); info={fut,tom:`${tm.getFullYear()}-${p2(tm.getMonth()+1)}-${p2(tm.getDate())}`, mon:[...new Set([...all].map(d=>d.slice(0,7)))].sort(),excl:cfg.excl.filter(n=>RAW.includes(n)).length};
+}
+
+// ---- Ansichten ----
+function uebersicht(){
+  if(!DATEN.length) return "";
+  const tops=TOP.filter(d=>DATEN.some(p=>p.d[d]));
+  return '<h1 tabindex="-1">Wer hat welche Dienste am meisten gemacht?</h1><p class="sub">'+tops.length+' Dienste im Jahr '+year+', Anzahl und Anteil am Total des jeweiligen Dienstes</p><div class="g">'+tops.map(d=>{
+    const l=DATEN.filter(p=>p.d[d]).sort((a,b)=>b.d[d]-a.d[d]||a.name.localeCompare(b.name,"de")),m=l[0].d[d],s=l.reduce((x,p)=>x+p.d[d],0),k=l.length>15?15:l.length;
+    const z=(p,x)=>`<div class="r${p.d[d]===m?" first":""}${x?" x":""}"><div class="n"><a href="#${p.id}">${esc(p.name)}</a></div><div class="t"><div class="b" style="width:${p.d[d]/m*100}%"></div><div class="v">${p.d[d]} <span>(${pct(p.d[d],s)})</span></div></div></div>`;
+    return `<div class="rest"><h2>${esc(d)}</h2><p class="sub">Am meisten: ${l.filter(p=>p.d[d]===m).map(p=>esc(p.name)).join(", ")} (${m} von ${s})</p>${d==="reporterA radio"?`<p class="hin">${RR.replace("reporterA radio enthält","Enthält")}</p>`:""}`+l.map((p,i)=>z(p,i>=k)).join("")+(l.length>k?`<button class="btn mehr" type="button" aria-expanded="false">Alle ${l.length} Personen anzeigen</button>`:"")+"</div>"}).join("")+"</div>"+notes(true);
+}
+function notes(ov){
+  const ex=info.excl?` Das Total umfasst alle Personen im Plan ausser den ${info.excl} ausgeblendeten.`:"";
+  const fut=info.fut?` Die ab dem ${dlong(info.tom)} geplanten Dienste sind mitgezählt (${info.fut} Einträge).`:"";
+  const src=`Quelle: Dienstpläne RTR, in diesem Browser geladen (${layers.map(l=>l.kind+": "+Object.keys(l.sources).length+" Datei"+(Object.keys(l.sources).length===1?"":"en")).join(", ")}). Monate mit Daten: ${info.mon.length}.${fut}`;
+  const uk=Object.keys(unk).length?`<p class="note hinweis"><strong>Codes ohne Bezeichnung</strong> (unverändert angezeigt und als Dienst gezählt): ${Object.entries(unk).sort((a,b)=>b[1]-a[1]).map(([c,n])=>esc(c)+" ("+n+")").join(", ")}</p>`:"";
+  return `<p class="note">${src}${ov?" Die Prozentwerte zeigen den Anteil am Total des jeweiligen Dienstes."+ex:" Die Prozentwerte beziehen sich auf alle Dienste der jeweiligen Person."}</p>`+(ov?`<p class="note"><strong>Hinweis:</strong> ${RR}</p>`:"")+uk;
+}
+function person(p){
+  const u=p.tot-p.big.reduce((s,d)=>s+p.d[d],0),ch=p.big.map(d=>[d,p.d[d]]);if(u)ch.push(["Übriges",u]);
+  const rest=Object.entries(p.d).filter(([d])=>!p.big.includes(d)).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de"));
+  const m=Math.max(1,...ch.map(c=>c[1])),kl=innerWidth<=520,br=Math.max(60,Math.min(innerWidth,1160)-(innerWidth>860?64:32)-(kl?124:184)-(kl?92:104));
+  return `<h1 tabindex="-1">${esc(p.name)}</h1><p class="sub">${p.tot} Dienste im Jahr ${year}${p.h?". "+esc(p.h):""}</p>`+(p.tot?"":'<p class="empty">Im Plan sind für diese Person keine Dienste eingetragen.</p>')+ch.map(([d,c])=>{
+    const f=c/m,x=pct(c,p.tot),i=f*br>=52;
+    return `<div class="r"><div class="n">${esc(d)}</div><div class="t"><div class="b" style="width:${f*100}%;${i?"":"padding:0"}">${i?x:""}</div><div class="v">${c}${i?"":` <span>(${x})</span>`}</div></div></div>`}).join("")
+  +(rest.length?`<section class="s"><h2>Übriges im Detail</h2><p>${rest.map(([d,c])=>`${esc(d)} (${c})`).join(", ")}</p></section>`:"")
+  +`<section class="s"><h2>Tage ohne Dienst</h2><dl>${p.ab.map(([d,c])=>`<div><dt>${d}</dt><dd>${c}</dd></div>`).join("")}</dl></section>`+notes(false).replace("</p>",(p.d["reporterA radio"]?" "+RR:"")+"</p>");
+}
+function vergleich(l){
+  const sum=d=>l.reduce((s,p)=>s+(p.d[d]||0),0);
+  const ds=[...new Set(l.flatMap(p=>p.big))].sort((a,b)=>sum(b)-sum(a)||a.localeCompare(b,"de"));
+  const ub=l.map(p=>p.tot-ds.reduce((s,d)=>s+(p.d[d]||0),0)),an=modus==="anteil";
+  const w=(c,p)=>an?(p.tot?c/p.tot:0):c;
+  const rows=[...ds.map(d=>[d,l.map(p=>p.d[d]||0)]),...(ub.some(x=>x)?[["Übriges",ub]]:[])];
+  const mx=Math.max(1e-9,...rows.flatMap(r=>r[1].map((c,i)=>w(c,l[i]))));
+  const ab=ABS_ORDER.filter(a=>l.some(p=>p.ab.some(x=>x[0]===a)));
+  return `<h1 tabindex="-1">Vergleich von ${l.length} Personen</h1><p class="sub">Dienste im Jahr ${year}, Anzahl und Anteil an allen Diensten der Person</p>
+  <fieldset class="opt"><legend>Balkenlänge zeigt</legend><label><input type="radio" name="modus" value="anzahl"${an?"":" checked"}> Anzahl</label><label><input type="radio" name="modus" value="anteil"${an?" checked":""}> Anteil in %</label></fieldset>
+  <div class="wrapx card" tabindex="0" role="region" aria-label="Vergleichstabelle"><table class="m"><thead><tr><th scope="col">Dienst</th>${l.map(p=>`<th scope="col"><a href="#${p.id}">${esc(p.name)}</a><small>${p.tot} Dienste${p.h?"<br>"+esc(p.h):""}</small></th>`).join("")}</tr></thead><tbody>`
+  +rows.map(([d,c])=>{const top=Math.max(...c.map((x,i)=>w(x,l[i])));return `<tr><th scope="row">${esc(d)}</th>${c.map((x,i)=>x?`<td${w(x,l[i])===top?' class="max"':""}><div class="t"><div class="b" style="width:${w(x,l[i])/mx*100}%"></div><div class="v">${x} <span>(${pct(x,l[i].tot)})</span></div></div></td>`:'<td class="nul">–</td>').join("")}</tr>`}).join("")
+  +`<tr class="sum"><th scope="row">Total Dienste</th>${l.map(p=>`<td>${p.tot}</td>`).join("")}</tr>`
+  +`<tr class="grp"><th scope="row">Tage ohne Dienst</th>${l.map(()=>"<td></td>").join("")}</tr>`
+  +ab.map(a=>`<tr><th scope="row">${a}</th>${l.map(p=>{const x=p.ab.find(y=>y[0]===a);return x?`<td>${x[1]}</td>`:'<td class="nul">–</td>'}).join("")}</tr>`).join("")
+  +`</tbody></table></div><p class="note">Der höchste Wert pro Dienst ist hervorgehoben. «Übriges» kann hier kleiner sein als auf der Seite der einzelnen Person, weil jeder Dienst separat steht, der bei einer der gewählten Personen einen eigenen Balken hat. ${ds.includes("reporterA radio")?RR:""}</p>`+notes(false);
+}
+function leer(){
+  return `<h1 tabindex="-1">Statistica ${year}</h1><p class="sub">Auswertung der Dienstpläne</p><div class="card"><p class="empty" style="margin:0 0 10px">Noch keine Pläne für ${year} geladen.</p><p class="empty" style="margin:0">Lade die Pläne in <a href="/Plan" style="color:var(--accent)">Plans da teams</a> (SharePoint-Knopf oder PDFs ablegen) und öffne die Statistik danach über den Knopf «Statistica 2026». Oder lege die PDFs oben unter «Daten» direkt hier ab.</p></div>`;
+}
+function zeige(fokus){
+  const ids=location.hash.slice(1).split(",").filter(Boolean);
+  wahl=[...new Set(ids)].map(i=>DATEN.find(p=>p.id===i)).filter(Boolean); const l=wahl;
+  main.innerHTML=!DATEN.length?leer():!l.length?uebersicht():l.length===1?person(l[0]):vergleich(l);
+  document.title=(!l.length?"Statistica "+year:l.length===1?l[0].name:"Vergleich")+" – Dienste "+year;
+  l.length?$("home").removeAttribute("aria-current"):$("home").setAttribute("aria-current","page");
+  dd.textContent=(l.length?`Personen (${l.length} gewählt)`:"Personen auswählen")+" ▾";
+  $("list").querySelectorAll("input").forEach(c=>c.checked=l.some(p=>p.id===c.value));
+  $("chips").innerHTML=l.map(p=>`<span class="chip">${esc(p.name)}<button type="button" data-id="${p.id}" aria-label="${esc(p.name)} entfernen">×</button></span>`).join("");
+  if(fokus&&panel.hidden){scrollTo(0,0);const h=main.querySelector("h1");h&&h.focus({preventScroll:true})}
+}
+
+// ---- Daten laden, Einstellungen ----
+function yearsIn(){const y=new Set(); for(const L of layers){for(const f in L.sources)for(const e of L.sources[f])y.add(e[0].slice(0,4)); for(const f in L.others)for(const e of L.others[f]||[])y.add(e.date.slice(0,4))} return [...y].sort()}
+function refresh(keepYear){
+  loadLayers();
+  const ys=yearsIn(); if(!keepYear){year=ys.includes("2026")?2026:+ys[ys.length-1]||2026}
+  $("year").innerHTML=(ys.length?ys:[String(year)]).map(y=>`<option${+y===year?" selected":""}>${y}</option>`).join("");
+  build();
+  $("list").innerHTML=DATEN.map(p=>`<label><input type="checkbox" value="${p.id}"><span>${esc(p.v)} <b>${esc(p.n)}</b></span></label>`).join("")+'<p class="leer" hidden>Keine Person gefunden.</p>';
+  $("map").value=cfg.map;
+  $("cfg").innerHTML=DATEN.length||RAW.length?'<span class="h">Person</span><span class="h">Ausblenden</span><span class="h">Leere Tage = Ferien</span>'+RAW.map((n,i)=>`<span>${esc(dispName(n).name)}</span><label><input type="checkbox" data-k="excl" data-n="${i}"${cfg.excl.includes(n)?" checked":""}></label><label><input type="checkbox" data-k="ferien" data-n="${i}"${cfg.ferien.includes(n)?" checked":""}></label>`).join(""):"";
+  const na=layers.filter(l=>l.kind==="Archiv").reduce((s,l)=>s+Object.keys(l.sources).length,0), nc=layers.filter(l=>l.kind==="Aktuell").reduce((s,l)=>s+Object.keys(l.sources).length,0);
+  const errs=layers.flatMap(l=>l.errs||[]);
+  $("datasum").textContent=DATEN.length?`Daten: ${DATEN.length} Personen · Jahr ${year} · ${nc} aktuelle und ${na} Archiv-PDFs`:"Daten laden";
+  $("status").className="status"+(errs.length?" err":"");
+  $("status").textContent=DATEN.length?`${DATEN.length} Personen, ${DATEN.reduce((s,p)=>s+p.tot,0)} Dienste im Jahr ${year}.`+(errs.length?" Archiv: "+errs.join(" · "):(na?"":" Archiv-PDFs fehlen: ohne sie fehlen frühere Monate. Das Lesezeichen «Plans da teams» neu erstellen oder die Archiv-PDFs hier ablegen.")):"Keine Pläne geladen.";
+  $("data").open=!DATEN.length;
+  zeige(false);
+}
+async function readFiles(files){
+  files=[...files].filter(f=>/pdf$/i.test(f.type||f.name)||/\.pdf$/i.test(f.name)); if(!files.length) return;
+  $("status").className="status"; $("status").textContent="PDFs werden gelesen …"; const errs=[];
+  for(const f of files){
+    try{const en=await pdfEntries(f); if(!en.length) errs.push(`«${f.name}»: keine Dienste gefunden`);
+      else {extra.sources[f.name]=en.map(e=>[e.date,e.svc,e.name]);extra.others[f.name]=en.other||[]}}
+    catch(e){errs.push(`«${f.name}»: `+(e.message||"nicht lesbar"))}
+  }
+  if(!ssSet(EXTRA,extra)) errs.push("Zu viele Daten für den Zwischenspeicher: die Ansicht gilt nur bis zum Neuladen nicht");
+  refresh(false); if(errs.length){$("status").className="status err";$("status").textContent=errs.join(" · ")}
+}
+
+// ---- Ereignisse ----
+const akt=()=>location.hash.slice(1).split(",").filter(x=>DATEN.some(p=>p.id===x));
+const setze=a=>{location.hash=a.join(",")};
+function offen(o){panel.hidden=!o;dd.setAttribute("aria-expanded",o);if(o){$("such").value="";filtern();$("such").focus()}}
+function filtern(){const q=norm($("such").value.trim());let n=0;$("list").querySelectorAll("label").forEach(e=>{e.hidden=!norm(e.textContent).includes(q);n+=!e.hidden});const l=$("list").querySelector(".leer");if(l)l.hidden=n>0}
+dd.onclick=()=>offen(panel.hidden);
+$("zu").onclick=()=>{offen(false);dd.focus()};
+$("weg").onclick=()=>setze([]);
+$("such").oninput=filtern;
+$("list").onchange=e=>{const i=e.target.value,a=akt();setze(e.target.checked?[...a,i]:a.filter(x=>x!==i))};
+$("chips").onclick=e=>{const i=e.target.dataset.id;if(i){setze(akt().filter(x=>x!==i));dd.focus()}};
+$("home").onclick=e=>{offen(false);if(!location.hash){e.preventDefault();zeige(true)}};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){offen(false);dd.focus()}});
+document.addEventListener("pointerdown",e=>{if(!panel.hidden&&!e.target.closest(".dd"))offen(false)});
+main.onclick=e=>{const b=e.target.closest(".mehr");if(b){const a=b.parentElement.classList.toggle("auf");b.setAttribute("aria-expanded",a);b.textContent=a?"Weniger anzeigen":`Alle ${b.parentElement.querySelectorAll(".r").length} Personen anzeigen`}};
+main.onchange=e=>{if(e.target.name==="modus"){modus=e.target.value;const w=main.querySelector(".wrapx"),x=w.scrollLeft;zeige(false);main.querySelector(".wrapx").scrollLeft=x;main.querySelector("input:checked").focus()}};
+addEventListener("hashchange",()=>zeige(true));
+let br0=innerWidth;addEventListener("resize",()=>{if(innerWidth!==br0){br0=innerWidth;zeige(false)}});
+$("year").onchange=()=>{year=+$("year").value;refresh(true)};
+$("cfg").onchange=e=>{const t=e.target; if(!t.dataset.k) return; const n=RAW[+t.dataset.n], a=cfg[t.dataset.k]; const i=a.indexOf(n); if(t.checked&&i<0)a.push(n); if(!t.checked&&i>=0)a.splice(i,1); saveCfg(); refresh(true); $("cfgd").open=true};
+$("map").onchange=()=>{cfg.map=$("map").value;saveCfg();refresh(true)};
+$("clear").onclick=()=>{extra={sources:{},others:{}};try{sessionStorage.removeItem(EXTRA)}catch(e){} refresh(false)};
+const drop=$("drop"), file=$("file");
+drop.addEventListener("click",()=>file.click());
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}});
+file.addEventListener("change",()=>{readFiles(file.files);file.value=""});
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>readFiles(e.dataTransfer.files));
+if(/\.html$/i.test(location.pathname)){try{history.replaceState(null,"",location.pathname.replace(/\.html$/i,"")+location.hash)}catch(e){}}
+// Testzugang: setStat({sources,others,arch}) ohne PDFs
+window.setStat=(cur,arch)=>{ssSet(HANDOFF,{sources:cur.sources,others:cur.others||{}}); if(arch)ssSet(ARCH,arch); else try{sessionStorage.removeItem(ARCH)}catch(e){} extra={sources:{},others:{}}; try{sessionStorage.removeItem(EXTRA)}catch(e){} refresh(false)};
+refresh(false);
+</script>
+<script src="/like.js" defer></script>
+</body>
+</html>

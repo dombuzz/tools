@@ -126,6 +126,8 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
 .btns{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 @media (max-width:640px){.btns{align-items:flex-start}}
 .btn-sm{flex:none;font-size:.8rem;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:var(--card);white-space:nowrap}
+.statbtn{display:inline-block;margin-top:12px}
+.statbtn[hidden]{display:none}
 .btn-sm:hover{color:var(--text);border-color:var(--accent)}
 .quiet{font-size:.8rem;color:var(--muted);opacity:.7;text-decoration:none;padding:2px 4px}
 .quiet:hover,.quiet:focus-visible{color:var(--accent);opacity:1;text-decoration:underline}
@@ -167,6 +169,7 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
     <a class="homelink" href="/">← Tools</a>
     <h1>Plans da <span class="acc">teams</span></h1>
     <p class="lead">Mussa a maun dal plan da lavur tgi ch'ha tge servetsch.</p>
+    <a class="btn-sm statbtn" id="statbtn" href="/stat26" hidden>Statistica 2026</a>
     </div>
     <div class="btns">
       <a class="btn-sm" href="https://srgssr.sharepoint.com/:b:/r/sites/intranet-rtr-content-docs/DL003/1_radio_online.pdf?d=w5571474005224f84be64292d66631c8c&amp;csf=1&amp;web=1&amp;e=9z2lKX" target="_blank" rel="noopener">Plan da lavur actual - radio/online</a>
@@ -253,7 +256,7 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
 </div>
 
 <script src="/vendor/pdfjs/pdf.min.js"></script>
-<script src="/plan-core.js?v=20261223"></script>
+<script src="/plan-core.js?v=20261224"></script>
 <script>
 
 let sparte="newsdesk";
@@ -292,6 +295,7 @@ function setPlan(p,save){
   for(const [date,,name] of p.entries){months.add(date.slice(0,7)); names.add(name); dates.add(date)}
   const ds=[...dates].sort();
   autoCollapseS1(p.label||"");
+  $("statbtn").hidden=false;
   plan={...p,maps,specs,rows,people,months,shortS:Object.fromEntries(Object.keys(SPARTEN).map(s=>[s,shortNames([...names].filter(n=>people[s]&&people[s].has(n)))])),short:shortNames([...names]),names:[...names].sort((a,b)=>DISP[a].localeCompare(DISP[b],"de")),first:ds[0],last:ds[ds.length-1]};
   $("wholist").dataset.k="";
   const mlist=[...months].sort().map(m=>{const [y,mo]=m.split("-");return MONTHS[mo-1]+" "+y});
@@ -323,6 +327,18 @@ async function readPdfs(files,extraErrs){
   }
 }
 const readPdf=f=>readPdfs([f]);
+// Archiv-PDFs (frühere Monate) nur für /stat26: bleiben im Browser (sessionStorage), gehen nicht in die Wochenansicht
+async function readArch(d){
+  const src={},oth={},errs=(d.errs||[]).slice();
+  for(const x of d.files){
+    if(!(x&&x.buf instanceof ArrayBuffer)) continue;
+    const f=new File([x.buf],x.name||"archiv.pdf",{type:"application/pdf"});
+    try{const en=await pdfEntries(f); if(en.length){src[f.name]=en.map(e=>[e.date,e.svc,e.name]);oth[f.name]=en.other||[]} else errs.push(f.name+": keine Dienste gefunden")}
+    catch(e){errs.push(f.name+": nicht lesbar")}
+  }
+  try{sessionStorage.setItem("planonline-arch",JSON.stringify({sources:src,others:oth,errs}))}
+  catch(_){try{sessionStorage.setItem("planonline-arch",JSON.stringify({sources:{},others:{},errs:["Archiv zu gross für den Zwischenspeicher: PDFs in der Statistik direkt ablegen"]}))}catch(__){}}
+}
 // Entschatta da l'emna: sco standard cumenza l'emna il glindesdi; cun «customStart» cumenza ella
 // exactamain il di tschernà (pervia da servetschs che cumenzan en dis different)
 let customStart=false, pickDay=1;
@@ -554,6 +570,8 @@ window.addEventListener("message",e=>{
     const errs=(e.data.errs||[]).map(m=>"SharePoint: "+m+" – es ti annunzià?");
     readPdfs(fs,errs);
     if(location.hash) history.replaceState(null,"",location.pathname);
+  } else if(e.data.type==="planonline-arch"&&Array.isArray(e.data.files)){
+    readArch(e.data);
   } else if(e.data.type==="planonline-error"){
     $("status").className="status err"; $("status").textContent="SharePoint: il PDF n'ha betg pudì vegnir chargià ("+e.data.msg+"). Es ti annunzià?";
   }
