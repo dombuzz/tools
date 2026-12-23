@@ -18,7 +18,8 @@ import { useUI, type DialogState } from '../store/uiStore';
 
 const close = () => useUI.setState({ dialog: null });
 
-export function Modal({ title, onClose, children, onOk, wide }: { title: string; onClose: () => void; children: ReactNode; onOk?: () => void; wide?: boolean }) {
+/** Ohne `onClose` verlangt der Dialog eine Entscheidung: kein ✕, Esc und Klicks daneben schliessen ihn nicht */
+export function Modal({ title, onClose, children, onOk, wide }: { title: string; onClose?: () => void; children: ReactNode; onOk?: () => void; wide?: boolean }) {
   return (
     <div className="modal-backdrop" onPointerDown={onClose}>
       <form
@@ -32,13 +33,13 @@ export function Modal({ title, onClose, children, onOk, wide }: { title: string;
           onOk?.();
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onClose();
+          if (e.key === 'Escape') onClose?.();
           e.stopPropagation();
         }}
       >
         <div className="modal-head">
           <h3>{title}</h3>
-          <button type="button" className="icon-btn" aria-label="Schliessen" onClick={onClose}>✕</button>
+          {onClose && <button type="button" className="icon-btn" aria-label="Schliessen" onClick={onClose}>✕</button>}
         </div>
         <div className="modal-body">{children}</div>
       </form>

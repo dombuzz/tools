@@ -467,6 +467,15 @@ html[data-theme='light'] :is(.track-header .icon-btn.auto.has, .track-header .db
 .swatches button { width: 22px; height: 22px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; }
 .swatches button.on { border-color: var(--text); }
 .modal.wide { width: min(1080px, 95vw); }
+.recovery { width: 100%; margin: 10px 0; border-collapse: collapse; }
+.recovery :is(th, td) { padding: 3px 12px 3px 0; text-align: left; font-weight: normal; font-variant-numeric: tabular-nums; }
+.recovery th { color: var(--dim); }
+.recovery td:last-child { width: 100%; }
+.recovery-steps { display: grid; gap: 4px; color: var(--dim); }
+.recovery-steps select { width: 100%; padding: 2px; color: var(--text); }
+.recovery-steps option { padding: 3px 6px; font-variant-numeric: tabular-nums; }
+/* Chrome gibt der gewählten Zeile mit !important eine eigene Schriftfarbe; die Füllfarbe geht vor */
+.recovery-steps option:checked { background: linear-gradient(var(--accent-2), var(--accent-2)); -webkit-text-fill-color: #fff; }
 .help-search { width: 100%; background: var(--sunk); border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 8px; }
 .help-cols { columns: 3 300px; column-gap: 22px; }
 .help-cols section { break-inside: avoid-column; margin-bottom: 12px; }

@@ -12,8 +12,8 @@ import { useUI } from './uiStore';
 const store = useProject.getState;
 const active = () => tabs.activeSequence(store().project).id;
 
-export const openSequence = (id: string) => store().view((d) => tabs.activate(d, id));
-export const closeSequence = (id = active()) => store().view((d) => tabs.closeSequence(d, id));
+export const openSequence = (id: string) => store().view('Sequenz geöffnet', (d) => tabs.activate(d, id));
+export const closeSequence = (id = active()) => store().view('Tab geschlossen', (d) => tabs.closeSequence(d, id));
 /** zum nächsten oder vorigen offenen Tab, reihum */
 export function cycleSequence(dir: 1 | -1): void {
   const open = tabs.sequencesOf(store().project).filter((s) => !s.closed);

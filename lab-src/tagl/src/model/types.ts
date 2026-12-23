@@ -396,6 +396,8 @@ export interface Sequence {
 /** Die Felder von `SequenceContent` gehören immer zur offenen Sequenz: Schnitt, Wiedergabe und Export kennen nur sie. */
 export interface Project extends SequenceContent {
   version: 1;
+  /** Kennung des Projekts; ältere Dateien erhalten beim Laden eine */
+  id?: string;
   name: string;
   /** Medien und LUTs gelten für alle Sequenzen */
   assets: Record<string, Asset>;

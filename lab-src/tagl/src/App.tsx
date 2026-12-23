@@ -24,6 +24,7 @@ import { ContextMenu } from './ui/ContextMenu';
 import { EditDialogs } from './ui/EditDialogs';
 import { Panel } from './ui/Panel';
 import { ProgramWindow } from './ui/ProgramWindow';
+import { RecoveryDialog } from './ui/RecoveryDialog';
 
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
@@ -108,6 +109,7 @@ export default function App() {
       <ProgramWindow />
       <Palette />
       <RelinkDialog />
+      <RecoveryDialog />
       <Toasts />
     </div>
   );

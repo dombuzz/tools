@@ -8,6 +8,7 @@ import { describeCodecs, exportHint, probeAudioSupport, type AudioSupport } from
 import { EXPORT_BACKENDS, QUALITY_LABELS, bitrateFor, defaultBackendId, resolveOutputSize, runExport, type ContainerFormat, type ExportStatus, type QualityPreset } from '../export';
 import { MOUSE_HELP } from '../store/shortcuts';
 import { commands } from '../store/commands';
+import { useRecovery } from '../store/crashJournal';
 import { keyLabel } from '../store/keys';
 import { Modal } from './EditDialogs';
 import { projectDuration } from '../model/ops';
@@ -63,9 +64,10 @@ export function RelinkDialog() {
   const assets = useProject((s) => s.project.assets);
   const dismissed = useUI((s) => s.relinkDismissed);
   const pending = useUI((s) => s.pendingHandleAccess);
+  const deciding = useRecovery((s) => s.offers.length > 0); // zuerst klären, welcher Stand gilt
   const inputRef = useRef<HTMLInputElement>(null);
   const missing = Object.values(assets).filter((a) => !isOnline(a.id));
-  if (missing.length === 0 || dismissed) return null;
+  if (missing.length === 0 || dismissed || deciding) return null;
   return (
     <Modal title="Medien verknüpfen" onClose={() => useUI.getState().set({ relinkDismissed: true })}>
       <p>Für folgende Medien fehlt die Datei. Wähle die Originaldateien aus (Zuordnung über Name und Grösse):</p>

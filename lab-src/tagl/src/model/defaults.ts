@@ -42,6 +42,7 @@ export function createProject(opts: { name?: string; width?: number; height?: nu
   const id = newId('seq');
   return {
     version: 1,
+    id: newId('prj'),
     name: opts.name ?? 'Unbenanntes Projekt',
     width: opts.width ?? 1920,
     height: opts.height ?? 1080,

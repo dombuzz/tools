@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useUI } from './uiStore';
 import { commands } from './commands';
 import { keyCandidates } from './keys';
+import { useRecovery } from './crashJournal';
 import { toggleProgramFullscreen } from './programWindow';
 
 /** Mausgesten für die Hilfe (die Tastenkürzel stehen im Befehlsregister) */
@@ -37,7 +38,7 @@ function isTyping(t: EventTarget | null) {
 }
 const modalOpen = () => {
   const u = useUI.getState();
-  return !!u.dialog || u.showExport || u.showHelp || u.showPalette;
+  return !!u.dialog || u.showExport || u.showHelp || u.showPalette || useRecovery.getState().offers.length > 0;
 };
 const HOLD_ONCE = new Set(['transport.toggle', 'transport.shuttleL', 'transport.shuttleJ', 'transport.shuttleK', 'transport.slowL', 'transport.slowJ', 'panel.maximize']);
 

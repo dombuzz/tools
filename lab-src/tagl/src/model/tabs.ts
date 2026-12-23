@@ -32,6 +32,22 @@ export const activeSequence = (p: Pick<Project, 'sequences' | 'activeSequenceId'
 export const titleOf = (p: Pick<Project, 'name' | 'sequences' | 'activeSequenceId'>): string => (sequencesOf(p).length > 1 ? `${p.name} - ${activeSequence(p).name}` : p.name);
 /** Clips aller Sequenzen */
 export const allClips = (p: Project): Clip[] => [p, ...sequencesOf(p).map((s) => s.content)].flatMap((c) => Object.values(c?.clips ?? {}));
+/** Noch nichts gemacht: kein Medium, kein Clip, keine zweite Sequenz */
+export const isBlank = (p: Project): boolean => !allClips(p).length && !Object.keys(p.assets).length && sequencesOf(p).length < 2;
+
+/** Projekt zum Ablegen: Jede Sequenz trägt ihren Inhalt in der Liste, auch die offene. Ein Tabwechsel ändert so nur eine Kennung. */
+export type Stowed = Omit<Project, keyof SequenceContent>;
+export function stow(p: Project): Stowed {
+  const rest: Partial<Project> = { ...p };
+  for (const k of KEYS) delete rest[k];
+  const now = activeSequence(p);
+  return { ...(rest as Stowed), sequences: sequencesOf(p).map((s) => (s === now ? { ...s, content: contentOf(p) } : s)) };
+}
+/** Umkehrung von `stow` */
+export function unstow(s: Stowed): Project {
+  const { content, ...now } = activeSequence(s);
+  return { ...s, ...content!, sequences: sequencesOf(s).map((x) => (x.id === now.id ? now : x)) };
+}
 
 /* ------------------------------------------------- Bearbeiten (Immer-Entwürfe) */
 

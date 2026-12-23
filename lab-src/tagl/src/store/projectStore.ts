@@ -36,11 +36,13 @@ interface ProjectState {
   past: Entry[];
   future: Entry[];
   dirty: boolean;
+  /** Was das Projekt zuletzt verändert hat (fürs Crash-Journal) */
+  did: string;
   coalesceKey: string | null;
   coalesceAt: number;
   commit: (label: string, recipe: (draft: Project) => void, opts?: { coalesce?: string; amend?: Project }) => boolean;
   /** Ansicht ändern (offene Sequenz, geschlossene Tabs): kein Undo-Schritt, keine ungespeicherte Änderung */
-  view: (recipe: (draft: Project) => void) => void;
+  view: (label: string, recipe: (draft: Project) => void) => void;
   /** Nächste Änderung beginnt einen eigenen Undo-Schritt, auch bei gleichem `coalesce` (z. B. «Zurücksetzen» nach Schieben) */
   breakCoalesce: () => void;
   undo: () => void;
@@ -58,6 +60,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
   past: [],
   future: [],
   dirty: false,
+  did: '',
   coalesceKey: null,
   coalesceAt: 0,
 
@@ -78,6 +81,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
       past: merge ? s.past : [...s.past.slice(-(MAX_HISTORY - 1)), { project: s.project, label, other: seqOf(next) }],
       future: [],
       dirty: true,
+      did: label,
       coalesceKey: opts?.coalesce ?? null,
       coalesceAt: now,
     });
@@ -85,11 +89,11 @@ export const useProject = create<ProjectState>()((set, get) => ({
     return true;
   },
 
-  view: (recipe) => {
+  view: (label, recipe) => {
     const s = get();
     const next = produce(s.project, recipe);
     if (next === s.project) return;
-    set({ project: next, coalesceKey: null });
+    set({ project: next, did: label, coalesceKey: null });
     pruneSelection(next);
   },
 
@@ -104,6 +108,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
       past: s.past.slice(0, -1),
       future: [...s.future, { project: opened(s.project, e.other), label: e.label, other: seqOf(e.project) }],
       dirty: true,
+      did: `Rückgängig: ${e.label}`,
       coalesceKey: null,
     });
     pruneSelection(e.project);
@@ -118,13 +123,14 @@ export const useProject = create<ProjectState>()((set, get) => ({
       future: s.future.slice(0, -1),
       past: [...s.past, { project: opened(s.project, e.other), label: e.label, other: seqOf(e.project) }],
       dirty: true,
+      did: `Wiederholen: ${e.label}`,
       coalesceKey: null,
     });
     pruneSelection(e.project);
   },
 
   replace: (project) => {
-    set({ project, past: [], future: [], dirty: false, coalesceKey: null });
+    set({ project, past: [], future: [], dirty: false, did: 'Projekt geöffnet', coalesceKey: null });
     pruneSelection(project);
   },
 

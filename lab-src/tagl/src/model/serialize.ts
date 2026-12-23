@@ -6,6 +6,7 @@ import { normalizeClipLook, normalizeLuts } from './color';
 import { normalizeSpeed } from './clipTime';
 import type { Project } from './types';
 import { DEFAULT_TRANSFORM } from './defaults';
+import { newId } from './ids';
 import { normalizeLowerThird } from './lowerThird';
 import { inEachSequence, normalizeSequences } from './tabs';
 import { pruneTransitions } from './transitions';
@@ -33,7 +34,9 @@ export function serializeProject(p: Project): string {
   return JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, savedAt: new Date().toISOString(), project: p }, null, 2);
 }
 
-export function parseProject(text: string): Project {
+export const parseProject = (text: string): Project => parseFile(text).project;
+/** Projektdatei lesen; `savedAt` = Zeitpunkt des Speicherns in ms (0 = unbekannt) */
+export function parseFile(text: string): { project: Project; savedAt: number } {
   let raw: any;
   try {
     raw = JSON.parse(text);
@@ -46,10 +49,11 @@ export function parseProject(text: string): Project {
   if (!p || !Array.isArray(p.tracks) || typeof p.clips !== 'object' || p.clips === null) throw new Error('Projektdatei ist beschädigt');
   p.assets ??= {};
   p.name ??= 'Projekt';
+  if (typeof p.id !== 'string' || !p.id) p.id = newId('prj');
   normalizeLuts(p);
   normalizeSequences(p);
   inEachSequence(p, normalizeContent);
-  return p;
+  return { project: p, savedAt: Date.parse(raw.savedAt) || 0 };
 }
 
 /** Inhalt der offenen Sequenz ergänzen und bereinigen (ältere Dateien kennen viele Felder nicht) */
