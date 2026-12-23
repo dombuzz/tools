@@ -25,7 +25,7 @@ button,input,select{font:inherit;color:inherit}
 h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance;outline:0!important}
 h2{font-size:1.05rem;margin:0}
 .sub{color:var(--muted);margin:0 0 22px;font-size:.9rem}
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);margin:0 -16px;padding:10px 16px}
+.bar{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--border);margin:0 -16px;padding:10px 16px}
 .bar .in{max-width:1160px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .btn{font-size:.85rem;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 14px;background:var(--card);cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover,.btn[aria-current]{color:var(--text);border-color:var(--accent)}
@@ -64,7 +64,7 @@ select{background:var(--mono);border:1px solid var(--border);border-radius:8px;p
 .v{margin-left:8px;font-weight:600;font-variant-numeric:tabular-nums}
 .v span{font-weight:400;font-size:.8rem;color:var(--muted)}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.g>.rest{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.g>.rest{border:1px solid var(--border);border-radius:14px;padding:18px}
 .g .r{margin:0 0 5px}
 .g .b{height:18px;padding:0;background:var(--soft)}
 .g .first .b{background:var(--bar)}
@@ -99,6 +99,9 @@ section.s p{margin:8px 0 0;max-width:80ch}
 .m .sum>*{font-weight:600}
 .m .grp th{padding-top:26px;font-weight:600;font-size:1rem}
 .empty{color:var(--muted);font-size:.95rem}
+/* Milchglas wie auf den übrigen Seiten (Variablen aus theme.js) */
+.bar,.g>.rest,.card,.panel,.m th:first-child{background-color:var(--glass,rgba(255,255,255,.045))!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-color:var(--glass-line,var(--border))!important}
+.bar{border-left:0;border-right:0;border-top:0;border-radius:0}
 @media(max-width:860px){.dd{position:static}.panel{left:16px;right:16px;top:58px;width:auto;max-width:420px}.g{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.r{grid-template-columns:116px minmax(0,1fr);gap:0 8px}.n,.g .n{font-size:.8rem}.t{padding-right:92px}.mehr{margin-left:124px}
 .m th:first-child{min-width:112px;width:112px;font-size:.8rem;padding-right:8px}.m th,.m td{min-width:168px}.card{padding:16px}}
