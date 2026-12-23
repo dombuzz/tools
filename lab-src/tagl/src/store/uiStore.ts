@@ -5,7 +5,10 @@ import type { EdgeRef } from '../model/sequence';
 /** Werkzeuge in der Reihenfolge und mit den Tasten von Premiere Pro (siehe TOOLS in store/tools.ts) */
 export type Tool =
   | 'select' | 'trackFwd' | 'trackBack' | 'ripple' | 'roll' | 'stretch' | 'razor' | 'slip' | 'slide' | 'pen' | 'hand' | 'zoom' | 'text';
-export type PanelId = 'bin' | 'source' | 'timeline' | 'program' | 'inspector' | 'mixer';
+/** Reiter, die sich den Platz links vom Programm teilen */
+export type SideTab = 'source' | 'mixer' | 'scopes';
+export type PanelId = 'bin' | 'timeline' | 'program' | 'inspector' | SideTab;
+export type ScopeId = 'wave' | 'parade' | 'vector';
 /** Trimmart eines gewählten Schnittpunkts: normal (Lücke bleibt), Ripple (Folgendes rückt mit), Rollen (beide Seiten) */
 export type TrimType = 'trim' | 'ripple' | 'roll';
 export interface Toast {
@@ -67,7 +70,10 @@ interface UIState {
   showExport: boolean;
   showHelp: boolean;
   showPalette: boolean;
-  showMixer: boolean;
+  /** sichtbarer Reiter links vom Programm */
+  side: SideTab;
+  /** aufgeklappte Video-Scopes, mindestens einer */
+  scopes: ScopeId[];
   /** zählt hoch, wenn das Suchfeld der Medien den Fokus bekommen soll */
   findMedia: number;
   /** Medium, das im Media-Bin gezeigt werden soll */
@@ -90,6 +96,7 @@ interface UIState {
   setZoom: (ppf: number) => void;
   toggleSnapping: () => void;
   toggleLinkSel: () => void;
+  toggleScope: (id: ScopeId) => void;
   setTimelineH: (h: number) => void;
   toast: (text: string, kind?: Toast['kind']) => void;
   set: (p: Partial<UIState>) => void;
@@ -107,13 +114,15 @@ export const setSelectionExpander = (f: typeof expander) => void (expander = f);
 
 /* Bedien-Einstellungen, die einen Neustart überdauern (nur dieser Browser) */
 const PREF_KEY = 'tagl-ui';
-const PREFS = ['snapping', 'linkSel', 'heightV', 'heightA', 'safeMargins', 'timelineH'] as const;
+const PREFS = ['snapping', 'linkSel', 'heightV', 'heightA', 'safeMargins', 'timelineH', 'scopes'] as const;
 function loadPrefs(): Partial<UIState> {
   try {
     const raw = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
     const out: Record<string, unknown> = {};
     for (const k of ['snapping', 'linkSel', 'safeMargins']) if (typeof raw[k] === 'boolean') out[k] = raw[k];
     for (const k of ['heightV', 'heightA']) if (typeof raw[k] === 'number') out[k] = Math.max(TRACK_H_MIN, Math.min(TRACK_H_MAX, raw[k]));
+    const scopes = (['wave', 'parade', 'vector'] as const).filter((k) => Array.isArray(raw.scopes) && raw.scopes.includes(k));
+    if (scopes.length) out.scopes = scopes;
     if (typeof raw.timelineH === 'number') out.timelineH = Math.max(180, Math.min(1200, raw.timelineH));
     return out as Partial<UIState>;
   } catch {
@@ -145,7 +154,8 @@ export const useUI = create<UIState>()((set, get) => ({
   showExport: false,
   showHelp: false,
   showPalette: false,
-  showMixer: false,
+  side: 'source',
+  scopes: ['wave', 'parade', 'vector'],
   findMedia: 0,
   revealAsset: null,
   tcEntry: null,
@@ -175,13 +185,18 @@ export const useUI = create<UIState>()((set, get) => ({
   },
   setTool: (tool) => set({ tool }),
   setFocus: (focus) => {
-    // Quellmonitor und Audio-Mixer teilen sich einen Platz (Reiter): aktiv = sichtbar
-    const showMixer = focus === 'mixer' ? true : focus === 'source' ? false : get().showMixer;
-    if (get().focus !== focus || get().showMixer !== showMixer) set({ focus, showMixer });
+    // Quelle, Audio-Mixer und Scopes teilen sich einen Platz (Reiter): aktiv = sichtbar
+    const side = focus === 'source' || focus === 'mixer' || focus === 'scopes' ? focus : get().side;
+    if (get().focus !== focus || get().side !== side) set({ focus, side });
   },
   setZoom: (ppf) => set({ pxPerFrame: Math.min(MAX_PPF, Math.max(MIN_PPF, ppf)) }),
   toggleSnapping: () => set({ snapping: !get().snapping }),
   toggleLinkSel: () => set({ linkSel: !get().linkSel }),
+  toggleScope: (id) => {
+    const has = get().scopes;
+    const next = (['wave', 'parade', 'vector'] as const).filter((k) => has.includes(k) !== (k === id));
+    if (next.length) set({ scopes: next });
+  },
   setTimelineH: (h) => set({ timelineH: Math.round(h) }),
   toast: (text, kind = 'info') => {
     const id = toastId++;

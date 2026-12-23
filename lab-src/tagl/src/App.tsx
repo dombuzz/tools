@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { engine } from './engine/playback';
 import { useProject } from './store/projectStore';
-import { useUI } from './store/uiStore';
+import { useUI, type SideTab } from './store/uiStore';
 import { autoRelink, importPicked } from './store/actions';
 import { filesFromDrop } from './engine/fileHandles';
 import { useShortcuts } from './store/shortcuts';
@@ -12,6 +12,7 @@ import { SourceViewer } from './ui/SourceViewer';
 import { useSourceViewer } from './store/sourceViewerStore';
 import { Inspector } from './ui/Inspector';
 import { Mixer } from './ui/Mixer';
+import { Scopes } from './ui/Scopes';
 import { Timeline } from './ui/timeline/Timeline';
 import { ExportDialog, HelpDialog, RelinkDialog } from './ui/Dialogs';
 import { Palette } from './ui/Palette';
@@ -24,7 +25,7 @@ import { ProgramWindow } from './ui/ProgramWindow';
 
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
-  const showMixer = useUI((s) => s.showMixer);
+  const side = useUI((s) => s.side);
   const name = useProject((s) => s.project.name);
   const activeId = useSourceViewer((s) => s.activeAssetId);
   const source = useProject((s) => (activeId ? s.project.assets[activeId]?.name : undefined));
@@ -68,19 +69,26 @@ export default function App() {
     window.addEventListener('pointerup', up);
   };
 
+  /** Reiter links vom Programm; ein Klick auf den offenen Mixer oder die offenen Scopes klappt sie ein (zurück zur Quelle) */
+  const tab = (id: SideTab, label: ReactNode) => (
+    <button role="tab" aria-selected={side === id} className={side === id ? 'on' : ''} title={side === id && id !== 'source' ? 'Einklappen: zurück zur Quelle' : undefined} onClick={(e) => e.detail < 2 && useUI.getState().setFocus(side === id ? 'source' : id)}>{label}</button>
+  );
+
   return (
     <div className="app" style={{ gridTemplateRows: `44px minmax(0, 1fr) 6px ${timelineH}px` }}>
       <Topbar />
       <div className="workspace">
         <MediaBin />
         <div className="monitor">
-          <Panel id={showMixer ? 'mixer' : 'source'} className="monitor-col">
+          <Panel id={side} className="monitor-col">
             <div className="monitor-title mon-tabs" role="tablist">
-              <button role="tab" aria-selected={!showMixer} className={showMixer ? '' : 'on'} onClick={() => useUI.getState().setFocus('source')}>Quelle{source ? <span>: {source}</span> : null}</button>
-              <button role="tab" aria-selected={showMixer} className={showMixer ? 'on' : ''} onClick={() => useUI.getState().setFocus('mixer')}>Audio-Mixer</button>
+              {tab('source', <>Quelle{source ? <span>: {source}</span> : null}</>)}
+              {tab('mixer', 'Audio-Mixer')}
+              {tab('scopes', 'Scopes')}
             </div>
-            <div className={`mon-fill${showMixer ? ' off' : ''}`}><SourceViewer /></div>
-            {showMixer && <Mixer />}
+            <div className={`mon-fill${side === 'source' ? '' : ' off'}`}><SourceViewer /></div>
+            {side === 'mixer' && <Mixer />}
+            {side === 'scopes' && <Scopes />}
           </Panel>
           <Panel id="program" className="monitor-col">
             <div className="monitor-title">Programm<span>: {name}</span></div>

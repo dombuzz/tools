@@ -183,7 +183,7 @@ export function Preview() {
       }
       items.push({ label: 'Zentrieren', run: () => setTransform(clip.id, { x: 0, y: 0 }) }, cmd('clip.resetAttributes'), SEP);
     }
-    items.push(cmd('project.exportFrame'), { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, SEP, cmd('panel.maximize'), cmd('view.fullscreen'), { ...cmd('view.programWindow', 'In eigenem Fenster zeigen'), checked: !!useProgramWindow.getState().win });
+    items.push(cmd('project.exportFrame'), { ...cmd('ui.scopes', 'Video-Scopes'), checked: useUI.getState().side === 'scopes' }, { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, SEP, cmd('panel.maximize'), cmd('view.fullscreen'), { ...cmd('view.programWindow', 'In eigenem Fenster zeigen'), checked: !!useProgramWindow.getState().win });
     useUI.setState({ menu: { x: e.clientX, y: e.clientY, items } });
   };
 

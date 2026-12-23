@@ -25,7 +25,7 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 | Ordner | Inhalt |
 |---|---|
 | `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `interchange.ts` · `serialize.ts` |
-| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `mediaRegistry.ts`, `waveform.ts` |
+| `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
 | `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
 | `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
@@ -128,6 +128,13 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 * Es wird nicht doppelt gerechnet: die Engine kopiert das fertige Programmbild in jeden `Mirror`. Die Vorschau rechnet dafür in der Auflösung, die das grösste Fenster braucht.
 * Ist das Hauptfenster minimiert oder ein anderer Tab offen, hält der Browser dort Bildtakt und Videodekodierung an. Dann übernimmt das eigene Fenster beides (`engine.setHost`, `mediaPool.setDocument`), das Bild läuft weiter.
 
+## Video-Scopes
+
+* Reiter «Scopes» links vom Programm: Luma-Waveform, RGB-Parade, Vektorskop, jede Anzeige einzeln ein- und ausklappbar (Auswahl wird gemerkt). Neben der Waveform steht der Anteil der Bildpunkte am unteren und oberen Anschlag.
+* `engine/scopes.ts` ist rein: `ImageData` → Häufigkeiten (`lumaWaveform`, `rgbParade`, `vectorscope`, `histogram`) → Leuchtspur als RGBA (`traceColumns`, `traceVector`). Luma und Chroma nach Rec. 709, 0–255 = 0–100 %. Tests mit Schwarz, Weiss, Rot, Grün, Blau in `engine/__tests__/scopes.test.ts`.
+* `ui/Scopes.tsx` hängt sich als `Mirror` an die Engine und misst einen Abzug des fertigen Programmbilds mit höchstens 320 px Kantenlänge (ohne Glättung, also echte Bildpunkte). `renderFrame` bleibt unberührt. Ist der Reiter zu, ein anderes Bedienfeld maximiert oder der Tab verdeckt, wird nichts gerechnet; während Wiedergabe und Scrubben höchstens alle 60 ms.
+* Grenze: gemessen wird das 8-Bit-Bild. Was die Kamera über 100 % aufgezeichnet hat, hat der Browser schon abgeschnitten.
+
 ## Lower-Third-Editor mit eigenen Vorlagen
 
 * Schema in `model/types.ts` (`LowerThirdContent`): Inhalt (Hauptzeile, Unterzeile, Label), Stil (Farben, Deckkraft, Schrift, Grösse, Gewicht, Zeilenhöhe, Innenabstand, Eckenradius, Ausrichtung) und Animation (`none|fade|slideLeft|slideUp|wipe|pop`, eigene Ein-/Aus-Dauer in Frames). `model/lowerThird.ts` ist rein: `normalizeLowerThird` (Defaults/Klemmung, ältere `.nle.json` laden unverändert), `lowerThirdProgress`/`lowerThirdAnimState` (Frame → Position/Deckkraft, Easing aus `model/keyframes.ts` über `applyEase`), `applyStyle` («Vorlage anwenden» behält die Texte) und Vorlagenliste (anlegen, umbenennen, duplizieren, löschen, (de)serialisieren).
@@ -136,7 +143,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 
 ## Quellmonitor
 
-* Steht links neben dem Programm; Doppelklick auf ein Medium oder einen Timeline-Clip öffnet ihn. Zweiter Reiter an derselben Stelle: Audio-Mixer.
+* Steht links neben dem Programm; Doppelklick auf ein Medium oder einen Timeline-Clip öffnet ihn. Weitere Reiter an derselben Stelle: Audio-Mixer (Umschalt+6) und Scopes (Umschalt+7); ein Klick auf den offenen Reiter klappt ihn ein.
 * Zustand in `store/sourceViewerStore.ts` (Medium, Frame, In/Out, Markierungen je Medium), bewusst ausserhalb des `projectStore`: In/Out in der Quelle erzeugen keine Undo-Schritte.
 * `engine/sourcePlayer.ts`: eigenes `<video>`, gebündelte Seeks; Wiedergabe in Quelle und Timeline schliessen sich aus. Dieselben Tasten wirken auf den Monitor, der aktiv ist (blauer Rahmen).
 * Bild in die Timeline ziehen, oder über die Symbole nur Video bzw. nur Audio.

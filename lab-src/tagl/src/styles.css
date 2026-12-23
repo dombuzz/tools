@@ -328,6 +328,24 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .mixer-strips { align-items: flex-start; overflow: auto; }
 .strip.master { position: sticky; right: 0; z-index: 1; }
 
+/* ------------------------------------------------------------------ Scopes */
+.scopes { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--stage); container-type: size; }
+.scopes-head { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.scopes-grid { flex: 1; min-height: 0; display: grid; gap: 10px 12px; padding: 8px 12px 10px; grid-auto-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+.scopes-grid.n3 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.scopes-grid.n3 .scope-parade { grid-column: 1 / -1; }
+.scope { margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
+.scope figcaption { flex: none; display: flex; gap: 10px; justify-content: space-between; font-size: 11px; line-height: 14px; color: #a9b1c6; white-space: nowrap; overflow: hidden; }
+.scope-limits { font: 10px/14px var(--mono); color: #d8ddeb; overflow: hidden; text-overflow: ellipsis; }
+.scope-plot { position: relative; flex: 1; min-height: 0; }
+.scope-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* breit und niedrig: nebeneinander statt untereinander */
+@container (min-aspect-ratio: 7/4) {
+  .scopes-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scopes-grid.n3 { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 2fr); }
+  .scopes-grid.n3 .scope-parade { grid-column: 2; grid-row: 1; }
+}
+
 /* ------------------------------------------------------------ Einblender-Panel */
 .lt-tabs { display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .lt-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 8px; color: var(--dim); cursor: pointer; font-size: 12px; }
@@ -346,7 +364,7 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .mon-tabs { display: flex; gap: 14px; padding: 0 10px; }
 .mon-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 5px 0 3px; cursor: pointer; color: var(--dim); font-size: 11px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mon-tabs button.on { border-bottom-color: var(--accent); }
-.mon-tabs button:last-child { flex: none; }
+.mon-tabs button:not(:first-child) { flex: none; }
 .mon-tabs button:not(.on) span { color: inherit; }
 .mon-fill { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .mon-fill.off { display: none; }

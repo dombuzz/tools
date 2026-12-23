@@ -20,7 +20,7 @@ function history(e: React.MouseEvent, dir: 'past' | 'future') {
 export function Topbar() {
   const project = useProject((s) => s.project);
   const dirty = useProject((s) => s.dirty);
-  const showMixer = useUI((s) => s.showMixer);
+  const showMixer = useUI((s) => s.side === 'mixer');
   const undoLabel = useProject((s) => s.past[s.past.length - 1]?.label);
   const redoLabel = useProject((s) => s.future[s.future.length - 1]?.label);
   const hasClips = Object.keys(project.clips).length > 0;

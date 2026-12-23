@@ -213,7 +213,8 @@ reg({ id: 'panel.source', label: 'Quellmonitor', group: 'Fenster', key: 'Umschal
 reg({ id: 'panel.timeline', label: 'Timeline', group: 'Fenster', key: 'Umschalt+3', run: panel('timeline') });
 reg({ id: 'panel.program', label: 'Programmmonitor', group: 'Fenster', key: 'Umschalt+4', run: panel('program') });
 reg({ id: 'panel.inspector', label: 'Inspector', group: 'Fenster', key: 'Umschalt+5', run: panel('inspector') });
-reg({ id: 'ui.mixer', label: 'Audio-Mixer (nochmals: Quellmonitor)', group: 'Fenster', key: 'Umschalt+6', run: () => UI().setFocus(UI().showMixer ? 'source' : 'mixer') });
+reg({ id: 'ui.mixer', label: 'Audio-Mixer (nochmals: Quellmonitor)', group: 'Fenster', key: 'Umschalt+6', run: () => UI().setFocus(UI().side === 'mixer' ? 'source' : 'mixer') });
+reg({ id: 'ui.scopes', label: 'Video-Scopes (nochmals: Quellmonitor)', group: 'Fenster', key: 'Umschalt+7', run: () => UI().setFocus(UI().side === 'scopes' ? 'source' : 'scopes') });
 reg({
   id: 'panel.maximize', label: 'Aktives Bedienfeld maximieren/zurück', group: 'Fenster', key: '`', alias: ['ü', 'Umschalt+`'],
   run: () => {
