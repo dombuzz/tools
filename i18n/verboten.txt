@@ -41,3 +41,4 @@ Spargnim ;; Range ;; Spanne von … bis … 29.11.2026
 \bStato\b ;; Stadi ;; 1.12.2026
 \bobliquas\b ;; a travers ;; 8.12.2026
 Nagins? [^.<]{0,30} chattads? ;; Chattà nagins … ;; «Nichts gefunden»
+[Dd]ubel clic ;; clic dubel ;; Doppelklick (23.12.2026)
