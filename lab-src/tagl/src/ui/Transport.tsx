@@ -1,6 +1,7 @@
 import { engine } from '../engine/playback';
 import { useTransport } from '../store/transportStore';
 import { useProject } from '../store/projectStore';
+import { useProgramWindow } from '../store/programWindow';
 import { useUI } from '../store/uiStore';
 import { framesToTimecode } from '../model/timecode';
 import { projectDuration } from '../model/ops';
@@ -55,6 +56,7 @@ export function Transport() {
   const vol = useTransport((s) => s.masterVolume);
   const safe = useUI((s) => s.safeMargins);
   const zoom = useUI((s) => s.monitorZoom);
+  const external = useProgramWindow((s) => !!s.win);
   const fps = useProject((s) => s.project.fps);
   const duration = useProject((s) => projectDuration(s.project));
   const marked = useProject((s) => {
@@ -72,8 +74,9 @@ export function Transport() {
             {ZOOMS.map((z) => <option key={z} value={z}>{z ? `${z * 100} %` : 'Einpassen'}</option>)}
           </select>
           <CmdButton id="transport.loop" icon="loop" on={loop} title="Schleife (zwischen In und Out, wenn der Playhead darin läuft)" />
-          <CmdButton id="view.safeMargins" icon="safe" on={safe} />
-          <CmdButton id="view.fullscreen" icon="fit" />
+          <CmdButton id="view.safeMargins" opt icon="safe" on={safe} />
+          <CmdButton id="view.fullscreen" icon="fit" title={external ? 'Eigenes Programmfenster im Vollbild' : undefined} />
+          <CmdButton id="view.programWindow" icon="popout" on={external} title={external ? 'Eigenes Programmfenster schliessen' : 'Programm zusätzlich in einem eigenen Fenster öffnen, z. B. auf dem zweiten Monitor'} />
           <button className="icon-btn" aria-pressed={vol === 0} title="Abhören stumm schalten (wirkt nicht auf den Export)" onClick={() => {
             const t = useTransport.getState();
             if (vol > 0) lastVol = vol;

@@ -10,7 +10,7 @@ import { assetDurationFrames } from '../model/ops';
 import { engine } from './playback';
 import { getRuntime } from './mediaRegistry';
 
-const SEEK_TIMEOUT_MS = 400;
+const SEEK_TIMEOUT_MS = 1500;
 export const SOURCE_RATES = [1, 2, 4];
 
 class SourcePlayer {
@@ -178,6 +178,9 @@ class SourcePlayer {
     this.play(sign * next);
   }
 
+  /** Position der Rückwärts-Wiedergabe in Frames */
+  private pos = 0;
+
   private loop = (now: number) => {
     const st = useSourceViewer.getState();
     const el = this.el;
@@ -195,7 +198,9 @@ class SourcePlayer {
       }
       if (el.ended || f >= total - 1) return this.pause();
     } else {
-      const f = st.currentFrame + (-dt / 1000) * this.fps * Math.abs(st.rate);
+      // Mit Nachkommastellen weiterzählen: pro Bildtakt vergeht oft weniger als ein halber Frame
+      if (Math.round(this.pos) !== st.currentFrame) this.pos = st.currentFrame;
+      const f = (this.pos -= (dt / 1000) * this.fps * Math.abs(st.rate));
       this.seekFrame(Math.round(f));
       if (f <= 0) return this.pause();
     }

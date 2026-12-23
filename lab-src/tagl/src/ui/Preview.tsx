@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { engine, useBounds } from '../engine/playback';
 import type { LayerBounds } from '../engine/compositor';
 import { useProject } from '../store/projectStore';
+import { useProgramWindow } from '../store/programWindow';
 import { useUI, type MenuItem } from '../store/uiStore';
 import { useTransport } from '../store/transportStore';
 import { setTransform } from '../store/actions';
@@ -182,7 +183,7 @@ export function Preview() {
       }
       items.push({ label: 'Zentrieren', run: () => setTransform(clip.id, { x: 0, y: 0 }) }, cmd('clip.resetAttributes'), SEP);
     }
-    items.push(cmd('project.exportFrame'), { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, SEP, cmd('panel.maximize'), cmd('view.fullscreen'));
+    items.push(cmd('project.exportFrame'), { ...cmd('view.safeMargins', 'Sichere Ränder'), checked: safe }, { ...cmd('transport.scrubAudio', 'Ton beim Scrubben'), checked: useTransport.getState().scrubAudio }, SEP, cmd('panel.maximize'), cmd('view.fullscreen'), { ...cmd('view.programWindow', 'In eigenem Fenster zeigen'), checked: !!useProgramWindow.getState().win });
     useUI.setState({ menu: { x: e.clientX, y: e.clientY, items } });
   };
 

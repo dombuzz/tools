@@ -27,7 +27,7 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 | `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `interchange.ts` · `serialize.ts` |
 | `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
-| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `persistence.ts` (Autosave) |
+| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
 | `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
 | `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `menus.ts` |
 
@@ -99,7 +99,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - Out ist intern exklusiv gespeichert, die Anzeige ist wie in Premiere (der Frame am Out gehört dazu).
 - Clip-Pegel bis +15 dB, Tempo 10–1000 %.
 - Ziffern tippen + Enter springt zum Timecode (1205 = 12 s 5 Frames); `+`/`−` vom Ziffernblock versetzt den Playhead bzw. die gewählten Clips oder den gewählten Schnittpunkt. `[` `]` ändern den Clip-Pegel um 1 dB, `{` `}` um 6 dB.
-- Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
+- Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü), zusätzlich in einem eigenen Fenster (Strg+Umschalt+Ü, siehe unten). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
 
 **Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Lumetri-Scopes, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
 
@@ -114,10 +114,19 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - **Auswertung**: `evaluate.ts` liefert im Überblendfenster zwei Ebenen derselben Spur (unten deckend, oben mit Fortschritt p) – der Compositor
   muss dafür nichts wissen. Ebenen von Partnern ausserhalb ihres Clips tragen `hold`.
 - **Dip über Schwarz** wirkt über die Deckkraft; liegt auf tieferen Spuren Material, scheint es durch (kein eigener Schwarz-Layer).
-- **Scrubbing** (`engine/playback.ts`): Seeks sind gebündelt – pro Element läuft höchstens ein Seek; bei `seeked` wird mit dem aktuellsten Ziel
-  neu gerendert (Timeout 180 ms gegen hängende Seeks). Ton beim Scrubben stumm, optional kurze Schnipsel («Scrub-Ton»).
+- **Scrubbing** (`engine/playback.ts`): pro Element läuft höchstens ein Sprung (Seek), und er wird abgewartet – ersetzte Sprünge kämen bei
+  langsamen Dateien nie an. Bei `seeked` wird zuerst das angekommene Bild gezeichnet, dann geht es zum aktuellsten Ziel (`still`, `jumps`):
+  Ab dem Sprung liefert das Element kein Bild mehr. Fehlt ein Bild, bleibt das bisherige stehen statt schwarz zu blitzen (`waitFor`, höchstens 4 s),
+  auch am Schnitt während der Wiedergabe. Ton beim Scrubben stumm, optional kurze Schnipsel («Scrub-Ton»).
 - **Shuttle**: `J/K/L`, mehrfach = 1× → 2× → 4×, `Umschalt+J/L` Zeitlupe, K halten + J/L = Einzelbild. Rückwärts wird das Bild per
-  Seek nachgeführt, ohne Ton; ab 4× ebenfalls stumm.
+  Seek nachgeführt (so viele Bilder, wie der Browser schafft; bei seltenen Schlüsselbildern wenige), ohne Ton; ab 4× ebenfalls stumm.
+
+## Programm in eigenem Fenster (zweiter Monitor)
+
+* Knopf mit dem Pfeil unter dem Programm, Rechtsklick im Bild oder Strg+Umschalt+Ü. Vollbild: F, Doppelklick oder der Vollbild-Knopf im Hauptfenster (gibt den Klick per Capability Delegation weiter; der Browser verlangt für jedes Vollbild eine Nutzeraktion). Die Tasten des Hauptfensters gelten auch dort (`bindShortcuts(win)`), nur F und die Ziffern nicht.
+* `store/programWindow.ts` öffnet, platziert und merkt sich den Ort (`choosePlace`, getestet), `ui/ProgramWindow.tsx` füllt das Fenster über ein React-Portal. Auf den anderen Monitor kommt es von selbst, wenn der Browser die Window Management API hat (Chrome, Edge) und die Rückfrage dazu erlaubt wurde; sonst zieht man es von Hand hinüber.
+* Es wird nicht doppelt gerechnet: die Engine kopiert das fertige Programmbild in jeden `Mirror`. Die Vorschau rechnet dafür in der Auflösung, die das grösste Fenster braucht.
+* Ist das Hauptfenster minimiert oder ein anderer Tab offen, hält der Browser dort Bildtakt und Videodekodierung an. Dann übernimmt das eigene Fenster beides (`engine.setHost`, `mediaPool.setDocument`), das Bild läuft weiter.
 
 ## Lower-Third-Editor mit eigenen Vorlagen
 

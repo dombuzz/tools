@@ -77,6 +77,7 @@ export const mediaRecorderBackend: ExportBackend = {
     } finally {
       if (rec.state !== 'inactive') rec.stop();
       await stopped;
+      engine.endCapture();
       audioGraph.setMonitor(true);
       if (wasLoop) useTransport.getState().toggleLoop();
     }

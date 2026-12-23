@@ -111,8 +111,14 @@ class AudioGraph {
 export const audioGraph = new AudioGraph();
 
 export interface PoolItem {
-  /** Zeitpunkt (performance.now) der letzten angeforderten Seek-Operation – für Coalescing */
-  seekAt?: number;
+  /** Zeitpunkt (performance.now) des letzten angeforderten Sprungs */
+  seekAt: number;
+  /** Dauer des letzten abgeschlossenen Sprungs (ms) */
+  seekMs: number;
+  /** Seit dem letzten Sprung ist dessen Bild da (und der Clip wurde seither durchgehend gebraucht) */
+  landed: boolean;
+  /** Zeitpunkt des letzten Starts */
+  playAt: number;
   /** Timer, der den Scrub-Tonschnipsel wieder anhält */
   burstTimer?: number;
   clipId: string;
@@ -135,6 +141,11 @@ const MAX_ELEMENTS = 14;
 
 class MediaPool {
   private items = new Map<string, PoolItem>();
+  /** Dokument, dem die Videoelemente gehören: Browser dekodieren nur für sichtbare Seiten (siehe `PlaybackEngine.setHost`) */
+  private doc = globalThis.document;
+  setDocument(doc: Document) {
+    this.doc = doc;
+  }
   onChange: () => void = () => {};
 
   get(clipId: string): PoolItem | undefined {
@@ -148,7 +159,8 @@ class MediaPool {
   acquire(clipId: string, assetId: string, initialTime = 0, trackId?: string, use: 'picture' | 'both' | 'sound' = 'picture'): PoolItem | null {
     const rt = getRuntime(assetId);
     const existing = this.items.get(clipId);
-    if (existing && existing.assetId === assetId && existing.url === rt?.url && existing.sound === (use !== 'picture')) {
+    const same = !!existing && existing.assetId === assetId && existing.url === rt?.url && existing.sound === (use !== 'picture');
+    if (existing && same && (existing.sound || existing.el.ownerDocument === this.doc)) {
       existing.usedAt = performance.now();
       if (trackId) this.route(existing, trackId);
       return existing;
@@ -157,7 +169,7 @@ class MediaPool {
     if (!rt) return null;
 
     // <audio> spielt auch Videodateien ab, ohne deren Bild zu dekodieren
-    const el = document.createElement(use === 'sound' ? 'audio' : 'video') as HTMLVideoElement;
+    const el = (use === 'picture' ? this.doc : document).createElement(use === 'sound' ? 'audio' : 'video') as HTMLVideoElement;
     el.muted = use === 'picture';
     el.preservesPitch = false; // Tonhöhe folgt dem Tempo – wie im Export (playbackRate des AudioBufferSource)
     el.preload = 'auto';
@@ -165,7 +177,11 @@ class MediaPool {
     el.src = rt.url;
     el.currentTime = initialTime;
     const notify = () => this.onChange();
-    el.addEventListener('seeked', notify);
+    el.addEventListener('seeked', () => {
+      item.seekMs = performance.now() - item.seekAt;
+      item.landed = true;
+      notify();
+    });
     el.addEventListener('loadeddata', notify);
 
     let gain: GainNode | null = null;
@@ -179,7 +195,8 @@ class MediaPool {
     } catch {
       /* Fallback: el.volume */
     }
-    const item: PoolItem = { clipId, assetId, url: rt.url, sound: use !== 'picture', el, gain, source, channel: null, usedAt: performance.now() };
+    const now = performance.now();
+    const item: PoolItem = { clipId, assetId, url: rt.url, sound: use !== 'picture', el, gain, source, channel: null, usedAt: now, seekAt: now, seekMs: 0, landed: false, playAt: 0 };
     this.items.set(clipId, item);
     this.route(item, trackId);
     this.trim();
@@ -218,6 +235,7 @@ class MediaPool {
   dispose(clipId: string) {
     const it = this.items.get(clipId);
     if (!it) return;
+    // Dekoder und Datei freigeben
     it.el.pause();
     it.el.removeAttribute('src');
     it.el.load();
@@ -228,6 +246,11 @@ class MediaPool {
       /* bereits getrennt */
     }
     this.items.delete(clipId);
+  }
+
+  /** Angekommene Zwischenbilder gelten nicht mehr (neue Bewegung beginnt) */
+  unland() {
+    for (const it of this.items.values()) it.landed = false;
   }
 
   pauseAll() {

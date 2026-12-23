@@ -17,7 +17,7 @@ import { rangeOf } from '../model/markers';
 import { headFrames } from '../model/transitions';
 import { evaluateFrame, type FrameState } from './evaluate';
 import { renderFrame, type LayerBounds, type MediaAccess } from './compositor';
-import { audioGraph, mediaPool } from './audio';
+import { audioGraph, mediaPool, type PoolItem } from './audio';
 import { audioPlayer } from './audioPlayer';
 import { audioReader, readRange } from './audioSources';
 import { MasterClock, frameAt, type ClockSample } from './clock';
@@ -45,12 +45,27 @@ const DRIFT_SOUND = 0.2;
 const LEAD = 0.05;
 /** Ist der Ton am Playhead noch nicht vorgeladen, wartet der Start höchstens so lange (ms) */
 const CUE_WAIT_MS = 400;
-/** Solange ein Seek läuft, wird kein neues angefordert – ausser er hängt länger als dies (ms). */
-const SEEK_TIMEOUT_MS = 180;
+/** Ein laufender Sprung wird abgewartet, auch wenn das Ziel inzwischen ein anderes ist – ausser er hängt länger als dies (ms). */
+const SEEK_TIMEOUT_MS = 1500;
+/** Fehlt ein Videobild, bleibt das bisherige Programmbild höchstens so lange stehen (ms) */
+const HOLD_MS = 4000;
+/** So lange darf ein eben gestartetes Element im Rückstand sein, bevor es springt: aufholen geht schneller (ms) */
+const START_MS = 700;
 /** So lange läuft ein Scrub-Tonschnipsel nach der letzten Playhead-Bewegung weiter (ms). */
 const SCRUB_BURST_MS = 90;
 /** Mehr als dies (Faktor) wird nicht mehr hörbar abgespielt (Pitch-Matsch). */
 const MAX_AUDIBLE_RATE = 2;
+
+/** Was vom gesuchten Videobild da ist: genau dieses · ein eben angekommenes auf dem Weg dorthin · keines (bisheriges stehen lassen) */
+type Shown = 'exact' | 'near' | 'missing';
+const worse = (a: Shown, b: Shown): Shown => (a === 'missing' || b === 'missing' ? 'missing' : a === 'near' ? a : b);
+
+/** Weitere Anzeige des Programmbilds: bekommt nach jedem Zeichnen das fertige Canvas */
+export interface Mirror {
+  /** benötigte Bildbreite in Gerätepixeln */
+  width: () => number;
+  draw: (src: HTMLCanvasElement) => void;
+}
 
 export class PlaybackEngine {
   /** Inhaltsbasierter Vorschau-Cache: Stillstand/Scrubben über bereits gesehene Frames zeigt sofort das fertige Bild. */
@@ -65,7 +80,8 @@ export class PlaybackEngine {
   private clock = new MasterClock();
   private startFrame = 0;
   private boundsKey = '';
-  private pendingSince = 0;
+  private missingSince = 0;
+  private missingFrame = -1;
   private initialized = false;
 
   get playing() {
@@ -142,7 +158,7 @@ export class PlaybackEngine {
     this.rebase(f);
     if (!this.playing) {
       useTransport.getState().setPlaying(true);
-      this.raf = requestAnimationFrame(this.loop);
+      this.raf = this.host.requestAnimationFrame(this.loop);
     }
   }
 
@@ -219,7 +235,7 @@ export class PlaybackEngine {
     this.stopAt = null;
     this.returnTo = null;
     if (!this.playing) return;
-    cancelAnimationFrame(this.raf);
+    this.host.cancelAnimationFrame(this.raf);
     useTransport.getState().setPlaying(false);
     audioPlayer.stop();
     this.held = null;
@@ -292,7 +308,7 @@ export class PlaybackEngine {
     const before = useTransport.getState().frame;
     if (this.held) this.release();
     if (this.held) {
-      this.raf = requestAnimationFrame(this.loop);
+      this.raf = this.host.requestAnimationFrame(this.loop);
       return;
     }
     let frame = frameAt(this.startFrame, this.clock.tick(this.sample()), p.fps, rate);
@@ -326,7 +342,7 @@ export class PlaybackEngine {
     if (frame !== useTransport.getState().frame) useTransport.getState().setFrame(frame);
     audioPlayer.tick(frame);
     this.renderNow();
-    this.raf = requestAnimationFrame(this.loop);
+    this.raf = this.host.requestAnimationFrame(this.loop);
   };
 
   /* ------------------------------------------------------------ Rendering */
@@ -334,7 +350,7 @@ export class PlaybackEngine {
   requestRender() {
     if (this.queued || this.playing) return;
     this.queued = true;
-    requestAnimationFrame(() => {
+    this.host.requestAnimationFrame(() => {
       this.queued = false;
       this.renderNow();
     });
@@ -359,7 +375,6 @@ export class PlaybackEngine {
   /* ------------------------------------------------------- Trimm-Ansicht */
 
   private peek: { project: Project; frames: number[] } | null = null;
-  private peekSince = 0;
   private scratch: HTMLCanvasElement | null = null;
 
   /**
@@ -369,10 +384,39 @@ export class PlaybackEngine {
   setPeek(p: { project: Project; frames: number[] } | null) {
     if (!p && !this.peek) return;
     if (this.playing) return;
+    if (!this.peek) mediaPool.unland();
     this.peek = p;
-    if (!p) this.peekSince = 0;
     this.requestRender();
   }
+
+  /**
+   * Fenster, das Bildtakt und Videoelemente stellt: das Hauptfenster. Ist es verdeckt (minimiert, anderer Tab), hält der Browser
+   * dort beides an; dann übernimmt das eigene Programmfenster, solange dieses sichtbar ist.
+   */
+  private host = globalThis as unknown as Window;
+  /** Diagnose */
+  get hostTitle() {
+    return this.host.document.title;
+  }
+  setHost(w: Window) {
+    if (w === this.host) return;
+    if (!this.host.closed) this.host.cancelAnimationFrame(this.raf);
+    this.host = w;
+    mediaPool.setDocument(w.document);
+    this.queued = false;
+    if (this.playing) this.raf = w.requestAnimationFrame(this.loop);
+    else this.requestRender();
+  }
+
+  /** Weitere Anzeigen des Programmbilds (eigenes Fenster) */
+  private mirrors = new Set<Mirror>();
+  addMirror(m: Mirror): () => void {
+    this.mirrors.add(m);
+    if (this.canvas) m.draw(this.canvas);
+    return () => void this.mirrors.delete(m);
+  }
+  /** Echtzeit-Aufnahme läuft: das Canvas muss die Projektgrösse behalten */
+  private recording = false;
 
   /** Breite des Programmbilds auf dem Bildschirm in Gerätepixeln */
   private viewW = Infinity;
@@ -385,7 +429,9 @@ export class PlaybackEngine {
    */
   private quality(p: Project): number {
     const t = useTransport.getState();
-    if (t.playing || t.scrubbing) for (const q of [0.25, 0.5]) if (p.width * q >= this.viewW && Number.isInteger(p.width * q) && Number.isInteger(p.height * q)) return q;
+    if (this.recording || !(t.playing || t.scrubbing)) return 1;
+    const need = Math.max(this.viewW, ...[...this.mirrors].map((m) => m.width()));
+    for (const q of [0.25, 0.5]) if (p.width * q >= need && Number.isInteger(p.width * q) && Number.isInteger(p.height * q)) return q;
     return 1;
   }
 
@@ -400,10 +446,11 @@ export class PlaybackEngine {
     ctx.drawImage(old, 0, 0);
   }
 
-  private renderPeek(ctx: CanvasRenderingContext2D) {
+  /** Bilder am Schnitt zeichnen; false = noch nicht dekodiert, nichts gezeichnet */
+  private renderPeek(ctx: CanvasRenderingContext2D): boolean {
     const { project: p, frames } = this.peek!;
     const states = frames.map((f) => evaluateFrame(p, f));
-    let ready = true;
+    let shown: Shown = 'exact';
     states.forEach((s, i) => {
       for (const L of s.visual) {
         if (L.kind !== 'video' || !L.assetId) continue;
@@ -411,22 +458,13 @@ export class PlaybackEngine {
         const it = mediaPool.acquire(L.clipId + (i ? '#2' : ''), L.assetId, target);
         if (!it) continue;
         mediaPool.setGain(it, 0);
-        if (!it.el.paused) it.el.pause();
-        if (Math.abs(it.el.currentTime - target) > 0.25 / p.fps && !(it.el.seeking && performance.now() - (it.seekAt ?? 0) < SEEK_TIMEOUT_MS)) {
-          it.el.currentTime = target;
-          it.seekAt = performance.now();
-        }
-        if (!it.el.error && (it.el.seeking || it.el.readyState < 2)) ready = false;
+        shown = worse(shown, this.still(it, target, p.fps, true));
       }
     });
-    const now = performance.now();
-    if (!ready) {
-      this.peekSince ||= now;
-      if (now - this.peekSince < 250) return void setTimeout(() => this.requestRender(), 30);
-    } else this.peekSince = 0;
+    if (this.waitFor(shown)) return false;
     if (states.length === 1) {
       renderFrame(ctx, p.width, p.height, states[0], this.media);
-      return;
+      return true;
     }
     const cv = (this.scratch ??= document.createElement('canvas'));
     if (cv.width !== p.width || cv.height !== p.height) Object.assign(cv, { width: p.width, height: p.height });
@@ -442,6 +480,7 @@ export class PlaybackEngine {
       renderFrame(c2, p.width, p.height, s, i ? this.mediaFor('#2') : this.media);
       ctx.drawImage(cv, i ? p.width - w : 0, Math.round((p.height - h) / 2), w, h);
     });
+    return true;
   }
 
   /** Aktuelles Programmbild in Projektgrösse als Datei (wartet, bis das exakte Bild gezeichnet ist). */
@@ -451,7 +490,12 @@ export class PlaybackEngine {
     const p = useProject.getState().project;
     const frame = useTransport.getState().frame;
     // Bis zu 3 s auf dekodierte Videobilder warten
-    while (!this.syncMedia(evaluateFrame(p, frame), frame) && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 30));
+    for (;;) {
+      const shown = this.syncMedia(evaluateFrame(p, frame), frame);
+      this.jump();
+      if (shown === 'exact' || performance.now() - t0 > 3000) break;
+      await new Promise((r) => setTimeout(r, 30));
+    }
     this.renderNow();
     const cv = document.createElement('canvas');
     cv.width = p.width;
@@ -461,42 +505,56 @@ export class PlaybackEngine {
   }
 
   renderNow() {
-    const canvas = this.canvas;
-    const ctx = this.ctx;
-    if (!canvas || !ctx) return;
+    if (!this.canvas || !this.ctx) return;
+    if (this.paint(this.canvas, this.ctx)) for (const m of this.mirrors) m.draw(this.canvas);
+    this.jump();
+  }
+
+  /**
+   * Fehlt ein Bild, das bisherige stehen lassen (sonst blitzt es schwarz) – aber nicht ewig, damit defekte Medien nicht blockieren.
+   * Beim Scrubben und rückwärts zählt die Zeit ab dem letzten Framewechsel, vorwärts ab dem Ausfall.
+   */
+  private waitFor(shown: Shown): boolean {
+    if (shown !== 'missing') {
+      this.missingSince = 0;
+      return false;
+    }
+    const now = performance.now();
+    const { frame, playing, rate } = useTransport.getState();
+    if (!this.missingSince || (frame !== this.missingFrame && !(playing && rate > 0))) this.missingSince = now;
+    this.missingFrame = frame;
+    if (now - this.missingSince > HOLD_MS) return false;
+    if (!this.playing) setTimeout(() => this.requestRender(), 60);
+    return true;
+  }
+
+  /** Programmbild zeichnen; false = das bisherige bleibt stehen, weil Videobilder noch fehlen */
+  private paint(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): boolean {
     const p = useProject.getState().project;
     const q = this.quality(p);
     if (canvas.width !== p.width * q || canvas.height !== p.height * q) this.resizeCanvas(canvas, ctx, p.width * q, p.height * q);
     if (this.peek && !this.playing) return this.renderPeek(ctx);
     const frame = useTransport.getState().frame;
     const state = evaluateFrame(p, frame);
-    const ready = this.syncMedia(state, frame);
+    const shown = this.syncMedia(state, frame);
     // Cache nur im Stillstand/Scrubben: bei Wiedergabe wäre das Kopieren jedes Frames teurer als das Rendern
     const useCache = !this.playing && this.cacheEnabled;
     const key = useCache ? frameKey(state, canvas.width, canvas.height, this.cacheEpoch) : '';
     if (useCache) {
       const hit = this.frameCache.get(key);
       if (hit) {
-        this.pendingSince = 0;
+        this.missingSince = 0;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(hit.bitmap, 0, 0);
         this.publishBounds(hit.bounds);
-        return;
+        return true;
       }
     }
-    // Beim Scrubben das alte Bild stehen lassen, bis alle benötigten Videoframes dekodiert sind
-    // (verhindert Schwarz-Flackern); nach 500 ms wird trotzdem gezeichnet, damit defekte Medien nicht blockieren.
-    if (!ready && !this.playing) {
-      const now = performance.now();
-      this.pendingSince ||= now;
-      if (now - this.pendingSince < 500) {
-        setTimeout(() => this.requestRender(), 60);
-        return;
-      }
-    } else this.pendingSince = 0;
+    if (this.waitFor(shown)) return false;
     const bounds = renderFrame(ctx, p.width, p.height, state, this.media, q);
     this.publishBounds(bounds);
-    if (useCache && frameIsCacheable(state, ready) && !this.playing) this.remember(key, canvas, bounds);
+    if (useCache && frameIsCacheable(state, shown === 'exact') && !this.playing) this.remember(key, canvas, bounds);
+    return true;
   }
 
   /** Diagnose: Abstand der laufenden Medienelemente zur Soll-Position (s) */
@@ -530,19 +588,51 @@ export class PlaybackEngine {
 
   private scrubbedFrame = -1;
 
+  /* ---------------------------------------------- Bild-Elemente führen */
+
+  /**
+   * Vorgemerkte Sprünge, ausgeführt nach dem Zeichnen: Ab dem Sprung liefert ein Element kein Bild mehr, bis das neue da ist.
+   * So wird das eben angekommene Bild noch gezeigt, bevor es weitergeht (Scrubben, rückwärts).
+   */
+  private jumps: (() => void)[] = [];
+  private jump() {
+    for (const j of this.jumps.splice(0)) j();
+  }
+  /** Läuft schon ein Sprung, erst dessen Bild abwarten: würde er ersetzt, käme bei langsamen Dateien nie eines an. */
+  private seekTo(it: PoolItem, time: number) {
+    if (it.el.seeking && performance.now() - it.seekAt < SEEK_TIMEOUT_MS) return; // 'seeked' löst den nächsten Render aus
+    this.jumps.push(() => {
+      it.seekAt = performance.now();
+      it.landed = false;
+      it.el.currentTime = time;
+    });
+  }
+
+  /** Stehendes Element auf ein Bild führen; `moving`: unterwegs auch die Zwischenbilder zeigen */
+  private still(it: PoolItem, target: number, fps: number, moving: boolean): Shown {
+    const el = it.el;
+    if (!el.paused) el.pause();
+    const there = Math.abs(el.currentTime - target) <= 0.25 / fps;
+    if (!there) this.seekTo(it, target);
+    if (el.error) return 'exact';
+    if (el.seeking || el.readyState < 2) return 'missing';
+    return there ? 'exact' : moving && it.landed ? 'near' : 'missing';
+  }
+
+  /** Clips, die beim letzten Abgleich zu sehen oder zu hören waren, und seit wann */
+  private wanted = '';
+  private wantedAt = 0;
+
   /**
    * Gleicht die Medienelemente mit dem Frame-Zustand ab.
-   *  - Vorwärts: Bild-Elemente laufen frei und stumm; kleine Abweichungen von der Uhr gleicht ihr Tempo aus, grosse ein Seek.
+   *  - Vorwärts: Bild-Elemente laufen frei und stumm; Abweichungen von der Uhr gleicht ihr Tempo aus, grosse ein Sprung.
    *    Das Element des nächsten Clips steht schon 2 s vorher am richtigen Bild, am Schnitt wird nicht mehr gesucht.
-   *  - Pause / Scrubbing / Rückwärts: Elemente stehen still und werden per Seek positioniert. Seeks sind
-   *    GEBÜNDELT: solange ein Seek läuft, wird kein weiterer abgeschickt (aufgestaute Requests würden den
-   *    Dekoder blockieren und das Bild erst nach dem Loslassen nachziehen). Bei 'seeked' rendert die Engine
-   *    neu und schickt dann das AKTUELLSTE Ziel. Hängt ein Seek länger als SEEK_TIMEOUT_MS, wird er ersetzt.
+   *  - Pause / Scrubbing / Rückwärts: Elemente stehen still und werden Bild für Bild geführt, höchstens ein Sprung aufs Mal.
+   *    Bei 'seeked' rendert die Engine neu und schickt das Element dann zum AKTUELLSTEN Ziel.
    *  - Ton spielt audioPlayer; nur wenn der Browser ein Medium nicht stückweise dekodieren kann, liefert ihn das Element.
    *    Beim Scrubben: stumm, oder – mit scrubAudio – ein kurzer Schnipsel pro Bewegung.
-   * Rückgabe: false, solange für ein sichtbares Video noch kein dekodierter Frame vorliegt.
    */
-  private syncMedia(state: FrameState, frame: number): boolean {
+  private syncMedia(state: FrameState, frame: number): Shown {
     const p = useProject.getState().project;
     const tr = useTransport.getState();
     const playing = this.playing;
@@ -564,8 +654,13 @@ export class PlaybackEngine {
     }
     if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)));
     this.scrubbedFrame = frame;
+    const ids = [...want.keys()].join();
+    if (ids !== this.wanted) {
+      this.wanted = ids;
+      this.wantedAt = now;
+    }
 
-    let ready = true;
+    let shown: Shown = 'exact';
     for (const [clipId, w] of want) {
       const it = mediaPool.acquire(clipId, w.assetId, w.time + 0.5 / p.fps, p.clips[clipId]?.trackId, w.use);
       if (!it) continue;
@@ -577,78 +672,90 @@ export class PlaybackEngine {
       const mc = p.clips[clipId];
       const eff = Math.min(16, Math.max(0.0625, rate * (mc ? clipSpeed(mc) : 1))); // Grenzen des Browsers
       const rev = !!mc && clipReverse(mc);
-      const run = forward && !rev && !w.hold; // frei laufen lassen; sonst Stillstand + Seek je Frame
 
-      /** Gebündelter Seek: nur wenn kein Seek läuft (oder er hängt) */
-      const seekTo = (t: number) => {
-        if (el.seeking && now - (it.seekAt ?? 0) < SEEK_TIMEOUT_MS) return; // 'seeked' löst den nächsten Render aus
-        el.currentTime = t;
-        it.seekAt = now;
-      };
-
-      if (run) {
+      // frei laufen lassen …
+      if (forward && !rev && !w.hold) {
         mediaPool.setGain(it, audible && eff <= MAX_AUDIBLE_RATE ? w.gain : 0);
+        // Ein Sprung dauert selbst auch: so weit voraus zielen, wie der letzte gebraucht hat
+        const ahead = target + eff * Math.min(0.5, it.seekMs / 1000);
+        const slowStart = now - it.playAt < START_MS && off < 0 && -off < eff * ((now - it.playAt) / 1000 + 0.1);
+        let here = !!el.error || el.readyState >= 2;
         if (el.paused) {
-          // Steht das Element schon richtig (vorgewärmt), ohne Seek anlaufen – der kostet am Schnitt sichtbar Bilder
-          if (Math.abs(off) > 1.5 / p.fps) seekTo(target);
+          // Steht das Element schon richtig (vorgewärmt), ohne Sprung anlaufen – der kostet am Schnitt sichtbar Bilder
+          if (Math.abs(off) > 1.5 / p.fps) {
+            this.seekTo(it, ahead);
+            here = !!el.error;
+          }
           if (el.playbackRate !== eff) el.playbackRate = eff;
+          it.playAt = now;
           void el.play().catch(() => {});
-        } else if (Math.abs(off) > (it.sound ? DRIFT_SOUND : DRIFT_SEEK) * Math.max(1, eff)) seekTo(target);
+        } else if (Math.abs(off) > (it.sound ? DRIFT_SOUND : DRIFT_SEEK) * Math.max(1, eff) && (it.sound || !slowStart)) this.seekTo(it, ahead);
         else {
-          const nudge = it.sound || el.seeking || Math.abs(off) < 0.6 / p.fps ? 0 : Math.max(-0.2, Math.min(0.2, (-off / eff) * 1.5));
+          const nudge = it.sound || el.seeking || Math.abs(off) < 0.6 / p.fps ? 0 : Math.max(-0.5, Math.min(0.5, (-off / eff) * 1.5));
           const r = Math.min(16, Math.max(0.0625, eff * (1 + nudge)));
           if (Math.abs(el.playbackRate - r) > 0.02 * eff || (nudge === 0 && el.playbackRate !== eff)) el.playbackRate = r;
         }
-      } else {
-        // Stillstand, Rückwärts-Wiedergabe, Scrubbing oder gehaltener Überblend-Partner
-        if (it.sound && burst && w.gain > 0 && !w.hold && !rev) {
-          mediaPool.setGain(it, w.gain);
-          if (el.playbackRate !== 1) el.playbackRate = 1;
-          if (Math.abs(off) > 0.1) seekTo(target);
-          if (el.paused) void el.play().catch(() => {});
-          clearTimeout(it.burstTimer);
-          it.burstTimer = window.setTimeout(() => {
-            mediaPool.setGain(it, 0);
-            it.el.pause();
-          }, SCRUB_BURST_MS);
-        } else {
-          if (it.burstTimer) {
-            clearTimeout(it.burstTimer);
-            it.burstTimer = undefined;
-          }
-          mediaPool.setGain(it, 0);
-          if (!el.paused) el.pause();
-          if (Math.abs(off) > 0.25 / p.fps) seekTo(target);
-        }
-        if (!playing && w.use !== 'sound' && !el.error && (el.seeking || el.readyState < 2)) ready = false;
+        if (!here && w.use !== 'sound') shown = 'missing';
+        continue;
       }
+      // … oder Tonschnipsel beim Scrubben …
+      if (it.sound && burst && w.gain > 0 && !w.hold && !rev) {
+        mediaPool.setGain(it, w.gain);
+        if (el.playbackRate !== 1) el.playbackRate = 1;
+        if (Math.abs(off) > 0.1) this.seekTo(it, target);
+        if (el.paused) void el.play().catch(() => {});
+        clearTimeout(it.burstTimer);
+        it.burstTimer = window.setTimeout(() => {
+          mediaPool.setGain(it, 0);
+          it.el.pause();
+        }, SCRUB_BURST_MS);
+        if (w.use !== 'sound') shown = worse(shown, el.error || el.readyState >= 2 ? 'near' : 'missing');
+        continue;
+      }
+      // … sonst Stillstand: Pause, Scrubben, rückwärts, gehaltener Überblend-Partner
+      clearTimeout(it.burstTimer);
+      mediaPool.setGain(it, 0);
+      const s = this.still(it, target, p.fps, playing || tr.scrubbing);
+      if (w.use !== 'sound') shown = worse(shown, s);
     }
 
-    // Nicht benötigte Elemente anhalten; das nächste Bild schon 2 s (bei höherem Tempo früher) vor dem Schnitt bereitstellen
-    const ahead = 2 * p.fps * Math.max(1, rate);
+    // Nicht benötigte Elemente anhalten; das nächste Bild in Laufrichtung schon 2 s (bei höherem Tempo früher) vor dem Schnitt bereitstellen
+    const near = p.fps * Math.max(1, Math.abs(rate));
     for (const clip of Object.values(p.clips)) {
       if ((clip.kind !== 'video' && clip.kind !== 'audio') || want.has(clip.id)) continue;
       const it = mediaPool.get(clip.id);
       if (it) {
         if (!it.el.paused) it.el.pause();
         mediaPool.setGain(it, 0);
+        it.landed = false;
       }
+      if (!playing || clip.disabled) continue;
       const start = clip.start - (clip.transitionIn?.kind === 'dissolve' ? headFrames(clip.transitionIn.duration) : 0);
-      if (!forward || clip.disabled || start <= frame || start - frame > ahead) continue;
+      const dist = forward ? start - frame : frame - (clip.start + clip.duration - 1);
+      if (dist <= 0 || dist > 2 * near) continue;
+      // Nicht gerade dann laden, wenn an einem Schnitt ein anderes Element anläuft
+      if (dist > near && now - this.wantedAt < 400) continue;
       const sound = !audioPlayer.handles(clip.assetId) && (clip.kind === 'audio' || clip.gain > 0);
-      if (clip.kind === 'audio' && !sound) continue;
-      const at = (clipReverse(clip) ? sourceFrame(clip, 0) : Math.max(0, clip.srcIn - (clip.start - start) * clipSpeed(clip))) / p.fps + 0.5 / p.fps;
+      if (clip.kind === 'audio' && !(sound && forward)) continue;
+      const first = forward ? (clipReverse(clip) ? sourceFrame(clip, 0) : Math.max(0, clip.srcIn - (clip.start - start) * clipSpeed(clip))) : sourceFrame(clip, clip.duration - 1);
+      const at = (first + 0.5) / p.fps;
       const next = mediaPool.acquire(clip.id, clip.assetId, at, clip.trackId, clip.kind === 'audio' ? 'sound' : sound ? 'both' : 'picture');
-      if (next && !next.el.seeking && Math.abs(next.el.currentTime - at) > 0.02) next.el.currentTime = at;
+      if (next && !next.el.seeking && Math.abs(next.el.currentTime - at) > 0.02) this.seekTo(next, at);
     }
-    return ready;
+    return shown;
   }
 
   /* -------------------------------------------------------------- Export */
 
+  /** Vorschau aufzeichnen, in Projektgrösse; nach der Aufnahme `endCapture` aufrufen */
   captureCanvasStream(fps: number): MediaStream {
     if (!this.canvas) throw new Error('Preview-Canvas nicht verfügbar');
+    this.recording = true;
+    this.renderNow();
     return this.canvas.captureStream(fps);
+  }
+  endCapture() {
+    this.recording = false;
   }
 }
 
@@ -670,6 +777,9 @@ export const engine = new PlaybackEngine();
   runtime: getRuntime,
   timeOf: (frame: number) => audioPlayer.timeOf(frame),
   viewWidth: (px: number) => engine.setViewWidth(px),
+  hostTitle: () => engine.hostTitle,
+  pool: () => mediaPool,
+  mirror: (m: Mirror) => engine.addMirror(m),
   drift: () => {
     const d = Object.fromEntries(engine.drift);
     engine.drift.clear();

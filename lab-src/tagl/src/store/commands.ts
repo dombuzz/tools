@@ -11,6 +11,7 @@ import { clipEnd, projectDuration } from '../model/ops';
 import * as A from './actions';
 import * as E from './editing';
 import { CommandRegistry } from './commandCore';
+import { toggleProgramFullscreen, toggleProgramWindow } from './programWindow';
 import { useProject } from './projectStore';
 import { useSourceViewer } from './sourceViewerStore';
 import { timelineApi } from './timelineApi';
@@ -223,6 +224,7 @@ reg({
 reg({
   id: 'view.fullscreen', label: 'Programm im Vollbild', group: 'Fenster', key: 'Strg+`', alias: ['Strg+ü'],
   run: () => {
+    if (toggleProgramFullscreen()) return; // ein eigenes Programmfenster ist offen
     if (document.fullscreenElement) return void document.exitFullscreen();
     // Die ganze Seite geht ins Vollbild (Menüs und Dialoge bleiben bedienbar), der Programmmonitor füllt sie
     const before = UI().maximized;
@@ -241,6 +243,7 @@ reg({
     );
   },
 });
+reg({ id: 'view.programWindow', label: 'Programm in eigenem Fenster (zweiter Monitor) öffnen/schliessen', group: 'Fenster', key: 'Strg+Umschalt+`', alias: ['Strg+Umschalt+ü', 'Strg+Umschalt+è'], run: () => toggleProgramWindow() });
 reg({ id: 'view.safeMargins', label: 'Sichere Ränder ein-/ausblenden', group: 'Fenster', run: () => UI().set({ safeMargins: !UI().safeMargins }) });
 reg({ id: 'ui.palette', label: 'Befehle und Tastaturkürzel suchen', group: 'Fenster', key: 'Strg+Alt+k', run: () => UI().set({ showPalette: true }) });
 reg({ id: 'ui.help', label: 'Tastaturkürzel anzeigen', group: 'Fenster', key: 'F1', alias: ['?'], run: () => UI().set({ showHelp: true }) });

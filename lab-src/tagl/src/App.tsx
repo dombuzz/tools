@@ -20,6 +20,7 @@ import './store/selection'; // verknüpfte und gruppierte Clips gemeinsam wähle
 import { ContextMenu } from './ui/ContextMenu';
 import { EditDialogs } from './ui/EditDialogs';
 import { Panel } from './ui/Panel';
+import { ProgramWindow } from './ui/ProgramWindow';
 
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
@@ -94,6 +95,7 @@ export default function App() {
       <HelpDialog />
       <EditDialogs />
       <ContextMenu />
+      <ProgramWindow />
       <Palette />
       <RelinkDialog />
       <Toasts />
