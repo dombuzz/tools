@@ -8,7 +8,8 @@ import type { Project } from './types';
 import { DEFAULT_TRANSFORM } from './defaults';
 import { normalizeLowerThird } from './lowerThird';
 import { pruneTransitions } from './transitions';
-import { clampTrackGain, hasAudio, normalizeTrackMix } from './audioMix';
+import { clampTrackGain, hasAudio, normalizeBuses, normalizeSends, normalizeTrackMix } from './audioMix';
+import { compactCompressor } from './compressor';
 import { cleanGainKeyframes } from './automation';
 
 const KINDS = ['fade', 'dissolve', 'dipToBlack'];
@@ -56,6 +57,12 @@ export function parseProject(text: string): Project {
     const auto = hasAudio(t) ? cleanGainKeyframes(t.gainKeyframes) : undefined;
     if (auto) t.gainKeyframes = auto;
     else delete t.gainKeyframes;
+    const comp = hasAudio(t) ? compactCompressor(t.compressor) : undefined;
+    if (comp) t.compressor = comp;
+    else delete t.compressor;
+    const sends = hasAudio(t) ? normalizeSends(t.sends) : undefined;
+    if (sends) t.sends = sends;
+    else delete t.sends;
     if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
     else delete t.caption;
   }
@@ -98,6 +105,9 @@ export function parseProject(text: string): Project {
   normalizeGroups(p);
   normalizeMarks(p);
   p.master = { gain: clampTrackGain((p.master as any)?.gain ?? 1) };
+  const buses = normalizeBuses(p.buses);
+  if (buses) p.buses = buses;
+  else delete p.buses;
   pruneTransitions(p);
   return p;
 }

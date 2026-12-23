@@ -7,25 +7,26 @@
  *   - MediaStreamDestination (für den MediaRecorder-Export)
  */
 import type { Project } from '../model/types';
-import { channelMixOf, hasAudio, masterGainOf } from '../model/audioMix';
 import { getRuntime } from './mediaRegistry';
-import { applyChannelMix, createMasterBus, createTrackChannel, type MasterBus, type MeterTap, type TrackChannel } from './dsp';
+import { MixGraph, chainLatencyFrames, type MasterBus, type MeterTap, type TrackChannel } from './dsp';
 
 /**
  * Live-Graph:
- *   Clip (<video> → MediaElementSource → Clip-Gain) → Kanalzug der Spur (EQ → Pan → Spur-Gain, engine/dsp.ts)
- *   → Master-Bus (Master-Gain → Limiter) → Monitor-Pegel → Lautsprecher
- *                                         └→ MediaStreamDestination (MediaRecorder-Export)
- * Derselbe Kanalzug-/Master-Aufbau wird im Offline-Export verwendet (export/audioRender.ts).
+ *   Clip (<video> → MediaElementSource → Clip-Gain) → Kanalzug der Spur → Aux-Busse und Master-Bus (`MixGraph`, engine/dsp.ts)
+ *   → Monitor-Pegel → Lautsprecher
+ *   └→ MediaStreamDestination (MediaRecorder-Export)
+ * Derselbe `MixGraph` rechnet den Offline-Export (export/audioRender.ts).
  */
 class AudioGraph {
   private _ctx: AudioContext | null = null;
-  bus!: MasterBus;
+  private mix!: MixGraph;
+  get bus(): MasterBus {
+    return this.mix.master;
+  }
   /** Monitor-Lautstärke (Regler in der Transportleiste) – wirkt NICHT auf den Export */
   private monitorVol!: GainNode;
   monitor!: GainNode;
   exportDest!: MediaStreamAudioDestinationNode;
-  private channels = new Map<string, TrackChannel>();
   private project: Project | null = null;
 
   get ctx(): AudioContext {
@@ -35,7 +36,7 @@ class AudioGraph {
       this.monitorVol = ctx.createGain();
       this.monitor = ctx.createGain();
       this.exportDest = ctx.createMediaStreamDestination();
-      this.bus = createMasterBus(ctx, this.monitorVol, { meter: true });
+      this.mix = new MixGraph(ctx, this.monitorVol, true);
       this.monitorVol.connect(this.monitor);
       this.monitor.connect(ctx.destination);
       this.bus.out.connect(this.exportDest);
@@ -69,42 +70,32 @@ class AudioGraph {
 
   /** Kanalzug einer Spur (wird bei Bedarf angelegt). */
   channelFor(trackId: string): TrackChannel {
-    const ctx = this.ctx;
-    let ch = this.channels.get(trackId);
-    if (!ch) {
-      ch = createTrackChannel(ctx, this.bus.input, { meter: true });
-      this.channels.set(trackId, ch);
-      const t = this.project?.tracks.find((x) => x.id === trackId);
-      if (t && this.project) applyChannelMix(ch, channelMixOf(this.project, t), ctx, false);
-    }
-    return ch;
+    void this.ctx;
+    return this.mix.channel(trackId);
   }
 
-  /** Gleicht Kanalzüge und Master mit dem Projekt ab (Pan, EQ, Spur-Gain inkl. Mute/Solo, Master-Pegel). */
+  /** Gleicht Kanalzüge, Busse und Master mit dem Projekt ab. */
   syncMix(p: Project, smooth = true) {
     this.project = p;
-    if (!this._ctx) return;
-    const ctx = this._ctx;
-    const ids = new Set<string>();
-    for (const t of p.tracks) {
-      if (!hasAudio(t)) continue;
-      ids.add(t.id);
-      applyChannelMix(this.channelFor(t.id), channelMixOf(p, t), ctx, smooth);
-    }
-    for (const [id, ch] of [...this.channels]) {
-      if (ids.has(id)) continue;
-      ch.dispose();
-      this.channels.delete(id);
-    }
-    const g = masterGainOf(p);
-    if (smooth) this.bus.input.gain.setTargetAtTime(g, ctx.currentTime, 0.015);
-    else this.bus.input.gain.value = g;
+    if (this._ctx) this.mix.sync(p, smooth);
   }
 
-  /** Pegelabgriff einer Spur oder des Masters ('master'); null, solange der Kanal nicht existiert. */
+  /** Verzögerung der Kette in Sekunden: so viel später ist ein eingeplanter Ton zu hören */
+  get latency(): number {
+    return this._ctx ? chainLatencyFrames(this._ctx.sampleRate) / this._ctx.sampleRate : 0;
+  }
+  /** Sind Limiter und Kompressoren eingeschwungen? (kurz nach dem Anlegen nicht) */
+  get settled(): boolean {
+    return !this._ctx || this._ctx.currentTime >= this.mix.readyAt;
+  }
+
+  /** Pegelabgriff einer Spur, eines Busses ('bus:A') oder des Masters ('master'); null, solange der Kanal nicht existiert. */
   meterTap(id: string): MeterTap | null {
-    if (!this._ctx) return null;
-    return id === 'master' ? this.bus.meter : (this.channels.get(id)?.meter ?? null);
+    return this._ctx ? this.mix.meterTap(id) : null;
+  }
+  /** Pegelminderung des Spur-Kompressors in dB (≤ 0); null, wenn er nicht eingreift */
+  reduction(trackId: string): number | null {
+    return this._ctx ? this.mix.reduction(trackId) : null;
   }
 }
 

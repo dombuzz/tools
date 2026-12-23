@@ -24,7 +24,7 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts` · `interchange.ts` · `serialize.ts` |
+| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts`, `compressor.ts` · `interchange.ts` · `serialize.ts` |
 | `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts`, `gainAutomation.ts` (Ton) · `audio.ts` (Mischgraph, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
 | `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
@@ -51,9 +51,19 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 **Vorschauauflösung**: Wiedergabe und Scrubben rechnen nur so viele Pixel, wie der Monitor zeigt (½ oder ¼ der Projektgrösse, `renderFrame(…, q)`); das stehende Bild und der Export haben immer die volle Auflösung.
 
 ### Audio-Mixer
-Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Pegelautomation → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Die Kette steckt in `engine/dsp.ts` und wird live (`engine/audio.ts`) und offline (`export/audioRender.ts`) identisch aufgebaut; Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
+Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) → EQ (Lowshelf 120 Hz, Peaking 1 kHz, Highshelf 8 kHz, ±12 dB) → Pan → Pegelautomation → Kompressor → Makeup → Spur-Gain (Mute/Solo) → Master-Bus (Master-Gain → Limiter −1 dBFS)`. Nach dem Spur-Gain greifen die Sends ab: `Send A/B → Aux-Bus (Pegel, Mute) → Master-Bus`. Die Kette baut die Klasse `MixGraph` in `engine/dsp.ts`; live (`engine/audio.ts`) und offline (`export/audioRender.ts`) läuft dieselbe. Werte, Mute/Solo und Fader-Kennlinie liegen rein rechnerisch in `model/audioMix.ts`.
 
 **Solo:** Sobald mindestens eine Spur mit Ton (Audio oder Video) Solo hat, sind nur Solo-Spuren hörbar (mehrere gleichzeitig möglich). Mute schlägt Solo. Grafik-Spuren zählen nicht.
+
+**Kompressor** (`Track.compressor`, fehlt = neutral; `model/compressor.ts`): `DynamicsCompressorNode` mit Threshold −60…0 dB, Ratio 1…20, Attack 1…200 ms, Release 20…1000 ms, Makeup 0…24 dB; das Knie ist fest 6 dB. Bei Threshold 0 oder Ratio 1 wird er umgangen, bestehende Projekte klingen deshalb Wert für Wert gleich. Eigenheiten des Knotens, die die Kette ausgleicht:
+- *Eigene Anhebung:* Der Browser hebt das Signal je nach Schwelle und Verhältnis bis über 30 dB an. `autoMakeup` rechnet das nach (in Chrome 158 auf 0,001 dB bestätigt) und zieht es ab. Beim Drehen wechseln Schwelle und Ausgleich im selben Rechenblock, sonst hüpft der Pegel.
+- *Vorlauf 6 ms:* Spuren ohne Kompressor laufen über eine gleich lange Verzögerung. Alle Wege zum Master sind gleich lang (kein Kammfilter mit Sends oder doppelten Spuren), und er lässt sich während der Wiedergabe ohne Knacks zuschalten. Die Bilduhr rechnet den Vorlauf der Kette (12 ms mit Limiter) ein.
+- *Langsames Anlaufen:* Frisch angelegt öffnet er erst mit seiner Rückstellzeit. Er läuft darum mit anderen Zeiten an und ist erst danach zu hören; die Wiedergabe wartet darauf höchstens 0,25 s.
+- *Reihenfolge:* Er liegt hinter der Automation und vor dem festen Regler. Eine Automationsfahrt trifft also auf den Kompressor und wirkt über der Schwelle schwächer als derselbe Zug am Regler (Testsignal, 3:1 bei −24 dB: −12 dB Automation → −6 dB). In Premiere liegen Spureffekte standardmässig vor Regler und Automation.
+
+**Aux-Sends und Busse** (`Track.sends`, `Project.buses`; fehlt = keine Sends, Busse auf 0 dB): Jede Spur kann einen Anteil auf Bus A und B geben, abgegriffen nach Regler, Mute und Solo. Eine stumme oder von Solo ausgeschlossene Spur speist also auch keinen Bus. Die Busse haben Pegel und Mute, aber noch keine Effekte: Ein Send macht die Spur vorerst nur lauter (0 dB auf einen Bus = +6 dB).
+
+**Bedienung:** Kopfzeile «Kompressor» klappt die Regler aller Züge auf und zeigt, wie viele dB gerade weggenommen werden. Bus-Züge erscheinen, sobald ein Send offen oder der Bus verstellt ist. Doppelklick setzt einen Regler zurück, ↺ den ganzen Zug. Zeiten und Ratio laufen logarithmisch. Befehle: `track.compressor`, `track.send`, `bus.gain`, `bus.mute`.
 
 **Pegelautomation** (`Track.gainKeyframes`, fehlt = keine): Keyframes in Frames der Sequenz, unabhängig von den Clips, mit denselben Kurven wie überall (`model/keyframes.ts`). Sind welche gesetzt, gelten sie anstelle des festen Spur-Pegels.
 - *Timeline:* Der Knopf mit der Kurve im Spurkopf zeigt die Linie der Spur statt der Clip-Pegel. Ziehen ändert, Strg+Klick oder Zeichenstift setzt einen Keyframe, Doppelklick löscht, Rechtsklick wählt den Verlauf (Linear, Weich, Halten). Keyframes rasten an Schnitten, Marken und am Playhead ein.
@@ -61,11 +71,11 @@ Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) →
 - *Gleicher Ton live und im Export:* `engine/gainAutomation.ts` erzeugt den Ablauf für beide (Wert je Frame-Mitte, dazwischen `linearRampToValueAtTime`), live stückweise im Voraus, offline am Stück; darauf misst auch die Lautheit. Er liegt auf einem eigenen Gain-Knoten, Mute und Solo bleiben davon unberührt.
 - *Einfügen, Extrahieren, Ripple:* Die Automation der mitrückenden Spuren rückt mit wie die Marken (`rippleGainKeys`). In Premiere bleibt sie stehen.
 
-**Export-Anfang:** Der Limiter des Browsers blendet nach dem Start rund 0,2 s lang ein. `audioRender.ts` rechnet deshalb 0,5 s Stille vorweg und schneidet sie samt den 6 ms Vorlauf weg; live wird der AudioContext schon bei der ersten Bedienung angelegt.
+**Export-Anfang:** Limiter und Kompressoren des Browsers blenden nach dem Start kurz ein. `audioRender.ts` rechnet deshalb 0,5 s Stille vorweg und schneidet sie samt dem Vorlauf der Kette weg; live wird der AudioContext schon bei der ersten Bedienung angelegt.
 
-**Metering:** Pro Spur und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige (`ui/Meters.tsx`) läuft über eine gemeinsame rAF-Schleife direkt auf DOM-Elementen (kein React-Rendering pro Frame) und ruht bei Stille. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
+**Metering:** Pro Spur, Bus und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige (`ui/Meters.tsx`) läuft über eine gemeinsame rAF-Schleife direkt auf DOM-Elementen (kein React-Rendering pro Frame) und ruht bei Stille. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
 
-Alte `.nle.json` ohne `pan`/`eq`/`master` laden mit neutralen Werten. Der Monitor-Regler in der Transportleiste wirkt nur auf die Lautsprecher, nicht auf den Export.
+Alte `.nle.json` ohne `pan`/`eq`/`master`/`compressor`/`sends`/`buses` laden mit neutralen Werten; gespeichert wird bei den letzten drei nur, was verstellt ist. Der Monitor-Regler in der Transportleiste wirkt nur auf die Lautsprecher, nicht auf den Export.
 
 ### Export
 Rein über `ExportBackend`; der Dialog wählt WebCodecs (Standard) oder MediaRecorder, `runExport()` fällt automatisch auf MediaRecorder zurück, wenn WebCodecs oder ein passender Codec fehlt.

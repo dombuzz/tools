@@ -2,9 +2,9 @@
  * Anwendungslogik zwischen UI und Modell: übersetzt Benutzerabsichten in commit()-Aufrufe.
  * Hier liegt kein UI-Code und keine Zeichenlogik.
  */
-import type { Asset, AnimProp, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackEq, TrackKind, Transform, Transition } from '../model/types';
+import type { Asset, AnimProp, BusId, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackCompressor, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
-import { isAutomated, trackGainAt } from '../model/audioMix';
+import { busOf, isAutomated, trackGainAt } from '../model/audioMix';
 import { clearGainKeys, removeGainKey, setGainKey, writeRide, type RidePoint } from '../model/automation';
 import { newId } from '../model/ids';
 import { detachEmbeddedAudio, hasEmbeddedAudio, linkedPartners } from '../model/links';
@@ -253,6 +253,14 @@ export function updateTrack(trackId: string, patch: Partial<Project['tracks'][nu
 export const setTrackPan = (id: string, pan: number, coalesce = true) => commit('Pan', (d) => ops.setTrackPan(d, id, pan), coalesce ? `pan:${id}` : undefined);
 export const setTrackEq = (id: string, patch: Partial<TrackEq>, coalesce = true) =>
   commit('EQ', (d) => ops.setTrackEq(d, id, patch), coalesce ? `eq:${id}:${Object.keys(patch).join('')}` : undefined);
+export const setTrackCompressor = (id: string, patch: Partial<TrackCompressor>, coalesce = true) =>
+  commit('Kompressor', (d) => ops.setTrackCompressor(d, id, patch), coalesce ? `comp:${id}:${Object.keys(patch).join('')}` : undefined);
+/** `gain` linear, 0 = aus */
+export const setTrackSend = (id: string, bus: BusId, gain: number, coalesce = true) =>
+  commit(`Send ${bus}`, (d) => ops.setTrackSend(d, id, bus, gain), coalesce ? `send:${id}:${bus}` : undefined);
+export const setBusGain = (id: BusId, gain: number, coalesce = true) => commit(`Pegel Bus ${id}`, (d) => ops.setBus(d, id, { gain }), coalesce ? `bus:${id}` : undefined);
+export const toggleBusMute = (id: BusId) => commit(`Stumm Bus ${id}`, (d) => ops.setBus(d, id, { muted: !busOf(d, id).muted }));
+export const resetBus = (id: BusId) => commit(`Bus ${id} zurücksetzen`, (d) => ops.setBus(d, id, { gain: 1, muted: false }));
 /** Spur-Pegel ändern; trägt die Spur eine Automation, entsteht dafür ein Keyframe am Playhead */
 export function setTrackGain(id: string, gain: number, coalesce = true) {
   const t0 = project().tracks.find((t) => t.id === id);

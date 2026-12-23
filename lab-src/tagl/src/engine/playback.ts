@@ -189,7 +189,7 @@ export class PlaybackEngine {
     if (!h) return;
     const ctx = audioGraph.ctx;
     const late = performance.now() - h.since > CUE_WAIT_MS;
-    if (!((h.cued && ctx.state === 'running') || late)) return;
+    if (!((h.cued && ctx.state === 'running' && audioGraph.settled) || late)) return;
     this.held = null;
     const p = useProject.getState().project;
     const { rate, loop } = useTransport.getState();
@@ -225,7 +225,7 @@ export class PlaybackEngine {
     const ctx = audioGraph.hasContext ? audioGraph.ctx : null;
     if (!ctx) return 0;
     const l = (ctx as AudioContext & { outputLatency?: number }).outputLatency;
-    return typeof l === 'number' && isFinite(l) ? l : 0;
+    return (typeof l === 'number' && isFinite(l) ? l : 0) + audioGraph.latency;
   }
 
   /** Quelle der aktuellen Uhr ('audio' = Bild folgt dem Ton). */

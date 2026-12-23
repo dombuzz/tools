@@ -18,8 +18,12 @@ import type {
   TrackKind,
   CaptionClip,
   AdjustmentClip,
+  AuxBus,
+  BusId,
+  TrackCompressor,
 } from './types';
-import { clampEqDb, clampPan, clampTrackGain, normalizeEq } from './audioMix';
+import { busOf, clampEqDb, clampPan, clampTrackGain, normalizeBuses, normalizeEq, normalizeSends } from './audioMix';
+import { compactCompressor, normalizeCompressor } from './compressor';
 import {
   DEFAULT_TRANSFORM,
   GENERATOR_DEFAULT_SECONDS,
@@ -491,6 +495,28 @@ export function setTrackEq(p: Project, trackId: string, patch: Partial<TrackEq>)
   for (const k of ['lowGainDb', 'midGainDb', 'highGainDb'] as const) if (patch[k] !== undefined) eq[k] = clampEqDb(patch[k]!);
   t.eq = eq;
 }
+/** Werte des Kompressors ändern; steht danach alles auf Standard, verschwindet er aus dem Projekt */
+export function setTrackCompressor(p: Project, trackId: string, patch: Partial<TrackCompressor>) {
+  const t = trackOf(p, trackId);
+  if (!t) return;
+  const valid = Object.fromEntries(Object.entries(patch).filter(([, v]) => Number.isFinite(v)));
+  const c = compactCompressor({ ...normalizeCompressor(t.compressor), ...valid });
+  if (c) t.compressor = c;
+  else delete t.compressor;
+}
+/** Pegel (linear) eines Sends; 0 = aus */
+export function setTrackSend(p: Project, trackId: string, bus: BusId, gain: number) {
+  const t = trackOf(p, trackId);
+  if (!t) return;
+  const s = normalizeSends({ ...t.sends, [bus]: gain });
+  if (s) t.sends = s;
+  else delete t.sends;
+}
+export function setBus(p: Project, id: BusId, patch: Partial<AuxBus>) {
+  const b = normalizeBuses({ ...p.buses, [id]: { ...busOf(p, id), ...patch } });
+  if (b) p.buses = b;
+  else delete p.buses;
+}
 export function setTrackSolo(p: Project, trackId: string, solo: boolean) {
   const t = trackOf(p, trackId);
   if (t) t.solo = solo;
@@ -511,6 +537,8 @@ export function resetTrackMix(p: Project, trackId: string) {
   t.eq = { lowGainDb: 0, midGainDb: 0, highGainDb: 0 };
   t.gain = 1;
   delete t.gainKeyframes;
+  delete t.compressor;
+  delete t.sends;
 }
 /** Hebt alle Solo-Schaltungen auf. */
 export function clearSolo(p: Project) {

@@ -252,6 +252,10 @@ export interface Track {
   pan: number;
   /** 3-Band-EQ in dB (je -12…+12); fehlt in alten Dateien = 0 */
   eq: TrackEq;
+  /** Kompressor nach EQ, Pan und Automation; fehlt = neutral */
+  compressor?: TrackCompressor;
+  /** Aux-Sends: Pegel (linear, 0..2) des Abgriffs auf einen Bus, nach Regler, Mute und Solo; fehlt = keiner */
+  sends?: Partial<Record<BusId, number>>;
   /** nur Untertitel-Spuren: Darstellung; fehlt = Standardstil */
   caption?: CaptionStyle;
   /** Verweis auf Project.groups */
@@ -270,6 +274,28 @@ export interface Marker {
   name: string;
   note?: string;
   color?: MarkerColor;
+}
+
+/** Kanal-Kompressor (model/compressor.ts); Einheiten wie beim DynamicsCompressorNode */
+export interface TrackCompressor {
+  /** Schwelle in dB (−60…0); bei 0 greift er nie ein */
+  threshold: number;
+  /** Verhältnis n:1 (1…20) */
+  ratio: number;
+  /** Ansprechzeit in Sekunden */
+  attack: number;
+  /** Rückstellzeit in Sekunden */
+  release: number;
+  /** Aufholverstärkung in dB (0…24) */
+  makeup: number;
+}
+
+export type BusId = 'A' | 'B';
+/** Aux-Bus: Summe der Sends, geht mit eigenem Pegel auf den Master */
+export interface AuxBus {
+  /** linear, 0..2 */
+  gain: number;
+  muted: boolean;
 }
 
 export interface TrackEq {
@@ -306,6 +332,8 @@ export interface Project {
   clips: Record<string, Clip>;
   /** Master-Kanal des Mixers; fehlt in alten Dateien = Pegel 1 (0 dB) */
   master?: { gain: number };
+  /** Aux-Busse, nur soweit verstellt; fehlt = 0 dB, nicht stumm */
+  buses?: Partial<Record<BusId, AuxBus>>;
   /** Eingebettete 3D-LUTs; fehlend = keine */
   luts?: Record<string, LutAsset>;
   /** Spurgruppen; fehlt = keine */

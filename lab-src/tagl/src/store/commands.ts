@@ -6,11 +6,13 @@
  */
 import { engine } from '../engine/playback';
 import { sourcePlayer } from '../engine/sourcePlayer';
-import { dbToLin, hasAudio } from '../model/audioMix';
+import { FADER_MIN_DB, dbToLin, hasAudio } from '../model/audioMix';
+import { COMP_RANGE } from '../model/compressor';
 import { EASE_PRESETS } from '../model/keyframes';
 import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
 import { trackLabel } from '../model/tracks';
+import type { BusId, TrackCompressor } from '../model/types';
 import * as A from './actions';
 import * as E from './editing';
 import { CommandRegistry } from './commandCore';
@@ -269,6 +271,27 @@ reg({ id: 'track.clearGainKeys', label: 'Pegelautomation einer Spur löschen', g
   const t = P().tracks.find((x) => trackLabel(P(), x.id) === p.track);
   if (t) A.clearTrackAutomation(t.id);
 } });
+const TRACK = { type: 'string', doc: 'Spurkennung, z. B. A1' } as const;
+const BUS = { type: 'string', oneOf: ['A', 'B'] } as const;
+const DB = { type: 'number', min: -100, max: 6 } as const;
+/** Spur mit Ton über ihre Kennung ändern */
+const onAudioTrack = (label: string, run: (id: string) => void) => {
+  const t = P().tracks.find((x) => trackLabel(P(), x.id) === label);
+  if (t && hasAudio(t)) run(t.id);
+  else UI().toast(`Spur ${label} nicht gefunden`, 'error');
+};
+const comp = (k: keyof TrackCompressor, doc: string) => ({ type: 'number', optional: true, min: COMP_RANGE[k][0], max: COMP_RANGE[k][1], doc }) as const;
+reg({
+  id: 'track.compressor', label: 'Kompressor einer Spur einstellen', group: 'Automatisierung',
+  params: { track: TRACK, threshold: comp('threshold', 'dB; 0 = greift nie ein'), ratio: comp('ratio', 'n:1'), attack: comp('attack', 'Sekunden'), release: comp('release', 'Sekunden'), makeup: comp('makeup', 'dB') },
+  run: ({ track, ...patch }: { track: string } & Partial<TrackCompressor>) => onAudioTrack(track, (id) => A.setTrackCompressor(id, patch, false)),
+});
+reg({
+  id: 'track.send', label: 'Send einer Spur einstellen', group: 'Automatisierung', params: { track: TRACK, bus: BUS, db: { ...DB, doc: 'unter −60 = aus' } },
+  run: (p: { track: string; bus: BusId; db: number }) => onAudioTrack(p.track, (id) => A.setTrackSend(id, p.bus, p.db < FADER_MIN_DB ? 0 : dbToLin(p.db), false)),
+});
+reg({ id: 'bus.gain', label: 'Pegel eines Aux-Busses einstellen', group: 'Automatisierung', params: { bus: BUS, db: DB }, run: (p: { bus: BusId; db: number }) => A.setBusGain(p.bus, dbToLin(p.db), false) });
+reg({ id: 'bus.mute', label: 'Aux-Bus stumm schalten oder öffnen', group: 'Automatisierung', params: { bus: BUS }, run: (p: { bus: BusId }) => A.toggleBusMute(p.bus) });
 
 /** Steuerschnittstelle für Tests und Automatisierung: `__nleCommands.exec('seq.addEdit')`, `.list()`. */
 (globalThis as Record<string, unknown>).__nleCommands = {

@@ -8,6 +8,8 @@ import { audioGraph } from './audio';
 export interface ChannelMeter {
   l: MeterState;
   r: MeterState;
+  /** Pegelminderung des Kompressors in dB (≤ 0); null = greift nicht ein */
+  reduction: number | null;
 }
 
 class MeterBank {
@@ -18,7 +20,7 @@ class MeterBank {
 
   get(id: string): ChannelMeter {
     let s = this.states.get(id);
-    if (!s) this.states.set(id, (s = { l: newMeterState(), r: newMeterState() }));
+    if (!s) this.states.set(id, (s = { l: newMeterState(), r: newMeterState(), reduction: null }));
     return s;
   }
 
@@ -42,6 +44,10 @@ class MeterBank {
       }
       stepMeter(m.l, pl, rl, dt);
       stepMeter(m.r, pr, rr, dt);
+      // Bei Stille rechnet der Browser den Kompressor bald nicht mehr weiter, sein Messwert bliebe knapp unter 0 stehen: selbst ausklingen lassen
+      const red = audioGraph.reduction(id);
+      m.reduction = red === null || pl || pr ? red : Math.min(0, Math.max(red, (m.reduction ?? 0) + (24 * dt) / 1000));
+      if (m.reduction !== null && m.reduction < -0.05) active = true;
       if (m.l.holdDb > -90 || m.r.holdDb > -90 || m.l.peakDb > -90 || m.r.peakDb > -90) active = true;
     }
     return active;

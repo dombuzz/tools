@@ -16,6 +16,24 @@ interface MeterEls {
   cache: { fl: string; fr: string; pl: string; pr: string; clip: boolean; val: string };
 }
 const registry = new Set<MeterEls>();
+/** Anzeigen der Pegelminderung */
+const reductions = new Set<{ id: string; bar: HTMLElement; val: HTMLElement; text: string }>();
+/** Vollausschlag der Pegelminderung (dB) */
+const REDUCTION_MAX = 20;
+
+/** Wie viel der Kompressor einer Spur gerade wegnimmt: Zahl und Balken von rechts */
+export function ReductionView({ id }: { id: string }) {
+  const ref = useCallback(
+    (root: HTMLSpanElement | null) => {
+      if (!root) return;
+      const els = { id, bar: root.querySelector<HTMLElement>('i')!, val: root.querySelector<HTMLElement>('b')!, text: '' };
+      reductions.add(els);
+      return () => void reductions.delete(els);
+    },
+    [id],
+  );
+  return <span className="gr" ref={ref}><b /><i /></span>;
+}
 
 export function MeterView({ id }: { id: string }) {
   const ref = useCallback(
@@ -48,6 +66,13 @@ export function MeterView({ id }: { id: string }) {
 }
 
 function paint() {
+  for (const els of reductions) {
+    const r = meters.get(els.id).reduction;
+    const text = r === null ? '' : r < -0.05 ? `−${(-r).toFixed(1)}` : '0.0';
+    if (text === els.text) continue;
+    els.val.textContent = els.text = text;
+    els.bar.style.transform = `scaleX(${Math.min(1, -(r ?? 0) / REDUCTION_MAX)})`;
+  }
   for (const els of registry) {
     const m = meters.get(els.id);
     const c = els.cache;

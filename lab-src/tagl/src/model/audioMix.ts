@@ -3,7 +3,8 @@
  * Wird von der Live-Engine, dem Offline-Export (identische Werte!), der UI und den Tests genutzt.
  *
  * Signalweg pro Spur (siehe engine/dsp.ts):
- *   Clip-Gain (inkl. Fades/Equal-Power-Crossfade, aus evaluateFrame) → EQ → Pan → Automation → Spur-Gain → Master-Bus
+ *   Clip-Gain (inkl. Fades/Equal-Power-Crossfade, aus evaluateFrame) → EQ → Pan → Automation → Kompressor → Spur-Gain → Master-Bus
+ *                                                                                                       └→ Sends → Aux-Busse ↗
  * Trägt die Spur Pegel-Keyframes, liegt ihr Verlauf auf dem Knoten «Automation» und der Spur-Gain regelt nur noch Mute/Solo.
  *
  * MUTE / SOLO
@@ -12,9 +13,12 @@
  *    Solo-Spuren hörbar; alle anderen werden stummgeschaltet. Mehrere Solo-Spuren sind gleichzeitig hörbar.
  *  - Mute schlägt Solo: eine stumme Solo-Spur bleibt stumm.
  *  - Grafik-Spuren haben keinen Ton und zählen für Solo nicht.
+ *  - Sends greifen nach dem Spur-Gain ab: Eine stumme oder von Solo ausgeschlossene Spur speist auch keinen Bus, die Sends einer
+ *    Solo-Spur bleiben hörbar. Die Busse selbst haben nur Pegel und Mute.
  */
 import { evalKeyframes } from './keyframes';
-import type { Project, Track, TrackEq } from './types';
+import { compactCompressor } from './compressor';
+import type { AuxBus, BusId, Project, Track, TrackCompressor, TrackEq } from './types';
 
 export const EQ_RANGE_DB = 12;
 export const TRACK_GAIN_MAX = 2; // ≈ +6 dB
@@ -53,6 +57,37 @@ export function normalizeTrackMix(t: Partial<Track>): Pick<Track, 'pan' | 'eq' |
   return { pan: clampPan(t.pan as number), eq: normalizeEq(t.eq), gain: clampTrackGain(t.gain as number) };
 }
 
+/* ------------------------------------------------------------- Sends und Busse */
+
+export const BUS_IDS: readonly BusId[] = ['A', 'B'];
+const NEUTRAL_BUS: Readonly<AuxBus> = { gain: 1, muted: false };
+
+/** Sends bekannter Busse, geklemmt; aus oder ungültig fällt weg, bleibt keiner übrig → undefined */
+export function normalizeSends(raw: Track['sends'] | null): Track['sends'] {
+  const out: NonNullable<Track['sends']> = {};
+  for (const id of BUS_IDS) {
+    const g = num(raw?.[id], 0);
+    if (g > 0) out[id] = clampTrackGain(g);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+export const sendGainOf = (t: Pick<Track, 'sends'>, id: BusId): number => t.sends?.[id] ?? 0;
+
+/** Verstellte Busse, geklemmt; neutrale fallen weg, bleibt keiner übrig → undefined */
+export function normalizeBuses(raw: Project['buses'] | null): Project['buses'] {
+  const out: NonNullable<Project['buses']> = {};
+  for (const id of BUS_IDS) {
+    const bus: AuxBus = { gain: clampTrackGain(raw?.[id]?.gain as number), muted: raw?.[id]?.muted === true };
+    if (bus.gain !== NEUTRAL_BUS.gain || bus.muted) out[id] = bus;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+export const busOf = (p: Pick<Project, 'buses'>, id: BusId): AuxBus => p.buses?.[id] ?? NEUTRAL_BUS;
+/** Linearer Gain des Bus-Knotens (0 = stumm) */
+export const effectiveBusGain = (p: Pick<Project, 'buses'>, id: BusId): number => (busOf(p, id).muted ? 0 : clampTrackGain(busOf(p, id).gain));
+/** Wird der Bus gebraucht (Send einer Spur mit Ton) oder ist er verstellt? */
+export const busInUse = (p: Pick<Project, 'buses' | 'tracks'>, id: BusId): boolean => !!p.buses?.[id] || p.tracks.some((t) => hasAudio(t) && sendGainOf(t, id) > 0);
+
 /* ---------------------------------------------------------------- Mute / Solo */
 
 /** Hat die Spur überhaupt Ton? (Grafik-Spuren nicht) */
@@ -86,10 +121,15 @@ export const masterGainOf = (p: Pick<Project, 'master'>) => clampTrackGain(p.mas
 export interface ChannelMix {
   pan: number;
   eq: TrackEq;
+  /** Spur-Gain inkl. Mute/Solo */
   gain: number;
+  /** fehlt = neutral */
+  compressor?: TrackCompressor;
+  /** fehlt = keine */
+  sends?: Track['sends'];
 }
 export function channelMixOf(p: Pick<Project, 'tracks'>, t: Track): ChannelMix {
-  return { pan: clampPan(t.pan), eq: normalizeEq(t.eq), gain: effectiveTrackGain(p, t) };
+  return { pan: clampPan(t.pan), eq: normalizeEq(t.eq), gain: effectiveTrackGain(p, t), compressor: compactCompressor(t.compressor), sends: normalizeSends(t.sends) };
 }
 
 /* ------------------------------------------------------------------- Fader */

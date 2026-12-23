@@ -76,6 +76,8 @@ interface UIState {
   side: SideTab;
   /** aufgeklappte Video-Scopes, mindestens einer */
   scopes: ScopeId[];
+  /** Kompressor-Regler im Mixer aufgeklappt (für alle Züge) */
+  compOpen: boolean;
   /** zählt hoch, wenn das Suchfeld der Medien den Fokus bekommen soll */
   findMedia: number;
   /** Medium, das im Media-Bin gezeigt werden soll */
@@ -116,12 +118,12 @@ export const setSelectionExpander = (f: typeof expander) => void (expander = f);
 
 /* Bedien-Einstellungen, die einen Neustart überdauern (nur dieser Browser) */
 const PREF_KEY = 'tagl-ui';
-const PREFS = ['snapping', 'linkSel', 'heightV', 'heightA', 'safeMargins', 'timelineH', 'scopes'] as const;
+const PREFS = ['snapping', 'linkSel', 'heightV', 'heightA', 'safeMargins', 'timelineH', 'scopes', 'compOpen'] as const;
 function loadPrefs(): Partial<UIState> {
   try {
     const raw = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
     const out: Record<string, unknown> = {};
-    for (const k of ['snapping', 'linkSel', 'safeMargins']) if (typeof raw[k] === 'boolean') out[k] = raw[k];
+    for (const k of ['snapping', 'linkSel', 'safeMargins', 'compOpen']) if (typeof raw[k] === 'boolean') out[k] = raw[k];
     for (const k of ['heightV', 'heightA']) if (typeof raw[k] === 'number') out[k] = Math.max(TRACK_H_MIN, Math.min(TRACK_H_MAX, raw[k]));
     const scopes = (['wave', 'parade', 'vector'] as const).filter((k) => Array.isArray(raw.scopes) && raw.scopes.includes(k));
     if (scopes.length) out.scopes = scopes;
@@ -159,6 +161,7 @@ export const useUI = create<UIState>()((set, get) => ({
   showPalette: false,
   side: 'source',
   scopes: ['wave', 'parade', 'vector'],
+  compOpen: false,
   findMedia: 0,
   revealAsset: null,
   tcEntry: null,

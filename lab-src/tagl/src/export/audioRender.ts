@@ -4,9 +4,9 @@
  * Clip-Pegel pro Frame (Clip-Gain, Fades, Cross-Dissolve/Equal-Power-Crossfade) stammen aus derselben
  * `evaluateFrame()`-Auswertung wie die Vorschau. Pro zusammenhängendem Auftreten eines Clips (Segment) entsteht ein
  * AudioBufferSourceNode mit Gain-Automation (lineare Rampen zwischen den Frame-Mitten). Jedes Segment speist den
- * Kanalzug seiner Spur (EQ → Pan → Pegelautomation → Spur-Gain inkl. Mute/Solo) und der Master-Bus (Master-Gain → Limiter) –
- * gebaut mit denselben Funktionen und Parametern wie die Live-Wiedergabe (engine/dsp.ts, engine/gainAutomation.ts), damit der
- * Export wie die Vorschau klingt.
+ * Kanalzug seiner Spur (EQ → Pan → Pegelautomation → Kompressor → Spur-Gain inkl. Mute/Solo), der auf den Master (Gain → Limiter)
+ * und die Aux-Busse geht. Es ist derselbe Mischgraph wie in der Live-Wiedergabe (`MixGraph` in engine/dsp.ts,
+ * engine/gainAutomation.ts), damit der Export wie die Vorschau klingt.
  * Anschliessend rendert ein OfflineAudioContext die ganze Timeline schneller als Echtzeit.
  *
  * Kleine Dateien werden am Stück dekodiert (decodeAudioData, bestes Resampling); aus grossen Videodateien liest der Export
@@ -16,18 +16,17 @@ import { makeEvaluator } from '../engine/evaluate';
 import { audioReader, readRange } from '../engine/audioSources';
 import { getRuntime } from '../engine/mediaRegistry';
 import type { Project } from '../model/types';
-import { channelMixOf, effectiveTrackGain, isAutomated, masterGainOf } from '../model/audioMix';
-import { applyChannelMix, createMasterBus, createTrackChannel, type TrackChannel } from '../engine/dsp';
+import { effectiveTrackGain, isAutomated } from '../model/audioMix';
+import { MixGraph, chainLatencyFrames, type TrackChannel } from '../engine/dsp';
 import { gainAtStart, gainReader, scheduleGain } from '../engine/gainAutomation';
 
 export const AUDIO_SAMPLE_RATE = 48_000;
 export const AUDIO_CHANNELS = 2;
 /**
- * Der Limiter (DynamicsCompressorNode) blendet nach dem Start des Graphen rund 0,2 s lang ein und verzögert um 6 ms. Darum wird so
+ * Limiter und Kompressoren (DynamicsCompressorNode) blenden nach dem Start des Graphen kurz ein und verzögern um je 6 ms. Darum wird so
  * viel Stille vorweg gerechnet und wieder weggeschnitten: der erste Ton kommt voll und genau an seiner Stelle.
  */
 const SETTLE_S = 0.5;
-const LOOKAHEAD_S = 0.006;
 
 /** Ab dieser Dateigrösse nur die benötigten Bereiche lesen */
 const RANGE_BYTES = 120 * 1024 * 1024;
@@ -154,29 +153,27 @@ export async function renderAudioMix(
   if (!segments.length) return { channels: null, warnings };
   const fps = project.fps;
   const length = Math.ceil((totalFrames / fps) * AUDIO_SAMPLE_RATE);
-  const skip = Math.round((SETTLE_S + LOOKAHEAD_S) * AUDIO_SAMPLE_RATE);
+  const skip = Math.round(SETTLE_S * AUDIO_SAMPLE_RATE) + chainLatencyFrames(AUDIO_SAMPLE_RATE);
   const ctx = new OfflineAudioContext(AUDIO_CHANNELS, skip + length, AUDIO_SAMPLE_RATE);
   /** Zeit im Graphen zu einem Frame des Ausschnitts */
   const at = (frame: number) => SETTLE_S + frame / fps;
 
-  // Master-Bus und Kanalzüge: dieselbe Kette wie live (ohne Pegelabgriffe)
-  const bus = createMasterBus(ctx, ctx.destination);
-  bus.input.gain.value = masterGainOf(project);
+  // Mischgraph: derselbe wie live (ohne Pegelabgriffe)
+  const mix = new MixGraph(ctx, ctx.destination);
+  mix.sync(project, false);
   const channels = new Map<string, TrackChannel>();
   const channelFor = (trackId: string): TrackChannel | null => {
-    let ch = channels.get(trackId);
-    if (!ch) {
-      const t = project.tracks.find((x) => x.id === trackId);
-      if (!t) return null;
-      ch = createTrackChannel(ctx, bus.input);
-      applyChannelMix(ch, channelMixOf(project, t), ctx, false);
-      if (isAutomated(t)) {
-        const read = gainReader(t);
-        ch.auto.gain.setValueAtTime(gainAtStart(read, from), at(0));
-        scheduleGain(ch.auto.gain, read, from, from + totalFrames, (f) => at(f - from));
-      }
-      channels.set(trackId, ch);
+    const open = channels.get(trackId);
+    if (open) return open;
+    const t = project.tracks.find((x) => x.id === trackId);
+    if (!t) return null;
+    const ch = mix.channel(trackId);
+    if (isAutomated(t)) {
+      const read = gainReader(t);
+      ch.auto.gain.setValueAtTime(gainAtStart(read, from), at(0));
+      scheduleGain(ch.auto.gain, read, from, from + totalFrames, (f) => at(f - from));
     }
+    channels.set(trackId, ch);
     return ch;
   };
 
