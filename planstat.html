@@ -123,24 +123,20 @@ section.s p{margin:8px 0 0;max-width:80ch}
     <summary id="datasum">Daten</summary>
     <div class="body">
       <div class="status" id="status"></div>
-      <div class="row2"><label>Jahr <select id="year"></select></label><button class="btn" type="button" id="clear">Abgelegte PDFs entfernen</button></div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Aktuelle PDFs auswählen oder hierher ziehen"><b>Aktuelle Pläne: PDFs hierher ziehen</b><small>oder tippen zum Auswählen · Export «Team Published Shifts by Month»</small></div>
-      <input type="file" id="file" accept="application/pdf" multiple hidden>
-      <div class="drop" id="dropA" tabindex="0" role="button" aria-label="Archiv-PDFs auswählen oder hierher ziehen"><b>Archiv-PDFs: hierher ziehen</b><small>oder tippen zum Auswählen · bei Überschneidung gilt der aktuelle Plan, nichts wird doppelt gezählt</small></div>
-      <input type="file" id="fileA" accept="application/pdf" multiple hidden>
+      <div class="row2"><label>Jahr <select id="year"></select></label></div>
+      
       <details id="cfgd"><summary class="status" style="cursor:pointer">Einstellungen pro Person</summary>
         <p class="note">Ausgeblendete Personen fehlen in allen Ansichten und im Total. «Leere Tage = Ferien» zählt Tage ohne Eintrag zwischen erstem und letztem Eintrag als Ferien/Absenzen. Die Auswahl bleibt nur in diesem Browser.</p>
         <div class="cfg" id="cfg"></div></details>
       <label class="note" for="map" style="margin:0">Bezeichnung pro Person überschreiben (eine Zeile pro Regel, Format «Vorname Nachname: code = Bezeichnung»; gilt nur für diese Person)</label>
       <textarea id="map" rows="3" spellcheck="false" placeholder="Vorname Nachname: plan = plan da lavur" style="width:100%;background:var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:.85rem"></textarea>
-      <p class="note">Alle Daten bleiben in diesem Browser. Es wird nichts hochgeladen, gespeichert oder an einen Server gesendet; die Seite liest die PDFs lokal aus.</p>
+      <p class="note">Alle Daten bleiben in diesem Browser. Die Pläne kommen aus «Plans da teams» (gleicher Tab); es wird nichts hochgeladen oder an einen Server gesendet.</p>
     </div>
   </details>
 
   <main id="main"></main>
 </div>
 
-<script src="/vendor/pdfjs/pdf.min.js"></script>
 <script src="/plan-core.js?v=20261227"></script>
 <script>
 // ---- Regeln (Codeliste, ohne Personendaten) ----
@@ -281,7 +277,7 @@ function vergleich(l){
   +`</tbody></table></div><p class="note">Der höchste Wert pro Dienst ist hervorgehoben. «Übriges» kann hier kleiner sein als auf der Seite der einzelnen Person, weil jeder Dienst separat steht, der bei einer der gewählten Personen einen eigenen Balken hat. ${ds.includes("reporterA radio")?RR:""}</p>`+notes(false);
 }
 function leer(){
-  return `<h1 tabindex="-1">Statistica</h1><p class="sub">Auswertung der Dienstpläne</p><div class="card"><p class="empty" style="margin:0 0 10px">Noch keine Pläne für ${year} geladen.</p><p class="empty" style="margin:0">Lade die Pläne in <a href="/Plan" style="color:var(--accent)">Plans da teams</a> (SharePoint-Knopf oder PDFs ablegen) und öffne die Statistik danach über den Knopf «Statistica». Oder lege die PDFs oben unter «Daten» direkt hier ab.</p></div>`;
+  return `<h1 tabindex="-1">Statistica</h1><p class="sub">Auswertung der Dienstpläne</p><div class="card"><p class="empty" style="margin:0 0 10px">Noch keine Pläne für ${year} geladen.</p><p class="empty" style="margin:0">Lade die Pläne in <a href="/Plan" style="color:var(--accent)">Plans da teams</a> (SharePoint-Knopf oder PDFs ablegen) und öffne die Statistik danach über den Knopf «Statistica». </p></div>`;
 }
 function zeige(fokus){
   const ids=location.hash.slice(1).split(",").filter(Boolean);
@@ -309,21 +305,9 @@ function refresh(keepYear){
   const errs=layers.flatMap(l=>l.errs||[]);
   $("datasum").textContent=DATEN.length?`Daten: ${DATEN.length} Personen · Jahr ${year} · ${nc} aktuelle und ${na} Archiv-PDFs`:"Daten laden";
   $("status").className="status"+(errs.length?" err":"");
-  $("status").textContent=DATEN.length?`${DATEN.length} Personen, ${DATEN.reduce((s,p)=>s+p.tot,0)} Dienste im Jahr ${year}.`+(errs.length?" Archiv: "+errs.join(" · "):(na?"":" Archiv-PDFs fehlen: ohne sie fehlen frühere Monate. Archiv-PDFs unten im Feld «Archiv» ablegen.")):"Keine Pläne geladen.";
+  $("status").textContent=DATEN.length?`${DATEN.length} Personen, ${DATEN.reduce((s,p)=>s+p.tot,0)} Dienste im Jahr ${year}.`+(errs.length?" Archiv: "+errs.join(" · "):(na?"":" Archiv-PDFs fehlen: ohne sie fehlen frühere Monate. Pläne in «Plans da teams» mit dem SharePoint-Lesezeichen laden, dann öffnet der Knopf «Statistica» die Statistik mit Archiv.")):"Keine Pläne geladen.";
   $("data").open=!DATEN.length;
   zeige(false);
-}
-async function readFiles(files,arch){
-  const ex=arch?extraA:extra;
-  files=[...files].filter(f=>/pdf$/i.test(f.type||f.name)||/\.pdf$/i.test(f.name)); if(!files.length) return;
-  $("status").className="status"; $("status").textContent="PDFs werden gelesen …"; const errs=[];
-  for(const f of files){
-    try{const en=await pdfEntries(f); if(!en.length) errs.push(`«${f.name}»: keine Dienste gefunden`);
-      else {ex.sources[f.name]=en.map(e=>[e.date,e.svc,e.name]);ex.others[f.name]=en.other||[]}}
-    catch(e){errs.push(`«${f.name}»: `+(e.message||"nicht lesbar"))}
-  }
-  if(!ssSet(arch?EXTRAA:EXTRA,ex)) errs.push("Zu viele Daten für den Zwischenspeicher: die Ansicht gilt nur bis zum Neuladen nicht");
-  refresh(false); if(errs.length){$("status").className="status err";$("status").textContent=errs.join(" · ")}
 }
 
 // ---- Ereignisse ----
@@ -347,21 +331,6 @@ let br0=innerWidth;addEventListener("resize",()=>{if(innerWidth!==br0){br0=inner
 $("year").onchange=()=>{year=+$("year").value;refresh(true)};
 $("cfg").onchange=e=>{const t=e.target; if(!t.dataset.k) return; const n=RAW[+t.dataset.n], a=cfg[t.dataset.k]; const i=a.indexOf(n); if(t.checked&&i<0)a.push(n); if(!t.checked&&i>=0)a.splice(i,1); saveCfg(); refresh(true); $("cfgd").open=true};
 $("map").onchange=()=>{cfg.map=$("map").value;saveCfg();refresh(true)};
-$("clear").onclick=()=>{extra={sources:{},others:{}};extraA={sources:{},others:{}};try{sessionStorage.removeItem(EXTRA);sessionStorage.removeItem(EXTRAA)}catch(e){} refresh(false)};
-const drop=$("drop"), file=$("file");
-drop.addEventListener("click",()=>file.click());
-drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}});
-file.addEventListener("change",()=>{readFiles(file.files);file.value=""});
-["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
-["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
-drop.addEventListener("drop",e=>readFiles(e.dataTransfer.files));
-{ const dA=$("dropA"), fA=$("fileA");
-  dA.addEventListener("click",()=>fA.click());
-  dA.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fA.click()}});
-  fA.addEventListener("change",()=>{readFiles(fA.files,true);fA.value=""});
-  ["dragenter","dragover"].forEach(t=>dA.addEventListener(t,e=>{e.preventDefault();dA.classList.add("over")}));
-  ["dragleave","drop"].forEach(t=>dA.addEventListener(t,e=>{e.preventDefault();dA.classList.remove("over")}));
-  dA.addEventListener("drop",e=>readFiles(e.dataTransfer.files,true)); }
 if(/\.html$/i.test(location.pathname)){try{history.replaceState(null,"",location.pathname.replace(/\.html$/i,"")+location.hash)}catch(e){}}
 // Testzugang: setStat({sources,others,arch}) ohne PDFs
 window.setStat=(cur,arch)=>{ssSet(HANDOFF,{sources:cur.sources,others:cur.others||{}}); if(arch)ssSet(ARCH,arch); else try{sessionStorage.removeItem(ARCH)}catch(e){} extra={sources:{},others:{}}; extraA={sources:{},others:{}}; try{sessionStorage.removeItem(EXTRA);sessionStorage.removeItem(EXTRAA)}catch(e){} refresh(false)};
