@@ -224,10 +224,19 @@ const $=id=>document.getElementById(id);
 $("bmlink").href=bookmarkletHref("/persunal");
 
 // Dienst-Code -> Zeilenname (wie in Plans da teams; «Producers» ist nur eine Doppelansicht und wird uebersprungen)
-const NA=new Set(["0130","0135","0120","?","vaca"]); // Zelltexte (Kleinschreibung), die «Betg disponibel» bedeuten; «vaca» = vacanzas
+// Zelltexte (Kleinschreibung), die «Betg disponibel» bedeuten; «vaca» = vacanzas.
+// Zahlencodes laut Tabelle «Absenzen» (Code = Romontsch / Tudestg): 0100 vacanzas/Ferien, 0120 firads/Feiertag,
+// 0132 di da ruaus GOP, 0134 di da paus, 0135 di senza lavur, 0140 midada 13avla paja, 0150 congedi premia da fidaivladad,
+// 0170 congedi da svilup, 0200 cumpensaziun surtemp, 0205 cumpensaziun saldo flexibel, 0210 cumpensaziun 25% lavur da notg,
+// 0230 cumpensaziun LAZ, 0240 congedi da maternitad/paternitad, 0250 servetsch militar/civil, 0260 congedi pajà,
+// 0265 absenza curta tgira, 0266 congedi da tgira, 0270 visita tar medi/dentist, 0280 congedi sindicat, 0300 congedi nunpajà,
+// 0320 dispensa, 0400 malsogna, 0500 accident da lavur, 0600 accident durant il temp liber, 0830 lavur da sindicat,
+// 0850 scolaziun fundamentala, 0860 scolaziun, 0870 scolader/scoladra. 0800 = uras da lavur normalas (siehe GLOSSAR).
+// Bewusst nur «Betg disponibel» (nie der Grund wie Krankheit), 0130 stand schon vorher hier.
+const NA=new Set(["0130","0135","0120","?","vaca","0100","0132","0134","0140","0150","0170","0200","0205","0210","0230","0240","0250","0260","0265","0266","0270","0280","0300","0320","0400","0500","0600","0830","0850","0860","0870"]);
 // Glossar: Zelltexte im Plan, die kein Dienst-Code aus Plans da teams sind, aber eine feste Bedeutung haben (Kleinschreibung -> Anzeige).
 // Gilt fuer alle Personen. Neue Eintraege einfach hier ergaenzen.
-const GLOSSAR={"hock":"Hockey Livestream","futu":"Di da futur","plan":"Plan da lavur","adve":"Advent I2DN","lesa":"Les Autres","p_vo":"Prep votaziuns"};
+const GLOSSAR={"hock":"Hockey Livestream","futu":"Di da futur","plan":"Plan da lavur","adve":"Advent I2DN","lesa":"Les Autres","p_vo":"Prep votaziuns","0800":"Uras da lavur normalas"};
 
 let s1lbl=null; // Beschriftung des zuletzt geladenen Plans (Schritt 1 klappt bei neuem Plan zu)
 const LABEL={}, ORDER={}; let ord=0;
