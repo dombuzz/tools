@@ -162,7 +162,7 @@
     ' o=fin(c,gl_FragCoord.xy);',
     '}'].join('\n');
 
-  // W «Glischs da Nadal»: unscharfe Christbaumlichter in Gold, Rot und Tannengrün; nur 24.–26. Dezember (siehe window.dbzXmas in theme.js)
+  // W «Glischs da Nadal»: unscharfe Christbaumlichter in Gold, Rot und Tannengrün; nur 23.–26. Dezember (siehe window.dbzXmas in theme.js)
   SH.soW = SOP + [
     'vec3 pal(float h){if(h<.45)return vec3(1.,.72,.28);if(h<.68)return vec3(.95,.18,.18);if(h<.86)return vec3(.12,.6,.34);return vec3(1.,.9,.7);}',
     'void main(){',
@@ -953,7 +953,7 @@ void main(){
     // Wählbarer Hintergrund: <body data-shader-set="soA,soT"> – Zahnrad-Menü (theme.js) schaltet durch die Liste und «aus»; Wahl in dbz-bg gespeichert
     choices: function () { var v = d.body && d.body.getAttribute('data-shader-set'), s = v ? v.split(',') : []; if (s.length && xmas()) s.push('soW'); return s; },
     pool: function () { var s = window.dbzShader.choices(); return s.length ? s.concat(window.dbzRndOnly || []) : s; }, // inkl. der Hintergründe ohne eigenen Knopf
-    rndPool: function () { return window.dbzShader.choices().length ? (window.dbzRndOnly || []).concat(xmas() ? ['soW'] : []) : []; }, // Zufall: nur Hintergründe ohne Nummernknopf (24.–26.12. zusätzlich soW)
+    rndPool: function () { return window.dbzShader.choices().length ? (window.dbzRndOnly || []).concat(xmas() ? ['soW'] : []) : []; }, // Zufall: nur Hintergründe ohne Nummernknopf (23.–26.12. zusätzlich soW)
     current: function () { return curBg; },
     // Zufallsmodus: bei jedem Seitenaufruf ein anderer Hintergrund aus dem Set (nie «off»), dazu ein zufälliger Zeit-Startwert; gespeichert als dbz-bg=rnd
     random: function () { return rndMode; },
@@ -1025,7 +1025,7 @@ void main(){
     var k = pool[Math.floor(Math.random() * pool.length)]; try { localStorage.setItem('dbz-bg-last', k); } catch (e) {}
     return k;
   }
-  // Weihnachtshintergrund «soW» (24.–26.12.): erscheint beim ersten Besuch in dieser Zeit von selbst. Merker dbz-xmas:
+  // Weihnachtshintergrund «soW» (23.–26.12.): erscheint beim ersten Besuch in dieser Zeit von selbst. Merker dbz-xmas:
   // leer = noch nicht abgewählt, 'on' = selbst gewählt, 'done' = abgewählt oder ersetzt (kommt nur noch im Zufallsmodus).
   // soW wird nie in dbz-bg gespeichert, damit nach den Festtagen wieder die vorherige Wahl gilt.
   function xmas() { return !!(window.dbzXmas && window.dbzXmas()); }

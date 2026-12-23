@@ -272,8 +272,8 @@
     paint();
   }
   // Hintergrund-Auswahl auf allen Seiten (Seiten mit eigenem Shader, data-shader, bleiben wie sie sind); shader.js wird bei Bedarf nachgeladen
-  // Weihnachtszeit für den Hintergrund «Glischs da Nadal»: 24.–26. Dezember (Gerätedatum); ?xmas zeigt ihn zur Vorschau
-  window.dbzXmas = function () { var t = new Date(); return /[?&]xmas(=|&|$)/.test(location.search) || (t.getMonth() === 11 && t.getDate() >= 24 && t.getDate() <= 26); };
+  // Weihnachtszeit für den Hintergrund «Glischs da Nadal»: 23.–26. Dezember (Gerätedatum); ?xmas zeigt ihn zur Vorschau
+  window.dbzXmas = function () { var t = new Date(); return /[?&]xmas(=|&|$)/.test(location.search) || (t.getMonth() === 11 && t.getDate() >= 23 && t.getDate() <= 26); };
   // Hintergründe ohne eigenen Nummernknopf: kommen nur über «Fund casual» (?) ins Spiel. Wer den Zufall dort ausschaltet, behält den gezeigten.
   window.dbzRndOnly = ['labA', 'soU', 'soN', 'soH', 'soR', 'soG', 'soV', 'soF'];
   window.dbzBg = function () {
