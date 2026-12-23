@@ -147,7 +147,7 @@ export class Journal {
     try {
       const now = stow(next.project);
       const patch = diff(last, now);
-      if (!patch.length) return;
+      if (!patch.length && this.used) return; // der erste Eintrag hält den Stand auch ohne Änderung fest
       const delta = this.since < FULL_EVERY && now.id === last.id ? JSON.stringify(patch) : '';
       const full = !delta || delta.length > MAX_DELTA;
       const data = full ? JSON.stringify(now) : delta;
@@ -298,21 +298,27 @@ export function initCrashJournal({ restored, saveNow }: Persistence): void {
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) quiet(() => localStorage.removeItem(LEFT + run)); });
 
-  void findOffers(run, restored).then((offers) => useRecovery.setState({ offers })).catch(() => {});
+  void findOffers(journal, restored).then((offers) => useRecovery.setState({ offers })).catch(() => {});
 }
 
-async function findOffers(me: string, restored: Persistence['restored']): Promise<Offer[]> {
+async function findOffers(journal: Journal, restored: Persistence['restored']): Promise<Offer[]> {
   const { runs, entries, drop } = await db;
   const left = quiet(() => Object.keys(localStorage).filter((k) => k.startsWith(LEFT))) ?? [];
   const alive = new Set((await navigator.locks?.query())?.held?.map((l) => l.name));
   const useless: string[] = [];
   const crashed: { run: string; entries: unknown[] }[] = [];
   for (const run of await runs()) {
-    if (run === me || alive.has(ALIVE + run)) continue;
+    if (run === journal.run || alive.has(ALIVE + run)) continue;
     if (left.includes(LEFT + run)) useless.push(run);
     else crashed.push({ run, entries: await entries(run) });
   }
-  const found = sift(crashed, await restored, Date.now());
+  const saved = await restored;
+  const found = sift(crashed, saved, Date.now());
+  // Chrome bringt localStorage oft erst nach einer Minute auf die Platte. Bevor ein altes Journal geht, steht der jetzige Stand im neuen.
+  if (saved && useless.length + crashed.length) {
+    journal.record(useProject.getState().project, 'Tagl geöffnet');
+    await journal.flush();
+  }
   await Promise.all([...useless, ...found.useless].map((run) => drop(run).catch(() => {})));
   for (const key of left) quiet(() => localStorage.removeItem(key));
   return found.offers;

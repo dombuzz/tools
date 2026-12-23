@@ -91,11 +91,13 @@ describe('Einträge', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(db.puts).toBe(n); // danach ruht das Journal
   });
-  it('ohne Unterschied kein Eintrag', async () => {
-    await step();
+  it('ohne Unterschied kein Eintrag, ausser es ist der erste', async () => {
+    j.record(P(), 'Tagl geöffnet');
+    await j.flush();
     j.record(P(), 'nichts');
     await j.flush();
-    expect(db.puts).toBe(1);
+    expect(db.list().map((e) => [e.full, e.ops])).toEqual([[true, 'Tagl geöffnet']]);
+    expect(recover(db.list(), now)[0].load()).toEqual(clean(P()));
   });
   it('ein Tabwechsel ist ein kurzer Eintrag, auch wenn beide Sequenzen voll sind', async () => {
     const first = activeSequence(P()).id;
