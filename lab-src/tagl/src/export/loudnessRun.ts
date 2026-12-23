@@ -1,4 +1,4 @@
-import { collectAudioSegments, renderAudioMix, AUDIO_SAMPLE_RATE } from './audioRender';
+import { planAudioMix, renderAudioMix, AUDIO_SAMPLE_RATE } from './audioRender';
 import { measureLoudness, type LoudnessResult } from '../model/loudness';
 import { projectDuration } from '../model/ops';
 import type { Project } from '../model/types';
@@ -15,8 +15,7 @@ export async function measureProjectLoudness(project: Project, signal: AbortSign
   const from = range?.a ?? 0;
   const total = (range?.b ?? projectDuration(project)) - from;
   if (total <= 0) return null;
-  const segments = collectAudioSegments(project, total, signal, from);
-  const mix = await renderAudioMix(project, segments, total, signal, onProgress, from);
+  const mix = await renderAudioMix(project, planAudioMix(project, total, signal, from), signal, onProgress);
   if (!mix.channels) return null;
   const r = measureLoudness(mix.channels, AUDIO_SAMPLE_RATE);
   return { ...r, seconds: mix.channels[0].length / AUDIO_SAMPLE_RATE, warnings: mix.warnings };
@@ -58,6 +57,6 @@ export async function normalizeProjectLoudness(project: Project, target: number,
 /** Diagnose: Mischung ab Frame `from` offline rechnen, wie im Export (Vergleich mit der Wiedergabe) */
 (globalThis as Record<string, unknown>).__nleMix = async (project: Project, from: number, frames: number) => {
   const signal = new AbortController().signal;
-  const mix = await renderAudioMix(project, collectAudioSegments(project, frames, signal, from), frames, signal, undefined, from);
+  const mix = await renderAudioMix(project, planAudioMix(project, frames, signal, from), signal);
   return mix.channels && { rate: AUDIO_SAMPLE_RATE, left: mix.channels[0], right: mix.channels[1] };
 };

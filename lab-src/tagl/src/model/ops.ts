@@ -19,11 +19,13 @@ import type {
   CaptionClip,
   AdjustmentClip,
   AuxBus,
+  BusFx,
   BusId,
   TrackCompressor,
 } from './types';
 import { busOf, clampEqDb, clampPan, clampTrackGain, normalizeBuses, normalizeEq, normalizeSends } from './audioMix';
-import { compactCompressor, normalizeCompressor } from './compressor';
+import { patchBusFx } from './busFx';
+import { patchCompressor } from './compressor';
 import {
   DEFAULT_TRANSFORM,
   GENERATOR_DEFAULT_SECONDS,
@@ -499,8 +501,7 @@ export function setTrackEq(p: Project, trackId: string, patch: Partial<TrackEq>)
 export function setTrackCompressor(p: Project, trackId: string, patch: Partial<TrackCompressor>) {
   const t = trackOf(p, trackId);
   if (!t) return;
-  const valid = Object.fromEntries(Object.entries(patch).filter(([, v]) => Number.isFinite(v)));
-  const c = compactCompressor({ ...normalizeCompressor(t.compressor), ...valid });
+  const c = patchCompressor(t.compressor, patch);
   if (c) t.compressor = c;
   else delete t.compressor;
 }
@@ -517,6 +518,8 @@ export function setBus(p: Project, id: BusId, patch: Partial<AuxBus>) {
   if (b) p.buses = b;
   else delete p.buses;
 }
+/** Einzelne Werte der Bus-Effekte ändern; steht danach alles auf Standard, verschwinden sie aus dem Projekt */
+export const setBusFx = (p: Project, id: BusId, patch: Partial<BusFx>) => setBus(p, id, { fx: patchBusFx(busOf(p, id).fx, patch) });
 export function setTrackSolo(p: Project, trackId: string, solo: boolean) {
   const t = trackOf(p, trackId);
   if (t) t.solo = solo;

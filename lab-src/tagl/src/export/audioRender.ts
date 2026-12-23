@@ -5,8 +5,8 @@
  * `evaluateFrame()`-Auswertung wie die Vorschau. Pro zusammenhängendem Auftreten eines Clips (Segment) entsteht ein
  * AudioBufferSourceNode mit Gain-Automation (lineare Rampen zwischen den Frame-Mitten). Jedes Segment speist den
  * Kanalzug seiner Spur (EQ → Pan → Pegelautomation → Kompressor → Spur-Gain inkl. Mute/Solo), der auf den Master (Gain → Limiter)
- * und die Aux-Busse geht. Es ist derselbe Mischgraph wie in der Live-Wiedergabe (`MixGraph` in engine/dsp.ts,
- * engine/gainAutomation.ts), damit der Export wie die Vorschau klingt.
+ * und die Aux-Busse mit ihren Effekten geht. Es ist derselbe Mischgraph wie in der Live-Wiedergabe (`MixGraph` in engine/dsp.ts,
+ * engine/busFx.ts, engine/gainAutomation.ts), damit der Export wie die Vorschau klingt.
  * Anschliessend rendert ein OfflineAudioContext die ganze Timeline schneller als Echtzeit.
  *
  * Kleine Dateien werden am Stück dekodiert (decodeAudioData, bestes Resampling); aus grossen Videodateien liest der Export
@@ -16,7 +16,7 @@ import { makeEvaluator } from '../engine/evaluate';
 import { audioReader, readRange } from '../engine/audioSources';
 import { getRuntime } from '../engine/mediaRegistry';
 import type { Project } from '../model/types';
-import { effectiveTrackGain, isAutomated } from '../model/audioMix';
+import { effectiveTrackGain, isAutomated, mixTail } from '../model/audioMix';
 import { MixGraph, chainLatencyFrames, type TrackChannel } from '../engine/dsp';
 import { gainAtStart, gainReader, scheduleGain } from '../engine/gainAutomation';
 
@@ -96,6 +96,22 @@ export function collectAudioSegments(project: Project, totalFrames: number, sign
   return done.filter((s) => live.has(s.trackId) && s.gains.some((g) => g > 1e-4));
 }
 
+/** Was gemischt wird: `frames` Bilder ab `from`; die ersten `lead` davon sind Vorlauf und fallen am Schluss weg */
+export interface MixPlan {
+  segments: AudioSegment[];
+  from: number;
+  lead: number;
+  frames: number;
+}
+/**
+ * Mix für `frames` Bilder ab `from` planen. Klingen Echo oder Hall der Busse nach, beginnt er entsprechend früher: Ein Ausschnitt
+ * tönt dann am Anfang gleich wie dieselbe Stelle im ganzen Export.
+ */
+export function planAudioMix(project: Project, frames: number, signal?: AbortSignal, from = 0): MixPlan {
+  const lead = Math.min(from, Math.ceil(mixTail(project) * project.fps));
+  return { segments: collectAudioSegments(project, lead + frames, signal, from - lead), from: from - lead, lead, frames: lead + frames };
+}
+
 /** Zeitlich umgekehrte Kopie eines Puffers */
 export function reverseBuffer(ctx: BaseAudioContext, buf: AudioBuffer): AudioBuffer {
   const out = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
@@ -140,23 +156,18 @@ export interface AudioMix {
   warnings: string[];
 }
 
-/** Dekodiert die benötigten Assets und rendert den Mix ab Frame `from` (wie bei `collectAudioSegments`). */
-export async function renderAudioMix(
-  project: Project,
-  segments: AudioSegment[],
-  totalFrames: number,
-  signal: AbortSignal,
-  onProgress?: (fraction: number) => void,
-  from = 0,
-): Promise<AudioMix> {
+/** Dekodiert die benötigten Assets und rendert den geplanten Mix. */
+export async function renderAudioMix(project: Project, plan: MixPlan, signal: AbortSignal, onProgress?: (fraction: number) => void): Promise<AudioMix> {
+  const { segments, from, lead, frames } = plan;
   const warnings: string[] = [];
   if (!segments.length) return { channels: null, warnings };
   const fps = project.fps;
-  const length = Math.ceil((totalFrames / fps) * AUDIO_SAMPLE_RATE);
-  const skip = Math.round(SETTLE_S * AUDIO_SAMPLE_RATE) + chainLatencyFrames(AUDIO_SAMPLE_RATE);
+  const length = Math.ceil(((frames - lead) / fps) * AUDIO_SAMPLE_RATE);
+  const leadIn = Math.round((lead / fps) * AUDIO_SAMPLE_RATE);
+  const skip = Math.round(SETTLE_S * AUDIO_SAMPLE_RATE) + leadIn + chainLatencyFrames(AUDIO_SAMPLE_RATE);
   const ctx = new OfflineAudioContext(AUDIO_CHANNELS, skip + length, AUDIO_SAMPLE_RATE);
-  /** Zeit im Graphen zu einem Frame des Ausschnitts */
-  const at = (frame: number) => SETTLE_S + frame / fps;
+  /** Zeit im Graphen zu einem Frame des Plans; das erste Bild nach dem Vorlauf beginnt genau auf einem Sample */
+  const at = (frame: number) => SETTLE_S + leadIn / AUDIO_SAMPLE_RATE + (frame - lead) / fps;
 
   // Mischgraph: derselbe wie live (ohne Pegelabgriffe)
   const mix = new MixGraph(ctx, ctx.destination);
@@ -171,7 +182,7 @@ export async function renderAudioMix(
     if (isAutomated(t)) {
       const read = gainReader(t);
       ch.auto.gain.setValueAtTime(gainAtStart(read, from), at(0));
-      scheduleGain(ch.auto.gain, read, from, from + totalFrames, (f) => at(f - from));
+      scheduleGain(ch.auto.gain, read, from, from + frames, (f) => at(f - from));
     }
     channels.set(trackId, ch);
     return ch;

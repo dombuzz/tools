@@ -167,11 +167,11 @@ export class PlaybackEngine {
   /** Start wartet noch auf den Audio-Kontext (läuft erst nach einer Nutzeraktion) oder auf den ersten Ton; der Playhead steht so lange */
   private held: { since: number; cued: boolean } | null = null;
 
-  /** Zeitbasis neu setzen (nach Start, Sprung oder Tempowechsel) und den Ton ab hier einplanen. */
-  private rebase(frame: number) {
+  /** Zeitbasis neu setzen (nach Start, Sprung oder Tempowechsel) und den Ton ab hier einplanen. `keepTail`: siehe `audioPlayer.stop` */
+  private rebase(frame: number, keepTail = false) {
     this.startFrame = frame;
     const rate = useTransport.getState().rate;
-    audioPlayer.stop();
+    audioPlayer.stop(keepTail);
     this.held = null;
     if (rate > 0 && rate <= MAX_AUDIBLE_RATE && audioGraph.hasContext) {
       const h: { since: number; cued: boolean } = { since: performance.now(), cued: false };
@@ -319,11 +319,11 @@ export class PlaybackEngine {
     const mark = looping ? rangeOf(p, total) : null;
     if (mark && rate > 0 && before >= mark.a && before < mark.b && frame >= mark.b) {
       frame = mark.a;
-      this.rebase(frame);
+      this.rebase(frame, true);
     } else if (rate > 0 && frame >= end) {
       if (looping) {
         frame = 0;
-        this.rebase(0);
+        this.rebase(0, true);
       } else {
         const back = this.returnTo;
         useTransport.getState().setFrame(back ?? Math.max(0, end - 1));

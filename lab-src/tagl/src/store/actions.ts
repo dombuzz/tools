@@ -2,7 +2,7 @@
  * Anwendungslogik zwischen UI und Modell: übersetzt Benutzerabsichten in commit()-Aufrufe.
  * Hier liegt kein UI-Code und keine Zeichenlogik.
  */
-import type { Asset, AnimProp, BusId, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackCompressor, TrackEq, TrackKind, Transform, Transition } from '../model/types';
+import type { Asset, AnimProp, BusFx, BusId, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackCompressor, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
 import { busOf, isAutomated, trackGainAt } from '../model/audioMix';
 import { clearGainKeys, removeGainKey, setGainKey, writeRide, type RidePoint } from '../model/automation';
@@ -260,7 +260,10 @@ export const setTrackSend = (id: string, bus: BusId, gain: number, coalesce = tr
   commit(`Send ${bus}`, (d) => ops.setTrackSend(d, id, bus, gain), coalesce ? `send:${id}:${bus}` : undefined);
 export const setBusGain = (id: BusId, gain: number, coalesce = true) => commit(`Pegel Bus ${id}`, (d) => ops.setBus(d, id, { gain }), coalesce ? `bus:${id}` : undefined);
 export const toggleBusMute = (id: BusId) => commit(`Stumm Bus ${id}`, (d) => ops.setBus(d, id, { muted: !busOf(d, id).muted }));
-export const resetBus = (id: BusId) => commit(`Bus ${id} zurücksetzen`, (d) => ops.setBus(d, id, { gain: 1, muted: false }));
+export const setBusFx = (id: BusId, patch: Partial<BusFx>, coalesce = true) =>
+  commit(`Effekte Bus ${id}`, (d) => ops.setBusFx(d, id, patch), coalesce ? `busfx:${id}:${Object.keys(patch).join('')}` : undefined);
+/** Pegel, Mute und Effekte */
+export const resetBus = (id: BusId) => commit(`Bus ${id} zurücksetzen`, (d) => ops.setBus(d, id, { gain: 1, muted: false, fx: undefined }));
 /** Spur-Pegel ändern; trägt die Spur eine Automation, entsteht dafür ein Keyframe am Playhead */
 export function setTrackGain(id: string, gain: number, coalesce = true) {
   const t0 = project().tracks.find((t) => t.id === id);

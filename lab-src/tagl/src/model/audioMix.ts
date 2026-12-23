@@ -4,7 +4,7 @@
  *
  * Signalweg pro Spur (siehe engine/dsp.ts):
  *   Clip-Gain (inkl. Fades/Equal-Power-Crossfade, aus evaluateFrame) → EQ → Pan → Automation → Kompressor → Spur-Gain → Master-Bus
- *                                                                                                       └→ Sends → Aux-Busse ↗
+ *                                                                                                       └→ Sends → Aux-Busse (Pegel → Effekte) ↗
  * Trägt die Spur Pegel-Keyframes, liegt ihr Verlauf auf dem Knoten «Automation» und der Spur-Gain regelt nur noch Mute/Solo.
  *
  * MUTE / SOLO
@@ -14,13 +14,16 @@
  *  - Mute schlägt Solo: eine stumme Solo-Spur bleibt stumm.
  *  - Grafik-Spuren haben keinen Ton und zählen für Solo nicht.
  *  - Sends greifen nach dem Spur-Gain ab: Eine stumme oder von Solo ausgeschlossene Spur speist auch keinen Bus, die Sends einer
- *    Solo-Spur bleiben hörbar. Die Busse selbst haben nur Pegel und Mute.
+ *    Solo-Spur bleiben hörbar. Die Busse selbst haben nur Pegel und Mute, kein Solo.
+ *  - Pegel und Mute eines Busses liegen VOR seinen Effekten: Was schon im Echo oder Hall steckt, klingt nach dem Stummschalten aus.
  */
 import { evalKeyframes } from './keyframes';
+import { busFxTail, compactBusFx } from './busFx';
 import { compactCompressor } from './compressor';
+import { EQ_RANGE_DB } from './params';
 import type { AuxBus, BusId, Project, Track, TrackCompressor, TrackEq } from './types';
 
-export const EQ_RANGE_DB = 12;
+export { EQ_RANGE_DB };
 export const TRACK_GAIN_MAX = 2; // ≈ +6 dB
 export const FADER_MIN_DB = -60;
 export const FADER_MAX_DB = 6;
@@ -78,13 +81,19 @@ export function normalizeBuses(raw: Project['buses'] | null): Project['buses'] {
   const out: NonNullable<Project['buses']> = {};
   for (const id of BUS_IDS) {
     const bus: AuxBus = { gain: clampTrackGain(raw?.[id]?.gain as number), muted: raw?.[id]?.muted === true };
-    if (bus.gain !== NEUTRAL_BUS.gain || bus.muted) out[id] = bus;
+    const fx = compactBusFx(raw?.[id]?.fx);
+    if (fx) bus.fx = fx;
+    if (bus.gain !== NEUTRAL_BUS.gain || bus.muted || fx) out[id] = bus;
   }
   return Object.keys(out).length ? out : undefined;
 }
 export const busOf = (p: Pick<Project, 'buses'>, id: BusId): AuxBus => p.buses?.[id] ?? NEUTRAL_BUS;
 /** Linearer Gain des Bus-Knotens (0 = stumm) */
 export const effectiveBusGain = (p: Pick<Project, 'buses'>, id: BusId): number => (busOf(p, id).muted ? 0 : clampTrackGain(busOf(p, id).gain));
+/** Kommt durch den Bus überhaupt Ton? (offen, und eine hörbare Spur speist ihn) */
+export const busAudible = (p: Pick<Project, 'buses' | 'tracks'>, id: BusId): boolean => effectiveBusGain(p, id) > 0 && p.tracks.some((t) => sendGainOf(t, id) > 0 && trackAudible(p, t));
+/** So lange (s) klingen Echo und Hall der Busse nach dem letzten Ton nach */
+export const mixTail = (p: Pick<Project, 'buses' | 'tracks'>): number => Math.max(...BUS_IDS.map((id) => (busAudible(p, id) ? busFxTail(busOf(p, id).fx) : 0)));
 /** Wird der Bus gebraucht (Send einer Spur mit Ton) oder ist er verstellt? */
 export const busInUse = (p: Pick<Project, 'buses' | 'tracks'>, id: BusId): boolean => !!p.buses?.[id] || p.tracks.some((t) => hasAudio(t) && sendGainOf(t, id) > 0);
 

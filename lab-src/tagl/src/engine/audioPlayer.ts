@@ -57,6 +57,8 @@ class AudioPlayer {
   private voices = new Map<string, Voice>();
   private run = 0;
   private active = false;
+  /** In den Bus-Effekten kann noch etwas nachklingen */
+  private ringing = false;
   private p: Project | null = null;
   private evalAt: ReturnType<typeof makeEvaluator> | null = null;
   private f0 = 0;
@@ -124,8 +126,8 @@ class AudioPlayer {
 
   /** Ab `frame` spielen; `at` = Zeit der Audiouhr, zu der dieser Frame hörbar wird */
   start(p: Project, frame: number, rate: number, at: number): void {
-    this.stop();
-    this.active = true;
+    this.stop(true);
+    this.active = this.ringing = true;
     this.f0 = frame;
     this.rate = rate;
     // auf das Sampleraster legen, damit aufeinander folgende Puffer exakt anschliessen
@@ -139,12 +141,17 @@ class AudioPlayer {
     }
     this.tick(frame);
   }
-  stop(): void {
+  /** Anhalten; `keepTail` = Echo und Hall der Busse dürfen ausklingen (Rücksprung einer Schleife) */
+  stop(keepTail = false): void {
     if (this.active) for (const t of this.p!.tracks) if (isAutomated(t)) this.autoOf(t).cancelScheduledValues(0);
     this.active = false;
     this.run++;
     for (const v of this.voices.values()) this.kill(v);
     this.voices.clear();
+    if (this.ringing && !keepTail) {
+      audioGraph.flushFx(); // erst wenn nichts mehr nachkommt
+      this.ringing = false;
+    }
   }
 
   /* ------------------------------------------------- Pegelautomation */
@@ -398,6 +405,7 @@ class AudioPlayer {
       node.connect(g).connect(audioGraph.channelFor(a.trackId).input);
       node.start(t0);
       node.stop(t0 + SCRUB_S);
+      this.ringing = true;
       node.onended = () => g.disconnect();
     }
   }

@@ -1,7 +1,7 @@
 /**
  * WebCodecs-Export: frame-genau und schneller als Echtzeit.
  *
- *   Projekt ──► collectAudioSegments ──► OfflineAudioContext ──► AudioEncoder ──┐
+ *   Projekt ──► planAudioMix ──► OfflineAudioContext ──► AudioEncoder ──────────┐
  *      │                                                                         ├─► Muxer (mp4-muxer / webm-muxer) ─► Blob
  *      └──► for n in 0..N-1: evaluateFrame ► Offline-Seek der <video>-Quellen ► renderFrame(OffscreenCanvas)
  *                              ► VideoFrame(Timestamp = round(n·1e6/fps)) ► VideoEncoder  ──────────────────────┘
@@ -20,7 +20,7 @@ import { renderFrame } from '../engine/compositor';
 import { frameKey } from '../engine/frameKey';
 import { engine } from '../engine/playback';
 import { projectDuration } from '../model/ops';
-import { AUDIO_CHANNELS, AUDIO_SAMPLE_RATE, collectAudioSegments, renderAudioMix } from './audioRender';
+import { AUDIO_CHANNELS, AUDIO_SAMPLE_RATE, planAudioMix, renderAudioMix } from './audioRender';
 import { ExportVideoSources } from './videoSources';
 import {
   UnsupportedError, bitrateFor, frameTimestamps, h264Codec, keyframeInterval, outputFrameCount, projectFrameFor,
@@ -244,8 +244,8 @@ export const webCodecsBackend: ExportBackend = {
     if (plan.container === 'mp4' && plan.audioMux === 'opus') warnings.push(OPUS_IN_MP4_NOTE);
 
     // Audioplan ist reine Rechnung – so wissen wir vor dem teuren Teil, ob Ton enkodiert werden muss und kann
-    const segments = collectAudioSegments(project, totalFrames, signal, from);
-    if (segments.length && !plan.audio) throw new UnsupportedError('AudioEncoder unterstützt keinen passenden Codec (AAC/Opus)');
+    const mixPlan = planAudioMix(project, totalFrames, signal, from);
+    if (mixPlan.segments.length && !plan.audio) throw new UnsupportedError('AudioEncoder unterstützt keinen passenden Codec (AAC/Opus)');
 
     engine.pause(); // Vorschau anhalten; der Export hat eigene Videoelemente und Canvas
     let videoEnc: VideoEncoder | null = null;
@@ -261,8 +261,8 @@ export const webCodecsBackend: ExportBackend = {
       status('audio', 0, true);
       const audioChunks: { chunk: EncodedAudioChunk; meta?: EncodedAudioChunkMetadata }[] = [];
       let hasAudio = false;
-      if (segments.length) {
-        const mix = await renderAudioMix(project, segments, totalFrames, signal, (f) => job.onProgress(0.02 + f * 0.1), from);
+      if (mixPlan.segments.length) {
+        const mix = await renderAudioMix(project, mixPlan, signal, (f) => job.onProgress(0.02 + f * 0.1));
         warnings.push(...mix.warnings);
         if (mix.channels && plan.audio) {
           hasAudio = true;

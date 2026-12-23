@@ -1,14 +1,15 @@
 /**
- * Audio-Mixer: ein Kanalzug pro Audio-/Videospur, Aux-Busse (sobald gebraucht) und Master. Pegelanzeigen: Meters.tsx.
+ * Audio-Mixer: ein Kanalzug pro Audio-/Videospur, Aux-Busse mit ihren Effekten (sobald gebraucht) und Master. Pegelanzeigen: Meters.tsx.
  * Alle Regler gehen über store/actions (coalesce) → ein Undo-Schritt pro Drag.
  */
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
-import type { BusId, Track, TrackCompressor } from '../model/types';
+import type { BusFx, BusId, Track, TrackCompressor } from '../model/types';
 import { BUS_IDS, EQ_RANGE_DB, FADER_MAX_DB, FADER_MIN_DB, anySolo, busInUse, busOf, clampTrackGain, dbToFader, dbToLin, faderToDb, formatDb, hasAudio, linToDb, masterGainOf, sendGainOf } from '../model/audioMix';
+import { BUS_FX_RANGE, DEFAULT_BUS_FX, isBusFxActive, normalizeBusFx } from '../model/busFx';
 import { COMP_RANGE, DEFAULT_COMPRESSOR, isCompressing, normalizeCompressor } from '../model/compressor';
-import { clearSolo, resetBus, resetTrackMix, seekTrackKey, setBusGain, setMasterGain, setTrackCompressor, setTrackEq, setTrackGain, setTrackPan, setTrackSend, toggleBusMute, toggleTrackKey, toggleTrackMute, toggleTrackSolo } from '../store/actions';
+import { clearSolo, resetBus, resetTrackMix, seekTrackKey, setBusFx, setBusGain, setMasterGain, setTrackCompressor, setTrackEq, setTrackGain, setTrackPan, setTrackSend, toggleBusMute, toggleTrackKey, toggleTrackMute, toggleTrackSolo } from '../store/actions';
 import { useTransport } from '../store/transportStore';
 import { audioGraph } from '../engine/audio';
 import { hasEmbeddedAudio } from '../model/links';
@@ -139,33 +140,89 @@ const knobToSend = (v: number) => {
   return Math.abs(db) < 0.4 ? 1 : dbToLin(db); // rastet bei 0 dB ein
 };
 
+/** Teil eines Zugs zum Auf- und Zuklappen; gilt für alle gleichen Züge zusammen, damit sie bündig bleiben */
+function Fold({ pref, on, label, title, side, children }: { pref: 'compOpen' | 'fxOpen'; on: boolean; label: string; title: (verb: string) => string; side?: ReactNode; children: ReactNode }) {
+  const open = useUI((s) => s[pref]);
+  return (
+    <div className={`s-fold${on ? ' on' : ''}`}>
+      <button className="s-fold-head" aria-expanded={open} title={title(open ? 'einklappen' : 'einstellen')} onClick={() => useUI.getState().set({ [pref]: !open })}>
+        <span>{open ? '▾' : '▸'} {label}</span>
+        {side}
+      </button>
+      {open && <div className="s-knobs">{children}</div>}
+    </div>
+  );
+}
+
+interface KnobSpec<K> {
+  k: K;
+  label: string;
+  title: string;
+  log?: boolean;
+  format?: (v: number) => string;
+}
+const db1 = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 const ms = (s: number) => `${s < 0.01 ? (s * 1000).toFixed(1) : Math.round(s * 1000)} ms`;
-const COMP_KNOBS: { k: keyof TrackCompressor; label: string; log?: boolean; format: (v: number) => string; title: string }[] = [
+const percent = (v: number) => `${Math.round(v * 100)} %`;
+const COMP_KNOBS: KnobSpec<keyof TrackCompressor>[] = [
   { k: 'threshold', label: 'Threshold', format: (v) => v.toFixed(1), title: 'Threshold: ab diesem Pegel (dB) greift der Kompressor ein; bei 0 nie' },
   { k: 'ratio', label: 'Ratio', log: true, format: (v) => `${v.toFixed(1)}:1`, title: 'Ratio: so stark wird zusammengedrückt, was über dem Threshold liegt' },
-  { k: 'makeup', label: 'Makeup', format: (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`, title: 'Makeup: hebt den Pegel danach wieder an (dB)' },
+  { k: 'makeup', label: 'Makeup', format: db1, title: 'Makeup: hebt den Pegel danach wieder an (dB)' },
   { k: 'attack', label: 'Attack', log: true, format: ms, title: 'Attack: so schnell drückt er zu' },
   { k: 'release', label: 'Release', log: true, format: ms, title: 'Release: so schnell lässt er wieder los' },
 ];
 
-/** Kompressor des Zugs; auf- und zugeklappt wird für alle Züge zusammen, damit sie bündig bleiben */
 function CompSection({ track }: { track: Track }) {
-  const open = useUI((s) => s.compOpen);
   const c = normalizeCompressor(track.compressor);
   return (
-    <div className={`s-comp${isCompressing(c) ? ' on' : ''}`}>
-      <button className="s-comp-head" aria-expanded={open} title={`Kompressor (nach EQ, Pan und Automation, vor dem Pegelregler) ${open ? 'einklappen' : 'einstellen'}. Rechts: wie viele dB er gerade wegnimmt`} onClick={() => useUI.getState().set({ compOpen: !open })}>
-        <span>{open ? '▾' : '▸'} Kompressor</span>
-        <ReductionView id={track.id} />
-      </button>
-      {open && (
-        <div className="s-knobs">
-          {COMP_KNOBS.map(({ k, ...x }) => (
-            <Knob key={k} {...x} value={c[k]} min={COMP_RANGE[k][0]} max={COMP_RANGE[k][1]} center={DEFAULT_COMPRESSOR[k]} onChange={(v) => setTrackCompressor(track.id, { [k]: v })} onReset={() => setTrackCompressor(track.id, { [k]: DEFAULT_COMPRESSOR[k] }, false)} />
+    <Fold pref="compOpen" on={isCompressing(c)} label="Kompressor" title={(verb) => `Kompressor (nach EQ, Pan und Automation, vor dem Pegelregler) ${verb}. Rechts: wie viele dB er gerade wegnimmt`} side={<ReductionView id={track.id} />}>
+      {COMP_KNOBS.map(({ k, ...x }) => (
+        <Knob key={k} {...x} value={c[k]} min={COMP_RANGE[k][0]} max={COMP_RANGE[k][1]} center={DEFAULT_COMPRESSOR[k]} onChange={(v) => setTrackCompressor(track.id, { [k]: v })} onReset={() => setTrackCompressor(track.id, { [k]: DEFAULT_COMPRESSOR[k] }, false)} />
+      ))}
+    </Fold>
+  );
+}
+
+const WET = 'Mix: 0 % = nur das Original, 100 % = nur der Effekt. Geht die Spur auch selbst auf den Master, passt meist 100 %';
+const FX_KNOBS: { name: string; knobs: KnobSpec<keyof BusFx>[] }[] = [
+  {
+    name: 'EQ',
+    knobs: [
+      { k: 'highGainDb', label: 'Höhen', format: db1, title: 'Höhen (Highshelf 8 kHz)' },
+      { k: 'midGainDb', label: 'Mitten', format: db1, title: 'Mitten (Glocke 1 kHz)' },
+      { k: 'lowGainDb', label: 'Tiefen', format: db1, title: 'Tiefen (Lowshelf 120 Hz)' },
+    ],
+  },
+  {
+    name: 'Echo',
+    knobs: [
+      { k: 'echoTime', label: 'Zeit', log: true, format: ms, title: 'Echo-Zeit: Abstand der Wiederholungen, abwechselnd links und rechts' },
+      { k: 'echoFeedback', label: 'Feedback', format: percent, title: 'Echo-Feedback: Pegel jeder Wiederholung gegenüber der vorigen' },
+      { k: 'echoMix', label: 'Mix', format: percent, title: `Echo-${WET}` },
+    ],
+  },
+  {
+    name: 'Hall',
+    knobs: [
+      { k: 'reverbTime', label: 'Zeit', log: true, format: (v) => `${v.toFixed(1)} s`, title: 'Nachhallzeit: So lange klingt der Hall aus (bis −60 dB)' },
+      { k: 'reverbTone', label: 'Klang', log: true, format: (v) => `${(v / 1000).toFixed(1)}k`, title: 'Hall-Klang: Bis zu dieser Frequenz (kHz) klingt er mit; tiefer = dumpfer' },
+      { k: 'reverbMix', label: 'Mix', format: percent, title: `Hall-${WET}` },
+    ],
+  },
+];
+function FxSection({ id, fx }: { id: BusId; fx?: BusFx }) {
+  const v = normalizeBusFx(fx);
+  return (
+    <Fold pref="fxOpen" on={isBusFxActive(v)} label="Effekte" title={(verb) => `Effekte des Busses (nach Pegel und Mute): EQ, Echo und Hall ${verb}`}>
+      {FX_KNOBS.map(({ name, knobs }) => (
+        <div key={name} className="s-knobs" role="group" aria-label={name}>
+          <span className="s-sub">{name}</span>
+          {knobs.map(({ k, ...x }) => (
+            <Knob key={k} {...x} value={v[k]} min={BUS_FX_RANGE[k][0]} max={BUS_FX_RANGE[k][1]} center={DEFAULT_BUS_FX[k]} onChange={(to) => setBusFx(id, { [k]: to })} onReset={() => setBusFx(id, { [k]: DEFAULT_BUS_FX[k] }, false)} />
           ))}
         </div>
-      )}
-    </div>
+      ))}
+    </Fold>
   );
 }
 
@@ -273,7 +330,8 @@ function BusStrip({ id }: { id: BusId }) {
   const bus = useProject((s) => busOf(s.project, id));
   return (
     <div className={`strip bus ${bus.muted ? 'muted' : ''}`}>
-      <div className="s-name" title={`Summe aller Sends ${id}, geht auf den Master`}>Bus {id}</div>
+      <div className="s-name" title={`Summe aller Sends ${id}, geht durch die Effekte auf den Master`}>Bus {id}</div>
+      <FxSection id={id} fx={bus.fx} />
       <div className="s-ms">
         <button className={`msbtn ${bus.muted ? 'm-on' : ''}`} title={`Bus ${id} stumm (die Spuren selbst bleiben hörbar)`} onClick={() => toggleBusMute(id)}>M</button>
       </div>
@@ -283,7 +341,7 @@ function BusStrip({ id }: { id: BusId }) {
       </div>
       <div className="s-db">{formatDb(linToDb(bus.gain))} dB</div>
       <div className="s-auto" />
-      <button className="s-reset" title="Pegel und Mute des Busses zurücksetzen" onClick={() => resetBus(id)}>↺</button>
+      <button className="s-reset" title="Pegel, Mute und Effekte des Busses zurücksetzen" onClick={() => resetBus(id)}>↺</button>
     </div>
   );
 }

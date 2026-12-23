@@ -7,12 +7,14 @@
 import { engine } from '../engine/playback';
 import { sourcePlayer } from '../engine/sourcePlayer';
 import { FADER_MIN_DB, dbToLin, hasAudio } from '../model/audioMix';
+import { BUS_FX_RANGE } from '../model/busFx';
 import { COMP_RANGE } from '../model/compressor';
 import { EASE_PRESETS } from '../model/keyframes';
 import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
+import type { Range } from '../model/params';
 import { trackLabel } from '../model/tracks';
-import type { BusId, TrackCompressor } from '../model/types';
+import type { BusFx, BusId, TrackCompressor } from '../model/types';
 import * as A from './actions';
 import * as E from './editing';
 import { CommandRegistry } from './commandCore';
@@ -280,10 +282,11 @@ const onAudioTrack = (label: string, run: (id: string) => void) => {
   if (t && hasAudio(t)) run(t.id);
   else UI().toast(`Spur ${label} nicht gefunden`, 'error');
 };
-const comp = (k: keyof TrackCompressor, doc: string) => ({ type: 'number', optional: true, min: COMP_RANGE[k][0], max: COMP_RANGE[k][1], doc }) as const;
+/** Parameter, der wegbleiben darf: Dann behält der Regler seinen Wert */
+const knob = ([min, max]: Range, doc: string) => ({ type: 'number', optional: true, min, max, doc }) as const;
 reg({
   id: 'track.compressor', label: 'Kompressor einer Spur einstellen', group: 'Automatisierung',
-  params: { track: TRACK, threshold: comp('threshold', 'dB; 0 = greift nie ein'), ratio: comp('ratio', 'n:1'), attack: comp('attack', 'Sekunden'), release: comp('release', 'Sekunden'), makeup: comp('makeup', 'dB') },
+  params: { track: TRACK, threshold: knob(COMP_RANGE.threshold, 'dB; 0 = greift nie ein'), ratio: knob(COMP_RANGE.ratio, 'n:1'), attack: knob(COMP_RANGE.attack, 'Sekunden'), release: knob(COMP_RANGE.release, 'Sekunden'), makeup: knob(COMP_RANGE.makeup, 'dB') },
   run: ({ track, ...patch }: { track: string } & Partial<TrackCompressor>) => onAudioTrack(track, (id) => A.setTrackCompressor(id, patch, false)),
 });
 reg({
@@ -292,6 +295,17 @@ reg({
 });
 reg({ id: 'bus.gain', label: 'Pegel eines Aux-Busses einstellen', group: 'Automatisierung', params: { bus: BUS, db: DB }, run: (p: { bus: BusId; db: number }) => A.setBusGain(p.bus, dbToLin(p.db), false) });
 reg({ id: 'bus.mute', label: 'Aux-Bus stumm schalten oder öffnen', group: 'Automatisierung', params: { bus: BUS }, run: (p: { bus: BusId }) => A.toggleBusMute(p.bus) });
+reg({
+  id: 'bus.fx', label: 'Effekte eines Aux-Busses einstellen (EQ, Echo, Hall)', group: 'Automatisierung',
+  params: {
+    bus: BUS,
+    lowGainDb: knob(BUS_FX_RANGE.lowGainDb, 'dB'), midGainDb: knob(BUS_FX_RANGE.midGainDb, 'dB'), highGainDb: knob(BUS_FX_RANGE.highGainDb, 'dB'),
+    echoTime: knob(BUS_FX_RANGE.echoTime, 'Sekunden'), echoFeedback: knob(BUS_FX_RANGE.echoFeedback, 'Pegel je Wiederholung, linear'), echoMix: knob(BUS_FX_RANGE.echoMix, '0 = Original, 1 = nur Echo'),
+    reverbTime: knob(BUS_FX_RANGE.reverbTime, 'Sekunden'), reverbTone: knob(BUS_FX_RANGE.reverbTone, 'Hz'), reverbMix: knob(BUS_FX_RANGE.reverbMix, '0 = Original, 1 = nur Hall'),
+  },
+  run: ({ bus, ...patch }: { bus: BusId } & Partial<BusFx>) => A.setBusFx(bus, patch, false),
+});
+reg({ id: 'bus.reset', label: 'Aux-Bus zurücksetzen (Pegel, Mute, Effekte)', group: 'Automatisierung', params: { bus: BUS }, run: (p: { bus: BusId }) => A.resetBus(p.bus) });
 
 /** Steuerschnittstelle für Tests und Automatisierung: `__nleCommands.exec('seq.addEdit')`, `.list()`. */
 (globalThis as Record<string, unknown>).__nleCommands = {

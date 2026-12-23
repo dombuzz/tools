@@ -80,6 +80,11 @@ class AudioGraph {
     if (this._ctx) this.mix.sync(p, smooth);
   }
 
+  /** Echo und Hall der Busse verstummen lassen */
+  flushFx() {
+    if (this._ctx) this.mix.flushFx();
+  }
+
   /** Verzögerung der Kette in Sekunden: so viel später ist ein eingeplanter Ton zu hören */
   get latency(): number {
     return this._ctx ? chainLatencyFrames(this._ctx.sampleRate) / this._ctx.sampleRate : 0;

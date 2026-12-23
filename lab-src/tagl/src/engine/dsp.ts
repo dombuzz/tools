@@ -7,7 +7,8 @@
  *          → [Kanalzug] input → EQ low (lowshelf 120 Hz) → EQ mid (peaking 1 kHz) → EQ high (highshelf 8 kHz)
  *                      → StereoPanner → Automation ┬→ Kompressor ┬→ Makeup → Spur-Gain (Mute/Solo eingerechnet) → (Meter-Abgriff)
  *                                                  └→ Verzögerung ┘                   ├→ [Master-Bus]
- *                                                                                     └→ Send A/B → [Aux-Bus] Bus-Gain → [Master-Bus]
+ *                                                                                     └→ Send A/B → [Aux-Bus] Bus-Gain (Mute eingerechnet)
+ *                                                                                                     → EQ → Echo → Hall (busFx.ts) → [Master-Bus]
  *          → [Master-Bus] Master-Gain → Limiter (DynamicsCompressor) → Ausgang
  *
  * Der Kanalzug-Eingang erzwingt 2 Kanäle (Mono wird dupliziert), damit der Panner live (MediaElement) und offline
@@ -15,22 +16,17 @@
  *
  * Ein DynamicsCompressorNode verzögert um 6 ms. Spuren ohne Kompressor laufen deshalb über eine gleich lange Verzögerung: Alle Wege
  * zum Master sind gleich lang, nichts löscht sich gegenseitig aus, und der Kompressor lässt sich während der Wiedergabe zuschalten.
+ * Die Bus-Effekte verzögern das Original nicht. Ein Bus ohne Effekte geht direkt auf den Master, sein Signal bleibt Bit für Bit gleich.
  */
-import { BUS_IDS, type ChannelMix, channelMixOf, effectiveBusGain, hasAudio, masterGainOf, normalizeEq } from '../model/audioMix';
+import { BUS_IDS, type ChannelMix, busAudible, busOf, channelMixOf, effectiveBusGain, hasAudio, masterGainOf } from '../model/audioMix';
+import { DEFAULT_BUS_FX, isBusFxActive } from '../model/busFx';
 import { COMP_KNEE_DB, autoMakeup, isCompressing } from '../model/compressor';
 import type { BusId, Project, TrackCompressor } from '../model/types';
-
-export const EQ_BANDS = {
-  low: { type: 'lowshelf' as const, frequency: 120, q: 0.707 },
-  mid: { type: 'peaking' as const, frequency: 1000, q: 0.9 },
-  high: { type: 'highshelf' as const, frequency: 8000, q: 0.707 },
-};
+import { createEq, disconnectAll, gainNode, nextBlock, setEq, setParam, stereo, type EqNodes } from './audioNodes';
+import { BusFxChain } from './busFx';
 
 /** Limiter: fängt Summenspitzen knapp unter 0 dBFS ab */
 export const LIMITER = { threshold: -1, knee: 0, ratio: 20, attack: 0.001, release: 0.1 };
-
-/** Zeitkonstante für klickfreie Parameteränderungen im Live-Betrieb (s) */
-const SMOOTH_S = 0.015;
 
 /** Vorlauf eines DynamicsCompressorNode in ganzen Samples; in allen Browsern fest 6 ms */
 const lookaheadFrames = (rate: number) => Math.trunc(0.006 * rate);
@@ -38,24 +34,6 @@ const lookaheadFrames = (rate: number) => Math.trunc(0.006 * rate);
 export const chainLatencyFrames = (rate: number) => 2 * lookaheadFrames(rate);
 /** So lange nach dem Anlegen ist ein DynamicsCompressorNode sicher eingeschwungen (s) */
 const SETTLE_S = 0.25;
-
-/** Wert setzen: kurz geglättet ab `at` oder sofort. Was noch bevorstand, gilt nicht mehr. */
-function setParam(ctx: BaseAudioContext, p: AudioParam, v: number, smooth: boolean, at = ctx.currentTime) {
-  p.cancelScheduledValues(ctx.currentTime);
-  if (smooth || at > ctx.currentTime) p.setTargetAtTime(v, at, SMOOTH_S);
-  else p.value = v;
-}
-/** Nächster Beginn eines Rechenblocks (128 Werte): Was hier gesetzt wird, gilt in allen Knoten ab demselben Sample */
-const nextBlock = (ctx: BaseAudioContext) => (Math.ceil(((ctx.currentTime + 0.01) * ctx.sampleRate) / 128) * 128 - 0.5) / ctx.sampleRate;
-const disconnectAll = (nodes: (AudioNode | null | undefined)[]) => {
-  for (const n of nodes) {
-    try {
-      n?.disconnect();
-    } catch {
-      /* schon getrennt */
-    }
-  }
-};
 
 export interface MeterTap {
   analyserL: AnalyserNode;
@@ -91,12 +69,6 @@ export function createMeterTap(ctx: BaseAudioContext, source: AudioNode): MeterT
   };
 }
 
-function stereoInput(g: AudioNode) {
-  g.channelCount = 2;
-  g.channelCountMode = 'explicit';
-  g.channelInterpretation = 'speakers';
-}
-
 interface CompNodes {
   node: DynamicsCompressorNode;
   /** nimmt die Anhebung zurück, die der Browser von sich aus zugibt */
@@ -110,9 +82,7 @@ interface CompNodes {
 export interface TrackChannel {
   /** Hier hängen die Clip-Gain-Knoten der Spur an */
   input: GainNode;
-  low: BiquadFilterNode;
-  mid: BiquadFilterNode;
-  high: BiquadFilterNode;
+  eq: EqNodes;
   panner: StereoPannerNode;
   /** Pegelautomation (engine/gainAutomation.ts); ohne Keyframes unverändert 1 */
   auto: GainNode;
@@ -133,34 +103,23 @@ export interface TrackChannel {
 }
 
 function createTrackChannel(ctx: BaseAudioContext, destination: AudioNode, buses: Record<BusId, AudioNode>, meter: boolean): TrackChannel {
-  const input = ctx.createGain();
-  stereoInput(input);
-  const mk = (b: (typeof EQ_BANDS)[keyof typeof EQ_BANDS]) => {
-    const f = ctx.createBiquadFilter();
-    f.type = b.type;
-    f.frequency.value = b.frequency;
-    f.Q.value = b.q;
-    f.gain.value = 0;
-    return f;
-  };
-  const low = mk(EQ_BANDS.low);
-  const mid = mk(EQ_BANDS.mid);
-  const high = mk(EQ_BANDS.high);
+  const input = stereo(ctx.createGain());
+  const eq = createEq(ctx);
   const panner = ctx.createStereoPanner();
   const auto = ctx.createGain();
-  const delay = ctx.createDelay(0.05);
+  const delay = stereo(ctx.createDelay(0.05)); // sonst wird er am Clip-Ende mono und verliert die letzten 6 ms
   delay.delayTime.value = lookaheadFrames(ctx.sampleRate) / ctx.sampleRate;
-  stereoInput(delay); // sonst wird er am Clip-Ende mono und verliert die letzten 6 ms
   const dry = ctx.createGain();
   const makeup = ctx.createGain();
   const out = ctx.createGain();
-  input.connect(low).connect(mid).connect(high).connect(panner).connect(auto).connect(delay).connect(dry).connect(makeup).connect(out).connect(destination);
+  input.connect(eq.low);
+  eq.high.connect(panner).connect(auto).connect(delay).connect(dry).connect(makeup).connect(out).connect(destination);
   const ch: TrackChannel = {
-    input, low, mid, high, panner, auto, comp: null, compOn: false, dry, makeup, out, sends: {}, buses,
+    input, eq, panner, auto, comp: null, compOn: false, dry, makeup, out, sends: {}, buses,
     meter: meter ? createMeterTap(ctx, out) : null,
     dispose() {
       ch.meter?.dispose();
-      disconnectAll([input, low, mid, high, panner, auto, delay, ch.comp?.node, ch.comp?.undo, ch.comp?.wet, dry, makeup, out, ...Object.values(ch.sends)]);
+      disconnectAll([input, eq.low, eq.mid, eq.high, panner, auto, delay, ch.comp?.node, ch.comp?.undo, ch.comp?.wet, dry, makeup, out, ...Object.values(ch.sends)]);
     },
   };
   return ch;
@@ -200,11 +159,8 @@ function addCompressor(ctx: BaseAudioContext, ch: TrackChannel, c: TrackCompress
  * Setzt die Kanalzug-Parameter. `smooth` = kurze Glättung gegen Knacksen (Wiedergabe), sonst direkt.
  */
 function applyChannelMix(ch: TrackChannel, mix: ChannelMix, ctx: BaseAudioContext, smooth: boolean, live: boolean) {
-  const eq = normalizeEq(mix.eq);
   const set = (p: AudioParam, v: number, at?: number) => setParam(ctx, p, v, smooth, at);
-  set(ch.low.gain, eq.lowGainDb);
-  set(ch.mid.gain, eq.midGainDb);
-  set(ch.high.gain, eq.highGainDb);
+  setEq(ctx, ch.eq, mix.eq, smooth);
   set(ch.panner.pan, mix.pan);
   set(ch.out.gain, mix.gain);
 
@@ -258,8 +214,7 @@ export interface MasterBus {
 }
 
 export function createMasterBus(ctx: BaseAudioContext, destination: AudioNode, opts: { meter?: boolean } = {}): MasterBus {
-  const input = ctx.createGain();
-  stereoInput(input);
+  const input = stereo(ctx.createGain());
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = LIMITER.threshold;
   limiter.knee.value = LIMITER.knee;
@@ -285,13 +240,37 @@ export function createMasterBus(ctx: BaseAudioContext, destination: AudioNode, o
 export interface AuxBusNodes {
   /** Summe der Sends und zugleich Bus-Gain inkl. Mute */
   gain: GainNode;
+  /** Weg ohne Effekte; schliesst, sobald es welche gibt */
+  direct: GainNode;
+  /** Effekte; entstehen erst, wenn sie zum ersten Mal zu hören sein sollen */
+  fx: BusFxChain | null;
+  /** Ausgang auf den Master */
+  out: GainNode;
   meter: MeterTap | null;
 }
 function createAuxBus(ctx: BaseAudioContext, destination: AudioNode, meter: boolean): AuxBusNodes {
-  const gain = ctx.createGain();
-  stereoInput(gain);
-  gain.connect(destination);
-  return { gain, meter: meter ? createMeterTap(ctx, gain) : null };
+  const gain = stereo(ctx.createGain());
+  const direct = ctx.createGain();
+  const out = ctx.createGain();
+  gain.connect(direct).connect(out).connect(destination);
+  return { gain, direct, fx: null, out, meter: meter ? createMeterTap(ctx, out) : null };
+}
+function applyBus(bus: AuxBusNodes, p: Project, id: BusId, ctx: BaseAudioContext, smooth: boolean, live: boolean) {
+  setParam(ctx, bus.gain.gain, effectiveBusGain(p, id), smooth);
+  const { fx } = busOf(p, id);
+  if (bus.fx) return bus.fx.apply(fx ?? DEFAULT_BUS_FX, smooth);
+  if (!fx || !isBusFxActive(fx) || !(live || busAudible(p, id))) return;
+  bus.fx = new BusFxChain(ctx, live);
+  // Neutral einschleifen und erst danach einstellen: Beide Wege führen dasselbe Signal und wechseln im selben Sample, das ist nicht zu hören
+  const at = live ? nextBlock(ctx) : ctx.currentTime;
+  const open = gainNode(ctx, live ? 0 : 1);
+  bus.gain.connect(bus.fx.input);
+  bus.fx.output.connect(open).connect(bus.out);
+  if (live) {
+    bus.direct.gain.setValueAtTime(0, at);
+    open.gain.setValueAtTime(1, at);
+  } else bus.direct.disconnect();
+  bus.fx.apply(fx, smooth, at);
 }
 
 /**
@@ -342,7 +321,11 @@ export class MixGraph {
     }
     if (this.live) for (const id of ids) this.channel(id);
     setParam(this.ctx, this.master.input.gain, masterGainOf(p), smooth);
-    for (const id of BUS_IDS) setParam(this.ctx, this.buses[id].gain.gain, effectiveBusGain(p, id), smooth);
+    for (const id of BUS_IDS) applyBus(this.buses[id], p, id, this.ctx, smooth, this.live);
+  }
+  /** Echo und Hall verstummen lassen */
+  flushFx() {
+    for (const id of BUS_IDS) this.buses[id].fx?.flush();
   }
 
   /** Pegelabgriff: Spur-ID, 'bus:A', 'bus:B' oder 'master' */

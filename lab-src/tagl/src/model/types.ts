@@ -291,11 +291,28 @@ export interface TrackCompressor {
 }
 
 export type BusId = 'A' | 'B';
-/** Aux-Bus: Summe der Sends, geht mit eigenem Pegel auf den Master */
+/** Aux-Bus: Summe der Sends, geht mit eigenem Pegel durch seine Effekte auf den Master */
 export interface AuxBus {
   /** linear, 0..2 */
   gain: number;
   muted: boolean;
+  /** Effekte nach Pegel und Mute; fehlt = keine */
+  fx?: BusFx;
+}
+/** Bus-Effekte (model/busFx.ts): EQ → Echo → Hall */
+export interface BusFx extends TrackEq {
+  /** Abstand der Wiederholungen in Sekunden */
+  echoTime: number;
+  /** Pegel jeder Wiederholung gegenüber der vorigen (linear) */
+  echoFeedback: number;
+  /** 0 = nur das Original … 1 = nur das Echo */
+  echoMix: number;
+  /** Nachhallzeit in Sekunden (bis −60 dB) */
+  reverbTime: number;
+  /** bis zu dieser Frequenz (Hz) klingt der Hall mit; tiefer = dumpfer */
+  reverbTone: number;
+  /** 0 = nur das Original … 1 = nur der Hall */
+  reverbMix: number;
 }
 
 export interface TrackEq {

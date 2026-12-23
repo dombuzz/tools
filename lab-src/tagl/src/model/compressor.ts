@@ -5,6 +5,7 @@
  * Verhältnis bis über 30 dB. `autoMakeup` rechnet diese Anhebung nach derselben Kennlinie aus, damit die Kette sie wieder
  * abziehen kann: Unterhalb der Schwelle bleibt der Ton unverändert, und lauter macht nur der Regler «Makeup».
  */
+import { paramSet } from './params';
 import type { TrackCompressor } from './types';
 
 /** Knie in dB oberhalb der Schwelle; fest, damit fünf Regler genügen */
@@ -20,24 +21,7 @@ export const COMP_RANGE = {
 /** Neutral: Bei Schwelle 0 dB greift er nie ein. Die übrigen Werte passen für Sprache, sobald die Schwelle sinkt. */
 export const DEFAULT_COMPRESSOR: Readonly<TrackCompressor> = { threshold: 0, ratio: 3, attack: 0.01, release: 0.2, makeup: 0 };
 
-const KEYS = Object.keys(COMP_RANGE) as (keyof TrackCompressor)[];
-
-/** Vollständige, geklemmte Werte; Fehlendes und Ungültiges wird Standard. */
-export function normalizeCompressor(c: Partial<TrackCompressor> | null | undefined): TrackCompressor {
-  const out = { ...DEFAULT_COMPRESSOR };
-  for (const k of KEYS) {
-    const v = c?.[k];
-    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(COMP_RANGE[k][1], Math.max(COMP_RANGE[k][0], v));
-  }
-  return out;
-}
-
-/** Wie `normalizeCompressor`; undefined, wenn alles auf Standard steht (dann wird nichts gespeichert). */
-export function compactCompressor(c: unknown): TrackCompressor | undefined {
-  if (!c || typeof c !== 'object') return undefined;
-  const n = normalizeCompressor(c as Partial<TrackCompressor>);
-  return KEYS.some((k) => n[k] !== DEFAULT_COMPRESSOR[k]) ? n : undefined;
-}
+export const { normalize: normalizeCompressor, compact: compactCompressor, patch: patchCompressor } = paramSet<TrackCompressor>(COMP_RANGE, DEFAULT_COMPRESSOR);
 
 /** Kann er überhaupt eingreifen? Sonst umgeht ihn die Kette. */
 export const isCompressing = (c: Pick<TrackCompressor, 'threshold' | 'ratio'> | undefined): boolean => !!c && c.threshold < 0 && c.ratio > 1;
