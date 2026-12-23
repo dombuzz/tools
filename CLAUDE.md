@@ -23,7 +23,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - `motion.js`: Animationen, Hover-Effekte.
 - `eggs.js`: Easter Eggs (Geheimcode 8 Bit; dauerhaft per `localStorage` `dbz-8bit`, `?8bit` / `?8bit=0`), von `theme.js` geladen. «Buglias platzen» steckt in `shader.js` (`bubbles()`). `background.html` zeigt alle Hintergründe (ohne `soW`).
 - `like.js`: Likes, Seitenaufrufe, Nutzung, Frage nach dem ersten Erfolg (Download, Kopie oder Event `dbz-success`). Teil-Tools melden sich über `window.dbzUseTool`.
-- `sw.js`: Offline-Cache. Die Version (`const CACHE = '…'`) setzt die GitHub Action `sw-version.yml` bei jedem Push auf `main` automatisch auf `dbz-<Commit>`; **nicht von Hand hochzählen** (die Zeile muss als `const CACHE = '…';` am Zeilenanfang stehen bleiben).
+- `sw.js`: Offline-Cache. Die Version (`const CACHE = '…'`) setzt die GitHub Action `sw-version.yml` bei jedem Push auf `main` automatisch auf `dbz-<Commit>`; **nicht von Hand hochzählen** (die Zeile muss als `const CACHE = '…';` am Zeilenanfang stehen bleiben). Gelöscht werden nur alte Speicher mit dem Präfix `dbz-`; andere Namen gehören einzelnen Tools (z. B. `tun-modelle`, bis 330 MB) und bleiben. Für `/lab/tun` setzt er COOP/COEP (mehrere Rechenkerne für die Texterkennung): Fremde Inhalte auf dieser Seite brauchen CORS oder CORP.
 - Jede Änderung an diesen Dateien kann viele Seiten verändern: danach den Smoke-Test laufen lassen.
 
 ## Gestaltung
@@ -58,6 +58,7 @@ Sammlung kleiner Web-Tools für die RTR-Redaktion (Rumantsch). Reines HTML/CSS/J
 - `python3 tests/smoke.py` lädt alle Seiten im Headless-Chrome und meldet JS-Fehler, 404er, leere Seiten und kaputte Weiterleitungen. Varianten: `--shader`, `--light`, `--only <pfad>`.
 - Lokal ohne Playwright-Chromium: `CHROME_PATH=/usr/bin/google-chrome python3 tests/smoke.py`.
 - Läuft auch als GitHub Action (`.github/workflows/smoke.yml`). Bewusst akzeptierte Meldungen: `tests/smoke-ignore.txt`.
+- `node tests/tun.mjs` prüft den Rechenkern von `lab/tun.html` (Block `<script id="core">`: Schnitte, Blenden, Ducking, Lautheit, Textzuordnung). Nach jeder Änderung in diesem Block laufen lassen.
 - Optische Fehler findet der Test nicht. Dafür die Screenshots (`--shots ordner`) ansehen.
 
 ## Sonstiges
