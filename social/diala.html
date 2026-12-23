@@ -401,20 +401,23 @@ $('add').onclick = () => {
 /* --- Teilnehmende berechnen --- */
 function participants() {
   const ex = new Set(S.excl.split('\n').map(norm).filter(Boolean)), off = new Set(S.off), kw = norm(S.kw);
-  const map = new Map(); let total = 0, filtered = 0, excluded = 0;
+  const map = new Map(); let total = 0, filtered = 0, excluded = 0, noText = 0;
   for (const src of S.sources) for (const [name, text] of src.list) {
     total++;
     const k = norm(name);
     if (ex.has(k)) { excluded++; continue; }
-    if (S.mention && !/@[A-Za-z0-9._]/.test(text)) { filtered++; continue; }
-    if (kw && !norm(text).includes(kw)) { filtered++; continue; }
+    if (!text) { if (S.mention || kw) noText++; }   // Listen ohne Kommentartext (z. B. Excel): Pled clav und @-Menziun lassen sich nicht prüfen, die Person bleibt drin
+    else {
+      if (S.mention && !/@[A-Za-z0-9._]/.test(text)) { filtered++; continue; }
+      if (kw && !norm(text).includes(kw)) { filtered++; continue; }
+    }
     const key = S.dedup ? k : k + '#' + total;
     if (!map.has(key)) map.set(key, { key, name, text, chs: new Set([src.ch]), n: 1 });
     else { const p = map.get(key); p.chs.add(src.ch); p.n++; }
   }
   const all = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'rm', { sensitivity: 'base' }));
   const active = all.filter(p => !off.has(p.key));
-  return { all, active, total, filtered, excluded, dupl: total - filtered - excluded - all.length, off };
+  return { all, active, total, filtered, excluded, noText, dupl: total - filtered - excluded - all.length, off };
 }
 
 /* --- Darstellung --- */
@@ -437,6 +440,7 @@ function render() {
   if (S.dedup && P.dupl > 0) ex.push(P.dupl + ' dubels');
   if (P.excluded) ex.push(P.excluded + ' exclus');
   if (P.filtered) ex.push(P.filtered + ' senza criteris');
+  if (P.noText) ex.push(P.noText + ' senza text da commentari: criteris (pled clav, @-menziun) na vegnan betg applitgads');
   if (P.all.length - P.active.length) ex.push((P.all.length - P.active.length) + ' exclus a maun');
   $('stat').innerHTML = st + (ex.length ? ' <span style="color:var(--muted)">(' + ex.join(' · ') + ')</span>' : '');
   const pl = $('plist'); pl.textContent = ''; pl.hidden = !P.all.length;
