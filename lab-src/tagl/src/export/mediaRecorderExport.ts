@@ -3,6 +3,7 @@ import { engine } from '../engine/playback';
 import { audioGraph } from '../engine/audio';
 import { audioPlayer } from '../engine/audioPlayer';
 import { projectDuration } from '../model/ops';
+import { titleOf } from '../model/tabs';
 import { useTransport } from '../store/transportStore';
 
 const MIME_CANDIDATES = [
@@ -83,7 +84,7 @@ export const mediaRecorderBackend: ExportBackend = {
     }
     onProgress(1);
     const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-    const base = (project.name || 'export').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
+    const base = (titleOf(project) || 'export').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
     return { blob: new Blob(chunks, { type: mime.split(';')[0] }), filename: `${base}.${ext}` };
   },
 };

@@ -9,6 +9,7 @@
 import type { Asset, Clip, MediaClip, Project, Track } from './types';
 import { clipEnd } from './ops';
 import { clipReverse, clipSpeed } from './clipTime';
+import { titleOf } from './tabs';
 import { framesToTimecode } from './timecode';
 import { isVisualTrack } from './tracks';
 
@@ -73,7 +74,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
   const fps = Math.round(p.fps);
   const offset = Math.max(0, Math.round(opts.startHour ?? 1)) * 3600 * fps;
   const reels = reelNames(p.assets);
-  const title = (opts.title ?? p.name ?? 'Projekt').toUpperCase().replace(/[^A-Z0-9 _-]/g, '').slice(0, 60) || 'PROJEKT';
+  const title = (opts.title ?? titleOf(p) ?? 'Projekt').toUpperCase().replace(/[^A-Z0-9 _-]/g, '').slice(0, 60) || 'PROJEKT';
   const lines: string[] = [`TITLE: ${title}`, 'FCM: NON-DROP FRAME', ''];
   let n = 0;
   const num = () => String(++n).padStart(3, '0');
@@ -106,7 +107,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
     if (c.kind === 'image') lines.push('* NOTE: STANDBILD');
     lines.push('');
   });
-  const base = safeFileName(p.name);
+  const base = safeFileName(titleOf(p));
   return { trackId, trackName: track.name, kind, filename: `${base}_${safeFileName(track.name, kind)}.edl`, text: lines.join('\r\n'), events: n, skipped };
 }
 
@@ -190,7 +191,7 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
   }
   const doc = {
     OTIO_SCHEMA: 'Timeline.1',
-    name: p.name || 'Projekt',
+    name: titleOf(p) || 'Projekt',
     global_start_time: rt(0, fps),
     tracks: {
       OTIO_SCHEMA: 'Stack.1', name: 'tracks', children: tracks, source_range: null, effects: [], metadata: {},
@@ -198,5 +199,5 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
     },
     metadata: { nle: { width: p.width, height: p.height, fps } },
   };
-  return { filename: `${safeFileName(p.name)}.otio`, text: JSON.stringify(doc, null, 2), tracks: tracks.length, clips: clipCount, skipped };
+  return { filename: `${safeFileName(titleOf(p))}.otio`, text: JSON.stringify(doc, null, 2), tracks: tracks.length, clips: clipCount, skipped };
 }

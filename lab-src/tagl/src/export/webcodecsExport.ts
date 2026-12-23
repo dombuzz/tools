@@ -20,6 +20,7 @@ import { renderFrame } from '../engine/compositor';
 import { frameKey } from '../engine/frameKey';
 import { engine } from '../engine/playback';
 import { projectDuration } from '../model/ops';
+import { titleOf } from '../model/tabs';
 import { AUDIO_CHANNELS, AUDIO_SAMPLE_RATE, planAudioMix, renderAudioMix } from './audioRender';
 import { ExportVideoSources } from './videoSources';
 import {
@@ -357,7 +358,7 @@ export const webCodecsBackend: ExportBackend = {
       console.info('[Export] Frames ohne Neuberechnung:', reused, 'von', outFrames);
       console.info('[Export] Quellpfade:', sources.paths);
       if (sources.failed.size) warnings.push(`${sources.failed.size} Video-Clip(s) konnten nicht geladen werden und erscheinen schwarz.`);
-      const base = (project.name || 'export').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
+      const base = (titleOf(project) || 'export').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
       const elapsedMs = performance.now() - startedAt;
       return {
         blob,

@@ -15,10 +15,12 @@ import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
 import type { Range } from '../model/params';
 import { ROLES, cleanRole } from '../model/sound';
+import { sequencesOf } from '../model/tabs';
 import { trackLabel } from '../model/tracks';
 import type { BusFx, BusId, Ducking, TrackCompressor } from '../model/types';
 import * as A from './actions';
 import * as E from './editing';
+import * as Q from './sequences';
 import * as S from './sound';
 import { CommandRegistry } from './commandCore';
 import { toggleProgramFullscreen, toggleProgramWindow } from './programWindow';
@@ -220,7 +222,7 @@ const panel = (id: PanelId) => () => UI().setFocus(id);
 reg({ id: 'panel.bin', label: 'Bedienfeld Medien', group: 'Fenster', key: 'Umschalt+1', run: panel('bin') });
 reg({ id: 'panel.find', label: 'Medien suchen', group: 'Fenster', key: 'Umschalt+f', run: () => (UI().setFocus('bin'), UI().set({ findMedia: UI().findMedia + 1 })) });
 reg({ id: 'panel.source', label: 'Quellmonitor', group: 'Fenster', key: 'Umschalt+2', run: panel('source') });
-reg({ id: 'panel.timeline', label: 'Timeline', group: 'Fenster', key: 'Umschalt+3', run: panel('timeline') });
+reg({ id: 'panel.timeline', label: 'Timeline (nochmals: nächste Sequenz)', group: 'Fenster', key: 'Umschalt+3', run: () => (UI().focus === 'timeline' ? Q.cycleSequence(1) : UI().setFocus('timeline')) });
 reg({ id: 'panel.program', label: 'Programmmonitor', group: 'Fenster', key: 'Umschalt+4', run: panel('program') });
 reg({ id: 'panel.inspector', label: 'Inspector', group: 'Fenster', key: 'Umschalt+5', run: panel('inspector') });
 reg({ id: 'ui.mixer', label: 'Audio-Mixer (nochmals: Quellmonitor)', group: 'Fenster', key: 'Umschalt+6', run: () => UI().setFocus(UI().side === 'mixer' ? 'source' : 'mixer') });
@@ -309,6 +311,23 @@ reg({
   },
   run: ({ bus, ...patch }: { bus: BusId } & Partial<BusFx>) => A.setBusFx(bus, patch, false),
 });
+const openTabs = () => sequencesOf(P()).filter((s) => !s.closed).length;
+reg({ id: 'tab.new', label: 'Neue Sequenz', group: 'Sequenz', run: () => Q.newSequence() });
+reg({ id: 'tab.duplicate', label: 'Sequenz duplizieren', group: 'Sequenz', run: () => Q.duplicateSequence() });
+reg({ id: 'tab.next', label: 'Nächste Sequenz', group: 'Sequenz', enabled: () => openTabs() > 1, run: () => Q.cycleSequence(1) });
+reg({ id: 'tab.previous', label: 'Vorige Sequenz', group: 'Sequenz', enabled: () => openTabs() > 1, run: () => Q.cycleSequence(-1) });
+reg({ id: 'tab.close', label: 'Tab der Sequenz schliessen', group: 'Sequenz', enabled: () => openTabs() > 1, run: () => Q.closeSequence() });
+reg({ id: 'tab.delete', label: 'Sequenz löschen', group: 'Sequenz', enabled: () => sequencesOf(P()).length > 1, run: () => Q.deleteSequence() });
+/** Sequenz über Kennung oder Namen */
+const onSequence = (which: string, run: (id: string) => void) => {
+  const s = sequencesOf(P()).find((x) => x.id === which) ?? sequencesOf(P()).find((x) => x.name === which);
+  if (s) run(s.id);
+  else UI().toast(`Sequenz «${which}» nicht gefunden`, 'error');
+};
+const SEQ = { type: 'string', doc: 'Name oder Kennung' } as const;
+reg({ id: 'tab.open', label: 'Sequenz öffnen', group: 'Automatisierung', params: { sequence: SEQ }, run: (p: { sequence: string }) => onSequence(p.sequence, Q.openSequence) });
+reg({ id: 'tab.rename', label: 'Sequenz umbenennen', group: 'Automatisierung', params: { sequence: SEQ, name: { type: 'string' } }, run: (p: { sequence: string; name: string }) => onSequence(p.sequence, (id) => Q.renameSequence(id, p.name)) });
+
 reg({ id: 'sound.measure', label: 'Lautheit messen (EBU R128)', group: 'Sequenz', run: () => void S.measureSound() });
 reg({ id: 'sound.match', label: 'Lautheit angleichen (Rollen, Master auf −23 LUFS)', group: 'Sequenz', run: () => void S.matchSound() });
 reg({ id: 'sound.duck', label: 'Ducking erzeugen', group: 'Sequenz', run: () => void S.duck() });

@@ -39,6 +39,7 @@ export function makeTrack(kind: TrackKind, name: string): Track {
 }
 
 export function createProject(opts: { name?: string; width?: number; height?: number; fps?: number } = {}): Project {
+  const id = newId('seq');
   return {
     version: 1,
     name: opts.name ?? 'Unbenanntes Projekt',
@@ -53,6 +54,8 @@ export function createProject(opts: { name?: string; width?: number; height?: nu
       makeTrack('audio', 'Audio 2'),
     ],
     clips: {},
+    sequences: [{ id, name: 'Sequenz 1' }],
+    activeSequenceId: id,
   };
 }
 

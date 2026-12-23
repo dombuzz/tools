@@ -6,6 +6,7 @@ import { sourcePlayer } from '../engine/sourcePlayer';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, normalizeSpeed, sourceSpan } from '../model/clipTime';
 import { clampGain, dbOf, fmtDb, gainOf } from '../model/level';
 import { MARKER_COLORS } from '../model/markers';
+import { titleOf } from '../model/tabs';
 import { framesToTimecode, parseTimecodeInput } from '../model/timecode';
 import type { MediaClip } from '../model/types';
 import { downloadBlob, importFiles } from '../store/actions';
@@ -212,7 +213,7 @@ function MarkerDialog({ id }: { id: string }) {
 
 function FrameDialog({ from }: { from: 'program' | 'source' }) {
   const fps = useProject((s) => s.project.fps);
-  const pname = useProject((s) => s.project.name);
+  const pname = useProject((s) => titleOf(s.project));
   const srcName = useProject((s) => s.project.assets[useSourceViewer.getState().activeAssetId ?? '']?.name);
   const frame = from === 'source' ? useSourceViewer.getState().currentFrame : useTransport.getState().frame;
   const base = (from === 'source' ? (srcName ?? 'Quelle').replace(/\.[^.]+$/, '') : pname || 'Sequenz').replace(/[\\/:*?"<>|]+/g, '_');

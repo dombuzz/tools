@@ -70,16 +70,16 @@ class Stage {
     setParam(this.ctx, this.dry.gain, g.dry, smooth, at);
     setParam(this.ctx, this.wet.gain, g.wet, smooth, at);
     this.want = mix > 0 ? { key, wire } : null;
-    this.settle();
+    this.settle(smooth);
   }
 
-  /** Den Weg aufbauen, den die Regler verlangen */
-  private settle() {
+  /** Den Weg aufbauen, den die Regler verlangen; ungeglättet (andere Sequenz) sofort und ohne Ausklingen */
+  private settle(smooth: boolean) {
     clearTimeout(this.timer);
     if (this.path?.key === this.want?.key) return;
-    const wait = this.live && this.path && this.want ? this.builtAt + REBUILD_MS - performance.now() : 0;
-    if (wait > 0) this.timer = setTimeout(() => this.settle(), wait);
-    else this.swap(true);
+    const wait = smooth && this.path && this.want ? this.builtAt + REBUILD_MS - performance.now() : 0;
+    if (wait > 0) this.timer = setTimeout(() => this.settle(true), wait);
+    else this.swap(smooth);
   }
   /** Der neue Weg übernimmt den Eingang, der alte klingt aus (`ring`) oder verstummt mit allen früheren */
   private swap(ring: boolean) {

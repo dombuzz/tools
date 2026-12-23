@@ -9,6 +9,7 @@ import { sourcePlayer } from '../engine/sourcePlayer';
 import { hasEmbeddedAudio, detachEmbeddedAudio, linkedPartners, syncOffset } from '../model/links';
 import * as marks from '../model/markers';
 import * as ops from '../model/ops';
+import { clipAtFps } from '../model/tabs';
 import * as seq from '../model/sequence';
 import { newId } from '../model/ids';
 import { clampGain } from '../model/level';
@@ -255,7 +256,9 @@ interface BoardItem {
   family: TrackFamily;
   num: number;
 }
-let board: { items: BoardItem[]; origin: number } | null = null;
+let board: { items: BoardItem[]; fps: number } | null = null;
+/** Kopierte Clips, umgerechnet auf die Bildrate der offenen Sequenz */
+const boardItems = (): BoardItem[] => board?.items.map((i) => ({ ...i, clip: clipAtFps(i.clip, board!.fps, P().fps) })) ?? [];
 export const hasClipboard = () => !!board;
 export const clipboardFirst = () => board?.items[0]?.clip ?? null;
 
@@ -264,7 +267,7 @@ export function copySelection(): boolean {
   const clips = UI().selection.map((id) => p.clips[id]).filter(Boolean);
   if (!clips.length) return false;
   board = {
-    origin: Math.min(...clips.map((c) => c.start)),
+    fps: p.fps,
     items: clips.map((c) => ({ clip: structuredClone(c), family: familyOf(p.tracks.find((t) => t.id === c.trackId)!.kind), num: trackNumber(p, c.trackId) })),
   };
   return true;
@@ -282,9 +285,9 @@ export function cutSelection(): void {
 export function pasteClips(insert = false): void {
   if (!board) return toast('Zwischenablage ist leer');
   const at = head();
-  const items = board.items.filter((i) => !('assetId' in i.clip) || P().assets[i.clip.assetId]);
+  const items = boardItems().filter((i) => !('assetId' in i.clip) || P().assets[i.clip.assetId]);
   if (!items.length) return toast('Die kopierten Clips gehören zu Medien, die in diesem Projekt fehlen', 'error');
-  const origin = board.origin;
+  const origin = Math.min(...boardItems().map((i) => i.clip.start));
   let ids: string[] = [];
   let failed = false;
   commit(insert ? 'Einfügen (mit Verschieben)' : 'Einfügen', (d) => {
@@ -324,8 +327,8 @@ export function pasteAttributes(what: seq.AttributeSet): void {
   let n = 0;
   commit('Attribute einfügen', (d) => {
     // Bild-Eigenschaften vom ersten Bildclip, Pegel vom ersten Tonclip der Zwischenablage
-    const look = board!.items.find((i) => i.clip.kind !== 'audio')?.clip;
-    const sound = board!.items.find((i) => i.clip.kind === 'audio')?.clip;
+    const look = boardItems().find((i) => i.clip.kind !== 'audio')?.clip;
+    const sound = boardItems().find((i) => i.clip.kind === 'audio')?.clip;
     if (look) n += seq.pasteAttributes(d, look, sel.filter((id) => d.clips[id]?.kind !== 'audio'), { ...what, volume: false });
     if (sound) n += seq.pasteAttributes(d, sound, sel.filter((id) => d.clips[id]?.kind === 'audio'), { volume: what.volume, fades: what.fades });
   });

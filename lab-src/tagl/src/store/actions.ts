@@ -4,6 +4,7 @@
  */
 import type { Asset, AnimProp, BusFx, BusId, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackCompressor, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
+import { allClips, sequencesOf, titleOf } from '../model/tabs';
 import { busOf, isAutomated, trackGainAt } from '../model/audioMix';
 import { clearGainKeys, removeGainKey, setGainKey, writeRide, type RidePoint } from '../model/automation';
 import { newId } from '../model/ids';
@@ -88,8 +89,8 @@ export function importPicked(picked: PickedFile[]) {
 
 export function removeAsset(assetId: string) {
   const p = project();
-  const used = Object.values(p.clips).filter((c) => (c.kind === 'video' || c.kind === 'audio' || c.kind === 'image') && c.assetId === assetId).length;
-  if (used > 0 && !window.confirm(`Dieses Medium wird von ${used} Clip(s) verwendet. Medium und Clips entfernen?`)) return;
+  const used = allClips(p).filter((c) => ops.usesAsset(c, assetId)).length;
+  if (used > 0 && !window.confirm(`Dieses Medium wird von ${used} Clip(s) verwendet${sequencesOf(p).length > 1 ? ' (alle Sequenzen)' : ''}. Medium und Clips entfernen?`)) return;
   commit('Medium entfernen', (d) => void ops.removeAsset(d, assetId));
   void idbHandleStore.delete(assetId);
 }
@@ -568,7 +569,7 @@ export function removeLut(id: string) {
       delete d.luts[id];
       if (!Object.keys(d.luts).length) delete d.luts;
     }
-    for (const c of Object.values(d.clips)) {
+    for (const c of allClips(d)) {
       if (c.fx?.lutId === id) {
         const next = compactFx({ ...c.fx, lutId: undefined });
         if (next) c.fx = next;
@@ -602,7 +603,7 @@ export function exportCaptionsFile(format: 'srt' | 'vtt') {
     return;
   }
   const body = format === 'srt' ? exportSrt(cues, p.fps) : exportVtt(cues, p.fps);
-  const base = (p.name || 'Untertitel').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Untertitel';
+  const base = (titleOf(p) || 'Untertitel').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Untertitel';
   downloadBlob(new Blob([body], { type: format === 'srt' ? 'application/x-subrip' : 'text/vtt' }), `${base}.${format}`);
 }
 

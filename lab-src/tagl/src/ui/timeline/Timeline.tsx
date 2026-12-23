@@ -16,6 +16,7 @@ import { ClipView, type ViewRange } from './ClipView';
 import { CLIP_PAD, HEADER_W, RULER_H, TAIL_H, layoutRows } from './constants';
 import { TimelineInput } from './input';
 import { Ruler } from './Ruler';
+import { SequenceTabs } from './SequenceTabs';
 import { Toolbar } from './Toolbar';
 import { TrackHeader } from './TrackHeader';
 import { TrackLine } from './TrackLine';
@@ -119,6 +120,7 @@ export function Timeline() {
 
   return (
     <Panel id="timeline" className="timeline">
+      <SequenceTabs />
       <Toolbar />
       <div className="tl-body">
         <div className={`tl-scroll tool-${tool}`} ref={scrollRef}>

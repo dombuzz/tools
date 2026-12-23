@@ -114,6 +114,12 @@ export class TimelineInput {
     timelineApi.zoomFit = () => this.zoomFit();
     timelineApi.zoomTo = (a, b) => this.zoomTo(a, b);
     timelineApi.page = (d) => void (sc.scrollLeft += d * (sc.clientWidth - HEADER_W) * 0.9);
+    timelineApi.view = () => ({ ppf: this.ppf, left: sc.scrollLeft, top: sc.scrollTop });
+    timelineApi.setView = (v) => {
+      this.cancel(); // ein laufender Zug gehört zur bisherigen Sequenz
+      this.beforeFit = null;
+      this.setZoom(v.ppf, v.left, v.top);
+    };
   }
   dispose() {
     this.cancel();
@@ -182,10 +188,13 @@ export class TimelineInput {
     const frame = (anchor + this.sc.scrollLeft) / old;
     this.setZoom(next, frame * next - anchor);
   }
-  private setZoom(ppf: number, left: number) {
+  private setZoom(ppf: number, left: number, top = this.sc.scrollTop) {
     UI().setZoom(ppf);
     // Breite des Inhalts passt sich erst mit dem nächsten Bild an; vorher würde scrollLeft begrenzt
-    requestAnimationFrame(() => void (this.sc.scrollLeft = Math.max(0, left)));
+    requestAnimationFrame(() => {
+      this.sc.scrollLeft = Math.max(0, left);
+      this.sc.scrollTop = top;
+    });
   }
   /** Ganze Sequenz zeigen, nochmals = zurück zum vorigen Ausschnitt */
   private zoomFit() {

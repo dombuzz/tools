@@ -358,13 +358,14 @@ export interface Asset {
   fps?: number;
 }
 
-export interface Project {
-  version: 1;
-  name: string;
+/**
+ * Was eine Sequenz ausmacht: Format, Spuren mit Clips und Automation, Gruppen, Marken, Mixer. Bei der offenen Sequenz steht das direkt
+ * im Projekt, bei den übrigen in `Sequence.content` (model/tabs.ts).
+ */
+export interface SequenceContent {
   width: number;
   height: number;
   fps: number;
-  assets: Record<string, Asset>;
   /** Reihenfolge = Darstellung von OBEN nach UNTEN; oben = liegt im Bild oben drauf */
   tracks: Track[];
   clips: Record<string, Clip>;
@@ -374,8 +375,6 @@ export interface Project {
   buses?: Partial<Record<BusId, AuxBus>>;
   /** Werte des Duckings, nur soweit verstellt; fehlt = Standard */
   ducking?: Ducking;
-  /** Eingebettete 3D-LUTs; fehlend = keine */
-  luts?: Record<string, LutAsset>;
   /** Spurgruppen; fehlt = keine */
   groups?: Record<string, TrackGroup>;
   /** Marken, nach Frame sortiert; fehlt = keine */
@@ -383,4 +382,26 @@ export interface Project {
   /** Sequenz-In (inklusiv) und -Out (exklusiv) in Frames; fehlt = nicht gesetzt */
   inPoint?: number;
   outPoint?: number;
+}
+/** Eintrag eines Tabs */
+export interface Sequence {
+  id: string;
+  name: string;
+  /** Tab geschlossen; die Sequenz bleibt im Projekt */
+  closed?: boolean;
+  /** Inhalt, solange die Sequenz nicht offen ist */
+  content?: SequenceContent;
+}
+
+/** Die Felder von `SequenceContent` gehören immer zur offenen Sequenz: Schnitt, Wiedergabe und Export kennen nur sie. */
+export interface Project extends SequenceContent {
+  version: 1;
+  name: string;
+  /** Medien und LUTs gelten für alle Sequenzen */
+  assets: Record<string, Asset>;
+  /** Eingebettete 3D-LUTs; fehlend = keine */
+  luts?: Record<string, LutAsset>;
+  /** Alle Sequenzen in der Reihenfolge der Tabs, die offene ohne `content`; fehlt = nur eine */
+  sequences?: Sequence[];
+  activeSequenceId?: string;
 }

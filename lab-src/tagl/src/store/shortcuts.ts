@@ -19,6 +19,7 @@ export const MOUSE_HELP: { keys: string; action: string }[] = [
   { keys: 'Klick auf Kante', action: 'Schnittpunkt wählen, danach Strg+Pfeile, E, Strg+D' },
   { keys: 'Klick auf Lücke', action: 'Lücke wählen, Entf schliesst sie' },
   { keys: 'Doppelklick auf Clip', action: 'Ausschnitt im Quellmonitor öffnen' },
+  { keys: 'Klick auf Sequenz-Tab', action: 'Sequenz öffnen (Umschalt+3 nochmals: die nächste) · Doppelklick: umbenennen · Rechtsklick: duplizieren, schliessen, löschen' },
   { keys: 'Rechtsklick', action: 'Menü zu Clip, Lücke, Spur, Zeitleiste oder Monitor' },
   { keys: 'Ziffern + Enter', action: 'Zu diesem Timecode springen (1205 = 12 s 5 Frames)' },
   { keys: '+ / − (Ziffernblock) + Zahl + Enter', action: 'Playhead um so viele Frames versetzen; sind Clips oder ein Schnittpunkt gewählt, diese' },

@@ -24,10 +24,10 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts`, `compressor.ts`, `busFx.ts`, `loudness.ts` · `sound.ts`, `ducking.ts` (Essential Sound) · `interchange.ts` · `serialize.ts` |
+| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `tabs.ts` (mehrere Sequenzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts`, `compressor.ts`, `busFx.ts`, `loudness.ts` · `sound.ts`, `ducking.ts` (Essential Sound) · `interchange.ts` · `serialize.ts` |
 | `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts`, `gainAutomation.ts` (Ton) · `dsp.ts`, `busFx.ts` (Mischgraph) · `audio.ts` (AudioContext, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
-| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `sound.ts` (Rollen, Angleichen, Ducking), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
+| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `sound.ts` (Rollen, Angleichen, Ducking), `sequences.ts` (Tabs), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
 | `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
 | `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `TrackLine.tsx` (Linie der Pegelautomation), `menus.ts` |
 
@@ -37,6 +37,16 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 * `Clip` = `MediaClip (video|audio|image)` | `TextClip` | `LowerThirdClip`, mit `start, duration, srcIn, fadeIn/Out, gain, transform, keyframes`.
 * Spurtypen: **Video** (Video, Bild) · **Audio** · **Grafik** (Bild, Video-Overlay, Text, Lower Third/Callout). Spuren sind überlappungsfrei.
 * Keyframes: pro Eigenschaft (`x, y, scale, rotation, opacity`) eine sortierte Liste `{t, v, ease}`; ohne Keyframes gilt der statische Wert.
+
+### Mehrere Sequenzen (Tabs)
+- **Bedienung:** Leiste über der Timeline (`ui/timeline/SequenceTabs.tsx`). Klick öffnet, «+» legt eine leere Sequenz im Format der offenen an, Doppelklick benennt um, Rechtsklick dupliziert, schliesst oder löscht, «▾» zeigt alle, auch geschlossene. × schliesst nur den Tab, die Sequenz bleibt im Projekt. Umschalt+3 nochmals gedrückt öffnet die nächste. Befehle: `tab.new`, `tab.duplicate`, `tab.next`, `tab.previous`, `tab.close`, `tab.delete`, `tab.open`, `tab.rename`.
+- **Was zur Sequenz gehört:** Format und Bildrate, Spuren mit Clips und Pegelautomation, Spurgruppen, Marken, In/Out, Mixer (Master, Busse, Ducking). Medien und LUTs gelten für das ganze Projekt; wer ein Medium entfernt, entfernt seine Clips in allen Sequenzen (mit Rückfrage).
+- **Datenmodell** (`model/tabs.ts`): Der Inhalt der offenen Sequenz steht wie immer direkt im Projekt (`Project extends SequenceContent`), die übrigen ruhen in `Project.sequences[].content`. Beim Wechsel tauschen die beiden ihren Platz, kopiert wird nichts. Schnitt, `makeEvaluator`, Mixer, Wiedergabe und Export lesen nur den offenen Inhalt und können nichts aus einer anderen Sequenz erwischen.
+- **Ältere Projekte** erhalten beim Laden eine Startsequenz («Sequenz 1»), am Inhalt ändert sich nichts. Umgekehrt öffnet eine ältere Fassung von Tagl neue Dateien mit der zuletzt offenen Sequenz.
+- **Verlauf:** Undo/Redo gilt für das ganze Projekt und öffnet immer die Sequenz, in der sich etwas ändert. Wechseln und Schliessen sind keine Schritte. Playhead, Zoom und Rollposition merkt sich der Browser je Sequenz, solange die Seite offen ist.
+- **Umschalten** (`PlaybackEngine.changeSequence`): Wiedergabe hält, Echo und Hall verstummen, das Bild wird schwarz, bis das neue da ist; Medienelemente, Kanalzüge und Pegelanzeigen der bisherigen Sequenz verschwinden. Der Bild-Cache bleibt: Sein Schlüssel ist der Inhalt eines Bildes, nicht seine Herkunft.
+- **Autosave** sichert alle Sequenzen und welche offen ist. **Export**, Schnittliste, Untertitel und Lautheit gelten für die offene; bei mehreren steht ihr Name im Dialog und im Dateinamen.
+- **Einfügen zwischen Bildraten:** Kopierte Clips werden umgerechnet (gleiche Dauer in Sekunden).
 
 ### Undo/Redo
 `commit(label, draft => …)` erzeugt per Immer ein neues Projekt; der Verlauf hält nur Referenzen (strukturelle Teilung). `coalesce`-Schlüssel fassen Slider-/Drag-Folgen zu einem Schritt zusammen.
@@ -134,7 +144,7 @@ Kürzel sind die Windows-Standardbelegung von Premiere (`store/commands.ts`, vol
 - Ziffern tippen + Enter springt zum Timecode (1205 = 12 s 5 Frames); `+`/`−` vom Ziffernblock versetzt den Playhead bzw. die gewählten Clips oder den gewählten Schnittpunkt. `[` `]` ändern den Clip-Pegel um 1 dB, `{` `}` um 6 dB.
 - Programmmonitor: Zoomstufen, sichere Ränder, Vollbild (Strg+`, Strg+Ü), Maximieren (`` ` `` bzw. Ü), zusätzlich in einem eigenen Fenster (Strg+Umschalt+Ü, siehe unten). Summenpegel rechts neben der Timeline. Rechtsklick auf Rückgängig/Wiederholen zeigt den Verlauf.
 
-**Nicht vorhanden**: verschachtelte und mehrere Sequenzen, Multikamera, Essential Sound, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
+**Nicht vorhanden**: verschachtelte Sequenzen, Multikamera, Tempo ohne Tonhöhenänderung, Spurhöhe je einzelner Spur (nur Bild- und Tonspuren gemeinsam).
 
 ## Übergänge, Scrubbing, Shuttle (Schnittgefühl-Update)
 

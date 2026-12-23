@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { engine } from '../engine/playback';
+import { titleOf } from '../model/tabs';
 import { framesToTimecode } from '../model/timecode';
 import { toggleProgramFullscreen, useProgramWindow } from '../store/programWindow';
 import { useProject } from '../store/projectStore';
@@ -40,7 +41,7 @@ function Screen({ win }: { win: Window }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const playing = useTransport((s) => s.playing);
   const full = useProgramWindow((s) => s.full);
-  const name = useProject((s) => s.project.name);
+  const name = useProject((s) => titleOf(s.project));
   const [quiet, setQuiet] = useState(false);
 
   useEffect(() => void (win.document.title = `Programm: ${name}`), [win, name]);

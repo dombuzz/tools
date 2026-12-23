@@ -37,6 +37,7 @@ import {
 import { newId } from './ids';
 import { clipReverse, clipSpeed, normalizeSpeed, sourceHandles, sourceOut } from './clipTime';
 import { applyStyle } from './lowerThird';
+import { inEachSequence } from './tabs';
 import { shiftKeyframes, splitKeyframes } from './keyframes';
 import { isPaired, maxTransitionFrames, neighbors, pruneTransitions } from './transitions';
 
@@ -457,14 +458,16 @@ export function removeTrack(p: Project, trackId: string) {
   p.tracks = p.tracks.filter((t) => t.id !== trackId);
 }
 
+export const usesAsset = (c: Clip, assetId: string): boolean => 'assetId' in c && c.assetId === assetId;
+/** Medium samt seinen Clips entfernen, in allen Sequenzen */
 export function removeAsset(p: Project, assetId: string): number {
   let n = 0;
-  for (const c of Object.values(p.clips)) {
-    if ((c.kind === 'video' || c.kind === 'audio' || c.kind === 'image') && c.assetId === assetId) {
-      delete p.clips[c.id];
-      n++;
-    }
-  }
+  inEachSequence(p, () => {
+    const gone = Object.values(p.clips).filter((c) => usesAsset(c, assetId));
+    for (const c of gone) delete p.clips[c.id];
+    if (gone.length) pruneTransitions(p);
+    n += gone.length;
+  });
   delete p.assets[assetId];
   return n;
 }

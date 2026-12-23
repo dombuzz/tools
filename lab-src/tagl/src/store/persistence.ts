@@ -1,6 +1,7 @@
 import { useProject } from './projectStore';
 import { useUI } from './uiStore';
 import { parseProject, serializeProject } from '../model/serialize';
+import { allClips, sequencesOf } from '../model/tabs';
 
 const KEY = 'nle-web:autosave';
 const IDB_NAME = 'nle-web-autosave';
@@ -48,7 +49,7 @@ async function idbDelete(): Promise<void> {
 
 function restore(text: string): boolean {
   const p = parseProject(text);
-  if (Object.keys(p.clips).length === 0 && Object.keys(p.assets).length === 0) return false;
+  if (!allClips(p).length && !Object.keys(p.assets).length && sequencesOf(p).length < 2) return false;
   useProject.getState().replace(p);
   return true;
 }

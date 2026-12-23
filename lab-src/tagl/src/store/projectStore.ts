@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { normalizeGroups } from '../model/groups';
 import { pruneTransitions } from '../model/transitions';
 import { pruneLinks } from '../model/links';
+import { activate, activeSequence } from '../model/tabs';
 import { produce } from 'immer';
 import type { Project } from '../model/types';
 import { createProject } from '../model/defaults';
@@ -13,6 +14,9 @@ import { useUI } from './uiStore';
  * struktureller Teilung, der History-Stack hält nur Referenzen (kein Deep-Copy).
  * `coalesce` fasst schnelle Folge-Änderungen derselben Quelle (Slider, Drag im Preview) zu EINEM Undo-Schritt zusammen.
  * `amend` ergänzt den letzten Schritt um etwas, das erst noch gerechnet werden musste: Es gilt nur, wenn das Projekt seither dasselbe ist.
+ *
+ * Der Verlauf gilt für das ganze Projekt. Welche Sequenz gerade offen ist, gehört nicht dazu (`view`); Undo und Redo öffnen aber immer
+ * die, in der sich dabei etwas ändert.
  */
 const MAX_HISTORY = 200;
 const COALESCE_MS = 1000;
@@ -20,7 +24,12 @@ const COALESCE_MS = 1000;
 interface Entry {
   project: Project;
   label: string;
+  /** Sequenz, die auf der anderen Seite dieses Schritts offen war */
+  other: string;
 }
+const seqOf = (p: Project) => activeSequence(p).id;
+/** Dasselbe Projekt mit einer anderen offenen Sequenz */
+const opened = (p: Project, id: string): Project => produce(p, (d) => activate(d, id));
 
 interface ProjectState {
   project: Project;
@@ -30,6 +39,8 @@ interface ProjectState {
   coalesceKey: string | null;
   coalesceAt: number;
   commit: (label: string, recipe: (draft: Project) => void, opts?: { coalesce?: string; amend?: Project }) => boolean;
+  /** Ansicht ändern (offene Sequenz, geschlossene Tabs): kein Undo-Schritt, keine ungespeicherte Änderung */
+  view: (recipe: (draft: Project) => void) => void;
   /** Nächste Änderung beginnt einen eigenen Undo-Schritt, auch bei gleichem `coalesce` (z. B. «Zurücksetzen» nach Schieben) */
   breakCoalesce: () => void;
   undo: () => void;
@@ -64,7 +75,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
     const merge = opts?.amend ? opts.amend === s.project && s.past.length > 0 : !!opts?.coalesce && opts.coalesce === s.coalesceKey && (opts.coalesce.startsWith('drag:') || now - s.coalesceAt < COALESCE_MS);
     set({
       project: next,
-      past: merge ? s.past : [...s.past.slice(-(MAX_HISTORY - 1)), { project: s.project, label }],
+      past: merge ? s.past : [...s.past.slice(-(MAX_HISTORY - 1)), { project: s.project, label, other: seqOf(next) }],
       future: [],
       dirty: true,
       coalesceKey: opts?.coalesce ?? null,
@@ -72,6 +83,14 @@ export const useProject = create<ProjectState>()((set, get) => ({
     });
     pruneSelection(next);
     return true;
+  },
+
+  view: (recipe) => {
+    const s = get();
+    const next = produce(s.project, recipe);
+    if (next === s.project) return;
+    set({ project: next, coalesceKey: null });
+    pruneSelection(next);
   },
 
   breakCoalesce: () => set({ coalesceKey: null }),
@@ -83,7 +102,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
     set({
       project: e.project,
       past: s.past.slice(0, -1),
-      future: [...s.future, { project: s.project, label: e.label }],
+      future: [...s.future, { project: opened(s.project, e.other), label: e.label, other: seqOf(e.project) }],
       dirty: true,
       coalesceKey: null,
     });
@@ -97,7 +116,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
     set({
       project: e.project,
       future: s.future.slice(0, -1),
-      past: [...s.past, { project: s.project, label: e.label }],
+      past: [...s.past, { project: opened(s.project, e.other), label: e.label, other: seqOf(e.project) }],
       dirty: true,
       coalesceKey: null,
     });

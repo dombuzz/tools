@@ -3,6 +3,7 @@ import { engine } from './engine/playback';
 import { useProject } from './store/projectStore';
 import { useUI, type SideTab } from './store/uiStore';
 import { autoRelink, importPicked } from './store/actions';
+import { activeSequence, sequencesOf } from './model/tabs';
 import { filesFromDrop } from './engine/fileHandles';
 import { useShortcuts } from './store/shortcuts';
 import { Topbar } from './ui/Topbar';
@@ -14,6 +15,7 @@ import { Inspector } from './ui/Inspector';
 import { Mixer } from './ui/Mixer';
 import { Scopes } from './ui/Scopes';
 import { Timeline } from './ui/timeline/Timeline';
+import { TABS_H } from './ui/timeline/constants';
 import { ExportDialog, HelpDialog, RelinkDialog } from './ui/Dialogs';
 import { Palette } from './ui/Palette';
 import { Toasts } from './ui/Toasts';
@@ -26,7 +28,7 @@ import { ProgramWindow } from './ui/ProgramWindow';
 export default function App() {
   const timelineH = useUI((s) => s.timelineH);
   const side = useUI((s) => s.side);
-  const name = useProject((s) => s.project.name);
+  const name = useProject((s) => (sequencesOf(s.project).length > 1 ? activeSequence(s.project).name : s.project.name));
   const activeId = useSourceViewer((s) => s.activeAssetId);
   const source = useProject((s) => (activeId ? s.project.assets[activeId]?.name : undefined));
   useShortcuts();
@@ -60,7 +62,7 @@ export default function App() {
 
   const startSplit = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => useUI.getState().setTimelineH(Math.max(180, Math.min(window.innerHeight * 0.75, window.innerHeight - ev.clientY)));
+    const move = (ev: PointerEvent) => useUI.getState().setTimelineH(Math.max(180, Math.min(window.innerHeight * 0.75, window.innerHeight - ev.clientY - TABS_H)));
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -75,7 +77,7 @@ export default function App() {
   );
 
   return (
-    <div className="app" style={{ gridTemplateRows: `44px minmax(0, 1fr) 6px ${timelineH}px` }}>
+    <div className="app" style={{ gridTemplateRows: `44px minmax(0, 1fr) 6px ${timelineH + TABS_H}px` }}>
       <Topbar />
       <div className="workspace">
         <MediaBin />

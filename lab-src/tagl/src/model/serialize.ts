@@ -7,6 +7,7 @@ import { normalizeSpeed } from './clipTime';
 import type { Project } from './types';
 import { DEFAULT_TRANSFORM } from './defaults';
 import { normalizeLowerThird } from './lowerThird';
+import { inEachSequence, normalizeSequences } from './tabs';
 import { pruneTransitions } from './transitions';
 import { clampTrackGain, hasAudio, normalizeBuses, normalizeSends, normalizeTrackMix } from './audioMix';
 import { compactCompressor } from './compressor';
@@ -45,6 +46,14 @@ export function parseProject(text: string): Project {
   if (!p || !Array.isArray(p.tracks) || typeof p.clips !== 'object' || p.clips === null) throw new Error('Projektdatei ist beschädigt');
   p.assets ??= {};
   p.name ??= 'Projekt';
+  normalizeLuts(p);
+  normalizeSequences(p);
+  inEachSequence(p, normalizeContent);
+  return p;
+}
+
+/** Inhalt der offenen Sequenz ergänzen und bereinigen (ältere Dateien kennen viele Felder nicht) */
+function normalizeContent(p: Project) {
   p.width ||= 1920;
   p.height ||= 1080;
   p.fps ||= 25;
@@ -71,7 +80,6 @@ export function parseProject(text: string): Project {
     if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
     else delete t.caption;
   }
-  normalizeLuts(p);
   for (const c of Object.values(p.clips)) {
     normalizeClipLook(c, p.luts);
     c.transform = { ...DEFAULT_TRANSFORM, ...c.transform };
@@ -121,5 +129,4 @@ export function parseProject(text: string): Project {
   if (ducking) p.ducking = ducking;
   else delete p.ducking;
   pruneTransitions(p);
-  return p;
 }

@@ -12,6 +12,7 @@ import { keyLabel } from '../store/keys';
 import { Modal } from './EditDialogs';
 import { projectDuration } from '../model/ops';
 import { rangeOf } from '../model/markers';
+import { activeSequence, sequencesOf } from '../model/tabs';
 import { audioTracks, trackLabel, visualTracks } from '../model/tracks';
 import { framesToTimecode } from '../model/timecode';
 
@@ -212,7 +213,7 @@ export function ExportDialog() {
 
   return (
     <Modal title="Export" onClose={close}>
-      <p className="dim">Länge: {framesToTimecode(duration, project.fps)} · Projekt {project.width}×{project.height} · {project.fps} fps</p>
+      <p className="dim">{sequencesOf(project).length > 1 ? <>Sequenz: <strong>{activeSequence(project).name}</strong> · </> : ''}Länge: {framesToTimecode(duration, project.fps)} · {project.width}×{project.height} · {project.fps} fps</p>
       {EXPORT_BACKENDS.map((b) => {
         const usable = b.implemented && b.isSupported();
         return (
@@ -259,7 +260,7 @@ export function ExportDialog() {
           <div className="field-row">
             <label>Bildrate</label>
             <select value={fps ?? ''} disabled={running} onChange={(e) => setFps(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Projekt ({project.fps} fps)</option>
+              <option value="">Wie Sequenz ({project.fps} fps)</option>
               {FPS_OPTIONS.filter((f) => f !== project.fps).map((f) => (
                 <option key={f} value={f}>{f} fps</option>
               ))}

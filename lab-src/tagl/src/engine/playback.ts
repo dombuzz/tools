@@ -14,6 +14,7 @@ import { useProject } from '../store/projectStore';
 import { useTransport } from '../store/transportStore';
 import { projectDuration } from '../model/ops';
 import { rangeOf } from '../model/markers';
+import { activeSequence } from '../model/tabs';
 import { headFrames } from '../model/transitions';
 import { evaluateFrame, type FrameState } from './evaluate';
 import { renderFrame, type LayerBounds, type MediaAccess } from './compositor';
@@ -24,6 +25,7 @@ import { MasterClock, frameAt, type ClockSample } from './clock';
 import { LruCache } from './frameCache';
 import type { Project } from '../model/types';
 import { frameIsCacheable, frameKey } from './frameKey';
+import { meters } from './meters';
 
 /** Fertig gerenderter Vorschau-Frame im Cache */
 interface CachedFrame {
@@ -95,8 +97,10 @@ export class PlaybackEngine {
     audioGraph.syncMix(useProject.getState().project, false);
     useProject.subscribe((s, prev) => {
       if (s.project === prev.project) return;
+      const other = activeSequence(s.project).id !== activeSequence(prev.project).id;
+      if (other) this.changeSequence();
       mediaPool.gc(s.project);
-      audioGraph.syncMix(s.project);
+      audioGraph.syncMix(s.project, !other);
       if (this.playing) audioPlayer.update(s.project, useTransport.getState().frame);
       else this.cueSoon();
       this.requestRender(); // der Playhead darf wie in Premiere hinter dem letzten Clip stehen bleiben
@@ -114,6 +118,27 @@ export class PlaybackEngine {
       if (s.masterVolume !== prev.masterVolume) audioGraph.setMasterVolume(s.masterVolume);
       if ((prev.playing && !s.playing) || (prev.scrubbing && !s.scrubbing)) this.requestRender(); // Standbild in voller Auflösung
     });
+  }
+
+  /**
+   * Eine andere Sequenz ist offen: Von der bisherigen darf nichts weiterlaufen, nachklingen oder im Bild stehen bleiben. Der Bild-Cache
+   * bleibt, sein Schlüssel ist der Inhalt eines Bildes; gleiche Bilder dürfen aus jeder Sequenz kommen.
+   */
+  private changeSequence() {
+    this.pause();
+    audioPlayer.stop();
+    meters.resetAll();
+    this.peek = null;
+    this.missingSince = 0;
+    this.missingFrame = this.scrubbedFrame = -1;
+    this.publishBounds([]);
+    if (!this.canvas || !this.ctx) return;
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.globalAlpha = 1;
+    this.ctx.globalCompositeOperation = 'source-over';
+    this.ctx.fillStyle = '#000';
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    for (const m of this.mirrors) m.draw(this.canvas);
   }
 
   /** Alle zwischengespeicherten Frames verwerfen (Medien neu verknüpft, Schriften geladen …). */

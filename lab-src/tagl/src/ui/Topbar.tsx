@@ -44,7 +44,7 @@ export function Topbar() {
       <div className="spacer" />
       <select
         value={resKey}
-        title="Projektauflösung"
+        title="Auflösung der offenen Sequenz"
         onChange={(e) => {
           const [w, h] = e.target.value.split('x').map(Number);
           setProjectSettings({ width: w, height: h });
@@ -54,7 +54,7 @@ export function Topbar() {
           <option key={`${r.width}x${r.height}`} value={`${r.width}x${r.height}`}>{r.label}</option>
         ))}
       </select>
-      <select value={project.fps} disabled={hasClips} title={hasClips ? 'Bildrate lässt sich nur in einem Projekt ohne Clips ändern' : 'Bildrate'} onChange={(e) => setProjectSettings({ fps: Number(e.target.value) })}>
+      <select value={project.fps} disabled={hasClips} title={hasClips ? 'Bildrate lässt sich nur in einer Sequenz ohne Clips ändern' : 'Bildrate der offenen Sequenz'} onChange={(e) => setProjectSettings({ fps: Number(e.target.value) })}>
         {FPS_OPTIONS.map((f) => (
           <option key={f} value={f}>{f} fps</option>
         ))}
