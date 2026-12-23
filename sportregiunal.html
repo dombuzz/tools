@@ -958,6 +958,31 @@ function render(){
     parts.forEach((s, j) => { if (j) p.append(' '); p.append(span(s)); });
     out.append(p);
   });
+  if (nlLines.length && $('#liga').value === 'nl'){
+    const t = document.createElement('p'); t.className = 'nl-title';
+    const b = document.createElement('strong'); b.textContent = NL_TITLE; t.append(b); out.append(t);
+    const ul = document.createElement('ul'); ul.className = 'nl-list';
+    nlLines.forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.append(li); });
+    out.append(ul);
+  }
+}
+/* Ils ulteriurs gieus da la saira (National League): Daten vom Worker «sport-regiunal» (öffentliche SIHF-Daten) */
+const NL_TITLE = 'Ils ulteriurs gieus da la saira:';
+const NL_WORKER = 'https://sport-regiunal.rtr-tools.workers.dev/nl-';
+let nlLines = [], nlKey = '';
+async function loadNl(){
+  const liga = $('#liga').value, dm = ($('#sihf').value.match(/(\d{2})\.(\d{2})\.(\d{4})/) || []);
+  const key = liga === 'nl' && dm[3] ? dm[3] + dm[2] + dm[1] : '';
+  if (key === nlKey) return;
+  nlKey = key; nlLines = [];
+  if (!key){ if (segs.length) render(); return; }
+  try {
+    const r = await fetch(NL_WORKER + key); if (!r.ok) throw 0;
+    const j = await r.json();
+    if (nlKey !== key) return;
+    nlLines = (j.spiele || []).filter(x => !/\bTavau\b/.test(x));
+  } catch { nlLines = []; }
+  if (segs.length) render();
 }
 function span(s){
   const el = document.createElement('span');
@@ -972,6 +997,7 @@ function span(s){
   return el;
 }
 
+$('#liga').addEventListener('change', loadNl);
 document.querySelectorAll('#hk input, #hk select').forEach(el => {
   if (el.id === 'teamSel') return;
   el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' ? 'change' : 'input', build);
@@ -986,7 +1012,17 @@ async function copy(text, btn){
   setTimeout(() => btn.textContent = old, 1600);
 }
 $('#copyTitle').onclick = e => copy($('#out h3')?.innerText.trim() || '', e.currentTarget);
-$('#copyText').onclick = e => copy([...document.querySelectorAll('#out p')].map(p => p.innerText.trim()).join('\n'), e.currentTarget);
+$('#copyText').onclick = async e => {
+  const btn = e.currentTarget, nodes = [...document.querySelectorAll('#out > p, #out > ul')];
+  const plain = nodes.map(n => n.tagName === 'UL' ? [...n.children].map(li => '- ' + li.innerText.trim()).join('\n') : n.innerText.trim()).join('\n');
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const html = nodes.map(n => n.tagName === 'UL' ? '<ul>' + [...n.children].map(li => '<li>' + esc(li.innerText.trim()) + '</li>').join('') + '</ul>' : n.classList.contains('nl-title') ? '<p><b>' + esc(n.innerText.trim()) + '</b></p>' : '<p>' + esc(n.innerText.trim()) + '</p>').join('');
+  if (!nlLines.length || !window.ClipboardItem) return copy(plain, btn);
+  const old = btn.textContent;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); btn.textContent = 'Copià'; dispatchEvent(new Event('dbz-success')); }
+  catch { return copy(plain, btn); }
+  setTimeout(() => btn.textContent = old, 1600);
+};
 
 /* ---------- Tabs ---------- */
 function showTab(which){
@@ -1126,6 +1162,7 @@ function parseSihf(raw){
 function setVal(id, v){ const el = $('#' + id); if (el) el.value = v; }
 function setRadio(id){ const el = $('#' + id); if (el) el.checked = true; }
 function applySihf(){
+  setTimeout(loadNl, 0);
   const raw = $('#sihf').value, found = $('#found'), warn = $('#parseWarn');
   found.replaceChildren(); warn.textContent = '';
   if (!raw.trim()){ found.hidden = true; return; }
