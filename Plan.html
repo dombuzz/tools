@@ -169,7 +169,7 @@ td.gapc{background:var(--gap);color:var(--err);font-size:.75rem;font-weight:600}
     <a class="homelink" href="/">← Tools</a>
     <h1>Plans da <span class="acc">teams</span></h1>
     <p class="lead">Mussa a maun dal plan da lavur tgi ch'ha tge servetsch.</p>
-    <a class="btn-sm statbtn" id="statbtn" href="/stat26" hidden>Statistica 2026</a>
+    <a class="btn-sm statbtn" id="statbtn" href="/planstat" hidden>Statistica</a>
     </div>
     <div class="btns">
       <a class="btn-sm" href="https://srgssr.sharepoint.com/:b:/r/sites/intranet-rtr-content-docs/DL003/1_radio_online.pdf?d=w5571474005224f84be64292d66631c8c&amp;csf=1&amp;web=1&amp;e=9z2lKX" target="_blank" rel="noopener">Plan da lavur actual - radio/online</a>
@@ -327,7 +327,7 @@ async function readPdfs(files,extraErrs){
   }
 }
 const readPdf=f=>readPdfs([f]);
-// Archiv-PDFs (frühere Monate) nur für /stat26: bleiben im Browser (sessionStorage), gehen nicht in die Wochenansicht
+// Archiv-PDFs (frühere Monate) nur für /planstat: bleiben im Browser (sessionStorage), gehen nicht in die Wochenansicht
 async function readArch(d){
   const src={},oth={},errs=(d.errs||[]).slice();
   for(const x of d.files){

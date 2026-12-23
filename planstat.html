@@ -7,7 +7,7 @@
 <script src="/motion.js" defer></script>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark light">
-<title>Statistica 2026</title>
+<title>Statistica</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2.9 -4.9 105.9 105.9'%3E%3Cg fill='none' stroke='%23ff4d64' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='18' y='24' width='64' height='56' rx='7'/%3E%3Cpath d='M18 40h64M36 16v14M64 16v14'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
@@ -281,13 +281,13 @@ function vergleich(l){
   +`</tbody></table></div><p class="note">Der höchste Wert pro Dienst ist hervorgehoben. «Übriges» kann hier kleiner sein als auf der Seite der einzelnen Person, weil jeder Dienst separat steht, der bei einer der gewählten Personen einen eigenen Balken hat. ${ds.includes("reporterA radio")?RR:""}</p>`+notes(false);
 }
 function leer(){
-  return `<h1 tabindex="-1">Statistica ${year}</h1><p class="sub">Auswertung der Dienstpläne</p><div class="card"><p class="empty" style="margin:0 0 10px">Noch keine Pläne für ${year} geladen.</p><p class="empty" style="margin:0">Lade die Pläne in <a href="/Plan" style="color:var(--accent)">Plans da teams</a> (SharePoint-Knopf oder PDFs ablegen) und öffne die Statistik danach über den Knopf «Statistica 2026». Oder lege die PDFs oben unter «Daten» direkt hier ab.</p></div>`;
+  return `<h1 tabindex="-1">Statistica</h1><p class="sub">Auswertung der Dienstpläne</p><div class="card"><p class="empty" style="margin:0 0 10px">Noch keine Pläne für ${year} geladen.</p><p class="empty" style="margin:0">Lade die Pläne in <a href="/Plan" style="color:var(--accent)">Plans da teams</a> (SharePoint-Knopf oder PDFs ablegen) und öffne die Statistik danach über den Knopf «Statistica». Oder lege die PDFs oben unter «Daten» direkt hier ab.</p></div>`;
 }
 function zeige(fokus){
   const ids=location.hash.slice(1).split(",").filter(Boolean);
   wahl=[...new Set(ids)].map(i=>DATEN.find(p=>p.id===i)).filter(Boolean); const l=wahl;
   main.innerHTML=!DATEN.length?leer():!l.length?uebersicht():l.length===1?person(l[0]):vergleich(l);
-  document.title=(!l.length?"Statistica "+year:l.length===1?l[0].name:"Vergleich")+" – Dienste "+year;
+  document.title=(!l.length?"Statistica":l.length===1?l[0].name:"Vergleich")+" – Dienste "+year;
   l.length?$("home").removeAttribute("aria-current"):$("home").setAttribute("aria-current","page");
   dd.textContent=(l.length?`Personen (${l.length} gewählt)`:"Personen auswählen")+" ▾";
   $("list").querySelectorAll("input").forEach(c=>c.checked=l.some(p=>p.id===c.value));
