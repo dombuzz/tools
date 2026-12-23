@@ -356,7 +356,7 @@ function parsePaste(raw, fmt) {
     const rows = lines.filter(l => l.trim()).map(cells);
     const head = rows[0].map(h => h.toLowerCase());
     const fi = head.findIndex(h => /^(vorname|first ?name|given ?name|prenom|prénom|prenum)/.test(h));
-    const li = head.findIndex(h => /^(nachname|last ?name|surname|family ?name|cognom|nom de famiglia)/.test(h));
+    const li = head.findIndex(h => /^(nachname|last ?name|surname|family ?name|cognom|nom de famiglia|num$)/.test(h));
     let ci = head.findIndex(h => /(comment|kommentar|text|message|nachricht)/.test(h));
     const clean = v => (v && !EMPTY.test(v)) ? v : '';
     if (fi >= 0 || li >= 0) {   // Kopfzeile mit Vor- und/oder Nachname: beides zusammen ergibt den Namen
@@ -374,7 +374,7 @@ function parsePaste(raw, fmt) {
     const two = j + 1 < w && okCol(j + 1);
     return rows.map(c => [[clean(c[j]), two ? clean(c[j + 1]) : ''].filter(Boolean).join(' '), '']).filter(r => r[0]);
   }
-  const clean = lines.map(l => l.trim()).filter(l => l && !NOISE.test(l) && !/^(profilbild|profile picture|photo de profil)/i.test(l));
+  const clean = lines.map(l => l.trim()).filter(l => l && !NOISE.test(l) && !/^(profilbild|profile picture|photo de profil)/i.test(l) && !/^(num|prenum|name|vorname|nachname|username|user)$/i.test(l));
   if (fmt === 'line') return clean.map(l => [l.split(/\s+/)[0].match(ISUSER) && l.indexOf(' ') > 0 ? l.split(/\s+/)[0] : l, '']);
   // Automatisch: Instagram-Kopie = Benutzername auf eigener Zeile, danach Kommentartext
   const users = clean.filter(l => ISUSER.test(l)).length;
