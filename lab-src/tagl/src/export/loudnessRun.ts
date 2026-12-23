@@ -24,6 +24,8 @@ export async function measureProjectLoudness(project: Project, signal: AbortSign
 export interface NormalizeResult {
   project: Project;
   notes: string[];
+  /** Messung mit dem neuen Pegel; fehlt, wenn nichts zu hören ist */
+  report?: LoudnessReport;
 }
 
 /**
@@ -51,7 +53,7 @@ export async function normalizeProjectLoudness(project: Project, target: number,
     report = next;
   }
   notes.unshift(`Lautheit angepasst: ${formatLufs(before)} → ${formatLufs(report.integrated)} LUFS (Ziel ${formatLufs(target)}), Spitze ${formatLufs(report.samplePeak)} dBFS.`);
-  return { project: work, notes };
+  return { project: work, notes, report };
 }
 
 /** Diagnose: Mischung ab Frame `from` offline rechnen, wie im Export (Vergleich mit der Wiedergabe) */

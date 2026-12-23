@@ -9,14 +9,17 @@ import { sourcePlayer } from '../engine/sourcePlayer';
 import { FADER_MIN_DB, dbToLin, hasAudio } from '../model/audioMix';
 import { BUS_FX_RANGE } from '../model/busFx';
 import { COMP_RANGE } from '../model/compressor';
+import { DUCK_RANGE, isDucked } from '../model/ducking';
 import { EASE_PRESETS } from '../model/keyframes';
 import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
 import type { Range } from '../model/params';
+import { ROLES, cleanRole } from '../model/sound';
 import { trackLabel } from '../model/tracks';
-import type { BusFx, BusId, TrackCompressor } from '../model/types';
+import type { BusFx, BusId, Ducking, TrackCompressor } from '../model/types';
 import * as A from './actions';
 import * as E from './editing';
+import * as S from './sound';
 import { CommandRegistry } from './commandCore';
 import { toggleProgramFullscreen, toggleProgramWindow } from './programWindow';
 import { useProject } from './projectStore';
@@ -274,6 +277,7 @@ reg({ id: 'track.clearGainKeys', label: 'Pegelautomation einer Spur löschen', g
   if (t) A.clearTrackAutomation(t.id);
 } });
 const TRACK = { type: 'string', doc: 'Spurkennung, z. B. A1' } as const;
+const ROLE = { type: 'string', oneOf: [...ROLES.map((r) => r.id), 'none'] } as const;
 const BUS = { type: 'string', oneOf: ['A', 'B'] } as const;
 const DB = { type: 'number', min: -100, max: 6 } as const;
 /** Spur mit Ton über ihre Kennung ändern */
@@ -304,6 +308,17 @@ reg({
     reverbTime: knob(BUS_FX_RANGE.reverbTime, 'Sekunden'), reverbTone: knob(BUS_FX_RANGE.reverbTone, 'Hz'), reverbMix: knob(BUS_FX_RANGE.reverbMix, '0 = Original, 1 = nur Hall'),
   },
   run: ({ bus, ...patch }: { bus: BusId } & Partial<BusFx>) => A.setBusFx(bus, patch, false),
+});
+reg({ id: 'sound.measure', label: 'Lautheit messen (EBU R128)', group: 'Sequenz', run: () => void S.measureSound() });
+reg({ id: 'sound.match', label: 'Lautheit angleichen (Rollen, Master auf −23 LUFS)', group: 'Sequenz', run: () => void S.matchSound() });
+reg({ id: 'sound.duck', label: 'Ducking erzeugen', group: 'Sequenz', run: () => void S.duck() });
+reg({ id: 'sound.unduck', label: 'Ducking entfernen', group: 'Sequenz', enabled: () => P().tracks.some(isDucked), run: () => S.unduck() });
+reg({ id: 'track.role', label: 'Rolle einer Spur setzen', group: 'Automatisierung', params: { track: TRACK, role: { ...ROLE, doc: 'none = keine' } }, run: (p: { track: string; role: string }) => onAudioTrack(p.track, (id) => S.chooseTrackRole(id, cleanRole(p.role))) });
+reg({ id: 'clip.role', label: 'Rolle der gewählten Clips setzen', group: 'Automatisierung', enabled: hasSelection, params: { role: { ...ROLE, doc: 'none = wie die Spur' } }, run: (p: { role: string }) => S.chooseClipRole(UI().selection, cleanRole(p.role)) });
+reg({
+  id: 'sound.ducking', label: 'Werte des Duckings einstellen', group: 'Automatisierung',
+  params: { threshold: knob(DUCK_RANGE.threshold, 'dB'), reduction: knob(DUCK_RANGE.reduction, 'dB'), attack: knob(DUCK_RANGE.attack, 'Sekunden'), release: knob(DUCK_RANGE.release, 'Sekunden') },
+  run: (patch: Partial<Ducking>) => S.setDucking(patch, false),
 });
 reg({ id: 'bus.reset', label: 'Aux-Bus zurücksetzen (Pegel, Mute, Effekte)', group: 'Automatisierung', params: { bus: BUS }, run: (p: { bus: BusId }) => A.resetBus(p.bus) });
 

@@ -11,6 +11,8 @@ import { pruneTransitions } from './transitions';
 import { clampTrackGain, hasAudio, normalizeBuses, normalizeSends, normalizeTrackMix } from './audioMix';
 import { compactCompressor } from './compressor';
 import { cleanGainKeyframes } from './automation';
+import { compactDucking } from './ducking';
+import { cleanRole } from './sound';
 
 const KINDS = ['fade', 'dissolve', 'dipToBlack'];
 const cleanTransition = (t: any) =>
@@ -63,6 +65,9 @@ export function parseProject(text: string): Project {
     const sends = hasAudio(t) ? normalizeSends(t.sends) : undefined;
     if (sends) t.sends = sends;
     else delete t.sends;
+    const role = hasAudio(t) ? cleanRole(t.role) : undefined;
+    if (role) t.role = role;
+    else delete t.role;
     if (t.kind === 'caption') t.caption = normalizeCaptionStyle(t.caption);
     else delete t.caption;
   }
@@ -79,9 +84,13 @@ export function parseProject(text: string): Project {
     if (c.kind === 'video' || c.kind === 'audio') {
       c.speed = normalizeSpeed(c.speed);
       c.reverse = c.reverse === true;
+      const role = cleanRole(c.role);
+      if (role) c.role = role;
+      else delete c.role;
     } else {
       delete c.speed;
       delete c.reverse;
+      delete c.role;
     }
     c.fadeIn ??= 0;
     c.fadeOut ??= 0;
@@ -108,6 +117,9 @@ export function parseProject(text: string): Project {
   const buses = normalizeBuses(p.buses);
   if (buses) p.buses = buses;
   else delete p.buses;
+  const ducking = compactDucking(p.ducking);
+  if (ducking) p.ducking = ducking;
+  else delete p.ducking;
   pruneTransitions(p);
   return p;
 }

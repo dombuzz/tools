@@ -2,7 +2,7 @@
  * Audio-Mixer: ein Kanalzug pro Audio-/Videospur, Aux-Busse mit ihren Effekten (sobald gebraucht) und Master. Pegelanzeigen: Meters.tsx.
  * Alle Regler gehen über store/actions (coalesce) → ein Undo-Schritt pro Drag.
  */
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, type ReactNode } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
 import type { BusFx, BusId, Track, TrackCompressor } from '../model/types';
@@ -17,59 +17,12 @@ import { meters } from '../engine/meters';
 import { MeterView, ReductionView, useMeters } from './Meters';
 import { Icon } from './Icon';
 import { useTrackLevel } from './trackLevel';
-import { measureProjectLoudness, type LoudnessReport } from '../export/loudnessRun';
-import { TARGET_LUFS, formatLufs, gainToTarget } from '../model/loudness';
+import { ROLES, cleanRole } from '../model/sound';
+import { chooseTrackRole } from '../store/sound';
+import { Knob, db1, ms, percent, type KnobSpec } from './Knob';
+import { SoundBox } from './SoundBox';
 
 /* ------------------------------------------------------------------- Regler */
-
-function Knob({ label, value, min, max, center = 0, log = false, unit, decimals = 1, format, onChange, onReset, title }: {
-  label: string; value: number; min: number; max: number; center?: number; unit?: string; decimals?: number; format?: (v: number) => string;
-  /** gleiche Wege = gleiche Verhältnisse (Zeiten, Ratio) */
-  log?: boolean;
-  onChange: (v: number) => void; onReset: () => void; title?: string;
-}) {
-  /** Reglerstellung 0…1 */
-  const pos = (v: number) => (log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min));
-  const at = (p: number) => {
-    const t = Math.min(1, Math.max(0, p));
-    return log ? min * (max / min) ** t : min + t * (max - min);
-  };
-  const drag = useRef<{ y: number; p: number } | null>(null);
-  const ang = (v: number) => -135 + pos(v) * 270;
-  const pt = (a: number, r: number) => [16 + r * Math.sin((a * Math.PI) / 180), 16 - r * Math.cos((a * Math.PI) / 180)];
-  const [x0, y0] = pt(ang(center), 12);
-  const [x1, y1] = pt(ang(value), 12);
-  const [nx, ny] = pt(ang(value), 7);
-  const sweep = ang(value) >= ang(center);
-  const large = Math.abs(ang(value) - ang(center)) > 180 ? 1 : 0;
-  const text = format ? format(value) : `${value > 0 && min < 0 ? '+' : ''}${value.toFixed(decimals)}${unit ?? ''}`;
-  return (
-    <div className="knob" title={title ?? `${label}: ${text} (Doppelklick: zurücksetzen, Umschalt: fein)`}>
-      <svg
-        width="32" height="32" viewBox="0 0 32 32" role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { y: e.clientY, p: pos(value) }; }}
-        onPointerMove={(e) => {
-          if (!drag.current) return;
-          onChange(at(drag.current.p + (drag.current.y - e.clientY) / (e.shiftKey ? 600 : 120)));
-        }}
-        onPointerUp={() => (drag.current = null)}
-        onDoubleClick={onReset}
-        onKeyDown={(e) => {
-          const st = 1 / (e.shiftKey ? 200 : 40);
-          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); onChange(at(pos(value) + st)); }
-          if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); onChange(at(pos(value) - st)); }
-          if (e.key === 'Home' || e.key === 'Delete') onReset();
-        }}
-      >
-        <path d={`M ${pt(-135, 12)} A 12 12 0 1 1 ${pt(135, 12)}`} className="k-track" />
-        {Math.abs(value - center) > 1e-6 && <path d={`M ${x0} ${y0} A 12 12 0 ${large} ${sweep ? 1 : 0} ${x1} ${y1}`} className="k-val" />}
-        <line x1="16" y1="16" x2={nx} y2={ny} className="k-needle" />
-      </svg>
-      <span className="k-label">{label}</span>
-      <span className="k-text">{text}</span>
-    </div>
-  );
-}
 
 function Fader({ gain, onChange, onReset, onGrab, onRelease, title = 'Pegel (Doppelklick: 0 dB)' }: { gain: number; onChange: (g: number) => void; onReset: () => void; onGrab?: () => void; onRelease?: () => void; title?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -154,16 +107,6 @@ function Fold({ pref, on, label, title, side, children }: { pref: 'compOpen' | '
   );
 }
 
-interface KnobSpec<K> {
-  k: K;
-  label: string;
-  title: string;
-  log?: boolean;
-  format?: (v: number) => string;
-}
-const db1 = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
-const ms = (s: number) => `${s < 0.01 ? (s * 1000).toFixed(1) : Math.round(s * 1000)} ms`;
-const percent = (v: number) => `${Math.round(v * 100)} %`;
 const COMP_KNOBS: KnobSpec<keyof TrackCompressor>[] = [
   { k: 'threshold', label: 'Threshold', format: (v) => v.toFixed(1), title: 'Threshold: ab diesem Pegel (dB) greift der Kompressor ein; bei 0 nie' },
   { k: 'ratio', label: 'Ratio', log: true, format: (v) => `${v.toFixed(1)}:1`, title: 'Ratio: so stark wird zusammengedrückt, was über dem Threshold liegt' },
@@ -230,6 +173,10 @@ const Strip = memo(function Strip({ track, dimmed }: { track: Track; dimmed: boo
   return (
     <div className={`strip kind-${track.kind} ${dimmed ? 'dim' : ''} ${track.muted ? 'muted' : ''}`}>
       <div className="s-name" title={track.name}>{track.name}</div>
+      <select className="s-role" aria-label={`Rolle ${track.name}`} value={track.role ?? ''} title="Rolle dieser Spur: Danach richten sich «Angleichen» und Ducking. Einzelne Clips können im Inspector eine eigene haben" onChange={(e) => chooseTrackRole(track.id, cleanRole(e.target.value))}>
+        <option value="">Rolle …</option>
+        {ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+      </select>
       <div className="s-eq">
         <Knob label="Höhen" value={track.eq.highGainDb} min={-EQ_RANGE_DB} max={EQ_RANGE_DB} onChange={(v) => setTrackEq(track.id, { highGainDb: v })} onReset={() => setTrackEq(track.id, { highGainDb: 0 }, false)} title="Höhen (Highshelf 8 kHz)" />
         <Knob label="Mitten" value={track.eq.midGainDb} min={-EQ_RANGE_DB} max={EQ_RANGE_DB} onChange={(v) => setTrackEq(track.id, { midGainDb: v })} onReset={() => setTrackEq(track.id, { midGainDb: 0 }, false)} title="Mitten (Glocke 1 kHz)" />
@@ -251,63 +198,6 @@ const Strip = memo(function Strip({ track, dimmed }: { track: Track; dimmed: boo
     </div>
   );
 });
-
-
-/** Lautheit nach EBU R128 messen (Mix wie im Export, inkl. Limiter) und den Master auf −23 LUFS setzen. */
-function LoudnessBox() {
-  const [state, setState] = useState<{ busy: boolean; report: LoudnessReport | null; empty?: boolean; error?: string; progress: number }>({ busy: false, report: null, progress: 0 });
-  const abort = useRef<AbortController | null>(null);
-  const master = useProject((s) => masterGainOf(s.project));
-  useEffect(() => () => abort.current?.abort(), []);
-  const measure = async () => {
-    abort.current?.abort();
-    const ac = new AbortController();
-    abort.current = ac;
-    setState({ busy: true, report: null, progress: 0 });
-    try {
-      const r = await measureProjectLoudness(useProject.getState().project, ac.signal, (f) => setState((s) => (s.busy ? { ...s, progress: f } : s)));
-      if (ac.signal.aborted) return;
-      setState({ busy: false, report: r, empty: r === null, progress: 1 });
-    } catch (e) {
-      if (!ac.signal.aborted) setState({ busy: false, report: null, error: e instanceof Error ? e.message : String(e), progress: 0 });
-    }
-  };
-  const r = state.report;
-  const delta = r ? gainToTarget(r.integrated) : null;
-  const off = r ? r.integrated - TARGET_LUFS : 0;
-  const status = !r || !Number.isFinite(r.integrated) ? '' : Math.abs(off) <= 0.5 ? 'ok' : Math.abs(off) <= 1 ? 'near' : 'off';
-  return (
-    <div className="loud-box">
-      <div className="s-name">Lautheit</div>
-      <button className="btn small" disabled={state.busy} onClick={() => void measure()} title="Spielt den ganzen Mix im Hintergrund durch und misst nach EBU R128 (ITU-R BS.1770-4)">
-        {state.busy ? `Messe … ${Math.round(state.progress * 100)} %` : 'Messen'}
-      </button>
-      {state.error && <div className="loud-row warn">{state.error}</div>}
-      {state.empty && <div className="loud-row dim">Nichts Hörbares im Projekt.</div>}
-      {r && (
-        <>
-          <div className={`loud-main ${status}`} title="Integrierte Lautheit (Gate nach EBU R128). Ziel für Rundfunk: −23 LUFS (±0,5 LU)">
-            {formatLufs(r.integrated)} <small>LUFS</small>
-          </div>
-          <div className="loud-row" title="Höchste Kurzzeit-Lautheit (3 s)">Kurzzeit max {formatLufs(r.shortTermMax)}</div>
-          <div className="loud-row" title="Lautheitsumfang (LRA)">LRA {r.lra.toFixed(1)} LU</div>
-          <div className="loud-row" title="Höchster Abtastwert (kein True-Peak)">Spitze {formatLufs(r.samplePeak)} dBFS</div>
-          {delta !== null && Math.abs(delta) > 0.1 && (
-            <button
-              className="btn small"
-              title="Master-Pegel um die Differenz zum Ziel ändern (danach erneut messen – der Limiter kann das Ergebnis verändern)"
-              onClick={() => { setMasterGain(Math.min(dbToLin(FADER_MAX_DB), master * dbToLin(delta))); setState((s) => ({ ...s, report: null })); }}
-            >
-              Master {delta > 0 ? '+' : ''}{delta.toFixed(1)} dB → −23
-            </button>
-          )}
-          {status === 'ok' && <div className="loud-row ok">Im Zielbereich</div>}
-          {r.warnings.map((w) => <div key={w} className="loud-row warn">{w}</div>)}
-        </>
-      )}
-    </div>
-  );
-}
 
 function MasterStrip() {
   const gain = useProject((s) => masterGainOf(s.project));
@@ -382,7 +272,7 @@ export function Mixer() {
           <MasterStrip />
         </div>
       </div>
-      <LoudnessBox />
+      <SoundBox />
     </section>
   );
 }

@@ -59,21 +59,24 @@ function percentile(sorted: number[], q: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
+/** Vorsummen der K-bewerteten Leistung eines Kanals */
+function weighted(ch: ArrayLike<number>): Float64Array {
+  const f = filter(filter(ch, SHELF), HIGHPASS);
+  const pre = new Float64Array(f.length + 1);
+  for (let i = 0; i < f.length; i++) pre[i + 1] = pre[i] + f[i] * f[i];
+  return pre;
+}
+
 /** Misst Mehrkanal-Audio (links/rechts, Gewicht 1; Mono zählt als ein Kanal). */
 export function measureLoudness(channels: Float32Array[], sampleRate = LOUDNESS_RATE): LoudnessResult {
   if (sampleRate !== LOUDNESS_RATE) throw new Error(`Lautheit wird nur bei ${LOUDNESS_RATE} Hz gemessen`);
   const n = channels[0]?.length ?? 0;
   let peak = 0;
-  const prefix = channels.map((ch) => {
-    const f = filter(filter(ch, SHELF), HIGHPASS);
-    const pre = new Float64Array(n + 1);
-    for (let i = 0; i < n; i++) {
-      pre[i + 1] = pre[i] + f[i] * f[i];
-      const a = Math.abs(ch[i]);
-      if (a > peak) peak = a;
-    }
-    return pre;
-  });
+  for (const ch of channels) for (let i = 0; i < n; i++) {
+    const a = Math.abs(ch[i]);
+    if (a > peak) peak = a;
+  }
+  const prefix = channels.map(weighted);
   const out: LoudnessResult = { integrated: -Infinity, shortTermMax: -Infinity, momentaryMax: -Infinity, lra: 0, samplePeak: peak > 0 ? 20 * Math.log10(peak) : -Infinity };
   const blockLen = Math.round(0.4 * sampleRate), hop = Math.round(0.1 * sampleRate);
   const blocks = windows(prefix, n, blockLen, hop);
@@ -100,6 +103,34 @@ export function measureLoudness(channels: Float32Array[], sampleRate = LOUDNESS_
     }
   }
   return out;
+}
+
+/**
+ * Integrierte Lautheit eines einzelnen Clips. Kürzere als ein Messblock (0,4 s) werden mit Stille auf dessen Länge ergänzt, sonst
+ * liessen sie sich gar nicht messen.
+ */
+export function clipLoudness(channels: Float32Array[]): number {
+  const min = Math.round(0.4 * LOUDNESS_RATE);
+  const pad = (ch: Float32Array) => {
+    if (ch.length >= min) return ch;
+    const out = new Float32Array(min);
+    out.set(ch);
+    return out;
+  };
+  return measureLoudness(channels.map(pad)).integrated;
+}
+
+/** Pegel je Frame in LUFS, gemessen in einem kurzen Fenster um die Frame-Mitte (−Infinity bei Stille) */
+export function levelPerFrame(channels: Float32Array[], fps: number, frames: number, window = 0.06): Float32Array {
+  const n = channels[0]?.length ?? 0;
+  const prefix = channels.map(weighted);
+  const half = (window / 2) * LOUDNESS_RATE;
+  return Float32Array.from({ length: frames }, (_, f) => {
+    const mid = ((f + 0.5) / fps) * LOUDNESS_RATE;
+    const a = Math.min(n, Math.max(0, Math.round(mid - half)));
+    const b = Math.min(n, Math.max(0, Math.round(mid + half)));
+    return b > a ? toLufs(prefix.reduce((s, pre) => s + (pre[b] - pre[a]) / (b - a), 0)) : -Infinity;
+  });
 }
 
 /** Verstärkung in dB, die den Mix auf das Ziel bringt (null bei Stille). */

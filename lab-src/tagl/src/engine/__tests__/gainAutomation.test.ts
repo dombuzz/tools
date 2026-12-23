@@ -1,28 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { gainAtStart, gainReader, scheduleGain, type GainParam } from '../gainAutomation';
+import { gainReader } from '../gainAutomation';
 import { trackGainAt } from '../../model/audioMix';
 import type { Keyframe, Track } from '../../model/types';
+import { FPS, live, offline } from './gainTimeline';
 
-/** Nachbau der AudioParam-Zeitachse (nur Setzen und lineare Rampen), wie sie die Web-Audio-Spezifikation rechnet */
-class FakeParam implements GainParam {
-  events: { kind: 'set' | 'ramp'; v: number; t: number }[] = [];
-  setValueAtTime(v: number, t: number) {
-    this.events.push({ kind: 'set', v, t });
-  }
-  linearRampToValueAtTime(v: number, t: number) {
-    expect(t).toBeGreaterThanOrEqual(this.events.at(-1)!.t); // sonst sortiert der Browser um
-    this.events.push({ kind: 'ramp', v, t });
-  }
-  at(t: number): number {
-    let i = this.events.findLastIndex((e) => e.t <= t);
-    i = Math.max(0, i);
-    const a = this.events[i];
-    const b = this.events[i + 1];
-    return b?.kind === 'ramp' && t > a.t ? a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t) : a.v;
-  }
-}
-
-const FPS = 25;
 const TOTAL = 400;
 const k = (t: number, v: number, extra: Partial<Keyframe> = {}): Keyframe => ({ t, v, ease: 'linear', ...extra });
 const track = (gainKeyframes?: Keyframe[], gain = 1) => ({ gain, gainKeyframes }) as Pick<Track, 'gain' | 'gainKeyframes'>;
@@ -35,29 +16,6 @@ const CURVES: Record<string, Keyframe[]> = {
   'ein einziger Punkt': [k(120, 0.6)],
   'dicht an dicht': Array.from({ length: 60 }, (_, i) => k(50 + i, i % 2 ? 0.3 : 0.9)),
 };
-
-/** Export und Lautheitsmessung (audioRender.ts): am Stück ab `from`, Zeit 0 = Frame `from` */
-function offline(t: ReturnType<typeof track>, from: number, total: number) {
-  const p = new FakeParam();
-  const read = gainReader(t);
-  p.setValueAtTime(gainAtStart(read, from), 0);
-  scheduleGain(p, read, from, from + total, (f) => (f - from) / FPS);
-  return p;
-}
-/** Wiedergabe (audioPlayer.ts): ab `from`, Uhr beginnt bei `t0`, Vorlauf 1,2 s, geplant bei jedem Bildschirm-Frame */
-function live(t: ReturnType<typeof track>, from: number, t0: number, rate = 1) {
-  const p = new FakeParam();
-  p.setValueAtTime(gainAtStart(gainReader(t), from), t0);
-  const timeOf = (f: number) => t0 + (f - from) / (FPS * rate);
-  let planned = from;
-  for (let frame = from; frame < TOTAL; frame += 1 + (frame % 3)) {
-    const until = frame + Math.ceil(1.2 * FPS * rate);
-    if (until < planned) continue;
-    scheduleGain(p, gainReader(t), planned, until + 1, timeOf);
-    planned = until + 1;
-  }
-  return p;
-}
 
 describe('Pegel je Frame', () => {
   it.each(Object.entries(CURVES))('%s: schnelles Lesen gleich wie trackGainAt, auch rückwärts und in Sprüngen', (_, list) => {

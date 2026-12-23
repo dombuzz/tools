@@ -16,6 +16,8 @@ import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, remov
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
+import { ROLES, cleanRole, hasSound, roleLabel } from '../model/sound';
+import { chooseClipRole } from '../store/sound';
 import { commands } from '../store/commands';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, sourceSpan } from '../model/clipTime';
 import { framesToSeconds, secondsToFrames } from '../model/timecode';
@@ -266,6 +268,18 @@ function GroupsSection() {
   );
 }
 
+/** Rolle der gewählten Clips mit Ton (Essential Sound) */
+function RoleRow({ ids }: { ids: readonly string[] }) {
+  const p = useProject((s) => s.project);
+  const clips = ids.map((id) => p.clips[id]).filter((c) => c && hasSound(c));
+  if (!clips.length) return null;
+  const value = clips.every((c) => c.role === clips[0].role) ? (clips[0].role ?? '') : 'mixed';
+  const own = new Set(clips.map((c) => p.tracks.find((t) => t.id === c.trackId)?.role));
+  const options = [{ label: own.size === 1 ? `Wie Spur (${roleLabel([...own][0])})` : 'Wie Spur', value: '' }, ...ROLES.map((r) => ({ label: r.label, value: r.id as string }))];
+  if (value === 'mixed') options.unshift({ label: 'Verschieden', value });
+  return <SelectRow label="Rolle" value={value} options={options} reset="" onChange={(v) => v !== 'mixed' && chooseClipRole(clips.map((c) => c.id), cleanRole(v))} />;
+}
+
 function AudioSection({ clip }: { clip: Clip }) {
   const { local, kf } = useKeyed(clip);
   const old = clip.kind === 'video' && hasEmbeddedAudio(clip);
@@ -275,6 +289,7 @@ function AudioSection({ clip }: { clip: Clip }) {
     <Section title="Audio">
       <PropRow label="Pegel" value={Math.max(-96, dbOf(g))} min={-96} max={15} sliderMin={-48} step={0.1} decimals={1} unit="dB" reset={0} onChange={(v) => setGainAtHead(clip.id, gainOf(v))} keyed={kf('gain')} />
       <CurveSection clip={clip} local={local} only="gain" />
+      <RoleRow ids={[clip.id]} />
       <button className="btn small" onClick={() => commands.exec('clip.gain')} title="Verstärkung einstellen, anpassen oder normalisieren (G)">Verstärkung …</button>{' '}
       {old && <button className="btn small" onClick={() => void detachAudio([clip.id])}>Ton auf eigene Spur legen</button>}
     </Section>
@@ -358,6 +373,7 @@ export function Inspector() {
     body = (
       <div className="insp-multi">
         <p>{selection.length} Clips ausgewählt</p>
+        <RoleRow ids={selection} />
         <button className="btn small" onClick={duplicateSelection}>Duplizieren</button>{' '}
         <button className="btn small" onClick={() => commands.exec('clip.speed')}>Geschwindigkeit …</button>{' '}
         <button className="btn small" onClick={() => commands.exec('clip.gain')}>Verstärkung …</button>{' '}

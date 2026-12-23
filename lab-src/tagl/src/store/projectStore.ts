@@ -12,6 +12,7 @@ import { useUI } from './uiStore';
  * Jede Änderung läuft durch commit(): Immer erzeugt ein neues unveränderliches Projekt mit
  * struktureller Teilung, der History-Stack hält nur Referenzen (kein Deep-Copy).
  * `coalesce` fasst schnelle Folge-Änderungen derselben Quelle (Slider, Drag im Preview) zu EINEM Undo-Schritt zusammen.
+ * `amend` ergänzt den letzten Schritt um etwas, das erst noch gerechnet werden musste: Es gilt nur, wenn das Projekt seither dasselbe ist.
  */
 const MAX_HISTORY = 200;
 const COALESCE_MS = 1000;
@@ -28,7 +29,7 @@ interface ProjectState {
   dirty: boolean;
   coalesceKey: string | null;
   coalesceAt: number;
-  commit: (label: string, recipe: (draft: Project) => void, opts?: { coalesce?: string }) => boolean;
+  commit: (label: string, recipe: (draft: Project) => void, opts?: { coalesce?: string; amend?: Project }) => boolean;
   /** Nächste Änderung beginnt einen eigenen Undo-Schritt, auch bei gleichem `coalesce` (z. B. «Zurücksetzen» nach Schieben) */
   breakCoalesce: () => void;
   undo: () => void;
@@ -60,7 +61,7 @@ export const useProject = create<ProjectState>()((set, get) => ({
     if (next === s.project) return false;
     const now = Date.now();
     // Mauszüge («drag:…») bleiben ein Schritt, auch wenn zwischendurch kurz angehalten wird
-    const merge = !!opts?.coalesce && opts.coalesce === s.coalesceKey && (opts.coalesce.startsWith('drag:') || now - s.coalesceAt < COALESCE_MS);
+    const merge = opts?.amend ? opts.amend === s.project && s.past.length > 0 : !!opts?.coalesce && opts.coalesce === s.coalesceKey && (opts.coalesce.startsWith('drag:') || now - s.coalesceAt < COALESCE_MS);
     set({
       project: next,
       past: merge ? s.past : [...s.past.slice(-(MAX_HISTORY - 1)), { project: s.project, label }],

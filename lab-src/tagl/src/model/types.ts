@@ -43,6 +43,8 @@ export interface Keyframe {
   ease: Ease;
   interpolation?: Interpolation;
   bezier?: BezierPoints;
+  /** Nur Pegelautomation: vom Ducking gesetzt (model/ducking.ts). `low` = abgesenkt, `was` = der Keyframe, der hier vorher stand */
+  duck?: { low: boolean; was?: Pick<Keyframe, 'v' | 'ease' | 'interpolation' | 'bezier'> };
 }
 /** Animierbar sind die Transform-Werte und der Clip-Pegel (`gain`, linear) */
 export type KeyProp = AnimProp | 'gain';
@@ -179,6 +181,8 @@ interface ClipCommon {
   fadeOut: number;
   /** Linearer Pegel. Audio-Clips: Lautstärke. Video-Clips: eingebetteter Ton (nur ältere Projekte; 0 = reiner Bildclip) */
   gain: number;
+  /** Rolle des Tons (Essential Sound, model/sound.ts); fehlt = die Rolle der Spur */
+  role?: AudioRole;
   transform: Transform;
   keyframes: KeyframeMap;
   /** Mischmodus; fehlend = 'normal' */
@@ -248,6 +252,8 @@ export interface Track {
    * Sind welche gesetzt, gelten sie anstelle von `gain`; fehlt = keine Automation (model/automation.ts)
    */
   gainKeyframes?: Keyframe[];
+  /** Rolle aller Clips dieser Spur, die keine eigene haben; fehlt = keine */
+  role?: AudioRole;
   /** Stereo-Position -1 (links) … +1 (rechts); fehlt in alten Dateien = 0 */
   pan: number;
   /** 3-Band-EQ in dB (je -12…+12); fehlt in alten Dateien = 0 */
@@ -264,6 +270,21 @@ export interface Track {
   target?: boolean;
   /** Sync-Sperre: Spur rückt bei Einfügen und Ripple mit; fehlt = an */
   syncLock?: boolean;
+}
+
+/** Was ein Ton im Mix ist (Essential Sound) */
+export type AudioRole = 'dialogue' | 'music' | 'sfx' | 'ambience';
+
+/** Ducking: Musik- und Effektspuren unter dem Dialog absenken (model/ducking.ts) */
+export interface Ducking {
+  /** ab diesem Pegel (K-bewertet, dB) gilt der Dialog als Sprache */
+  threshold: number;
+  /** Absenkung in dB (0…40) */
+  reduction: number;
+  /** So lange (s) dauert der Weg nach unten; unten ist er, wenn die Sprache beginnt */
+  attack: number;
+  /** So lange (s) dauert der Weg zurück nach dem letzten Wort */
+  release: number;
 }
 
 export type MarkerColor = 'green' | 'red' | 'purple' | 'orange' | 'yellow' | 'white' | 'blue' | 'cyan';
@@ -351,6 +372,8 @@ export interface Project {
   master?: { gain: number };
   /** Aux-Busse, nur soweit verstellt; fehlt = 0 dB, nicht stumm */
   buses?: Partial<Record<BusId, AuxBus>>;
+  /** Werte des Duckings, nur soweit verstellt; fehlt = Standard */
+  ducking?: Ducking;
   /** Eingebettete 3D-LUTs; fehlend = keine */
   luts?: Record<string, LutAsset>;
   /** Spurgruppen; fehlt = keine */

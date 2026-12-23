@@ -24,10 +24,10 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts`, `compressor.ts`, `busFx.ts` · `interchange.ts` · `serialize.ts` |
+| `src/model/` | Reine Daten und Funktionen, kein DOM, kein React: `types.ts` · `sequence.ts` (Überschreiben, Einfügen, Heben/Extrahieren, Ripple, Rollen, Tempo, Ersetzen) · `links.ts` (Bild/Ton-Paare, Versatz) · `tracks.ts`, `markers.ts`, `level.ts` · `ops.ts` (Spuren, Clip-Eigenschaften, Übergänge setzen) · `trimEdits.ts` (Slip/Slide/Drei-Punkt) · `transitions.ts` · `keyframes.ts` · `clipTime.ts` · `captions.ts` · `automation.ts` (Pegelautomation der Spuren) · `audioMix.ts`, `compressor.ts`, `busFx.ts`, `loudness.ts` · `sound.ts`, `ducking.ts` (Essential Sound) · `interchange.ts` · `serialize.ts` |
 | `src/engine/` | `evaluate.ts` (Modell + Frame → Ebenen/Tonquellen) · `compositor.ts`, `gl/` · `playback.ts` (Uhr, Bild-Nachführung) · `audioSources.ts`, `audioPlayer.ts`, `resample.ts`, `gainAutomation.ts` (Ton) · `dsp.ts`, `busFx.ts` (Mischgraph) · `audio.ts` (AudioContext, Medienpool) · `sourcePlayer.ts` (Quellmonitor) · `scopes.ts` (Waveform, Parade, Vektorskop) · `mediaRegistry.ts`, `waveform.ts` |
 | `src/graphics/` | Textblock und Lower-Third-/Callout-Vorlagen |
-| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
+| `src/store/` | `projectStore` (Projekt + Undo/Redo), `uiStore`, `transportStore`, `editing.ts` (alle Schnittbefehle auf Auswahl/Playhead/Quelle), `actions.ts` (Eigenschaften, Spuren, Import), `sound.ts` (Rollen, Angleichen, Ducking), `commands.ts` + `keys.ts` + `shortcuts.ts` (Befehlsregister, Tastatur), `programWindow.ts` (Programm in eigenem Fenster), `persistence.ts` (Autosave) |
 | `src/export/` | `ExportBackend`-Schnittstelle, `webcodecsExport.ts` (frame-genau, offline), `mediaRecorderExport.ts` (Ausweichweg), `videoSources.ts`, `audioRender.ts`, `utils.ts` |
 | `src/ui/` | Media-Bin, Quell- und Programmmonitor, Inspector, Mixer, Dialoge · `ui/timeline/`: `Timeline.tsx` (Darstellung), `input.ts` (alle Mausgesten), `view.ts` (flüchtiger Zustand eines Zugs), `lines.ts` (Pegel-/Deckkraftlinie), `TrackLine.tsx` (Linie der Pegelautomation), `menus.ts` |
 
@@ -78,11 +78,19 @@ Pro Audio-/Videospur ein Kanalzug: `Clip-Gain (Fades, Equal-Power-Crossfade) →
 - *Gleicher Ton live und im Export:* `engine/gainAutomation.ts` erzeugt den Ablauf für beide (Wert je Frame-Mitte, dazwischen `linearRampToValueAtTime`), live stückweise im Voraus, offline am Stück; darauf misst auch die Lautheit. Er liegt auf einem eigenen Gain-Knoten, Mute und Solo bleiben davon unberührt.
 - *Einfügen, Extrahieren, Ripple:* Die Automation der mitrückenden Spuren rückt mit wie die Marken (`rippleGainKeys`). In Premiere bleibt sie stehen.
 
+**Essential Sound** (`model/sound.ts`, `model/ducking.ts`, Messungen in `export/soundRun.ts`, Bedienung unten im Mixer in `ui/SoundBox.tsx`):
+- *Rollen* (`Track.role`, `Clip.role`: Dialog, Musik, SFX, Atmo; fehlt = keine): im Mixer je Spur, im Inspector je Clip. Ein Clip ohne eigene Rolle hat die seiner Spur.
+- *Angleichen:* Jeder hörbare Clip mit Rolle wird für sich gemessen (EBU R128) und über seinen Clip-Pegel auf die Lautheit der Rolle gebracht: Dialog −23, Musik −25, SFX −21, Atmo −30 LUFS, höchstens +15 dB. Danach kommt der Master so zu liegen, dass der ganze Mix −23 LUFS hat. Stumme oder von Solo ausgeschlossene Spuren, gesperrte Spuren und Clips ohne Rolle bleiben, wie sie sind. Alles zusammen ist ein Undo-Schritt.
+- *Ducking:* Misst den Dialog je Frame, so wie er auf den Master geht, und setzt in die Pegelautomation der Musik- und SFX-Spuren Keyframes, die sie darunter absenken (Threshold −60…−20 dB, Absenkung 0…40 dB, Attack, Release; `Project.ducking`, fehlt = Standard). Unten ist die Musik, wenn das erste Wort kommt; bleibt zwischen zwei Sätzen weniger als eine halbe Sekunde auf vollem Pegel, bleibt sie unten. Wiedergabe und Export lesen dieselbe Automation wie sonst, es gibt dafür keine zweite Schaltung.
+- *Regler nachträglich drehen* ändert Werte und Keyframes im selben Undo-Schritt, ohne neu zu messen. Wurde der Dialog inzwischen geschnitten, zeigt der Mixer «Dialog geändert»; «Neu erzeugen» misst nach.
+- *Eigene Automation bleibt:* Vom Ducking gesetzte Keyframes tragen `duck`, überschriebene eigene stecken in `duck.was`. «Entfernen» stellt die Linie genau wieder her. Was nachträglich in eine Absenkung gesetzt wurde, fällt mit ihr weg. Spuren, die selbst Dialog tragen, werden nicht abgesenkt.
+- Befehle: `track.role`, `clip.role`, `sound.measure`, `sound.match`, `sound.duck`, `sound.unduck`, `sound.ducking`.
+
 **Export-Anfang:** Limiter und Kompressoren des Browsers blenden nach dem Start kurz ein. `audioRender.ts` rechnet deshalb 0,5 s Stille vorweg und schneidet sie samt dem Vorlauf der Kette weg; live wird der AudioContext schon bei der ersten Bedienung angelegt.
 
 **Metering:** Pro Spur, Bus und am Master zwei `AnalyserNode`s (L/R). Master wird vor dem Limiter gemessen, damit Übersteuerung sichtbar bleibt. Die Anzeige (`ui/Meters.tsx`) läuft über eine gemeinsame rAF-Schleife direkt auf DOM-Elementen (kein React-Rendering pro Frame) und ruht bei Stille. Clip-LED bleibt bis Klick/«Clip zurücksetzen» stehen.
 
-Alte `.nle.json` ohne `pan`/`eq`/`master`/`compressor`/`sends`/`buses` laden mit neutralen Werten; gespeichert wird bei den letzten drei nur, was verstellt ist. Der Monitor-Regler in der Transportleiste wirkt nur auf die Lautsprecher, nicht auf den Export.
+Alte `.nle.json` ohne `pan`/`eq`/`master`/`compressor`/`sends`/`buses`/`role`/`ducking` laden mit neutralen Werten; gespeichert wird ab `compressor` nur, was verstellt ist. Der Monitor-Regler in der Transportleiste wirkt nur auf die Lautsprecher, nicht auf den Export.
 
 ### Export
 Rein über `ExportBackend`; der Dialog wählt WebCodecs (Standard) oder MediaRecorder, `runExport()` fällt automatisch auf MediaRecorder zurück, wenn WebCodecs oder ein passender Codec fehlt.
