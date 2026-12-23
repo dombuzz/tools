@@ -145,7 +145,7 @@
         <textarea id="paste" placeholder="Integrar qua la glista: commentaris copiads, ina glista da nums u ina tabella (CSV, Excel)."></textarea>
       </div>
       <div class="actions"><button id="add">Agiuntar</button></div>
-      <p class="hint">«Automatic» renconuscha commentaris copiads dad Instagram (num d’utilisader, lura text) e tabellas cun ina colonna «user», «username», «name» u «num». Indicaziuns sco «2 h», «Gefällt mir» u «Antworten» vegnan ignoradas.</p>
+      <p class="hint">«Automatic» renconuscha commentaris copiads dad Instagram (num d’utilisader, lura text) e tabellas (era copiadas dad Excel): Vorname + Nachname vegnan cumbinads sco in num cumplet, p.ex. «Adrian Fliri». Cun kopfzeila: colonnas «Vorname»/«Nachname», «user», «username», «name» u «num». Indicaziuns sco «2 h», «Gefällt mir» u «Antworten» vegnan ignoradas.</p>
     </div>
   </div>
 
@@ -349,14 +349,30 @@ function parsePaste(raw, fmt) {
   if (raw[0] === '{') { try { const d = JSON.parse(raw); if (d.dz && Array.isArray(d.l)) return { ch: d.c, url: d.u, list: d.l }; } catch (e) {} }
   const lines = raw.split('\n');
   const sep = ['\t', ';', ','].find(c => lines[0].split(c).length > 1 && lines.slice(0, 5).every(l => !l.trim() || l.split(c).length === lines[0].split(c).length));
-  if (fmt === 'csv' || (fmt === 'auto' && sep && /(user|name|num|autor|author|profil|konto|account)/i.test(lines[0]))) {
+  const HEADKEY = /(user|name|num|autor|author|profil|konto|account|vorname|nachname|first|last|surname|prenom|cognom)/i;
+  if (fmt === 'csv' || sep === '\t' || (fmt === 'auto' && sep && HEADKEY.test(lines[0]))) {
     const s = sep || ',', cells = l => l.split(s).map(c => c.replace(/^"|"$/g, '').trim());
-    const head = cells(lines[0]).map(h => h.toLowerCase());
+    const EMPTY = /^(\(n\/a\)|\(empty\)|n\/a|-|–)$/i;
+    const rows = lines.filter(l => l.trim()).map(cells);
+    const head = rows[0].map(h => h.toLowerCase());
+    const fi = head.findIndex(h => /^(vorname|first ?name|given ?name|prenom|prénom|prenum)/.test(h));
+    const li = head.findIndex(h => /^(nachname|last ?name|surname|family ?name|cognom|nom de famiglia)/.test(h));
+    let ci = head.findIndex(h => /(comment|kommentar|text|message|nachricht)/.test(h));
+    const clean = v => (v && !EMPTY.test(v)) ? v : '';
+    if (fi >= 0 || li >= 0) {   // Kopfzeile mit Vor- und/oder Nachname: beides zusammen ergibt den Namen
+      return rows.slice(1).map(c => [[clean(c[fi]), clean(c[li])].filter(Boolean).join(' '), ci >= 0 ? c[ci] || '' : '']).filter(r => r[0]);
+    }
     let ni = head.findIndex(h => /^(username|user|benutzer(name)?|utilisader|account|konto|profil)/.test(h));
     if (ni < 0) ni = head.findIndex(h => /(name|num|autor|author)/.test(h));
-    const hasHead = ni >= 0; if (ni < 0) ni = 0;
-    let ci = head.findIndex(h => /(comment|kommentar|text|message|nachricht)/.test(h));
-    return lines.slice(hasHead ? 1 : 0).map(cells).filter(c => c[ni]).map(c => [c[ni], ci >= 0 ? c[ci] || '' : '']);
+    if (ni >= 0) return rows.slice(1).filter(c => c[ni]).map(c => [c[ni], ci >= 0 ? c[ci] || '' : '']);
+    // Ohne Kopfzeile (z. B. Spalten aus Excel kopiert): erste Spalte mit Namen, plus die Spalte daneben, wenn sie auch ein Name ist
+    const nameLike = v => v && !EMPTY.test(v) && !/@/.test(v) && !/\d/.test(v) && v.length <= 40;
+    const okCol = j => rows.filter(c => nameLike(c[j])).length >= rows.length * 0.6;
+    const w = Math.max(...rows.map(c => c.length));
+    let j = 0; while (j < w && !okCol(j)) j++;
+    if (j >= w) j = 0;
+    const two = j + 1 < w && okCol(j + 1);
+    return rows.map(c => [[clean(c[j]), two ? clean(c[j + 1]) : ''].filter(Boolean).join(' '), '']).filter(r => r[0]);
   }
   const clean = lines.map(l => l.trim()).filter(l => l && !NOISE.test(l) && !/^(profilbild|profile picture|photo de profil)/i.test(l));
   if (fmt === 'line') return clean.map(l => [l.split(/\s+/)[0].match(ISUSER) && l.indexOf(' ') > 0 ? l.split(/\s+/)[0] : l, '']);
