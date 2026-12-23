@@ -451,6 +451,14 @@ document.querySelectorAll("#sparte button").forEach(b=>b.addEventListener("click
 if(/\.html$/i.test(location.pathname)){try{history.replaceState(null,"",location.pathname.replace(/\.html$/i,"")+location.hash)}catch(e){}}
 { const h=location.hash.slice(1), st=store.get("sparte");
   sparte=SPARTEN[h]?h:SPARTEN[st]?st:"newsdesk"; }
+// Doppelklick auf einen Namen: /persunal mit dieser Person (Plan kommt ueber das Handoff mit)
+$("out").addEventListener("dblclick",e=>{
+  const s=e.target.closest&&e.target.closest("span.p[title]"); if(!s) return;
+  try{getSelection().removeAllRanges()}catch(_){}
+  try{saveHandoff(sources,others)}catch(_){}
+  store.set("servetsch-who",JSON.stringify([s.getAttribute("title")]));
+  location.href=(window.DBZ_LANG==="de"?"/de":"")+"/persunal";
+});
 // events
 const drop=$("drop"), file=$("file");
 drop.addEventListener("click",()=>file.click());
