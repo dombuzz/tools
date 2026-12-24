@@ -415,7 +415,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div id="xInfo"></div>
   <div id="xProg" class="hidden"><div class="barw"><i></i></div><span class="hint"></span></div>
   <div id="xDone"></div>
-  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="xStop" class="hidden">Abbrechen</button><button class="pri" id="xGo" autofocus>Exportieren</button></div>
+  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="xStop" class="hidden">Abbrechen</button><button type="button" id="xTagl">An Tagl</button><button class="pri" id="xGo" autofocus>Exportieren</button></div>
+  <p class="hint">«An Tagl» setzt Ton, Text und Marker ohne Umweg über eine Datei im Videoschnitt ein, immer mit −23 LUFS.</p>
 </form></dialog>
 
 <dialog id="hDlg" aria-labelledby="hTitle"><div class="in">
@@ -2166,12 +2167,12 @@ function showPick(p) {
   if (!$('toast').classList.contains('err')) say('');
   if (p.pause) { const t = TK[p.a]; tkEl[p.a].classList.add('on'); marked = [{ track: t.c.track, a: t.c.start + t.a - t.c.in, b: t.c.start + t.b - t.c.in }]; bar.innerHTML = `<span>Pause ${num(t.len, 1)} s</span><button class="pri sm" data-a="cut">Kürzen auf ${num(t.len - (t.b - t.a), 1)} s</button><button class="sm" data-a="hear">Anhören</button>`; reveal(t.t0); draw(2); return; }
   if (!waiting().length) marked = wordCuts(p.a, p.b); const n = TK.slice(p.a, p.b + 1).filter(t => t.k === 'w').length, s = marked.reduce((x, m) => x + m.b - m.a, 0);
-  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button>`; draw(2);
+  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button><button class="sm" data-a="tagl" title="Diese Stelle mit Ton und Text direkt in Tagl, dem Videoschnitt, einsetzen">An Tagl</button>`; draw(2);
 }
 $('selBar').addEventListener('pointerdown', e => { barAt = performance.now(); if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 $('selBar').onclick = e => {
   const b = e.target.closest('button'); if (!b || !pick) return; barAt = performance.now(); const a = b.dataset.a;
-  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords();
+  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords(); else if (a === 'tagl') pickTagl();
 };
 function fixWords() {
   const x = TK[pick.a], y = TK[pick.b]; if (x.c.asset !== y.c.asset) return say('Bitte nur Wörter aus einem Abschnitt markieren.'); const T = texts.get(x.c.asset), i0 = x.i, i1 = y.i, old = T.words.slice(i0, i1 + 1), bar = $('selBar');
@@ -2337,17 +2338,17 @@ function xShow() {
   const reg = $('xRange').value === 'reg', [a, b] = span(), d = reg ? regions().reduce((s, m) => s + m.end - m.t, 0) : b - a, mb = d * (S.fmt === 'wav' ? SR * S.nch * S.bits / 8 : S.kbps * 125) / 1e6, i = mixInfo && $('xRange').value === 'all' ? mixInfo : null, g = i && S.lufs ? S.lufs - i.I : 0, lim = S.fmt === 'wav' ? -1 : -2;
   $('xInfo').innerHTML = `<b>${clock(d, 1)}</b> · rund <b>${mb < 10 ? num(mb) : Math.round(mb)} MB</b>${i ? ` · jetzt <b>${num(i.I)} LUFS</b>${S.lufs ? Math.abs(g) < 0.1 ? ', passt schon' : `, wird <b>${num(Math.abs(g))} dB ${g > 0 ? 'lauter' : 'leiser'}</b>` : ''}` : ''}${i && i.tp + g > lim ? `<p class="note">${S.lufs || i.tp > 0 ? `Spitzen über ${num(lim, 0)} dBTP werden sanft begrenzt, damit nichts übersteuert.` : ''}${!S.lufs && i.tp <= 0 ? `Die höchste Spitze liegt bei ${num(i.tp)} dBTP.` : ''}</p>` : ''}${S.nch === 1 && P.clips.some(c => c.ch === 'st' && assets.get(c.asset).peaks.mono < -4.5) ? '<p class="note">In Mono löschen sich bei einem Clip links und rechts teilweise aus. Wähle beim Clip «nur links» oder «nur rechts».</p>' : ''}`;
 }
-/* Ein Abschnitt als Datei: messen, Verstärkung bestimmen, begrenzen, schreiben. Bei MP3, AAC und OGG wird die fertige Datei nachgemessen. */
-async function render(from, to, title, tell) {
-  const me = exporting, nch = S.nch, target = S.lufs, lossy = S.fmt !== 'wav', lim = lossy ? -2 : -1, marks = P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
-  const pass = async (o, a, b) => { const j = await W({ kind: 'mix', nch, base: location.origin, title, marks, bits: S.fmt === 'm4a' ? 24 : S.bits, kbps: S.kbps, ...o }); for await (const [ch, f] of chunks(from, to, nch)) { if (me.off) { j.drop(); throw new Error('STOP'); } await j.push(ch); tell(a + (b - a) * f); } return j.end(); };
+/* Ein Abschnitt als Datei: messen, Verstärkung bestimmen, begrenzen, schreiben. Bei MP3, AAC und OGG wird die fertige Datei nachgemessen. F: Format, sonst wie im Dialog gewählt */
+async function render(from, to, title, tell, F = S) {
+  const me = exporting, nch = F.nch, target = F.lufs, lossy = F.fmt !== 'wav', lim = lossy ? -2 : -1, marks = P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
+  const pass = async (o, a, b) => { const j = await W({ kind: 'mix', nch, base: location.origin, title, marks, bits: F.fmt === 'm4a' ? 24 : F.bits, kbps: F.kbps, ...o }); for await (const [ch, f] of chunks(from, to, nch)) { if (me.off) { j.drop(); throw new Error('STOP'); } await j.push(ch); tell(a + (b - a) * f); } return j.end(); };
   tell(0); const raw = await pass({}, 0, 0.25); if (!isFinite(raw.I) && target) throw new Error('Der Abschnitt ist stumm oder kürzer als eine halbe Sekunde.');
   let gain = target ? target - raw.I : 0, ceil = null, slope = 1;
   if (target ? raw.tp + gain > lim : raw.tp > 0) {
     ceil = lim;                                // Begrenzen macht leiser: Verstärkung in wenigen Durchgängen nachführen
     if (target) for (let i = 0, g0 = 0, I0 = null; i < 5; i++) { const t = await pass({ gain, ceil }, 0.25 + i * 0.03, 0.28 + i * 0.03), d = target - t.I; if (I0 !== null) slope = clamp((t.I - I0) / (gain - g0), 0.2, 1); if (Math.abs(d) < 0.06 || gain - target + raw.I > 10) break; g0 = gain; I0 = t.I; gain += clamp(d / slope, -2, 4); }
   }
-  const write = async (a, b) => { const r = await pass({ gain, ceil, fmt: S.fmt === 'm4a' ? 'wav' : S.fmt }, a, b); if (S.fmt === 'm4a') { const u = await runFf(new File([r.blob], 'x.wav'), ['-c:a', 'aac', '-b:a', S.kbps + 'k', '-movflags', '+faststart', '-metadata', 'title=' + title], 'o.m4a'); r.blob = new Blob([u], { type: 'audio/mp4' }); } return r; };
+  const write = async (a, b) => { const r = await pass({ gain, ceil, fmt: F.fmt === 'm4a' ? 'wav' : F.fmt }, a, b); if (F.fmt === 'm4a') { const u = await runFf(new File([r.blob], 'x.wav'), ['-c:a', 'aac', '-b:a', F.kbps + 'k', '-movflags', '+faststart', '-metadata', 'title=' + title], 'o.m4a'); r.blob = new Blob([u], { type: 'audio/mp4' }); } return r; };
   let r = await write(0.4, 0.9);
   if (lossy && to - from < 900) try {
     for (let i = 0, g0 = 0, I0 = null; ; i++) {
@@ -2361,24 +2362,76 @@ async function render(from, to, title, tell) {
   tell(1); return { ...r, limited: ceil !== null && r.cut < -0.1 };
 }
 function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); xUrls.push(u); return u; }
+const xBar = (f, s) => { $('xProg').querySelector('i').style.width = (f * 100).toFixed(1) + '%'; $('xProg').querySelector('.hint').textContent = s; };
+/* Rahmen für alles, was länger rechnet: Knöpfe sperren, Fortschritt zeigen, Abbrechen erlauben */
+async function busy(fn) {
+  if (exporting) return; exporting = { off: false }; $('xGo').disabled = $('xTagl').disabled = true; $('xStop').classList.remove('hidden'); $('xProg').classList.remove('hidden'); $('xDone').textContent = ''; awake(1);
+  try { if (waiting().length) { xBar(0, 'Der Ton wird noch geladen …'); await Promise.all(waiting().map(a => a.ready)); } return await fn(); }
+  finally { awake(-1); exporting = null; $('xGo').disabled = $('xTagl').disabled = false; $('xStop').classList.add('hidden'); $('xProg').classList.add('hidden'); xBar(0, ''); if (!mixInfo) queueMeasure(); }
+}
+const xNote = (t, k = 'note') => { const p = document.createElement('p'); p.className = k; p.style.margin = '10px 0 0'; p.textContent = t; $('xDone').append(p); return p; };
 $('xForm').onsubmit = async e => {
-  e.preventDefault(); if (exporting) return; const me = exporting = { off: false }, base = safe($('xName').value), ext = '.' + EXT[S.fmt], mode = $('xRange').value, bar = $('xProg').querySelector('i'), sub = $('xProg').querySelector('.hint'), jobs = mode === 'reg' ? regions().map((m, i) => [m.t, m.end, `${base}_${String(i + 1).padStart(2, '0')}_${safe(m.name || 'Region')}`]) : [[...span(), base]];
-  xUrls.forEach(u => URL.revokeObjectURL(u)); xUrls = []; $('xGo').disabled = true; $('xStop').classList.remove('hidden'); $('xProg').classList.remove('hidden'); $('xDone').textContent = ''; awake(1);
-  try {
-    if (waiting().length) { sub.textContent = 'Der Ton wird noch geladen …'; await Promise.all(waiting().map(a => a.ready)); }
+  e.preventDefault(); if (exporting) return; const base = safe($('xName').value), ext = '.' + EXT[S.fmt], jobs = $('xRange').value === 'reg' ? regions().map((m, i) => [m.t, m.end, `${base}_${String(i + 1).padStart(2, '0')}_${safe(m.name || 'Region')}`]) : [[...span(), base]];
+  xUrls.forEach(u => URL.revokeObjectURL(u)); xUrls = [];
+  await busy(async () => {
     for (const [i, [a, b, name]] of jobs.entries()) {
-      const r = await render(a, b, name, f => { bar.style.width = ((i + f) / jobs.length * 100).toFixed(1) + '%'; sub.textContent = `${jobs.length > 1 ? `Datei ${i + 1} von ${jobs.length} · ` : ''}${f < 0.4 ? 'Lautheit wird gemessen' : f < 0.9 ? 'Datei wird geschrieben' : 'Datei wird nachgemessen'}`; }), u = download(r.blob, name + ext), p = document.createElement('p'); p.style.margin = '10px 0 0';
+      const r = await render(a, b, name, f => xBar((i + f) / jobs.length, `${jobs.length > 1 ? `Datei ${i + 1} von ${jobs.length} · ` : ''}${f < 0.4 ? 'Lautheit wird gemessen' : f < 0.9 ? 'Datei wird geschrieben' : 'Datei wird nachgemessen'}`)), u = download(r.blob, name + ext), p = document.createElement('p'); p.style.margin = '10px 0 0';
       p.innerHTML = `✓ <b>${esc(name + ext)}</b><br><span class="hint">${r.checked ? 'In der fertigen Datei gemessen: ' : ''}${num(r.I)} LUFS, Spitze ${num(r.tp)} dBTP, ${num(r.blob.size / 1e6)} MB${r.limited ? '. Spitzen begrenzt' : ''}</span> `; const l = document.createElement('a'); l.href = u; l.download = name + ext; l.textContent = 'Nochmals laden'; l.style.color = 'var(--accent)'; p.append(l);
       const f = new File([r.blob], name + ext, { type: r.blob.type }); if (coarse.matches && navigator.canShare && navigator.canShare({ files: [f] })) { const s = document.createElement('button'); s.type = 'button'; s.className = 'sm'; s.style.marginLeft = '10px'; s.textContent = 'Teilen'; s.onclick = () => navigator.share({ files: [f] }).catch(() => {}); p.append(s); }
       $('xDone').append(p); if (jobs.length > 1) await new Promise(r => setTimeout(r, 400));
     }
     dispatchEvent(new Event('dbz-success'));
-  } catch (x) { if (x.message !== 'STOP') { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Export fehlgeschlagen: ' + x.message; $('xDone').append(p); } }
-  awake(-1); exporting = null; $('xGo').disabled = false; $('xStop').classList.add('hidden'); $('xProg').classList.add('hidden'); bar.style.width = '0'; if (!mixInfo) queueMeasure();
+  }).catch(x => { if (x.message !== 'STOP') xNote('Export fehlgeschlagen: ' + x.message); });
 };
 $('xStop').onclick = () => { if (exporting) exporting.off = true; }; const xClose = () => { if (exporting) exporting.off = true; $('xDlg').close(); }; $('xClose').onclick = xClose; $('xDlg').addEventListener('cancel', () => { if (exporting) exporting.off = true; }); $('xDlg').onclick = e => { if (e.target === $('xDlg')) xClose(); };
 for (const [id, k, n] of [['xFmt', 'fmt'], ['xBits', 'bits', 1], ['xKbps', 'kbps', 1], ['xLoud', 'lufs', 1], ['xCh', 'nch', 1]]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = n ? +b.dataset.v : b.dataset.v; saveS(); xShow(); } };
 $('xRange').onchange = xShow; $('xName').oninput = () => { const v = $('xName').value.trim(); outName = v && v !== autoName() ? v : ''; save(); };
+
+/* ---------- An Tagl übergeben ---------- */
+/* Tagl ist der Videoschnitt unter /lab/tagl. Ton, Text und Marker liegen kurz in IndexedDB «dbz-handoff» unter «clip», ein BroadcastChannel
+   gleichen Namens sagt dem offenen Tagl Bescheid. Gegenstück mit Format und Ablauf: lab-src/tagl/src/store/handoff.ts */
+/* Hörbare Wörter zwischen from und to, Zeiten ab from. Schnitte, Korrekturen und Verschiebungen sind schon drin. */
+function spokenWords(from, to) {
+  const out = [], on = derive().on; let lang = '';
+  for (const r of textRuns()) {
+    const T = texts.get(r.asset); if (!T || !on.get(r.track.id)) continue; lang = lang || T.lang || '';
+    for (const c of r.clips) for (let i = lowWord(T.words, c.in); i < T.words.length; i++) {
+      const w = T.words[i], m = (w.a + w.b) / 2; if (m < c.in) continue; if (m >= c.in + c.dur) break;
+      const d = c.start - c.in - from; if (m + d < 0 || m + d >= to - from) continue;
+      out.push({ ...w, a: +Math.max(0, w.a + d).toFixed(3), b: +Math.min(to - from, w.b + d).toFixed(3) });
+    }
+  }
+  return { lang, words: out.sort((x, y) => x.a - y.a) };
+}
+const handPut = rec => new Promise((ok, no) => { const rq = indexedDB.open('dbz-handoff', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('h'); rq.onerror = () => no(rq.error); rq.onsuccess = () => { const d = rq.result, t = d.transaction('h', 'readwrite'); t.objectStore('h').put(rec, 'clip'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
+/* jobs: [[von, bis, Name], …]. Antwort: {n, name} vom offenen Tagl-Tab oder null, wenn keiner offen ist. Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen. */
+async function toTagl(jobs, tell) {
+  const clips = [];
+  for (const [i, [a, b, name]] of jobs.entries()) { const r = await render(a, b, name, f => tell((i + f) / jobs.length), { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }), T = spokenWords(a, b); clips.push({ id: uid(), name, audio: r.blob, dur: b - a, lufs: r.I, ...(T.words.length ? { text: T } : {}), markers: P.markers.filter(m => m.t > a + EPS && m.t < b - EPS).map(m => ({ t: m.t - a, name: m.name })) }); }
+  await handPut({ v: 1, from: 'tun', at: Date.now(), clips }); const id = uid(), ch = new BroadcastChannel('dbz-handoff'), here = [];
+  return new Promise(ok => {
+    const end = v => { ch.close(); ok(v); };
+    ch.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.t === 'here') here.push(m); if (m.t === 'done') end(m); };
+    ch.postMessage({ t: 'ask', id }); setTimeout(() => { const best = here.sort((x, y) => y.seen - x.seen)[0]; if (!best) return end(null); ch.postMessage({ t: 'give', id, tab: best.tab }); setTimeout(() => end({ n: 0 }), 60000); }, 300);
+  });
+}
+const openTagl = () => open('/lab/tagl?hand=clip', '_blank');
+/* Ergebnis melden: out(Text, Knopf?) */
+function gaveTagl(r, out) {
+  if (r && r.n) return out(`${r.n === 1 ? 'Der O-Ton liegt' : r.n + ' O-Töne liegen'} jetzt in Tagl, im Projekt «${r.name || 'Projekt'}» am Abspielkopf.`);
+  if (r) return out('Tagl hat den Ton nicht übernommen.', ['In neuem Tab öffnen', openTagl]);
+  openTagl() ? out('Tagl öffnet sich mit dem O-Ton.') : out('Der O-Ton ist bereit. Der Browser hat das neue Fenster blockiert.', ['Tagl öffnen', openTagl]);
+}
+$('xTagl').onclick = () => {
+  const n = $('xName').value.trim() || autoName(), base = n === autoName() ? n.replace(/_cut\d*$/, '') : n, jobs = $('xRange').value === 'reg' ? regions().map((m, i) => [m.t, m.end, m.name || `${base} ${i + 1}`]) : [[...span(), base]];
+  busy(() => toTagl(jobs, f => xBar(f, 'Der O-Ton wird für Tagl vorbereitet'))).then(r => { gaveTagl(r, (t, act) => { const p = xNote(t, ''); if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.style.marginLeft = '10px'; b.textContent = act[0]; b.onclick = act[1]; p.append(b); } }); dispatchEvent(new Event('dbz-success')); }, x => { if (x.message !== 'STOP') xNote('Übergabe fehlgeschlagen: ' + x.message); });
+};
+/* Markierte Wörter als O-Ton: vom ersten bis zum letzten, was dazwischen liegt, kommt mit */
+function pickTagl() {
+  if (!pick || pick.pause || !loaded() || exporting) return; const ws = TK.slice(pick.a, pick.b + 1).filter(t => t.k === 'w'), a = Math.min(before(pick.a), before(pick.b)), b = Math.max(after(pick.a), after(pick.b)), name = `${assets.get(ws[0].c.asset).name}, ${ws.slice(0, 4).map(t => t.w.t).join(' ')}`;
+  stop(); say('Der O-Ton wird für Tagl vorbereitet …', { stay: true });
+  busy(() => toTagl([[a, b, name]], () => {})).then(r => { gaveTagl(r, (t, act) => say(t, act ? { act: [act], stay: true } : {})); dispatchEvent(new Event('dbz-success')); }, x => say('Übergabe fehlgeschlagen: ' + x.message, { err: true }));
+}
 
 /* ---------- Bedienung ---------- */
 $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
