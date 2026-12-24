@@ -54,6 +54,8 @@ interface Cue {
 }
 /** So viel wird am Playhead vorgeladen (s) */
 const CUE_S = 0.25;
+/** So weit wird am stehenden Playhead Ton vorausgerechnet, der nicht fertig in einer Datei liegt (s) */
+const PREPARE_S = 12;
 const cueKey = (version: string, a: AudioSource, at: number) => `${version}|${at.toFixed(3)}|${a.reverse ? 1 : 0}`;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -113,6 +115,8 @@ class AudioPlayer {
     if (!reader || this.cues.has(key)) return;
     const c: Cue = { src: a.reverse ? reverseStream(reader, a.srcSeconds) : reader.stream(a.srcSeconds), parts: [], ready: false, done: false };
     this.cues.set(key, c);
+    const prepare = (s?: number) => reader.prepare?.(a.srcSeconds, a.reverse ? -a.rate : a.rate, s, () => c.done); // `done`: der Playhead ist schon woanders
+    await prepare();
     for (let n = 0; n < CUE_S * reader.sampleRate * a.rate && !c.done; ) {
       const r = await c.src.next();
       if (r.done) break;
@@ -120,6 +124,7 @@ class AudioPlayer {
       n += r.value[0].length;
     }
     c.ready = true;
+    if (!c.done) void prepare(PREPARE_S)?.catch(() => {});
   }
   private takeCue(v: Voice, at: number): Cue | null {
     const k = cueKey(v.version, v.a, at);
@@ -361,9 +366,10 @@ class AudioPlayer {
         const node = ctx.createBufferSource();
         node.buffer = buf;
         node.connect(v.gain);
+        // Verspätet: mitten im Block einsteigen, genau auf der Uhr. Ein paar Millisekunden voraus, sonst begänne der Ton erst, wenn er dran war
         const now = ctx.currentTime;
-        if (when >= now) node.start(when, 0, n / sr);
-        else if (when + n / sr > now + 0.01) node.start(now, now - when, n / sr - (now - when)); // verspätet: synchron einsteigen
+        const from = Math.max(when, Math.ceil((now + 0.005) * sr) / sr);
+        if (from - when < n / sr) node.start(from, from - when, n / sr - (from - when));
         else node.disconnect();
         v.nodes.add(node);
         node.onended = () => {

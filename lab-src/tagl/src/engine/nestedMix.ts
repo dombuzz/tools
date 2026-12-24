@@ -6,7 +6,8 @@
  * Die 12 ms, um die eine Mischkette verzögert (Kompressor-Platz und Limiter), schneidet `renderAudioMix` auf jeder Stufe weg. Bild und Ton
  * bleiben darum auch mehrfach verschachtelt auf das Sample beieinander.
  *
- * Gerechnet wird in Stücken fester Länge, sobald eines gebraucht wird, das nächste im Voraus. Jedes beginnt so weit vorher, dass Echo, Hall
+ * Gerechnet wird in Stücken fester Länge, sobald eines gebraucht wird, das nächste im Voraus; am stehenden Playhead rechnet audioPlayer.ts
+ * schon einige Sekunden voraus. Jedes beginnt so weit vorher, dass Echo, Hall
  * und Kompressoren wie bei durchgehendem Rechnen klingen. Fertige Stücke bleiben liegen, bis sich am Ton der Sequenz etwas ändert;
  * ein neuer Titel darin rechnet nichts neu.
  */
@@ -64,6 +65,8 @@ export class NestedMix implements AudioReader {
     return this.at(this.frames);
   }
 
+  /** So lange (s) hat das letzte Stück gebraucht */
+  private cost = 0;
   /** Stück `n` rechnen oder nehmen, was schon da ist */
   private chunk(n: number): Promise<Float32Array[]> {
     const key = `${this.id}|${n}`;
@@ -72,10 +75,12 @@ export class NestedMix implements AudioReader {
     const from = n * this.perChunk;
     const size = this.at(from + this.perChunk) - this.at(from);
     const work = (async () => {
+      const t0 = performance.now();
       // Ein Bild mehr als nötig: Die Pegel laufen von Bildmitte zu Bildmitte, der letzte halbe Schritt braucht das nächste
       const plan = planAudioMix(this.view, Math.min(this.perChunk + 1, this.frames - from), undefined, from, this.settle);
       const mix = await renderAudioMix(this.view, plan, new AbortController().signal, undefined, { ranges: true, shift: from / this.view.fps - this.at(from) / this.sampleRate });
       for (const w of mix.warnings) this.warnings.add(w);
+      this.cost = (performance.now() - t0) / 1000;
       return Array.from({ length: this.channels }, (_, c) => mix.channels?.[c].slice(0, size) ?? new Float32Array(size)); // ohne den Vorlauf ablegen
     })();
     chunks.set(key, work, size * this.channels * 4);
@@ -107,19 +112,32 @@ export class NestedMix implements AudioReader {
     useMixPeaks.setState((s) => ({ v: s.v + 1 }));
   }
 
+  /** Stück, in dem ein Sample liegt */
+  private chunkOf(i: number): number {
+    let n = Math.floor(((i / this.sampleRate) * this.view.fps) / this.perChunk);
+    while (n > 0 && i < this.at(n * this.perChunk)) n--;
+    while (i >= this.at((n + 1) * this.perChunk) && (n + 1) * this.perChunk < this.frames) n++;
+    return n;
+  }
+
+  async prepare(t: number, speed: number, seconds?: number, stop?: () => boolean): Promise<void> {
+    const last = this.length - 1;
+    if (last < 0) return;
+    const of = (s: number) => this.chunkOf(Math.max(0, Math.min(last, Math.round(s * this.sampleRate))));
+    /** letztes nötiges Stück: Ohne Angabe so weit, dass das nächste fertig ist, bevor die Wiedergabe dort ankommt */
+    const end = () => of(t + speed * (seconds ?? Math.max(1, 2.5 * this.cost)));
+    for (let n = of(t); (end() - n) * speed >= 0 && !stop?.(); n += Math.sign(speed)) await this.chunk(n);
+  }
+
   async *stream(t: number, end = Infinity): AsyncGenerator<Float32Array[], void, unknown> {
     const last = Math.min(this.length, end * this.sampleRate);
     let i = Math.max(0, Math.round(t * this.sampleRate));
-    let n = Math.floor(i / (CHUNK_S * this.sampleRate));
     while (i < last) {
+      const n = this.chunkOf(i);
       const [a, b] = [this.at(n * this.perChunk), this.at((n + 1) * this.perChunk)];
-      if (i >= b) {
-        n++;
-        continue;
-      }
       const data = await this.chunk(n);
+      if (b < last) void this.chunk(n + 1).catch(() => {}); // fertig, bis die Wiedergabe dort ankommt
       const to = Math.min(b, i + BLOCK_S * this.sampleRate);
-      if (i - a > (b - a) / 2 && b < last) void this.chunk(n + 1).catch(() => {}); // rechtzeitig fertig, wenn die Wiedergabe dort ankommt
       yield data.map((d) => d.subarray(i - a, to - a));
       i = to;
     }

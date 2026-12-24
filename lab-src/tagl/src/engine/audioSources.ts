@@ -13,6 +13,11 @@ export interface AudioReader {
   start: number;
   /** PCM je Kanal ab `t` (Sekunden), lückenlos; Lücken in der Datei werden mit Stille gefüllt */
   stream(t: number, end?: number): AsyncGenerator<Float32Array[], void, unknown>;
+  /**
+   * Nur bei Ton, der erst gerechnet werden muss (nestedMix.ts): bereitstellen, was in den nächsten `seconds` ab `t` gespielt wird (ohne
+   * Angabe: genug, um loszuspielen). `speed` = Tempo, negativ rückwärts; `stop` bricht ab.
+   */
+  prepare?(t: number, speed: number, seconds?: number, stop?: () => boolean): Promise<void>;
 }
 
 interface Entry {
@@ -97,6 +102,7 @@ export async function readRange(r: AudioReader, a: number, b: number, out?: Floa
 /** Rückwärts ab `t`: Blöcke werden vorwärts gelesen und umgedreht geliefert */
 export async function* reverseStream(r: AudioReader, t: number, block = 0.5): AsyncGenerator<Float32Array[], void, unknown> {
   for (let end = t; end > 0; end -= block) {
+    void r.prepare?.(end, -1, 5).catch(() => {}); // was als Nächstes kommt, liegt davor
     const part = await readRange(r, Math.max(0, end - block), end);
     yield part.map((d) => d.reverse());
   }

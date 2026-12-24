@@ -182,9 +182,14 @@ describe('Export', () => {
         return out;
       });
       expect(apart(joined, whole), `${fps}`).toBeLessThan(EXACT);
-      // ab irgendwo gelesen (über eine Stückgrenze) dasselbe
+      // ab irgendwo gelesen dasselbe, auch dicht an den Stückgrenzen, die bei krummen Raten neben den ganzen fünf Sekunden liegen
+      for (const t of [0.7, 4.99, 4.9975, 5, 5.0025, 5.004, 5.01, 9.5, 10.005, 15.013, 20.02, 20.9]) {
+        const part = await readRange(mix, t, t + 0.02);
+        expect(part[0]).toHaveLength(960);
+        expect(loudest(part)).toBeGreaterThan(0.005);
+        expect(apart(whole, part, Math.round(t * RATE)), `${fps} ab ${t}`).toBeLessThan(EXACT);
+      }
       const part = await readRange(mix, 9.5, 11.25);
-      expect(part[0]).toHaveLength(1.75 * RATE);
       expect(apart(whole, part, 9.5 * RATE)).toBeLessThan(EXACT);
     }
   }, 60_000);
@@ -301,6 +306,39 @@ describe('Fassung', () => {
     expect(rendered).toBe(2);
     await readRange(nestedMix(structuredClone(p), b)!, 0, 4); // zurück zum alten Stand (Undo)
     expect(rendered).toBe(2);
+  });
+  it('im Stillstand liegt der Ton ab dem Playhead bereit, vorwärts wie rückwärts; ist der Playhead weiter, hört das Vorausrechnen auf', async () => {
+    let rendered = 0;
+    vi.stubGlobal('OfflineAudioContext', class extends Context {
+      constructor(...a: ConstructorParameters<typeof Context>) {
+        super(...a);
+        rendered++;
+      }
+    });
+    const { p, b, sound } = scene({ seconds: 26 });
+    const mix = nestedMix(p, b)!;
+    const idle = () => new Promise((r) => setTimeout(r, 300));
+    await audioPlayer.cue(p, [10]); // Anfang: das erste Stück ist da, das zweite in Arbeit …
+    expect(rendered).toBeLessThanOrEqual(2);
+    await idle(); // … dann geht es bis 12 s weiter
+    expect(rendered).toBe(3);
+    await audioPlayer.cue(p, [10 + 4.6 * 25]); // bis 16,6 s fehlt noch eines
+    await idle();
+    expect(rendered).toBe(4);
+    await mix.prepare(-5, 1, 99);
+    expect(rendered).toBe(6); // 26 s sind sechs Stücke, darüber hinaus gibt es nichts
+    const q = change(p, b, (d) => void (d.clips.a1.gain = 0.5));
+    rendered = 0;
+    const back = produce(q, (d) => void Object.assign(d.clips[sound.id], { reverse: true }));
+    await audioPlayer.cue(back, [10]); // rückwärts beginnt es hinten: 26 bis 14 s
+    await idle();
+    expect(rendered).toBe(4);
+    let stop = false;
+    rendered = 0;
+    const run = nestedMix(change(p, b, (d) => void (d.clips.a1.gain = 0.4)), b)!.prepare(0, 1, 26, () => stop);
+    stop = true;
+    await run;
+    expect(rendered).toBe(1);
   });
   it('Wellenform der ganzen Sequenz, sobald sie gerechnet ist', async () => {
     const { p, b } = scene();

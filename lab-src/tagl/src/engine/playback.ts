@@ -9,6 +9,7 @@
  * Soll-Position gesetzt und bei 'seeked' neu gezeichnet.
  */
 import { create } from 'zustand';
+import { sequenceOfMix } from '../model/clipKinds';
 import { clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
 import { clipsOnPath, isInner, motionOf, videosOf } from './videoUses';
 import { useProject } from '../store/projectStore';
@@ -48,8 +49,9 @@ const DRIFT_SEEK = 0.35;
 const DRIFT_SOUND = 0.2;
 /** Vorlauf beim Start (s): Zeit, um den ersten Tonpuffer einzuplanen; das Bild wartet mit */
 const LEAD = 0.05;
-/** Ist der Ton am Playhead noch nicht vorgeladen, wartet der Start höchstens so lange (ms) */
+/** Ist der Ton am Playhead noch nicht vorgeladen, wartet der Start höchstens so lange (ms); liegt dort eine verschachtelte Sequenz, muss er erst gerechnet werden */
 const CUE_WAIT_MS = 400;
+const CUE_WAIT_NESTED_MS = 3000;
 /** Ein laufender Sprung wird abgewartet, auch wenn das Ziel inzwischen ein anderes ist – ausser er hängt länger als dies (ms). */
 const SEEK_TIMEOUT_MS = 1500;
 /** Fehlt ein Videobild, bleibt das bisherige Programmbild höchstens so lange stehen (ms) */
@@ -194,7 +196,7 @@ export class PlaybackEngine {
   }
 
   /** Start wartet noch auf den Audio-Kontext (läuft erst nach einer Nutzeraktion) oder auf den ersten Ton; der Playhead steht so lange */
-  private held: { since: number; cued: boolean } | null = null;
+  private held: { until: number; cued: boolean } | null = null;
 
   /** Zeitbasis neu setzen (nach Start, Sprung oder Tempowechsel) und den Ton ab hier einplanen. `keepTail`: siehe `audioPlayer.stop` */
   private rebase(frame: number, keepTail = false) {
@@ -203,9 +205,11 @@ export class PlaybackEngine {
     audioPlayer.stop(keepTail);
     this.held = null;
     if (rate > 0 && rate <= MAX_AUDIBLE_RATE && audioGraph.hasContext) {
-      const h: { since: number; cued: boolean } = { since: performance.now(), cued: false };
+      const p = useProject.getState().project;
+      const nested = this.evaluate(p, frame).audio.some((a) => sequenceOfMix(a.assetId) !== null);
+      const h: { until: number; cued: boolean } = { until: performance.now() + (nested ? CUE_WAIT_NESTED_MS : CUE_WAIT_MS), cued: false };
       this.held = h;
-      const job = audioPlayer.cue(useProject.getState().project, [frame]);
+      const job = audioPlayer.cue(p, [frame]);
       if (job) void job.catch(() => {}).then(() => void (h.cued = true));
       else h.cued = true;
       this.release();
@@ -217,7 +221,7 @@ export class PlaybackEngine {
     const h = this.held;
     if (!h) return;
     const ctx = audioGraph.ctx;
-    const late = performance.now() - h.since > CUE_WAIT_MS;
+    const late = performance.now() > h.until;
     if (!((h.cued && ctx.state === 'running' && audioGraph.settled) || late)) return;
     this.held = null;
     const p = useProject.getState().project;
