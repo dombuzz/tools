@@ -1158,15 +1158,17 @@ const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/t
 const OMNI = 'https://huggingface.co/OpenVoiceOS/omnilingual-asr-ctc-300m-onnx/resolve/98c94f141593f68cbd5f180d267ca9b8e92f2a3f/';
 const cores = navigator.hardwareConcurrency || 2, threads = self.crossOriginIsolated ? clamp(cores > 4 ? cores >> 1 : cores > 2 ? cores - 1 : cores, 1, 6) : 1;
 const say = (type, o) => postMessage({ type, ...o });
+/* iPhone und iPad: Das Rechenprogramm verlangt 4 GB Adressraum auf Vorrat, das lehnt Safari ab. Dann mit der Hälfte nochmals (gebraucht wird rund 0,8 GB) */
+{ const M = WebAssembly.Memory; WebAssembly.Memory = function (d) { const x = { ...d }; for (;;) try { return new M(x); } catch (e) { if (!d.shared || x.maximum <= 16384) throw e; x.maximum = Math.max(16384, x.maximum >> 1); } }; WebAssembly.Memory.prototype = M.prototype; }
 let run = null;
 
 async function big(url, size) {                  // grosse Datei mit Fortschritt laden und im Browser behalten
   const store = await caches.open('tun-modelle').catch(() => null), hit = store && await store.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
   const r = await fetch(url).catch(() => null); if (!r || !r.ok) throw new Error('MODEL');
-  const total = +r.headers.get('content-length') || size, parts = []; let n = 0, t = 0;
-  for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (performance.now() - t > 200) { t = performance.now(); say('load', { n, total }); } }
-  const u = new Uint8Array(n); let o = 0; while (parts.length) { const p = parts.shift(); u.set(p, o); o += p.length; }
+  const total = +r.headers.get('content-length') || size; let u = new Uint8Array(total), n = 0, t = 0;          // gleich am Stück ablegen, sonst liegt das Modell doppelt im Speicher
+  for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; if (n + value.length > u.length) { const v = new Uint8Array(n + value.length + 8388608); v.set(u.subarray(0, n)); u = v; } u.set(value, n); n += value.length; if (performance.now() - t > 200) { t = performance.now(); say('load', { n, total }); } }
+  if (n < u.length) u = u.slice(0, n);
   if (store) await store.put(url, new Response(u, { headers: { 'Content-Length': n } })).catch(() => {});       // kein Platz: dann beim nächsten Mal neu laden
   return u;
 }
@@ -1181,6 +1183,7 @@ async function omni(o) {
   const tok = []; (await (await fetch(OMNI + 'tokens.txt')).text()).split('\n').forEach((l, i) => { const m = l.match(/^(.*?)[ \t](\d+)\r?$/); if (m) tok[+m[2]] = m[1] === '' ? ' ' : m[1]; else if (l) tok[i] = l; });
   const model = await big(OMNI + 'model.int8.onnx', 328094283); say('init', { threads });
   const s = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
+  try { model.buffer.transfer(0); } catch (e) {}                                              // die 328 MB sofort freigeben, das Rechenprogramm hat seine eigene Kopie
   tok[0] = '';
   const latin = new RegExp("^[" + (o.chars || "a-zàáâäèéêëìíîïòóôöùúûüçñ") + "'’ -]$");
   const use = [0]; tok.forEach((t, i) => { if (i && latin.test(t)) use.push(i); });
@@ -1223,7 +1226,8 @@ async function omni(o) {
 
 async function whisper(o) {
   const T = await import(TJS).catch(() => { throw new Error('MODEL'); });
-  T.env.allowLocalModels = false; try { T.env.backends.onnx.wasm.numThreads = threads; } catch (e) {}
+  T.env.allowLocalModels = false; /* Die Bibliothek nimmt sonst die Fassung für die Grafikkarte: doppelt so gross, und Safari braucht ab 26.2 zum Übersetzen über 5 GB dafür, der Tab stürzt ab */
+  try { const w = T.env.backends.onnx.wasm; w.numThreads = threads; for (const k of ['mjs', 'wasm']) w.wasmPaths[k] = w.wasmPaths[k].replace('.asyncify', ''); } catch (e) {}
   const files = {};
   const pipe = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + o.size + '_timestamped', { dtype: 'q8', device: 'wasm', progress_callback(p) {
     if (p.status !== 'progress' || !p.total) return; files[p.file] = [p.loaded, p.total]; const v = Object.values(files); say('load', { n: v.reduce((s, x) => s + x[0], 0), total: Math.max(o.bytes, v.reduce((s, x) => s + x[1], 0)) }); } });
@@ -1262,7 +1266,7 @@ const icon = (n, l = 1) => `<svg class="i${l ? ' l' : ''}"><use href="#i-${n}"/>
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace('-', '−') : '−∞';
 const signed = (v, d = 1) => (v > 0 ? '+' : '') + num(v, d);
-const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)');
+const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)'), apple = /^Apple/.test(navigator.vendor || ''), asApp = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
 /* ---------- Zustand ---------- */
 const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false };
@@ -1326,13 +1330,24 @@ const idb = () => dbp || (dbp = new Promise((ok, no) => {
   r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); }; r.onerror = () => { dbp = null; no(r.error); };
   r.onblocked = () => say('Tun ist noch in einem anderen Tab offen, in einer älteren Fassung. Schliess jenen Tab, dann geht es hier weiter.', { stay: true });
 }));
-async function tx(store, mode, fn) {
+/* iOS kappt die Verbindung, wenn die Seite im Hintergrund war, ohne es zu melden: dann einmal neu öffnen */
+async function tx(store, mode, fn, again) {
   const d = await idb();
-  return new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); });
+  try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
+  catch (e) { if (again || !e || !/InvalidState|Unknown/.test(e.name)) throw e; dbp = null; try { d.close(); } catch (x) {} return tx(store, mode, fn, true); }
 }
+/* Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
+const keepBlob = (id, name, blob) => tx('assets', 'readwrite', o => o.put({ id, name, blob })).catch(async () => put('assets', { id, name, raw: await blob.arrayBuffer(), type: blob.type }));
 const put = (s, v, k) => tx(s, 'readwrite', o => k === undefined ? o.put(v) : o.put(v, k)).catch(warnSave);
 let saveT = 0, warned = false;
 function warnSave() { if (!warned) { warned = true; say('Automatisches Speichern geht nicht (Speicher voll oder privates Fenster). Exportiere, bevor du die Seite schliesst.', { err: true }); } }
+/* Den Browser bitten, die Projekte nicht wegzuräumen (Firefox würde dafür fragen, darum dort nicht) */
+const persistOnce = () => { if (persistOnce.done) return; persistOnce.done = true; if (!/Firefox/.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
+/* Safari löscht trotzdem alles, wenn man die Seite sieben Tage nicht öffnet, ausser sie liegt auf dem Home-Bildschirm: einmal sagen */
+function tellApple() {
+  if (!apple || asApp || S.told) return; S.told = true; saveS();
+  say(`Dieser Browser löscht dein Projekt, wenn du Tun sieben Tage nicht öffnest. Exportiere rechtzeitig, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
+}
 function save() { clearTimeout(saveT); saveT = setTimeout(() => put('state', { P, name: outName }, 'project'), 300); }
 
 /* ---------- Hintergrund-Worker ---------- */
@@ -1388,7 +1403,7 @@ async function decode(blob) {
 /* Ausgepackter Ton braucht viel Arbeitsspeicher: vor sehr langen Dateien warnen */
 async function tooLong(file) {
   const dur = await new Promise(ok => { const a = document.createElement('audio'), u = URL.createObjectURL(file), end = v => { URL.revokeObjectURL(u); ok(v); }; a.preload = 'metadata'; a.onloadedmetadata = () => end(a.duration); a.onerror = () => end(0); setTimeout(() => end(0), 4000); a.src = u; });
-  const gb = dur * SR * 8 / 1e9, lim = coarse.matches ? 0.6 : 2.2;
+  const gb = dur * SR * 8 / 1e9, lim = coarse.matches ? apple ? 0.35 : 0.6 : 2.2;
   return isFinite(gb) && gb > lim && !confirm(`«${file.name}» ist ${clock(dur, 0)} lang und braucht rund ${gb.toFixed(1)} GB Arbeitsspeicher. ${coarse.matches ? 'Am Handy kann der Browser dabei abstürzen.' : 'Der Browser kann dabei abstürzen.'} Trotzdem laden?`);
 }
 async function makeAsset(blob, name, buf) {
@@ -1397,10 +1412,15 @@ async function makeAsset(blob, name, buf) {
   const a = { id: uid(), name, blob }; a.peaks = await analyse(buf);
   if (a.peaks.twin) { const m = new AudioBuffer({ length: buf.length, numberOfChannels: 1, sampleRate: SR }), t = new Float32Array(1 << 20); for (let o = 0; o < buf.length; o += t.length) { const p = t.subarray(0, Math.min(t.length, buf.length - o)); buf.copyFromChannel(p, 0, o); m.copyToChannel(p, 0, o); } buf = m; a.peaks.levels.forEach(l => l.ch = [l.ch[0]]); }   // zweimal derselbe Kanal: als Mono führen
   attach(a, buf); a.ready = Promise.resolve(); assets.set(a.id, a);
-  put('assets', { id: a.id, name, blob }); put('peaks', { peaks: a.peaks, dur: a.dur }, a.id);
+  persistOnce(); keepBlob(a.id, name, blob); put('peaks', { peaks: a.peaks, dur: a.dur }, a.id);
   return a;
 }
-const newClip = (a, track, start, o = {}) => ({ id: uid(), asset: a.id, track, start: q(start), in: 0, dur: q(a.dur), gain: 0, fadeIn: 0, fadeOut: 0, curveIn: 'lin', curveOut: 'lin', ch: 'st', env: [], ...o });
+/* Eine Seite stumm (ein Mikrofon auf zwei Kanälen, Safari nimmt so auf): gleich nur die andere verwenden */
+function oneSide(a) {
+  if (!a.data || a.data.length < 2) return 'st'; const [l, r] = a.data.map(d => { let m = 0; for (let k = 0; k < d.length; k += 7) { const v = Math.abs(d[k]); if (v > m) m = v; } return m; });
+  return r < 0.001 && l > 0.005 ? 'l' : l < 0.001 && r > 0.005 ? 'r' : 'st';
+}
+const newClip = (a, track, start, o = {}) => ({ id: uid(), asset: a.id, track, start: q(start), in: 0, dur: q(a.dur), gain: 0, fadeIn: 0, fadeOut: 0, curveIn: 'lin', curveOut: 'lin', ch: oneSide(a), env: [], ...o });
 async function addFiles(files, at = pos, track = selTrack) {
   const bad = [], b = snap(); let n = 0, t = at; const all = !P.clips.length || (scroll < 0.01 && total() * pps < tl.clientWidth * 1.08);      // war alles zu sehen, soll danach auch alles zu sehen sein
   if (!trackOf(track)) track = P.tracks[0].id;
@@ -1413,7 +1433,7 @@ async function addFiles(files, at = pos, track = selTrack) {
     } catch (e) { const u = new Uint8Array(await f.slice(0, 4096).arrayBuffer().catch(() => new ArrayBuffer(0))), k = u.length > 12 ? sniff(u) : ''; bad.push(`«${f.name}» lässt sich nicht lesen${k ? ` (${k})` : ''}. ${/^(MP4|MXF|WebM)/.test(k) ? 'Hat die Datei eine Tonspur?' : 'Vielleicht ist sie beschädigt oder keine Tondatei.'}`); }
   }
   if (n) { selTrack = track; rev++; if (all) fit(); record('Audio laden', b); }
-  bad.length ? say(bad.join(' '), { err: true }) : n && say('');
+  bad.length ? say(bad.join(' '), { err: true }) : n && (say(''), tellApple());
 }
 async function restore() {
   try {
@@ -1422,6 +1442,7 @@ async function restore() {
       say('Letztes Projekt wird geladen …', { stay: true });
       const all = await tx('assets', 'readonly', s => s.getAll()), used = new Set(st.P.clips.map(c => c.asset)), later = [];
       for (const r of all) {
+        if (!r.blob) r.blob = new Blob([r.raw], { type: r.type });
         if (!used.has(r.id)) { for (const s of ['assets', 'peaks', 'texts']) tx(s, 'readwrite', o => o.delete(r.id)).catch(() => {}); continue; }
         const k = await tx('peaks', 'readonly', s => s.get(r.id)).catch(() => null), a = { id: r.id, name: r.name, blob: r.blob };
         if (k) { a.peaks = k.peaks; a.dur = k.dur; later.push(a); a.ready = new Promise(ok => a.done = ok); }       // Wellenform sofort zeigen, Ton im Hintergrund auspacken
@@ -1460,8 +1481,17 @@ function changed() { rev++; refresh(); save(); relaunch(); queueMeasure(); }
 /* ---------- Tonausgabe ---------- */
 const E = { ac: null };
 let live = null;                              // laufende Wiedergabe
+/* iPhone: Ohne diese Angabe schaltet der Stummschalter den Ton ab. Zum Aufnehmen braucht es eine andere */
+const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} };
+/* Display anlassen, solange gerechnet oder aufgenommen wird: Am Handy steht sonst alles still */
+const AWAKE = { n: 0, l: null };
+async function awake(on) {
+  AWAKE.n = Math.max(0, AWAKE.n + on); if (!AWAKE.n) { if (AWAKE.l) AWAKE.l.release().catch(() => {}); return; }
+  if (AWAKE.l || !navigator.wakeLock || document.hidden) return; AWAKE.l = await navigator.wakeLock.request('screen').catch(() => null); if (AWAKE.l) AWAKE.l.addEventListener('release', () => { AWAKE.l = null; }); if (!AWAKE.n) awake(0);
+}
 function audio() {
   if (!E.ac) {
+    session('playback');
     const a = E.ac = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }), two = { channelCount: 2, channelCountMode: 'explicit' };
     E.in = new GainNode(a, two); E.ear = new GainNode(a, { channelCount: S.ear ? 1 : 2, channelCountMode: 'explicit' }); E.in.connect(E.ear).connect(a.destination);
     const tap = (n, size) => { const s = new ChannelSplitterNode(a, { numberOfOutputs: 2 }); n.connect(s); return [0, 1].map(i => { const x = new AnalyserNode(a, { fftSize: size }); s.connect(x, i); return x; }); };
@@ -1899,6 +1929,8 @@ tl.addEventListener('wheel', e => {
   else if (e.altKey) { e.preventDefault(); setAmp(S.amp * Math.exp(-(e.deltaY || e.deltaX) * 0.003)); }
   else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); scroll = Math.max(0, scroll + (e.deltaX || e.deltaY) / pps); draw(); }
 }, { passive: false });
+/* Safari am Mac meldet das Zoomen auf dem Trackpad nicht als Mausrad */
+{ let g = 1; tl.addEventListener('gesturestart', e => { e.preventDefault(); g = 1; }); tl.addEventListener('gesturechange', e => { e.preventDefault(); if (!coarse.matches && e.scale > 0) { zoom(e.scale / g, xy(e)[0]); g = e.scale; } }); }
 const zMin = () => Math.min(0.4, (tl.clientWidth || 800) / (total() * 1.06 + 1));      // auch sehr lange Dateien passen ganz ins Bild
 function zoom(f, x = clamp(X(pos), 0, tl.clientWidth)) { const t = scroll + x / pps; pps = clamp(pps * f, zMin(), 24000); scroll = Math.max(0, t - x / pps); draw(); }
 function fit(a = 0, b = total()) { const w = tl.clientWidth || 800; pps = clamp(w / Math.max(0.05, (b - a) * (a ? 1.12 : 1.06), a ? 0 : 4), zMin(), 24000); scroll = Math.max(0, a - (a ? (b - a) * 0.06 : 0)); draw(); }
@@ -2209,7 +2241,7 @@ async function recognise(id, exact) {
   const mb = v => Math.round(v / 1e6); show('Sprachmodell wird vorbereitet …', 0.01, 'Beim ersten Mal wird es geladen und bleibt danach im Browser. Dein Ton verlässt den Computer nicht.');
   w.onmessage = ({ data: m }) => { if (m.type === 'load') show('Sprachmodell wird geladen', m.n / m.total, `${mb(m.n)} von ${mb(m.total)} MB, nur beim ersten Mal. Dein Ton verlässt den Computer nicht.`); else if (m.type === 'init') show('Sprachmodell startet …', 1, 'Das dauert einige Sekunden.'); else if (m.type === 'error') { if (wait) wait[1](new Error(m.msg)); } else if (wait) wait[0](m); };
   w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  let fail = '';
+  let fail = ''; awake(1);
   try {
     const r = await ask({ op: 'start', engine, lang, base: location.origin, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null }); const t0 = performance.now(); let heard = 0;
     for (const [i, [a, b]] of parts.entries()) {
@@ -2219,7 +2251,7 @@ async function recognise(id, exact) {
     }
     if (exact) { show('Wortzeiten werden bestimmt', 1, 'Text und Ton werden ausgerichtet …'); const m = await ask({ op: 'end' }); if (!m.at) throw new Error('ALIGN'); let p = 0; words = T0.words.map((x, i) => { const y = m.at[i]; const a = y ? Math.max(p, y[0]) : p, o = { ...x, a, b: y ? Math.max(a + 0.02, y[1]) : a + 0.02 }; p = o.b - 0.02; return o; }); }
   } catch (e) { const m = e.message; if (m !== 'STOP') { fail = m === 'MODEL' ? 'Das Sprachmodell liess sich nicht laden. Ist das Internet erreichbar, und lässt das Netzwerk huggingface.co und cdn.jsdelivr.net zu?' : m === 'ALIGN' ? 'Der Text passt nicht gut genug zum Ton. Die geschätzten Zeiten bleiben.' : /memory|alloc|Speicher|out of|bad_alloc/i.test(m) ? 'Der Arbeitsspeicher reicht für das Sprachmodell nicht. Versuch es am Computer oder mit dem kleineren Modell.' : 'Die Erkennung ist fehlgeschlagen: ' + m; if (m === 'ALIGN' || exact) words = []; } else if (exact) words = []; }
-  w.terminate(); ASR = null; box.classList.add('hidden'); box.textContent = ''; texts = b4.texts;
+  w.terminate(); awake(-1); ASR = null; box.classList.add('hidden'); box.textContent = ''; texts = b4.texts;
   if (words.length && (exact || done)) { commit(exact ? 'Wortzeiten bestimmen' : 'Text erkennen', () => setText(id, { words, est: false, lang: exact ? T0.lang : lang })); if (!fail) say(done < parts.length ? 'Abgebrochen. Der Text bis hierhin bleibt.' : exact ? 'Wortzeiten bestimmt' : lang === 'rm' ? 'Text erkannt. Rumantsch kommt ohne Satzzeichen, unsichere Wörter sind gepunktet.' : 'Text erkannt', { act: [['Rückgängig', undo]] }); } else layoutText(true);
   if (fail) say(fail, { err: true });
 }
@@ -2238,26 +2270,27 @@ function micError(e) {
 async function micOpen(dev) {
   micOff(); $('mic').classList.remove('hidden'); $('bMic').setAttribute('aria-expanded', 'true'); $('mlv').classList.remove('hidden'); mst('Der Browser fragt nach dem Mikrofon. Bitte zulassen.', 'mid');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mst('Dieser Browser kann hier nicht aufnehmen. Öffne Tun in Chrome, Edge, Safari oder Firefox, nicht im eingebauten Browser einer anderen App.', 'bad'); return false; }
-  const a = audio(); let s;
-  try { s = await navigator.mediaDevices.getUserMedia({ audio: { ...(dev ? { deviceId: { exact: dev } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } } }); } catch (e) { micError(e); return false; }
+  const a = audio(); let s; session('play-and-record');
+  try { s = await navigator.mediaDevices.getUserMedia({ audio: { ...(dev ? { deviceId: { exact: dev } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } } }); } catch (e) { session('playback'); micError(e); return false; }
   if (!MIC.mod) { MIC.mod = a.audioWorklet.addModule(URL.createObjectURL(new Blob([REC], { type: 'text/javascript' }))); } await MIC.mod;
   MIC.stream = s; MIC.src = new MediaStreamAudioSourceNode(a, { mediaStream: s }); MIC.an = new AnalyserNode(a, { fftSize: 2048 }); MIC.node = new AudioWorkletNode(a, 'tun-rec', { outputChannelCount: [1] }); const mute = new GainNode(a, { gain: 0 }); MIC.src.connect(MIC.an); MIC.src.connect(MIC.node).connect(mute).connect(a.destination); MIC.node.port.onmessage = e => recChunk(e.data);
   const t = s.getAudioTracks()[0]; t.onended = () => { if (MIC.on) recStop('Das Mikrofon wurde getrennt. Die Aufnahme bis hierhin ist gesichert.'); else { micOff(); mst('Das Mikrofon wurde getrennt.', 'bad'); } };
   const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'), id = t.getSettings().deviceId, d = $('mDev'); d.innerHTML = l.map((x, i) => `<option value="${esc(x.deviceId)}"${x.deviceId === id ? ' selected' : ''}>${esc(x.label || 'Mikrofon ' + (i + 1))}</option>`).join(''); d.classList.toggle('hidden', l.length < 2);
   $('mRec').innerHTML = icon('mic') + 'Aufnahme starten'; MIC.open = performance.now(); MIC.peak = MIC.max = -90; MIC.hot = 0; MIC.any = false; mst('Sprich zur Probe.', ''); requestAnimationFrame(micTick); return true;
 }
-function micOff() { if (MIC.stream) { MIC.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); try { MIC.src.disconnect(); MIC.node.disconnect(); MIC.node.port.onmessage = null; } catch (e) {} MIC.stream = null; } }
+function micOff() { if (MIC.stream) { MIC.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); try { MIC.src.disconnect(); MIC.node.disconnect(); MIC.node.port.onmessage = null; } catch (e) {} MIC.stream = null; session('playback'); } }
 function micTick() {
   if (!MIC.stream) return; const t = tmpA; MIC.an.getFloatTimeDomainData(t); let p = 0, s = 0; for (const v of t) { const a = v < 0 ? -v : v; if (a > p) p = a; s += v * v; } const now = performance.now(), db = 20 * Math.log10(p + 1e-9), rms = 10 * Math.log10(s / t.length + 1e-9);
   if (p > 1e-5) MIC.any = true; MIC.peak = Math.max(db, MIC.peak - 0.4); MIC.max = Math.max(db, (MIC.max || -90) - 0.05); if (p >= 0.985) MIC.hot = now;
   const [g, w, h] = prep($('mlv')), c = colors($('mic')), x = v => clamp((v + 60) / 60, 0, 1) * w; g.fillStyle = c.field; g.beginPath(); g.roundRect(0, 2, w, 14, 7); g.fill(); g.save(); g.clip(); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#2aa57f'); gr.addColorStop(0.7, '#35c99a'); gr.addColorStop(0.86, '#ffb347'); gr.addColorStop(0.95, '#ff4d64'); g.fillStyle = gr; g.globalAlpha = 0.4; g.fillRect(0, 2, x(db), 14); g.globalAlpha = 1; g.fillRect(0, 2, x(rms), 14); g.restore(); g.fillStyle = MIC.peak > -1 ? '#ff2d48' : '#fff'; if (MIC.peak > -60) g.fillRect(x(MIC.peak) - 2, 2, 2.5, 14); g.fillStyle = c.muted; g.font = '10px system-ui'; g.textBaseline = 'alphabetic'; g.textAlign = 'center'; for (const v of [-48, -36, -24, -12, -6]) g.fillText('−' + -v, x(v), h - 1); g.textAlign = 'left';
+  if (MIC.on && MIC.n && now - MIC.last > 2000) { MIC.last = Infinity; recStop('Die Aufnahme wurde unterbrochen, zum Beispiel durch einen Anruf. Sie ist bis hierhin gesichert.'); }
   const age = now - MIC.open, rec = MIC.on ? `Aufnahme ${clock((MIC.n || 0) / SR, 0)} · ` : '';
   if (now - MIC.hot < 1800) mst(rec + 'Zu laut, der Ton übersteuert. Weiter weg vom Mikrofon oder den Eingang leiser stellen.', 'bad'); else if (!MIC.any && age > 1500) mst(rec + 'Es kommt kein Ton an. Ist das Mikrofon stumm geschaltet oder das falsche gewählt?', 'bad'); else if (MIC.max > -7) mst(rec + 'Knapp unter der Grenze. Etwas leiser wäre sicherer.', 'mid'); else if (MIC.max > -30) mst(rec + 'Pegel gut', 'good'); else if (age > 2500) mst(rec + 'Sehr leise. Näher ans Mikrofon oder den Eingang lauter stellen.', 'mid'); else mst(rec + 'Sprich zur Probe.', '');
   requestAnimationFrame(micTick);
 }
 async function recStart() {
   if (!MIC.stream && !await micOpen()) return; if (live) stop(); range = null; refreshRange(); if (!P.clips.length) { pps = Math.max(4, tl.clientWidth / 30); scroll = 0; } Object.assign(MIC, { on: true, at: q(pos), track: selTrack, blobs: [], size: 0, n: 0, hold: [], held: 0, nch: 0, mn: [], mx: [], clip: 0, open: performance.now(), hot: 0 });
-  tx('rec', 'readwrite', s => s.clear()).catch(() => {}); if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { MIC.lock = l; }).catch(() => {});
+  tx('rec', 'readwrite', s => s.clear()).catch(() => {}); awake(1);
   await play(MIC.at); const st = MIC.stream.getAudioTracks()[0].getSettings(), other = P.clips.some(c => endOf(c) > MIC.at && derive().on.get(c.track));
   MIC.t0 = live.when + (other ? (E.ac.outputLatency || E.ac.baseLatency || 0) + (st.latency || 0) : 0);                 // wer zum Beitrag spricht, hört ihn etwas später: Versatz ausgleichen
   $('mRec').innerHTML = '■&nbsp;Aufnahme beenden'; $('mDev').disabled = $('mClose').disabled = true; buttons(); panelMarks(); if (narrow.matches) $('mic').scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -2265,12 +2298,12 @@ async function recStart() {
 function recChunk({ f, ch }) {
   if (!MIC.on || !MIC.t0) return; const cut = Math.round(MIC.t0 * SR) - f; if (cut >= ch[0].length) return; if (cut > 0) ch = ch.map(c => c.subarray(cut)); MIC.nch = MIC.nch || Math.min(2, ch.length); ch = Array.from({ length: MIC.nch }, (_, i) => ch[Math.min(i, ch.length - 1)]);
   const d = ch[0]; for (let i = 0; i < d.length; i += PK) { let a = 0, b = 0; for (let j = i; j < Math.min(d.length, i + PK); j++) { if (d[j] < a) a = d[j]; if (d[j] > b) b = d[j]; } MIC.mn.push(a); MIC.mx.push(b); if (b >= 0.997 || a <= -0.997) MIC.clip++; }
-  MIC.n += d.length; MIC.hold.push(ch); MIC.held += d.length; if (MIC.held >= SR * 4) recFlush();
+  MIC.last = performance.now(); MIC.n += d.length; MIC.hold.push(ch); MIC.held += d.length; if (MIC.held >= SR * 4) recFlush();
 }
 /* alle 4 Sekunden sichern: stürzt der Browser ab, ist die Aufnahme nicht verloren */
 function recFlush() { if (!MIC.held) return; const all = Array.from({ length: MIC.nch }, () => new Float32Array(MIC.held)); let o = 0; for (const c of MIC.hold) { c.forEach((d, i) => all[i].set(d, o)); o += c[0].length; } const u = pcm(all, 24); MIC.hold = []; MIC.held = 0; MIC.size += u.length; MIC.blobs.push(new Blob([u])); tx('rec', 'readwrite', s => s.add({ u, nch: MIC.nch })).catch(() => {}); }
 async function recStop(note) {
-  if (!MIC.on) return; await new Promise(r => setTimeout(r, 60)); MIC.on = false; const at = MIC.at; stop(at); recFlush(); if (MIC.lock) MIC.lock.release().catch(() => {}); MIC.t0 = 0; $('mRec').innerHTML = icon('mic') + 'Aufnahme starten'; $('mDev').disabled = $('mClose').disabled = false; MIC.open = performance.now();
+  if (!MIC.on) return; await new Promise(r => setTimeout(r, 60)); MIC.on = false; const at = MIC.at; stop(at); recFlush(); awake(-1); MIC.t0 = 0; $('mRec').innerHTML = icon('mic') + 'Aufnahme starten'; $('mDev').disabled = $('mClose').disabled = false; MIC.open = performance.now();
   if (MIC.n < SR * 0.15) { say('Die Aufnahme war zu kurz.'); buttons(); draw(); return; } await keepRec(new Blob(wavFile(MIC.blobs, MIC.size, MIC.nch, 24), { type: 'audio/wav' }), at, MIC.track);
   pos = at; showPos(); const hot = MIC.clip > 2 ? ` Achtung: an ${MIC.clip} Stellen übersteuert.` : ''; say(note || `Aufnahme ${clock(MIC.n / SR, 1)} gespeichert.${hot}`, { act: [['Anhören', () => play(at, { to: at + MIC.n / SR, back: at })]], err: !!note || !!hot });
 }
@@ -2330,7 +2363,7 @@ async function render(from, to, title, tell) {
 function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); xUrls.push(u); return u; }
 $('xForm').onsubmit = async e => {
   e.preventDefault(); if (exporting) return; const me = exporting = { off: false }, base = safe($('xName').value), ext = '.' + EXT[S.fmt], mode = $('xRange').value, bar = $('xProg').querySelector('i'), sub = $('xProg').querySelector('.hint'), jobs = mode === 'reg' ? regions().map((m, i) => [m.t, m.end, `${base}_${String(i + 1).padStart(2, '0')}_${safe(m.name || 'Region')}`]) : [[...span(), base]];
-  xUrls.forEach(u => URL.revokeObjectURL(u)); xUrls = []; $('xGo').disabled = true; $('xStop').classList.remove('hidden'); $('xProg').classList.remove('hidden'); $('xDone').textContent = '';
+  xUrls.forEach(u => URL.revokeObjectURL(u)); xUrls = []; $('xGo').disabled = true; $('xStop').classList.remove('hidden'); $('xProg').classList.remove('hidden'); $('xDone').textContent = ''; awake(1);
   try {
     if (waiting().length) { sub.textContent = 'Der Ton wird noch geladen …'; await Promise.all(waiting().map(a => a.ready)); }
     for (const [i, [a, b, name]] of jobs.entries()) {
@@ -2341,7 +2374,7 @@ $('xForm').onsubmit = async e => {
     }
     dispatchEvent(new Event('dbz-success'));
   } catch (x) { if (x.message !== 'STOP') { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Export fehlgeschlagen: ' + x.message; $('xDone').append(p); } }
-  exporting = null; $('xGo').disabled = false; $('xStop').classList.add('hidden'); $('xProg').classList.add('hidden'); bar.style.width = '0'; if (!mixInfo) queueMeasure();
+  awake(-1); exporting = null; $('xGo').disabled = false; $('xStop').classList.add('hidden'); $('xProg').classList.add('hidden'); bar.style.width = '0'; if (!mixInfo) queueMeasure();
 };
 $('xStop').onclick = () => { if (exporting) exporting.off = true; }; const xClose = () => { if (exporting) exporting.off = true; $('xDlg').close(); }; $('xClose').onclick = xClose; $('xDlg').addEventListener('cancel', () => { if (exporting) exporting.off = true; }); $('xDlg').onclick = e => { if (e.target === $('xDlg')) xClose(); };
 for (const [id, k, n] of [['xFmt', 'fmt'], ['xBits', 'bits', 1], ['xKbps', 'kbps', 1], ['xLoud', 'lufs', 1], ['xCh', 'nch', 1]]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = n ? +b.dataset.v : b.dataset.v; saveS(); xShow(); } };
@@ -2362,7 +2395,7 @@ $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute(
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
-const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; $('hDlg').showModal(); };
+const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten.'; $('hDlg').showModal(); };
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
@@ -2384,7 +2417,7 @@ addEventListener('keydown', e => {
   else if (k === 'escape') go(() => { if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); panelClip(); draw(); }); else if (k === '?') go(helpOpen);
 });
 const relayout = () => { if (narrow.matches) $('tools').append($('bHelp'), $('bNew')); else $('bExport').before($('bHelp'), $('bNew')); theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
-addEventListener('resize', relayout); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); if (!mixInfo) queueMeasure(); } });
+addEventListener('resize', relayout); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
 addEventListener('beforeunload', e => { if (MIC.on || ASR) { e.preventDefault(); e.returnValue = ''; } });
 $('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true;
 relayout(); playIcon(); fit(); refresh(); meters();
