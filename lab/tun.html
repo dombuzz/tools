@@ -276,6 +276,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .th{padding:5px 4px;gap:4px;border-left-width:3px}
   .th .ic,.th small{display:none}
   .th .r.p{display:none}
+  .th:has(.nm:focus) [data-a=del]{display:none}      /* beim Umbenennen die ganze Breite */
   .th .m{flex-wrap:wrap}
   .th .m button{flex:1;padding:3px 0}
   .th .m select{flex:1 0 100%;padding:3px 2px;font-size:.72rem}
@@ -304,6 +305,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   #dock button .i{width:22px;height:22px}
   #dock .play{max-width:104px;background:var(--accent)!important;border-color:var(--accent);color:#121214!important}
   #dock button:disabled{opacity:.35}
+  body:has(.wrap :is(input[type=text],input[type=number],textarea):focus) #dock{display:none}      /* macht der Tastatur Platz */
   #xWhy{margin-left:0}
   .row>.l{width:100%;margin-bottom:-4px}
 }
@@ -2403,12 +2405,14 @@ function duplicate() { const c = clip(); if (c) { selTrack = c.track; pasteClip(
 const headEls = new Map();
 function heads() {
   for (const [id, el] of headEls) if (!trackOf(id)) { el.remove(); headEls.delete(id); }
+  let last = $('heads').firstElementChild;
   for (const t of P.tracks) {
     let el = headEls.get(t.id);
     if (!el) {
       el = document.createElement('div'); el.className = 'th'; el.innerHTML = `<div class="r"><input type="text" class="nm" aria-label="Spurname"><button data-a="del" title="Spur entfernen" aria-label="Spur entfernen">×</button></div><div class="r m"><button data-a="mute" title="Stumm">M</button><button data-a="solo" title="Solo: nur diese Spur">S</button><select aria-label="Rolle der Spur" title="Stimme löst das Ducking aus, Atmo wird abgesenkt">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select></div><div class="r v"><span class="ic" title="Spurpegel">Vol</span><input type="range" data-a="vol" min="-36" max="12" step="0.5" aria-label="Spurpegel in dB"><small></small></div><div class="r p"><span class="ic" title="Panorama">Pan</span><input type="range" data-a="pan" min="-1" max="1" step="0.05" aria-label="Panorama"><small></small></div>`;
       const me = () => trackOf(t.id); el.addEventListener('pointerdown', () => { selTrack = t.id; headSel(); draw(1); });
-      el.querySelector('.nm').onchange = e => commit('Spur umbenennen', () => { me().name = e.target.value; });
+      const nm = el.querySelector('.nm'); nm.onchange = () => { const v = nm.value.trim(); if (v && v !== me().name) commit('Spur umbenennen', () => { me().name = v; }); else nm.value = me().name; };
+      nm.onfocus = () => { if (coarse.matches) setTimeout(() => nm.select()); }; nm.onkeydown = e => { if (e.key === 'Escape') nm.value = me().name; if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); nm.blur(); } };
       el.querySelector('select').onchange = e => commit('Spurrolle', () => { me().role = e.target.value; });
       el.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => { const k = r.dataset.a, v = Math.abs(+r.value) < (k === 'pan' ? 0.06 : 0.3) ? 0 : +r.value; commit(k === 'vol' ? 'Spurpegel' : 'Panorama', () => { me()[k] = v; }, k + t.id); }; r.ondblclick = () => commit('Regler zurücksetzen', () => { me()[r.dataset.a] = 0; }); });
       el.querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a !== 'del') return commit(a === 'mute' ? 'Stumm' : 'Solo', () => { me()[a] = !me()[a]; }); if (P.tracks.length < 2) return say('Eine Spur braucht es mindestens.'); commit('Spur entfernen', () => { P.clips = P.clips.filter(c => c.track !== t.id); P.tracks = P.tracks.filter(x => x.id !== t.id); selTrack = P.tracks[0].id; if (!clip()) sel = null; }); });
@@ -2417,7 +2421,7 @@ function heads() {
     const [vol, pan] = el.querySelectorAll('input[type=range]'), out = el.querySelectorAll('small'), nm = el.querySelector('.nm'); el.style.setProperty('--c', hue(t)); if (document.activeElement !== nm) nm.value = t.name;
     el.querySelector('select').value = t.role; vol.value = t.vol; pan.value = t.pan; out[0].textContent = signed(t.vol); out[1].textContent = t.pan ? (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100) : 'Mitte'; for (const k of ['mute', 'solo']) el.querySelector(`[data-a=${k}]`).setAttribute('aria-pressed', t[k]);
     el.querySelector('.p').classList.toggle('hidden', TH() < 110); el.querySelector('.v').classList.toggle('hidden', TH() < 82); el.querySelector('select').classList.toggle('hidden', narrow.matches && TH() < 110); el.classList.toggle('off', !derive().on.get(t.id));
-    $('heads').append(el);
+    if (last.nextElementSibling !== el) last.after(el); last = el;      // nur umhängen, was am falschen Platz ist: Sonst verliert das Namensfeld den Fokus, wenn am Handy die Tastatur aufgeht
   }
   headSel();
 }
@@ -3490,7 +3494,9 @@ addEventListener('keydown', e => {
   else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
 const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
-addEventListener('resize', relayout); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
+/* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
+const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
+addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
 addEventListener('beforeunload', e => { if (MIC.on || ASR || SV) { e.preventDefault(); e.returnValue = ''; } });
 $('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true;
 relayout(); playIcon(); fit(); refresh(); meters(); keepLoad(true);
