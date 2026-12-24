@@ -46,6 +46,7 @@ Drei strikt getrennte Schichten. Pfeile = erlaubte Abhängigkeiten.
 - **Verlauf:** Undo/Redo gilt für das ganze Projekt und öffnet immer die Sequenz, in der sich etwas ändert. Wechseln und Schliessen sind keine Schritte. Playhead, Zoom und Rollposition merkt sich der Browser je Sequenz, solange die Seite offen ist.
 - **Umschalten** (`PlaybackEngine.changeSequence`): Wiedergabe hält, Echo und Hall verstummen, das Bild wird schwarz, bis das neue da ist; Medienelemente, Kanalzüge und Pegelanzeigen der bisherigen Sequenz verschwinden. Der Bild-Cache bleibt: Sein Schlüssel ist der Inhalt eines Bildes, nicht seine Herkunft.
 - **Autosave** sichert alle Sequenzen und welche offen ist. **Export**, Schnittliste, Untertitel und Lautheit gelten für die offene; bei mehreren steht ihr Name im Dialog und im Dateinamen.
+- **Einfügen zwischen Bildraten:** Kopierte Clips werden umgerechnet (gleiche Dauer in Sekunden).
 
 ### Sequenzen in Sequenzen (Nested Clips)
 Ein `SequenceClip` (`kind: 'sequence'`, `sequenceId`) zeigt eine andere Sequenz des Projekts, als wäre sie ein Medium: mit Ausschnitt, Tempo, Rückwärts, Übergängen, Transform, Mischmodus, Effekten und Pegel. Bild und Ton sind zwei verknüpfte Clips; die Tonhälfte trägt `sound: true` und liegt auf einer Audiospur. Gespeichert wird nur der Verweis, Änderungen in der inneren sind aussen sofort zu sehen und zu hören.
@@ -58,7 +59,6 @@ Ein `SequenceClip` (`kind: 'sequence'`, `sequenceId`) zeigt eine andere Sequenz 
   - *Vorausrechnen:* Am stehenden Playhead entstehen die nächsten 12 s im Hintergrund, während der Wiedergabe immer das nächste Stück. Beim Start liegt so viel bereit, dass der Nachschub reicht (`prepare`, nach der gemessenen Rechenzeit). Wer den Ton der inneren ändert und aussen sofort abspielt, wartet auf einem langsamen Rechner 0,2 s, mit Kompressor, Echo und Hall bis 2,5 s (`CUE_WAIT_NESTED_MS`: höchstens 3 s, danach läuft das Bild ohne Ton an und dieser steigt synchron ein).
 - **Videos in der inneren** (`engine/videoUses.ts`): Jedes hat ein eigenes Medienelement je Weg (`aussen/innen`); was in den nächsten 2 s auftaucht, wird vorgeladen (`lookAhead`).
 - **Grenzen:** Untertitel der inneren gehören zu ihrem Bild und stehen nicht in der Untertitel-Datei der äusseren. Schnittlisten (EDL, OTIO) übertragen verschachtelte Sequenzen nicht und zählen sie als «nicht übertragbar».
-- **Einfügen zwischen Bildraten:** Kopierte Clips werden umgerechnet (gleiche Dauer in Sekunden).
 
 ### Undo/Redo
 `commit(label, draft => …)` erzeugt per Immer ein neues Projekt; der Verlauf hält nur Referenzen (strukturelle Teilung). `coalesce`-Schlüssel fassen Slider-/Drag-Folgen zu einem Schritt zusammen.
