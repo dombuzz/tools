@@ -17,7 +17,8 @@ import { rangeOf } from '../model/markers';
 import { activeSequence } from '../model/tabs';
 import { headFrames } from '../model/transitions';
 import { evaluateFrame, type FrameState } from './evaluate';
-import { renderFrame, type LayerBounds, type MediaAccess } from './compositor';
+import { lastFallback, renderFrame, type LayerBounds, type MediaAccess } from './compositor';
+import { onGlRestored } from './gl/glCompositor';
 import { audioGraph, mediaPool, type PoolItem } from './audio';
 import { audioPlayer } from './audioPlayer';
 import { audioReader, readRange } from './audioSources';
@@ -94,6 +95,7 @@ export class PlaybackEngine {
     if (this.initialized) return;
     this.initialized = true;
     mediaPool.onChange = () => this.requestRender();
+    onGlRestored.add(() => this.requestRender());
     audioGraph.syncMix(useProject.getState().project, false);
     useProject.subscribe((s, prev) => {
       if (s.project === prev.project) return;
@@ -580,7 +582,7 @@ export class PlaybackEngine {
     if (this.waitFor(shown)) return false;
     const bounds = renderFrame(ctx, p.width, p.height, state, this.media, q);
     this.publishBounds(bounds);
-    if (useCache && frameIsCacheable(state, shown === 'exact') && !this.playing) this.remember(key, canvas, bounds);
+    if (useCache && lastFallback !== 'temporary' && frameIsCacheable(state, shown === 'exact') && !this.playing) this.remember(key, canvas, bounds);
     return true;
   }
 

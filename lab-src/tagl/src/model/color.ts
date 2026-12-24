@@ -3,11 +3,21 @@
  * Farbkorrektur. Der GLSL-Shader (engine/gl/shaders.ts) rechnet exakt dieselben Formeln; die Tests
  * prüfen sie hier, ohne GPU.
  *
- * Farbraum: alle Operationen arbeiten auf dem sRGB-KODIERTEN Wert (0…1), ohne Linearisierung – wie
- * einfache Videoschnitt-Korrekturen. Belichtung multipliziert also im Gamma-Raum (2^Blenden).
+ * Farbraum (`Project.colorSpace`):
+ *  - 'srgb' (Standard): alle Operationen arbeiten auf dem sRGB-KODIERTEN Wert (0…1), ohne Linearisierung – wie
+ *    einfache Videoschnitt-Korrekturen. Belichtung multipliziert also im Gamma-Raum (2^Blenden).
+ *  - 'linear' (Linear-Light): Die Ebenen kommen als Lichtmenge an. Deckkraft, Überblendungen, Mischmodi, Belichtung,
+ *    Vignette, Weichzeichnen und Schärfen rechnen damit, eine Blende mehr ist wirklich doppelt so viel Licht. Weissabgleich,
+ *    Kontrast, Sättigung und LUT sind für kodierte Werte gemacht und bekommen sie auch hier. Zurück nach sRGB geht es erst
+ *    ganz am Schluss. Werte über Weiss werden in beiden Räumen abgeschnitten.
  */
-import type { BlendMode, Clip, ClipFx, LutAsset, Project } from './types';
+import type { BlendMode, Clip, ClipFx, ColorSpace, LutAsset, Project } from './types';
 import { sampleLut, validLutAsset, type CubeLut } from './cube';
+
+/** sRGB-Kurve (IEC 61966-2-1): kodierter Wert → Lichtmenge */
+export const srgbToLinear = (c: number): number => (c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+/** Lichtmenge → kodierter Wert */
+export const linearToSrgb = (c: number): number => (c < 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 
 export const BLEND_MODES: { id: BlendMode; label: string }[] = [
   { id: 'normal', label: 'Normal' },
@@ -129,11 +139,12 @@ export function normalizeLuts(p: Project) {
 const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** Farbkorrektur eines (nicht vormultiplizierten) Pixels. */
-export function gradePixel(rgb: [number, number, number], fx: ResolvedFx, lut?: CubeLut | null): [number, number, number] {
+/** Farbkorrektur eines (nicht vormultiplizierten) Pixels; Ein- und Ausgabe im Farbraum `space`. */
+export function gradePixel(rgb: [number, number, number], fx: ResolvedFx, lut?: CubeLut | null, space: ColorSpace = 'srgb'): [number, number, number] {
   let [r, g, b] = rgb;
   const e = Math.pow(2, fx.exposure);
   r *= e; g *= e; b *= e;
+  if (space === 'linear') [r, g, b] = [linearToSrgb(r), linearToSrgb(g), linearToSrgb(b)];
   r *= 1 + 0.25 * fx.temperature + 0.075 * fx.tint;
   b *= 1 - 0.25 * fx.temperature + 0.075 * fx.tint;
   g *= 1 - 0.15 * fx.tint;
@@ -148,17 +159,17 @@ export function gradePixel(rgb: [number, number, number], fx: ResolvedFx, lut?: 
     const m = fx.lutIntensity;
     r += (lr - r) * m; g += (lg - g) * m; b += (lb - b) * m;
   }
-  return [r, g, b];
+  return space === 'linear' ? [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)] : [r, g, b];
 }
 
-/** Vignette-Faktor an der Ebenenposition (u,v) 0…1. */
+/** Vignette-Faktor an der Ebenenposition (u,v) 0…1; multipliziert den Wert im jeweiligen Farbraum. */
 export function vignetteFactor(u: number, v: number, amount: number): number {
   const d = Math.hypot((u - 0.5) * 2, (v - 0.5) * 2) / Math.SQRT2;
   const t = clamp01((d - 0.4) / 0.6);
   return 1 - amount * (t * t * (3 - 2 * t));
 }
 
-/** Blend-Funktion je Kanal (cb = Hintergrund, cs = Quelle; nicht vormultipliziert). */
+/** Blend-Funktion je Kanal (cb = Hintergrund, cs = Quelle; nicht vormultipliziert, beide im selben Farbraum). */
 export function blendChannel(mode: BlendMode, cb: number, cs: number): number {
   switch (mode) {
     case 'multiply': return cb * cs;

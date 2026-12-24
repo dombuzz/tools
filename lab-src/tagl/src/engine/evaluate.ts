@@ -65,6 +65,8 @@ export interface FrameState {
   audio: AudioSource[];
   /** LUT-Daten des Projekts (Verweis, nicht kopiert) */
   luts?: Record<string, LutAsset>;
+  /** mit Licht statt mit kodierten Werten mischen (Linear-Light) */
+  linear?: boolean;
   /** isolierte Gruppen, die in `visual` vorkommen */
   groups?: Record<string, { blend: BlendMode; opacity: number }>;
 }
@@ -260,5 +262,5 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
     emit(c, t, local, inWin ? pIn : 1, inWin ? equalPowerIn(pIn) : outWin ? equalPowerOut(pOut) : 1, false);
     if (outWin && next) emit(next, t, frame - next.start, pOut, equalPowerIn(pOut), true);
   }
-  return { frame, visual, audio, luts: p.luts, groups: Object.keys(groups).length ? groups : undefined };
+  return { frame, visual, audio, luts: p.luts, linear: p.colorSpace === 'linear' || undefined, groups: Object.keys(groups).length ? groups : undefined };
 }

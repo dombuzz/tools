@@ -4,7 +4,8 @@
  *
  * Zwei Backends (siehe engine/backend.ts):
  *   - Canvas 2D: schnell, einfach; Mischmodi über globalCompositeOperation, Farbe über ctx.filter (Näherung).
- *   - WebGL2   : exakte Mischmodi, Farbkorrektur, 3D-LUT, Weichzeichnen/Vignette/Schärfen.
+ *   - WebGL2   : exakte Mischmodi, Farbkorrektur, 3D-LUT, Weichzeichnen/Vignette/Schärfen; auf Wunsch Linear-Light
+ *                (`Project.colorSpace`, in Canvas 2D nicht möglich: dort mischt es weiter in sRGB).
  * Im Modus 'auto' wird WebGL nur benutzt, wenn eine sichtbare Ebene es braucht; bei jedem Problem
  * (kein WebGL2, Kontextverlust, Fehler) wird still auf Canvas 2D zurückgefallen.
  */
@@ -13,7 +14,7 @@ import { drawTextBlock, measureTextBlock, type Ctx2D } from '../graphics/text';
 import { drawLowerThird, layoutLowerThird } from '../graphics/lowerThirds';
 import { blendIndex } from '../model/color';
 import { chooseBackend, stateNeedsGl, type CompositorMode } from './backend';
-import { getGlCompositor, type GlLayer, type GlSource } from './gl/glCompositor';
+import { getGlCompositor, type GlCompositor, type GlLayer, type GlSource } from './gl/glCompositor';
 
 export interface LayerBounds {
   clipId: string;
@@ -70,6 +71,11 @@ export function getCompositorMode(): CompositorMode {
 export let lastBackend: 'gl' | '2d' = '2d';
 /** Zähler je Backend (Diagnose) */
 export const backendFrames = { gl: 0, '2d': 0 };
+/**
+ * Beim letzten Frame ist Canvas 2D eingesprungen, obwohl er WebGL gebraucht hätte: Effekte fehlen oder sehen anders aus.
+ * 'temporary' = WebGL kommt vermutlich zurück (Kontextverlust), das Bild ist dann nicht das endgültige.
+ */
+export let lastFallback: false | 'temporary' | 'permanent' = false;
 
 const CANVAS_BLEND: Record<string, GlobalCompositeOperation> = {
   normal: 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay',
@@ -190,12 +196,15 @@ export function renderFrame(
     plans.push({ L, ox, oy, w, h, draw, gl });
   }
 
-  const wantsGl = chooseBackendFor(state, W * q, H * q, media);
-  if (wantsGl && tryGl(ctx, W, H, plans, state, media, q)) {
+  const needsGl = stateNeedsGl(state);
+  const gc = mode === 'gl' || (mode === 'auto' && needsGl) ? getGlCompositor(W * q, H * q, media.glScope ?? 'preview', state.linear) : null;
+  lastFallback = false;
+  if (gc && chooseBackend(mode, needsGl, gc.health) === 'gl' && gc.usable && tryGl(gc, ctx, W, H, plans, state, q)) {
     lastBackend = 'gl';
     backendFrames.gl++;
     return bounds;
   }
+  if (gc && needsGl) lastFallback = gc.health.recoverable ? 'temporary' : 'permanent';
   lastBackend = '2d';
   backendFrames['2d']++;
   draw2D(ctx, plans, state.groups, q);
@@ -219,16 +228,8 @@ function raster(id: string, w: number, h: number, scale: number, paint: (c: Ctx2
   return { source, w: cw / sc, h: ch / sc, snap: true };
 }
 
-function chooseBackendFor(state: FrameState, W: number, H: number, media: MediaAccess): boolean {
-  if (mode === '2d') return false;
-  const needs = stateNeedsGl(state);
-  if (mode === 'auto' && !needs) return false;
-  const gc = getGlCompositor(W, H, media.glScope ?? 'preview');
-  return chooseBackend(mode, needs, gc.health) === 'gl' && gc.usable;
-}
 
-function tryGl(ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameState, media: MediaAccess, q: number): boolean {
-  const gc = getGlCompositor(W * q, H * q, media.glScope ?? 'preview');
+function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameState, q: number): boolean {
   try {
     const layers: GlLayer[] = [];
     for (const p of plans) {

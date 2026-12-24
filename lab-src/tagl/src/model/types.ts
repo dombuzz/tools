@@ -358,6 +358,9 @@ export interface Asset {
   fps?: number;
 }
 
+/** 'srgb' = auf den kodierten Werten wie bisher, 'linear' = mit Licht (Linear-Light); Näheres in model/color.ts */
+export type ColorSpace = 'srgb' | 'linear';
+
 /**
  * Was eine Sequenz ausmacht: Format, Spuren mit Clips und Automation, Gruppen, Marken, Mixer. Bei der offenen Sequenz steht das direkt
  * im Projekt, bei den übrigen in `Sequence.content` (model/tabs.ts).
@@ -366,6 +369,8 @@ export interface SequenceContent {
   width: number;
   height: number;
   fps: number;
+  /** Worin Ebenen gemischt werden; fehlt = 'srgb'. 'linear' braucht WebGL2 */
+  colorSpace?: ColorSpace;
   /** Reihenfolge = Darstellung von OBEN nach UNTEN; oben = liegt im Bild oben drauf */
   tracks: Track[];
   clips: Record<string, Clip>;

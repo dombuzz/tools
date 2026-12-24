@@ -16,7 +16,7 @@
  */
 import type { ContainerFormat, ExportBackend, ExportJob, ExportResult } from './types';
 import { makeEvaluator } from '../engine/evaluate';
-import { renderFrame } from '../engine/compositor';
+import { lastFallback, renderFrame } from '../engine/compositor';
 import { frameKey } from '../engine/frameKey';
 import { engine } from '../engine/playback';
 import { projectDuration } from '../model/ops';
@@ -312,6 +312,7 @@ export const webCodecsBackend: ExportBackend = {
       const prof = { queueMs: 0, seekMs: 0, renderMs: 0 };
       let lastKey: string | null = null;
       let reused = 0;
+      let substitutes = 0;
       for (let n = 0; n < outFrames; n++) {
         signal.throwIfAborted();
         checkFatal();
@@ -334,8 +335,9 @@ export const webCodecsBackend: ExportBackend = {
           renderFrame(renderCtx, project.width, project.height, state, sources);
           if (scaled) outCtx.drawImage(renderCanvas, 0, 0, width, height);
           prof.renderMs += performance.now() - t;
-          lastKey = key;
+          lastKey = lastFallback === 'temporary' ? null : key; // ein Ersatzbild nicht weiterverwenden
         }
+        if (lastFallback) substitutes++;
 
         const { timestamp, duration } = frameTimestamps(n, outFps);
         const vf = new VideoFrame(outCanvas, { timestamp, duration });
@@ -357,6 +359,7 @@ export const webCodecsBackend: ExportBackend = {
 
       console.info('[Export] Frames ohne Neuberechnung:', reused, 'von', outFrames);
       console.info('[Export] Quellpfade:', sources.paths);
+      if (substitutes) warnings.push(`${substitutes} Bild(er) mussten ohne WebGL gerechnet werden: Farbkorrektur, Mischmodi oder Linear-Light weichen darin ab.`);
       if (sources.failed.size) warnings.push(`${sources.failed.size} Video-Clip(s) konnten nicht geladen werden und erscheinen schwarz.`);
       const base = (titleOf(project) || 'export').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
       const elapsedMs = performance.now() - startedAt;

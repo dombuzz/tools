@@ -95,6 +95,7 @@ reg({ id: 'seq.closeGaps', label: 'Alle Lücken schliessen', group: 'Sequenz', r
 reg({ id: 'seq.videoTransition', label: 'Videoüberblendung anwenden', group: 'Sequenz', key: 'Strg+d', run: () => E.applyTransition('video') });
 reg({ id: 'seq.audioTransition', label: 'Audioüberblendung anwenden', group: 'Sequenz', key: 'Strg+Umschalt+d', run: () => E.applyTransition('audio') });
 reg({ id: 'seq.transitions', label: 'Standardüberblendungen auf Auswahl', group: 'Sequenz', key: 'Umschalt+d', run: () => E.applyTransitionsToSelection() });
+reg({ id: 'seq.linearLight', label: 'Linear-Light ein/aus (mit Licht statt mit Farbwerten mischen)', group: 'Sequenz', run: () => A.setLinearLight(P().colorSpace !== 'linear') });
 reg({ id: 'seq.matchFrame', label: 'Match Frame (Bild in der Quelle zeigen)', group: 'Sequenz', key: 'f', run: () => E.matchFrame() });
 reg({ id: 'seq.reverseMatchFrame', label: 'Quellbild in der Sequenz suchen', group: 'Sequenz', key: 'Umschalt+r', run: () => E.reverseMatchFrame() });
 reg({ id: 'seq.addCaptionTrack', label: 'Untertitelspur hinzufügen', group: 'Sequenz', key: 'Strg+Alt+a', run: () => A.addTrack('caption') });

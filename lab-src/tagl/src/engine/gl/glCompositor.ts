@@ -7,12 +7,16 @@
  *   normal:    Hardware-Blending (vormultipliziert: ONE, ONE_MINUS_SRC_ALPHA)
  *   sonst:     Hintergrund (Bounding-Box) per copyTexSubImage2D in `back` kopieren, Shader rechnet die Mischung.
  * Alpha: Texturen werden vormultipliziert hochgeladen; der Shader entpackt für Farbrechnung und packt wieder.
+ *
+ * Linear-Light (`linear`): Jedes hochgeladene Bild wird einmal in Lichtmengen umgerechnet, alles Weitere (Abtasten, Weichzeichnen,
+ * Mischen, Gruppen) rechnet damit, und erst der letzte Schritt aufs Canvas kodiert wieder nach sRGB. Die Puffer sind dann
+ * RGBA16F; ohne `EXT_color_buffer_float` sind es 8 Bit mit sRGB-Kodierung (SRGB8_ALPHA8), in denen die GPU ebenfalls linear
+ * mischt. Gewöhnliche 8 Bit (RGBA8) hätten für die Schatten nur eine Handvoll Stufen.
  */
 import { BackendHealth } from '../backend';
-import { blendIndex } from '../../model/color';
 import { decodeLut } from '../../model/cube';
 import type { LutAsset } from '../../model/types';
-import { FRAG, VERT } from './shaders';
+import { FRAG, FRAG_ENCODE, FRAG_LINEARIZE, linear, VERT, VERT_FULL } from './shaders';
 
 export type Raster2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -41,6 +45,24 @@ export type GlSource =
   | { type: 'raster'; id: string; w: number; h: number; paint: (ctx: Raster2D) => void }
   /** Einstellungsebene: Quelle ist das bisherige Bild (Hintergrund) im aktuellen Ziel */
   | { type: 'backdrop' };
+
+interface Target {
+  fbo: WebGLFramebuffer;
+  tex: WebGLTexture;
+}
+interface Program {
+  p: WebGLProgram;
+  u: Record<string, WebGLUniformLocation | null>;
+}
+const LAYER_UNIFORMS = ['uRes', 'uSrcPx', 'uOpacity', 'uBlend', 'uExposure', 'uContrast', 'uSaturation', 'uTemperature', 'uTint', 'uLutMix', 'uLutSize', 'uBlurPx', 'uSharpen', 'uVignette', 'uFull', 'uForce', 'uSrc', 'uBack', 'uLut'];
+/** Programme; übersetzt wird eines erst, wenn es gebraucht wird */
+const PROGRAMS = {
+  layer: { vert: VERT, frag: FRAG, uniforms: LAYER_UNIFORMS },
+  layerLinear: { vert: VERT, frag: linear(FRAG), uniforms: [...LAYER_UNIFORMS, 'uGrade', 'uExact'] },
+  linearize: { vert: VERT_FULL, frag: FRAG_LINEARIZE, uniforms: ['uSrc'] },
+  encode: { vert: VERT_FULL, frag: FRAG_ENCODE, uniforms: ['uSrc'] },
+};
+type ProgramName = keyof typeof PROGRAMS;
 
 interface TexEntry {
   tex: WebGLTexture;
@@ -71,14 +93,22 @@ export class GlCompositor {
   readonly health = new BackendHealth();
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   private gl: WebGL2RenderingContext | null = null;
-  private prog: WebGLProgram | null = null;
-  private u: Record<string, WebGLUniformLocation | null> = {};
+  private programs = new Map<ProgramName, Program>();
+  /** Uniforms des Ebenen-Programms */
+  private u: Program['u'] = {};
   private vbo: WebGLBuffer | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private back: WebGLTexture | null = null;
-  /** Hauptziel und Gruppenpuffer: Framebuffer mit RGBA8-Textur (Zeile 0 = unten) */
-  private main: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null = null;
-  private groupBuf: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null = null;
+  /** Hauptziel und Gruppenpuffer (Zeile 0 = unten) */
+  private main: Target | null = null;
+  private groupBuf: Target | null = null;
+  /** Ziel, in das gerade gezeichnet wird */
+  private target: Target | null = null;
+  /** Format der Puffer: innere Darstellung und Datentyp */
+  private format: { internal: number; type: number } = { internal: 0, type: 0 };
+  /** Linear-Light: zuletzt hochgeladenes Bild und der Framebuffer, der daraus die Quelltextur rechnet */
+  private raw: WebGLTexture | null = null;
+  private rawFbo: WebGLFramebuffer | null = null;
   private maxTex = 4096;
   private tex = new Map<string, TexEntry>();
   private luts = new Map<LutAsset, WebGLTexture>();
@@ -86,7 +116,7 @@ export class GlCompositor {
   private frameNo = 0;
   private bytes = 0;
 
-  constructor(public W: number, public H: number) {
+  constructor(public W: number, public H: number, private linear = false) {
     this.canvas = mkCanvas(W, H);
     const c = this.canvas as any;
     c.addEventListener?.('webglcontextlost', (e: Event) => {
@@ -98,6 +128,7 @@ export class GlCompositor {
       try {
         this.init();
         this.health.onContextRestored();
+        for (const f of onGlRestored) f();
       } catch {
         this.health.markUnavailable();
       }
@@ -119,24 +150,7 @@ export class GlCompositor {
     if (!gl) throw new Error('WebGL2 nicht verfügbar');
     this.gl = gl;
     this.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const sh = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
-      return s;
-    };
-    const p = gl.createProgram()!;
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG));
-    gl.bindAttribLocation(p, 0, 'aPos');
-    gl.bindAttribLocation(p, 1, 'aUv');
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Programm: ' + gl.getProgramInfoLog(p));
-    this.prog = p;
-    this.u = {};
-    for (const n of ['uRes', 'uSrcPx', 'uOpacity', 'uBlend', 'uExposure', 'uContrast', 'uSaturation', 'uTemperature', 'uTint', 'uLutMix', 'uLutSize', 'uBlurPx', 'uSharpen', 'uVignette', 'uFull', 'uForce', 'uSrc', 'uBack', 'uLut'])
-      this.u[n] = gl.getUniformLocation(p, n);
+    this.program(this.linear ? 'layerLinear' : 'layer');
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.vbo = gl.createBuffer();
@@ -149,11 +163,43 @@ export class GlCompositor {
     this.makeBack();
   }
 
-  private makeTarget(): { fbo: WebGLFramebuffer; tex: WebGLTexture } {
+  /** Programm holen, beim ersten Mal übersetzen */
+  private program(name: ProgramName): Program {
+    const have = this.programs.get(name);
+    if (have) return have;
+    const gl = this.gl!;
+    const { vert, frag, uniforms } = PROGRAMS[name];
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
+      return s;
+    };
+    const p = gl.createProgram()!;
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, vert));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, frag));
+    gl.bindAttribLocation(p, 0, 'aPos');
+    gl.bindAttribLocation(p, 1, 'aUv');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Programm: ' + gl.getProgramInfoLog(p));
+    const made = { p, u: Object.fromEntries(uniforms.map((n) => [n, gl.getUniformLocation(p, n)])) };
+    this.programs.set(name, made);
+    return made;
+  }
+
+  /** Format der Puffer für den jetzigen Farbraum */
+  private pickFormat() {
+    const gl = this.gl!;
+    if (!this.linear) this.format = { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE };
+    else this.format = rendersFloat(gl) ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : { internal: gl.SRGB8_ALPHA8, type: gl.UNSIGNED_BYTE };
+  }
+
+  private makeTarget(): Target {
     const gl = this.gl!;
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.W, this.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, this.format.internal, this.W, this.H, 0, gl.RGBA, this.format.type, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -166,19 +212,20 @@ export class GlCompositor {
     return { fbo, tex };
   }
 
-  private freeTarget(t: { fbo: WebGLFramebuffer; tex: WebGLTexture } | null) {
+  private freeTarget(t: Target | null) {
     if (!t || !this.gl || this.gl.isContextLost()) return;
     this.gl.deleteFramebuffer(t.fbo);
     this.gl.deleteTexture(t.tex);
   }
 
-  /** Hintergrund-Kopie (RGBA) und Framebuffer neu anlegen (Start, Grössenänderung, nach Kontextwiederherstellung). */
+  /** Hintergrund-Kopie (RGBA) und Framebuffer neu anlegen (Start, neue Grösse, neuer Farbraum, nach Kontextwiederherstellung). */
   private makeBack() {
     const gl = this.gl!;
+    this.pickFormat();
     if (this.back) gl.deleteTexture(this.back);
     this.back = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.back);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.W, this.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, this.format.internal, this.W, this.H, 0, gl.RGBA, this.format.type, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -189,12 +236,21 @@ export class GlCompositor {
     this.groupBuf = null; // erst bei Bedarf (Gruppen sind selten)
   }
 
-  resize(W: number, H: number) {
-    if (W === this.W && H === this.H) return;
-    this.W = W;
-    this.H = H;
-    this.canvas.width = W;
-    this.canvas.height = H;
+  /** Grösse und Farbraum der nächsten Bilder */
+  configure(W: number, H: number, linear: boolean) {
+    const sized = W !== this.W || H !== this.H;
+    if (!sized && linear === this.linear) return;
+    if (sized) {
+      this.W = W;
+      this.H = H;
+      this.canvas.width = W;
+      this.canvas.height = H;
+    }
+    if (linear !== this.linear) {
+      this.linear = linear;
+      for (const k of [...this.tex.keys()]) this.drop(k); // Quelltexturen gelten nur für einen Farbraum
+      this.freeRaw();
+    }
     if (this.gl && !this.gl.isContextLost()) this.makeBack();
   }
 
@@ -247,7 +303,9 @@ export class GlCompositor {
       this.tex.set(key, e);
       this.bytes += s.w * s.h * 4;
     }
-    gl.bindTexture(gl.TEXTURE_2D, e.tex);
+    if (this.linear) {
+      gl.bindTexture(gl.TEXTURE_2D, (this.raw ??= gl.createTexture()));
+    } else gl.bindTexture(gl.TEXTURE_2D, e.tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     let src: TexImageSource;
@@ -259,7 +317,8 @@ export class GlCompositor {
       else s.paint(ctx);
       src = this.scratch as TexImageSource;
     }
-    if (fresh) {
+    if (this.linear) this.linearize(e, fresh, src);
+    else if (fresh) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -271,6 +330,50 @@ export class GlCompositor {
     e.mips = false;
     e.used = this.frameNo;
     return e;
+  }
+
+  /**
+   * Linear-Light: `src` nach `raw` hochladen und in die Quelltextur umrechnen. Diese liefert beim Abtasten vormultiplizierte
+   * Lichtmengen, darum stimmen auch Skalierung, Mipmaps, Weichzeichnen und halbtransparente Ränder. Gespeichert wird sRGB-kodiert
+   * (SRGB8_ALPHA8, die GPU rechnet beim Schreiben und Lesen um): 8 Bit wie die Quelle, ohne Verlust und ohne mehr Speicher.
+   */
+  private linearize(e: TexEntry, fresh: boolean, src: TexImageSource) {
+    const gl = this.gl!;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (fresh) {
+      gl.bindTexture(gl.TEXTURE_2D, e.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, e.w, e.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    const { p, u } = this.program('linearize');
+    gl.bindFramebuffer(gl.FRAMEBUFFER, (this.rawFbo ??= gl.createFramebuffer()));
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.tex, 0);
+    gl.viewport(0, 0, e.w, e.h);
+    gl.useProgram(p);
+    gl.uniform1i(u.uSrc, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.raw);
+    gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // zurück zum Bild
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    gl.viewport(0, 0, this.W, this.H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target!.fbo);
+    gl.useProgram(this.program('layerLinear').p);
+  }
+
+  private freeRaw() {
+    if (this.gl && !this.gl.isContextLost()) {
+      this.gl.deleteTexture(this.raw);
+      this.gl.deleteFramebuffer(this.rawFbo);
+    }
+    this.raw = null;
+    this.rawFbo = null;
   }
 
   private lutTexture(a: LutAsset): WebGLTexture {
@@ -335,13 +438,15 @@ export class GlCompositor {
    */
   render(layers: GlLayer[], groups: Record<string, { blend: number; opacity: number }> = {}) {
     const gl = this.gl;
-    if (!gl || gl.isContextLost() || !this.prog || !this.main) throw new Error('WebGL-Kontext nicht verfügbar');
+    if (!gl || gl.isContextLost() || !this.main) throw new Error('WebGL-Kontext nicht verfügbar');
     this.frameNo++;
     const { W, H } = this;
     gl.viewport(0, 0, W, H);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
-    gl.useProgram(this.prog);
+    const layer = this.program(this.linear ? 'layerLinear' : 'layer');
+    this.u = layer.u;
+    gl.useProgram(layer.p);
     gl.bindVertexArray(this.vao);
     gl.uniform2f(this.u.uRes, W, H);
     gl.uniform1i(this.u.uSrc, 0);
@@ -354,7 +459,7 @@ export class GlCompositor {
     };
     chk('Setup');
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.fbo);
+    this.into(this.main);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
@@ -370,25 +475,41 @@ export class GlCompositor {
       let j = i;
       while (j < layers.length && layers[j].group === g) j++;
       if (!this.groupBuf) this.groupBuf = this.makeTarget();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.groupBuf.fbo);
+      this.into(this.groupBuf);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (let k = i; k < j; k++) this.drawLayer(layers[k], chk);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.fbo);
+      this.into(this.main);
       this.drawGroup(this.groupBuf.tex, def, chk);
       i = j;
     }
 
     // Ergebnis in den Canvas-Framebuffer übernehmen (kein Alpha, ohne MSAA → blitFramebuffer ist zulässig)
     gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.main.fbo);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (this.linear) {
+      const { p, u } = this.program('encode');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(p);
+      gl.uniform1i(u.uSrc, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.main.tex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.main.fbo);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
     chk('Blit');
     this.sweep();
     const err = gl.getError();
     if (err !== gl.NO_ERROR && err !== gl.CONTEXT_LOST_WEBGL) throw new Error('WebGL-Fehler 0x' + err.toString(16));
+  }
+
+  /** Ab hier in dieses Ziel zeichnen */
+  private into(t: Target) {
+    this.target = t;
+    this.gl!.bindFramebuffer(this.gl!.FRAMEBUFFER, t.fbo);
   }
 
   private setFx(L: { fx: GlLayer['fx']; opacity: number; blend: number }, lut: LutAsset | null, sx: number, sy: number) {
@@ -412,6 +533,7 @@ export class GlCompositor {
     gl.uniform1f(this.u.uBlurPx, f.blur * 0.05 * this.H);
     gl.uniform1f(this.u.uSharpen, f.sharpen);
     gl.uniform1f(this.u.uVignette, f.vignette);
+    if (this.linear) gl.uniform1i(this.u.uGrade, lutOn || f.exposure || f.contrast || f.saturation || f.temperature || f.tint ? 1 : 0);
   }
 
   /** Hintergrund (aktuelles Ziel) im Bereich [x0,x1)×[y0,y1) (Pixel, y nach unten) in `back` kopieren. */
@@ -516,6 +638,10 @@ export class GlCompositor {
     } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 
     this.setFx(L, L.lut, sx, sy);
+    if (this.linear) {
+      const whole = (v: number) => Math.abs(v - Math.round(v)) < 1e-6;
+      gl.uniform1i(this.u.uExact, Math.abs(sx - e.w) + Math.abs(sy - e.h) < 1e-6 && a % (2 * Math.PI) === 0 && whole(cx - sx / 2) && whole(cy - sy / 2) ? 1 : 0);
+    }
     gl.uniform1i(this.u.uFull, 0);
     gl.uniform1i(this.u.uForce, 0);
     if (L.blend === 0) {
@@ -548,9 +674,10 @@ export class GlCompositor {
       if (this.back) gl.deleteTexture(this.back);
       this.freeTarget(this.main);
       this.freeTarget(this.groupBuf);
+      this.freeRaw();
       if (this.vbo) gl.deleteBuffer(this.vbo);
       if (this.vao) gl.deleteVertexArray(this.vao);
-      if (this.prog) gl.deleteProgram(this.prog);
+      for (const { p } of this.programs.values()) gl.deleteProgram(p);
     }
     this.tex.clear();
     this.luts.clear();
@@ -558,17 +685,22 @@ export class GlCompositor {
     this.back = null;
     this.main = null;
     this.groupBuf = null;
+    this.raw = null;
+    this.rawFbo = null;
+    this.programs.clear();
   }
 
   textureCount() {
     return this.tex.size;
+  }
+  bufferFormat(): 'RGBA8' | 'RGBA16F' | 'SRGB8_ALPHA8' | null {
+    return this.gl && (['RGBA8', 'RGBA16F', 'SRGB8_ALPHA8'] as const).find((k) => this.gl![k] === this.format.internal) || null;
   }
 
   dispose() {
     this.releaseResources(true);
     this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
     this.gl = null;
-    this.prog = null;
     this.scratch = null;
     this.health.markUnavailable();
   }
@@ -576,10 +708,13 @@ export class GlCompositor {
 
 /* ---------------------------------------------------------------- Registry (je Grösse + Verwendungszweck) */
 
+/** Wird gerufen, wenn der Browser einen verlorenen Kontext zurückgegeben hat: Das gezeigte Bild kann noch das von Canvas 2D sein */
+export const onGlRestored = new Set<() => void>();
+
 const registry = new Map<string, GlCompositor>();
 const MAX_CONTEXTS = 3;
 
-export function getGlCompositor(W: number, H: number, scope = 'preview'): GlCompositor {
+export function getGlCompositor(W: number, H: number, scope = 'preview', linear = false): GlCompositor {
   const key = scope;
   let c = registry.get(key);
   if (c && !c.health.usable && c.health.available === false) {
@@ -592,9 +727,9 @@ export function getGlCompositor(W: number, H: number, scope = 'preview'): GlComp
       v.dispose();
       registry.delete(k);
     }
-    c = new GlCompositor(W, H);
+    c = new GlCompositor(W, H, linear);
     registry.set(key, c);
-  } else c.resize(W, H);
+  } else c.configure(W, H, linear);
   return c;
 }
 
@@ -603,17 +738,32 @@ export function releaseGlCompositor(scope: string) {
   registry.delete(scope);
 }
 
-let probe: boolean | null = null;
-/** Einmalige, gecachte Prüfung, ob WebGL2 verfügbar ist (für Hinweise im Inspector). */
-export function detectWebGL2(): boolean {
-  if (probe !== null) return probe;
+/** Lässt sich in 16-Bit-Gleitkomma zeichnen und mischen? Die Erweiterung allein genügt nicht jedem Treiber, darum die Probe. */
+export function rendersFloat(gl: WebGL2RenderingContext): boolean {
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
+  const tex = gl.createTexture();
+  const fbo = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fbo);
+  gl.deleteTexture(tex);
+  return ok;
+}
+
+let probe: { webgl2: boolean; float: boolean } | null = null;
+/** Einmalige, gecachte Prüfung, was dieses Gerät kann (für Hinweise im Inspector): WebGL2, und darin Gleitkomma-Ziele. */
+export function detectGl(): { webgl2: boolean; float: boolean } {
+  if (probe) return probe;
   try {
-    const c = mkCanvas(1, 1) as any;
-    const gl = c.getContext('webgl2') as WebGL2RenderingContext | null;
-    probe = !!gl;
+    const gl = (mkCanvas(1, 1) as any).getContext('webgl2') as WebGL2RenderingContext | null;
+    probe = { webgl2: !!gl, float: !!gl && rendersFloat(gl) };
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
-    probe = false;
+    probe = { webgl2: false, float: false };
   }
   return probe;
 }
@@ -629,5 +779,5 @@ export function debugLoseContext(scope = 'preview', restoreAfterMs?: number): bo
 }
 export const debugGlStats = (scope = 'preview') => {
   const c = registry.get(scope);
-  return c ? { usable: c.usable, textures: c.textureCount(), failures: c.health.failures, lost: c.health.lost, disabled: c.health.disabled } : null;
+  return c ? { usable: c.usable, buffers: c.bufferFormat(), textures: c.textureCount(), failures: c.health.failures, lost: c.health.lost, disabled: c.health.disabled } : null;
 };

@@ -468,6 +468,14 @@ export function setProjectSettings(patch: Partial<Pick<Project, 'name' | 'width'
   commit('Projekteinstellungen', (d) => void Object.assign(d, patch), 'settings');
 }
 
+/** Mit Licht oder mit kodierten Werten mischen; gilt für die offene Sequenz */
+export function setLinearLight(on: boolean) {
+  commit('Linear-Light', (d) => {
+    if (on) d.colorSpace = 'linear';
+    else delete d.colorSpace;
+  });
+}
+
 export function newProject() {
   if (useProject.getState().dirty && !window.confirm('Ungespeicherte Änderungen verwerfen und neues Projekt anlegen?')) return;
   engine.pause();

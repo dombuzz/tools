@@ -11,7 +11,7 @@ import { createProject } from './defaults';
 import { newId } from './ids';
 import type { Clip, Project, Sequence, SequenceContent } from './types';
 
-const CONTENT: Record<keyof SequenceContent, true> = { width: true, height: true, fps: true, tracks: true, clips: true, master: true, buses: true, ducking: true, groups: true, markers: true, inPoint: true, outPoint: true };
+const CONTENT: Record<keyof SequenceContent, true> = { width: true, height: true, fps: true, colorSpace: true, tracks: true, clips: true, master: true, buses: true, ducking: true, groups: true, markers: true, inPoint: true, outPoint: true };
 const KEYS = Object.keys(CONTENT) as (keyof SequenceContent)[];
 
 /** Inhalt der offenen Sequenz herauslösen */
@@ -100,8 +100,8 @@ function insert(p: Project, name: string, content: SequenceContent): string {
 /** Leere Sequenz im Format der offenen */
 export function addSequence(p: Project, name?: string): string {
   ensureSequences(p);
-  const { width, height, fps } = p;
-  return insert(p, name?.trim() || free(p, (n) => `Sequenz ${n}`), contentOf(createProject({ width, height, fps })));
+  const { width, height, fps, colorSpace } = p;
+  return insert(p, name?.trim() || free(p, (n) => `Sequenz ${n}`), contentOf({ ...createProject({ width, height, fps }), colorSpace }));
 }
 /** Kopie einer Sequenz. Alles darin bekommt eigene Kennungen, damit sich Original und Kopie nirgends in die Quere kommen. */
 export function duplicateSequence(p: Project, id: string): string | null {

@@ -3,7 +3,7 @@ import { audioPlayer } from '../engine/audioPlayer';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
 import { BLEND_MODES, FX_RANGES, fxIsNeutral, normalizeBlend, resolveFx } from '../model/color';
-import { detectWebGL2 } from '../engine/gl/glCompositor';
+import { detectGl } from '../engine/gl/glCompositor';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
 import { useTransport } from '../store/transportStore';
@@ -12,7 +12,7 @@ import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
 import { defaultTransitionFrames, maxTransitionFrames, neighbors } from '../model/transitions';
-import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
@@ -198,7 +198,7 @@ function ColorFxSection({ clip }: { clip: Clip }) {
   if (clip.kind === 'audio') return null;
   const fx = resolveFx(clip.fx);
   const blend = normalizeBlend(clip.blend);
-  const gl = detectWebGL2();
+  const gl = detectGl().webgl2;
   const lutList = Object.values(luts ?? {});
   const active = !fxIsNeutral(fx, !!(fx.lutId && luts?.[fx.lutId])) || blend !== 'normal';
   const onFile = async (f: File | undefined) => {
@@ -237,8 +237,22 @@ function ColorFxSection({ clip }: { clip: Clip }) {
       {err && <p className="hint warn">{err}</p>}
       {!gl && clip.kind === 'adjustment' && <p className="hint warn">Einstellungsebenen sind nur mit WebGL2 voll wirksam. Hier gilt nur eine Näherung (Belichtung, Kontrast, Sättigung, Weichzeichnen, Mischmodus).</p>}
       {!gl && <p className="hint warn">WebGL2 nicht verfügbar: Canvas-2D-Näherung. Mischmodi, Belichtung, Kontrast, Sättigung und Weichzeichnen wirken, LUT/Temperatur/Tönung/Vignette/Schärfen nicht.</p>}
-      <p className="hint">Rechnung im sRGB-kodierten Raum (kein Linear-Light). Gilt in Vorschau und Export.</p>
+      <LinearLight />
     </Section>
+  );
+}
+
+/** Farbraum der ganzen Sequenz, mit Hinweis, was dieses Gerät kann */
+function LinearLight() {
+  const on = useProject((s) => s.project.colorSpace === 'linear');
+  const { webgl2, float } = on ? detectGl() : { webgl2: true, float: true }; // die Prüfung öffnet einen WebGL-Kontext, darum erst bei Bedarf
+  return (
+    <>
+      <CheckRow label="Linear-Light" checked={on} onChange={setLinearLight} />
+      <p className="hint">Gilt für die ganze Sequenz: Deckkraft, Überblendungen, Mischmodi, Belichtung und Vignette rechnen mit Licht statt mit kodierten Farbwerten.</p>
+      {!webgl2 && <p className="hint warn">Dieses Gerät hat kein WebGL2. Linear-Light wirkt hier nicht, weder in der Vorschau noch im Export.</p>}
+      {webgl2 && !float && <p className="hint warn">Dieses Gerät kann dabei nur mit 8 Bit statt mit Gleitkomma rechnen. Feine Verläufe können Stufen zeigen.</p>}
+    </>
   );
 }
 
@@ -366,6 +380,7 @@ export function Inspector() {
     body = (
       <>
         <p className="empty">Clip auswählen, um Eigenschaften zu bearbeiten.<br />Doppelklick auf ein Medium in der Media-Bin öffnet es im Quellmonitor.</p>
+        <Section title="Sequenz"><LinearLight /></Section>
         <GroupsSection />
       </>
     );

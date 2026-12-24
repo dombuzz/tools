@@ -61,6 +61,7 @@ function normalizeContent(p: Project) {
   p.width ||= 1920;
   p.height ||= 1080;
   p.fps ||= 25;
+  if (p.colorSpace !== 'linear') delete p.colorSpace;
   for (const t of p.tracks) {
     t.muted ??= false;
     t.locked ??= false;

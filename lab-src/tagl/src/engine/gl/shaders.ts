@@ -1,7 +1,14 @@
 /**
  * GLSL ES 3.00. Ein Programm für alle Ebenen: Quelle (vormultipliziert) → Effekte → Mischung mit dem Hintergrund.
  * Formeln identisch zu model/color.ts (gradePixel / vignetteFactor / compositePixel).
+ *
+ * Linear-Light ist eine zweite Übersetzung desselben Shaders mit `LINEAR` (siehe `linear`). Ohne `LINEAR` bleibt der
+ * Shader der bisherige, Projekte in sRGB sehen deshalb auf jedem Gerät gleich aus wie vorher.
  */
+const CURVE = `
+vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;
+
 export const VERT = `#version 300 es
 in vec2 aPos;   // Pixelkoordinaten im Projektbild (y nach unten)
 in vec2 aUv;
@@ -35,8 +42,17 @@ vec4 fetchSrc(vec2 uv) { return texture(uSrc, uFull == 1 ? vec2(uv.x, 1.0 - uv.y
 
 vec3 unpremul(vec4 c) { return c.a > 0.0 ? c.rgb / c.a : vec3(0.0); }
 
+#ifdef LINEAR
+uniform int uGrade;  // 0 = keine Farbkorrektur, der Umweg über die Kurve entfällt
+uniform int uExact;  // 1 = Quelle liegt Punkt auf Punkt
+${CURVE}
+#endif
+
 vec3 grade(vec3 c) {
   c *= exp2(uExposure);
+#ifdef LINEAR
+  c = toSrgb(c);  // ab hier sind kodierte Werte gemeint (Weissabgleich, Kontrast, Sättigung, LUT)
+#endif
   c.r *= 1.0 + 0.25 * uTemperature + 0.075 * uTint;
   c.b *= 1.0 - 0.25 * uTemperature + 0.075 * uTint;
   c.g *= 1.0 - 0.15 * uTint;
@@ -48,6 +64,9 @@ vec3 grade(vec3 c) {
     vec3 uvw = (c * (uLutSize - 1.0) + 0.5) / uLutSize;
     c = mix(c, texture(uLut, uvw).rgb, uLutMix);
   }
+#ifdef LINEAR
+  c = toLinear(c);
+#endif
   return c;
 }
 
@@ -67,7 +86,14 @@ void main() {
   float edge = min(min(px.x, uSrcPx.x - px.x), min(px.y, uSrcPx.y - px.y));
   float cover = uFull == 1 ? 1.0 : clamp(edge + 0.5, 0.0, 1.0);
   if (cover <= 0.0) discard;
+#ifdef LINEAR
+  // Punkt auf Punkt wird direkt gelesen: Beim Filtern bliebe vom hellen Nachbarn ein Hauch Licht übrig, im Schatten sieht man ihn
+  vec4 s = uFull == 1 ? texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0)
+    : uExact == 1 ? texelFetch(uSrc, clamp(ivec2(floor(px)), ivec2(0), textureSize(uSrc, 0) - 1), 0)
+    : fetchSrc(vUv);
+#else
   vec4 s = fetchSrc(vUv);
+#endif
   if (uBlurPx > 0.01) {
     // Vogel-Scheibe, 24 Taps, Radius in Ausgabe-Pixeln
     vec4 acc = s;
@@ -88,6 +114,9 @@ void main() {
   }
   float a = s.a;
   vec3 cs = unpremul(s);
+#ifdef LINEAR
+  if (uGrade == 1)
+#endif
   cs = grade(cs);
   if (uVignette > 0.0) {
     float d = length((vUv - 0.5) * 2.0) / 1.41421356;
@@ -99,7 +128,11 @@ void main() {
     outColor = vec4(cs * a, a);   // Hardware-Blending (ONE, ONE_MINUS_SRC_ALPHA)
     return;
   }
+#ifdef LINEAR
+  vec4 b = texelFetch(uBack, ivec2(gl_FragCoord.xy), 0);
+#else
   vec4 b = texture(uBack, gl_FragCoord.xy / uRes);
+#endif
   float ba = b.a;
   vec3 cb = unpremul(b);
   float ao = a + ba - a * ba;
@@ -107,4 +140,34 @@ void main() {
   // vormultipliziertes Ergebnis: (1-ba)·a·cs + a·ba·B + (1-a)·ba·cb
   vec3 pm = (1.0 - ba) * a * cs + a * ba * B + (1.0 - a) * ba * cb;
   outColor = vec4(pm, ao);
+}`;
+
+/** Linear-Light-Fassung von FRAG */
+export const linear = (src: string) => src.replace('#version 300 es', '#version 300 es\n#define LINEAR');
+
+/** Dreieck über das ganze Ziel, ohne Vertexdaten; das Ergebnis liest seine Stelle aus gl_FragCoord */
+export const VERT_FULL = `#version 300 es
+void main() {
+  gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/** Hochgeladenes Bild (sRGB-kodiert, vormultipliziert) → Lichtmenge, vormultipliziert */
+export const FRAG_LINEARIZE = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+out vec4 outColor;
+${CURVE}
+void main() {
+  vec4 s = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0);
+  outColor = vec4(s.a > 0.0 ? toLinear(s.rgb / s.a) * s.a : vec3(0.0), s.a);
+}`;
+
+/** Fertiges Bild (Lichtmenge) → Canvas (sRGB) */
+export const FRAG_ENCODE = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+out vec4 outColor;
+${CURVE}
+void main() {
+  outColor = vec4(toSrgb(clamp(texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0).rgb, 0.0, 1.0)), 1.0);
 }`;

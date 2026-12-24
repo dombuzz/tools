@@ -2,7 +2,8 @@
  * Backend-Wahl des Compositors (rein, ohne DOM → testbar).
  *
  *  - 'auto' (Standard): WebGL nur, wenn eine sichtbare Ebene es braucht (Mischmodus ≠ normal oder wirksame
- *    Farbe/Effekte). Ein Projekt ohne diese Funktionen läuft unverändert über Canvas 2D.
+ *    Farbe/Effekte). Ein Projekt ohne diese Funktionen läuft unverändert über Canvas 2D. Mit Linear-Light laufen alle
+ *    Bilder über WebGL: Schon ein weicher Textrand mischt dort anders, das Bild würde sonst beim Wechsel springen.
  *  - 'gl'  : immer WebGL, solange verfügbar (Tests/Diagnose)
  *  - '2d'  : nie WebGL
  * Scheitert WebGL (nicht verfügbar, Kontextverlust, Fehler beim Zeichnen), wird still auf Canvas 2D
@@ -29,7 +30,7 @@ export function layerNeedsGl(L: FrameState['visual'][number], luts: FrameState['
 export function stateNeedsGl(state: FrameState): boolean {
   return state.visual.some((L) => {
     if (L.transform.opacity <= 0.001) return false;
-    if (layerNeedsGl(L, state.luts)) return true;
+    if (state.linear || layerNeedsGl(L, state.luts)) return true;
     const g = L.group ? state.groups?.[L.group] : undefined;
     return !!g && (g.blend !== 'normal' || g.opacity < 1);
   });
@@ -46,6 +47,10 @@ export class BackendHealth {
 
   get usable(): boolean {
     return this.available !== false && !this.lost && !this.disabled;
+  }
+  /** Fällt WebGL jetzt aus, ist es vermutlich nur vorübergehend */
+  get recoverable(): boolean {
+    return this.available !== false && !this.disabled;
   }
   markUnavailable() { this.available = false; }
   markAvailable() { this.available = true; }

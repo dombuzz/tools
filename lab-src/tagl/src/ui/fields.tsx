@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useProject } from '../store/projectStore';
 import { Icon } from './Icon';
 
@@ -175,10 +175,11 @@ export function ColorRow({ label, value, onChange, reset }: { label: string; val
 
 export function CheckRow({ label, checked, onChange, reset }: { label: string; checked: boolean; onChange: (v: boolean) => void; reset?: boolean | OwnReset }) {
   const r = resetOf(reset, onChange, (std) => checked !== std);
+  const id = useId();
   return (
     <div className={rowClass('field-row', reset)}>
-      <label>{label}</label>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {r && <ResetBtn {...r} />}
     </div>
   );

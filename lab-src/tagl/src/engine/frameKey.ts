@@ -6,7 +6,7 @@
  * etwa 0,3–2 KB gross, der Cache hält höchstens einige hundert Einträge.
  *
  * Er enthält alles, was die Pixel bestimmt: Ebenen (Art, Medium, Quellzeit, Transform, Mischmodus, Effekte, Text,
- * Gruppe), Gruppeneinstellungen, die Ausgabegrösse und – falls angegeben – eine Medienversion (z. B. nach Relink).
+ * Gruppe), Gruppeneinstellungen, den Farbraum, die Ausgabegrösse und – falls angegeben – eine Medienversion (z. B. nach Relink).
  * Er enthält NICHT: Audio, Clip-IDs, den Frame-Index, die Lokalzeit (`localFrame`, nur Anzeige).
  */
 import type { FrameState, VisualLayer } from './evaluate';
@@ -22,7 +22,7 @@ function layerKey(L: VisualLayer): Ex {
 }
 
 export function frameKey(state: FrameState, width: number, height: number, mediaVersion = 0): string {
-  return JSON.stringify([width, height, mediaVersion, state.visual.map(layerKey), state.groups ?? null]);
+  return JSON.stringify([width, height, mediaVersion, state.visual.map(layerKey), state.groups ?? null, !!state.linear]);
 }
 
 /** Frames, die sich nicht von selbst ändern dürfen (z. B. weil Medien noch laden), werden nicht gecacht. */
