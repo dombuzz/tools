@@ -2,6 +2,7 @@
  * Anwendungslogik zwischen UI und Modell: übersetzt Benutzerabsichten in commit()-Aufrufe.
  * Hier liegt kein UI-Code und keine Zeichenlogik.
  */
+import { TRANSITION_NAMES, isOverlap } from '../model/transitions';
 import type { Asset, AnimProp, BusFx, BusId, Clip, KeyProp, Keyframe, LowerThirdTemplateId, Project, Track, TrackCompressor, TrackEq, TrackKind, Transform, Transition } from '../model/types';
 import * as ops from '../model/ops';
 import { allClips, sequencesOf, titleOf } from '../model/tabs';
@@ -363,7 +364,7 @@ export function selectEdge(id: string, side: 'l' | 'r', type: TrimType) {
 export function setClipTransition(id: string, side: 'in' | 'out', t: Transition | null, coalesce?: string) {
   let ok = true;
   commit(t ? 'Übergang' : 'Übergang entfernen', (d) => void (ok = ops.setTransition(d, id, side, t)), coalesce);
-  if (!ok) toast(t?.kind === 'dissolve' ? 'Cross-Dissolve braucht einen direkt angrenzenden Clip auf derselben Spur' : 'Übergang nicht möglich (Spur gesperrt?)', 'error');
+  if (!ok) toast(t && isOverlap(t.kind) ? `«${TRANSITION_NAMES[t.kind]}» braucht einen direkt angrenzenden Clip auf derselben Spur` : 'Übergang nicht möglich (Spur gesperrt?)', 'error');
   return ok;
 }
 

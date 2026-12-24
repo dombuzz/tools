@@ -7,6 +7,7 @@ import {
 import { rollEdit, slideClip, slipClip } from '../trimEdits';
 import { clipSpeed } from '../clipTime';
 import { parseProject, serializeProject } from '../serialize';
+import { TRANSITION_KINDS, headFrames, isGpu, isOverlap, isPaired, maxTransitionFrames, neighbors, pruneTransitions, tailFrames } from '../transitions';
 import type { Asset, Clip, MediaClip, Project } from '../types';
 
 /** Kleiner deterministischer Zufallsgenerator (mulberry32) */
@@ -40,6 +41,31 @@ function check(p: Project, step: string) {
   }
 }
 
+/** Übergänge nach `pruneTransitions` (läuft nach jedem Schritt des Nutzers): beidseitig gleich, nicht zu lang, und die Auswertung passt dazu */
+function checkTransitions(p: Project, step: string) {
+  for (const c of Object.values(p.clips)) {
+    const { prev, next } = neighbors(p, c);
+    for (const [t, nb, other] of [[c.transitionIn, prev, prev?.transitionOut], [c.transitionOut, next, next?.transitionIn]] as const) {
+      if (!t) continue;
+      const where = `${step}: ${t.kind} an ${c.id}`;
+      expect(t.duration >= 1 && t.duration <= maxTransitionFrames(c, t.kind, nb), `${where} Dauer ${t.duration}`).toBe(true);
+      if (isOverlap(t.kind)) expect(nb, `${where} ohne Nachbarn`).toBeDefined();
+      if (isPaired(t.kind) && nb) expect(other, `${where} nur auf einer Seite`).toEqual(t);
+    }
+    const t = c.transitionIn;
+    if (!t || !isOverlap(t.kind)) continue;
+    for (const f of [c.start - headFrames(t.duration), c.start, c.start + tailFrames(t.duration) - 1]) {
+      const layers = evaluateFrame(p, f).visual;
+      const [from, to] = [prev, c].map((x) => layers.find((L) => L.clipId === x!.id));
+      expect(from && to, `${step}: Frame ${f}, eine Seite fehlt`).toBeTruthy();
+      if (!isGpu(t.kind)) continue;
+      expect(to!.transition?.kind).toBe(t.kind);
+      expect(to!.transition!.t > 0 && to!.transition!.t < 1, `${step}: Fortschritt ${to!.transition!.t}`).toBe(true);
+      expect([from!.run, to!.run]).toEqual([to!.run ?? -1, from!.run ?? -1]);
+    }
+  }
+}
+
 function run(seed: number, steps: number) {
   const rand = rng(seed);
   const pick = <T,>(a: T[]): T => a[Math.floor(rand() * a.length)];
@@ -64,7 +90,7 @@ function run(seed: number, steps: number) {
         case 4: if (c) { what = `delete ${c.id}`; deleteClips(p, [c.id], rand() < 0.5); } break;
         case 5: if (c && (c.kind === 'video' || c.kind === 'audio')) { const s = pick([0.25, 0.5, 1, 2, 3, 4]); what = `speed ${c.id} ${s}`; setClipSpeed(p, c.id, s); } break;
         case 6: if (c && (c.kind === 'video' || c.kind === 'audio')) { what = `reverse ${c.id}`; setClipReverse(p, c.id, rand() < 0.5); } break;
-        case 7: if (c) { what = `transition ${c.id}`; setTransition(p, c.id, rand() < 0.5 ? 'in' : 'out', { kind: pick(['fade', 'dissolve', 'dipToBlack'] as const), duration: ri(1, 40) }); } break;
+        case 7: if (c) { what = `transition ${c.id}`; setTransition(p, c.id, rand() < 0.5 ? 'in' : 'out', { kind: pick(TRANSITION_KINDS), duration: ri(1, 40) }); } break;
         case 8: if (c) { what = `crossfade ${c.id}`; applyCrossfade(p, c.id); } break;
         case 9: if (c) { what = `dup ${c.id}`; duplicateClips(p, [c.id]); } break;
         case 10: if (c) { const l = clipsOnTrack(p, c.trackId); const k = l.findIndex((x) => x.id === c.id); if (k >= 0 && k < l.length - 1) { const d = ri(-30, 30); what = `roll ${l[k].id}|${l[k + 1].id} ${d}`; rollEdit(p, l[k].id, l[k + 1].id, d); } } break;
@@ -76,6 +102,8 @@ function run(seed: number, steps: number) {
     log.push(what);
     try {
       check(p, `seed ${seed} Schritt ${i} (${what})`);
+      pruneTransitions(p);
+      checkTransitions(p, `seed ${seed} Schritt ${i} (${what})`);
       if (i % 7 === 0) evaluateFrame(p, ri(0, 700));
     } catch (e) {
       throw new Error(`${(e as Error).message}\nLetzte Schritte:\n${log.slice(-6).join('\n')}`);

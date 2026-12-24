@@ -10,8 +10,8 @@ import { evalKeyframes } from '../model/keyframes';
 import { audioStartFrame, clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
 import { clipEnd } from '../model/ops';
 import {
-  buildAdjacency, effectiveDissolve, equalPowerIn, equalPowerOut, headFrames, nextOf, prevOf, tailFrames,
-  type AdjacencyIndex,
+  buildAdjacency, equalPowerIn, equalPowerOut, headFrames, isGpu, isOverlap, nextOf, overlapFrames, prevOf, tailFrames,
+  type AdjacencyIndex, type GpuTransition,
 } from '../model/transitions';
 
 export interface VisualLayer {
@@ -38,6 +38,17 @@ export interface VisualLayer {
   group?: string;
   /** Farbkorrektur & Effekte (geklemmt, vollständig) */
   fx: ResolvedFx;
+  /**
+   * GPU-Übergang zu dieser (kommenden) Ebene, `t` = Fortschritt 0…1. Die abgehende Seite sind die Ebenen davor mit derselben Nummer `run`.
+   * Die Deckkraft enthält `t` nicht: Canvas 2D multipliziert es dazu, das ist dann die gewöhnliche Überblendung.
+   */
+  transition?: { kind: GpuTransition; t: number };
+  run?: number;
+  /**
+   * Der Clip hat an einem Ende einen GPU-Übergang. Er läuft dann ganz über WebGL: Verkleinerte Bilder sind dort etwas weicher als in
+   * Canvas 2D, dieser Wechsel soll nicht mitten in eine Einstellung fallen.
+   */
+  gpu?: boolean;
 }
 
 export interface AudioSource {
@@ -101,19 +112,19 @@ export function dissolveProgress(cut: number, d: number, frame: number): number 
 }
 
 /**
- * Eigenfaktoren eines Clips aus seinen Rand-Übergängen (fade / dipToBlack). Dissolve wirkt NICHT hier,
+ * Eigenfaktoren eines Clips aus seinen Rand-Übergängen (fade / dipToBlack). Dissolve und GPU-Übergänge wirken NICHT hier,
  * sondern über Partner-Ebenen. Rückgabe: Faktor für Bild und Ton (identisch geführt: Video dimmt, Ton fährt mit).
  */
 function edgeFactor(c: Clip, local: number, idx: AdjacencyIndex): number {
   let f = 1;
   const tin = c.transitionIn;
-  if (tin && tin.kind !== 'dissolve') {
+  if (tin && !isOverlap(tin.kind)) {
     // Gepaarter dip: B blendet nur im Anteil nach dem Schnitt ein; ohne Nachbar über die volle Dauer
     const d = prevOf(idx, c) && tin.kind === 'dipToBlack' ? tailFrames(tin.duration) : tin.duration;
     f *= clamp01((local + 1) / d);
   }
   const tout = c.transitionOut;
-  if (tout && tout.kind !== 'dissolve') {
+  if (tout && !isOverlap(tout.kind)) {
     const d = nextOf(idx, c) && tout.kind === 'dipToBlack' ? headFrames(tout.duration) : tout.duration;
     if (d > 0) f *= clamp01((c.duration - local) / d);
   }
@@ -164,9 +175,9 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
 
   /**
    * Eine Clip-Instanz auswerten. `local` darf ausserhalb [0, duration) liegen (Überblend-Partner);
-   * `mix` = Überblend-Gewichte für Bild (alpha) und Ton (gain).
+   * `progress` = Fortschritt, wenn der Clip gerade in einem Übergang dazukommt (Bild), `audioMix` = Überblend-Gewicht des Tons.
    */
-  const emit = (c: Clip, t: (typeof p.tracks)[number], local: number, alpha: number, audioMix: number, ghost: boolean) => {
+  const emit = (c: Clip, t: (typeof p.tracks)[number], local: number, progress: number | null, audioMix: number, ghost: boolean) => {
     if (c.disabled) return; // deaktivierter Überblend-Partner
     const inside = local >= 0 && local < c.duration;
     const fade = inside ? fadeFactor(local, c.duration, c.fadeIn, c.fadeOut) * edgeFactor(c, local, idx) : 1;
@@ -174,7 +185,9 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
     if (t.kind !== 'audio' && !t.muted && c.kind !== 'audio') {
       const lf = Math.max(0, Math.min(local, c.duration - 1)); // Keyframes/Animation am Rand halten
       const tf = resolveTransform(c, lf);
-      tf.opacity = Math.max(0, Math.min(1, tf.opacity)) * fade * alpha;
+      const kind = c.transitionIn?.kind;
+      const transition = progress !== null && isGpu(kind) ? { kind, t: progress } : undefined;
+      tf.opacity = Math.max(0, Math.min(1, tf.opacity)) * fade * (transition ? 1 : progress ?? 1);
       let pin = 1;
       let pout = 0;
       if (c.kind === 'lowerThird') {
@@ -217,6 +230,8 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         blend: normalizeBlend(c.blend),
         group: grp ? t.groupId : undefined,
         fx: resolveFx(c.fx),
+        transition,
+        gpu: isGpu(kind) || isGpu(c.transitionOut?.kind) || undefined,
       });
     }
 
@@ -240,27 +255,41 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
     }
   };
 
+  let runs = 0;
   for (let i = p.tracks.length - 1; i >= 0; i--) {
     const t = p.tracks[i];
     const c = active.get(t.id);
     if (!c) continue;
     const local = frame - c.start;
+    const from = visual.length;
 
-    // Eingehender Cross-Dissolve (c = B): Partner A läuft hinter dem Schnitt weiter
+    // Eingehende Überblendung oder GPU-Übergang (c = B): Partner A läuft hinter dem Schnitt weiter
     const prev = prevOf(idx, c);
-    const dIn = effectiveDissolve(c, prev);
+    const dIn = overlapFrames(c, prev);
     const inWin = dIn > 0 && frame < c.start + tailFrames(dIn);
     const pIn = inWin ? dissolveProgress(c.start, dIn, frame) : 1;
-    if (inWin && prev) emit(prev, t, frame - prev.start, 1, equalPowerOut(pIn), true);
+    if (inWin && prev) emit(prev, t, frame - prev.start, null, equalPowerOut(pIn), true);
 
-    // Ausgehender Cross-Dissolve (c = A): Partner B beginnt vor dem Schnitt
+    // Ausgehend (c = A): Partner B beginnt vor dem Schnitt
     const next = nextOf(idx, c);
-    const dOut = effectiveDissolve(next ?? c, c);
+    const dOut = overlapFrames(next ?? c, c);
     const outWin = !!next && dOut > 0 && frame >= clipEnd(c) - headFrames(dOut);
     const pOut = outWin ? dissolveProgress(clipEnd(c), dOut, frame) : 0;
 
-    emit(c, t, local, inWin ? pIn : 1, inWin ? equalPowerIn(pIn) : outWin ? equalPowerOut(pOut) : 1, false);
+    emit(c, t, local, inWin ? pIn : null, inWin ? equalPowerIn(pIn) : outWin ? equalPowerOut(pOut) : 1, false);
     if (outWin && next) emit(next, t, frame - next.start, pOut, equalPowerIn(pOut), true);
+
+    const mine = visual.slice(from);
+    if (mine.some((L) => L.transition)) {
+      // Aus beiden Seiten wird ein Bild, das als Ganzes auf dem Rest liegt. Das geht nur mit eigenen Pixeln und einem gemeinsamen Mischmodus
+      if (mine.every((L) => L.kind !== 'adjustment' && L.blend === mine[0].blend)) {
+        for (const L of mine) L.run = runs;
+        runs++;
+      } else for (const L of mine) if (L.transition) {
+        L.transform.opacity *= L.transition.t;
+        L.transition = undefined;
+      }
+    }
   }
   return { frame, visual, audio, luts: p.luts, linear: p.colorSpace === 'linear' || undefined, groups: Object.keys(groups).length ? groups : undefined };
 }

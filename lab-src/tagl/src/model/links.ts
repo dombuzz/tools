@@ -4,6 +4,7 @@
  */
 import { newId } from './ids';
 import { addTrack, clipEnd, isFree, moveTrack } from './ops';
+import { audioKind } from './transitions';
 import type { Asset, Clip, Project } from './types';
 
 /** Hat das Medium (vermutlich) Ton? Unbekannt (ältere Projekte) gilt als ja. */
@@ -134,9 +135,7 @@ export function detachEmbeddedAudio(p: Project, ids?: readonly string[]): number
       a.keyframes = gainKf ? { gain: JSON.parse(JSON.stringify(gainKf)) } : {};
       delete a.blend;
       delete a.fx;
-      // «Über Schwarz» gibt es im Ton nicht – dort wird daraus eine Überblendung
-      if (a.transitionIn?.kind === 'dipToBlack') a.transitionIn.kind = 'dissolve';
-      if (a.transitionOut?.kind === 'dipToBlack') a.transitionOut.kind = 'dissolve';
+      for (const t of [a.transitionIn, a.transitionOut]) if (t) t.kind = audioKind(t.kind);
       const link = c.link ?? newId('link');
       a.link = link;
       c.link = link;

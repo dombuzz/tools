@@ -84,6 +84,10 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .asset.offline { opacity: 0.6; cursor: default; }
 .asset .thumb { width: 64px; height: 38px; flex: none; background: #0b0d12 center/cover no-repeat; border-radius: 4px; display: grid; place-items: center; color: var(--dim); }
 .asset .thumb.gen-thumb { background: linear-gradient(135deg, #2a2f40, #1b1f29); }
+.tr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
+.tr-tiles + p { color: var(--dim); font-size: 11px; margin: 6px 2px 0; }
+.tr-tile { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); cursor: grab; font-size: 10.5px; line-height: 1.2; color: var(--dim); text-align: center; }
+.tr-tile:hover { border-color: var(--line-2); color: var(--text); }
 .asset .info { flex: 1; min-width: 0; }
 .asset .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .asset .sub { color: var(--dim); font-size: 11px; display: flex; gap: 4px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

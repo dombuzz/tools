@@ -10,6 +10,7 @@ import { applyTransition } from '../store/editing';
 import { Panel } from './Panel';
 import { dnd, DND_MIME, type DragPayload } from '../store/dnd';
 import { LOWER_THIRD_PRESETS } from '../model/defaults';
+import { CUT_TRANSITIONS, TRANSITION_LABELS, TRANSITION_NAMES, type CutTransition } from '../model/transitions';
 import type { Asset, LowerThirdTemplateId } from '../model/types';
 import { framesToTimecode } from '../model/timecode';
 import { Icon, type IconName } from './Icon';
@@ -31,19 +32,38 @@ function dragProps(payload: DragPayload) {
   };
 }
 
-const TRANSITIONS = [
-  { kind: 'dissolve', name: 'Überblendung', sub: 'auf einen Schnitt ziehen · Strg+D', title: 'Am gewählten Schnitt bzw. beim Playhead anwenden (Strg+D, Ton: Strg+Umschalt+D)' },
-  { kind: 'dipToBlack', name: 'Über Schwarz', sub: 'auf einen Schnitt ziehen', title: 'Am gewählten Schnitt bzw. beim Playhead anwenden' },
-] as const;
-const transitionDrag = (kind: (typeof TRANSITIONS)[number]['kind']) => ({
-  draggable: true,
-  onDragStart: (e: React.DragEvent) => {
-    dnd.transition = { type: 'transition', kind };
-    e.dataTransfer.setData(DND_MIME, JSON.stringify(dnd.transition));
-    e.dataTransfer.effectAllowed = 'copy';
-  },
-  onDragEnd: () => void (dnd.transition = null),
-});
+const TRANSITION_ICON: Record<CutTransition, IconName> = { dissolve: 'dissolve', dipToBlack: 'dip', wipeLeft: 'wipeLeft', wipeRight: 'wipeRight', zoom: 'crossZoom', blurDissolve: 'blurDissolve' };
+
+/** Kachel eines Übergangs: auf einen Schnitt ziehen, oder anklicken für den gewählten Schnitt */
+function TransitionTile({ kind }: { kind: CutTransition }) {
+  const apply = () => applyTransition('video', kind);
+  return (
+    <div
+      className="tr-tile"
+      data-transition={kind}
+      role="button"
+      tabIndex={0}
+      title={`${TRANSITION_LABELS[kind]}: auf einen Schnitt ziehen. Klick: am gewählten Schnitt bzw. beim Playhead anwenden${kind === 'dissolve' ? ' (Strg+D, Ton: Strg+Umschalt+D)' : ''}`}
+      draggable
+      onDragStart={(e) => {
+        dnd.transition = { type: 'transition', kind };
+        e.dataTransfer.setData(DND_MIME, JSON.stringify(dnd.transition));
+        e.dataTransfer.effectAllowed = 'copy';
+      }}
+      onDragEnd={() => void (dnd.transition = null)}
+      onClick={apply}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        apply();
+      }}
+    >
+      <Icon name={TRANSITION_ICON[kind]} size={22} />
+      <span>{TRANSITION_NAMES[kind]}</span>
+    </div>
+  );
+}
 
 function AssetItem({ asset }: { asset: Asset }) {
   useRuntimeVersion((s) => s.v);
@@ -155,13 +175,9 @@ export function MediaBin() {
               <div className="info"><div className="name">Einstellungsebene</div><div className="sub">Farbe &amp; Effekte für alles darunter</div></div>
               <button className="icon-btn" onClick={() => appendAtPlayhead({ type: 'adjustment' })} title="Am Playhead einfügen"><Icon name="plus" size={14} /></button>
             </div>
-            {TRANSITIONS.map((t) => (
-              <div key={t.kind} className="asset gen" {...transitionDrag(t.kind)}>
-                <div className="thumb gen-thumb"><Icon name={t.kind === 'dissolve' ? 'dissolve' : 'dip'} size={20} /></div>
-                <div className="info"><div className="name">{t.name}</div><div className="sub">{t.sub}</div></div>
-                <button className="icon-btn" onClick={() => applyTransition('video', t.kind)} title={t.title}><Icon name="plus" size={14} /></button>
-              </div>
-            ))}
+            <div className="group-title">Übergänge</div>
+            <div className="tr-tiles">{CUT_TRANSITIONS.map((k) => <TransitionTile key={k} kind={k} />)}</div>
+            <p>Auf einen Schnitt ziehen, oder Schnitt wählen und anklicken.</p>
             <div className="group-title">Untertitel</div>
             <div className="asset gen" onDoubleClick={() => addCaptionAtPlayhead()}>
               <div className="thumb gen-thumb"><Icon name="type" size={20} /></div>

@@ -155,11 +155,66 @@ void main() {
 export const FRAG_LINEARIZE = `#version 300 es
 precision highp float;
 uniform sampler2D uSrc;
+uniform ivec2 uSize;  // Grösse des Ziels; ein SVG ohne eigene Grösse kommt in einer anderen
 out vec4 outColor;
 ${CURVE}
 void main() {
-  vec4 s = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0);
+  vec4 s = textureSize(uSrc, 0) == uSize ? texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0) : texture(uSrc, gl_FragCoord.xy / vec2(uSize));
   outColor = vec4(s.a > 0.0 ? toLinear(s.rgb / s.a) * s.a : vec3(0.0), s.a);
+}`;
+
+/**
+ * GPU-Übergang: abgehende und kommende Seite liegen als ganze Bilder vor (vormultipliziert, im Farbraum der Puffer). Der Verlauf steckt
+ * in den Uniforms (model/transitions.ts, `transitionLook`).
+ */
+export const TRANSITION_TAPS = 16;
+export const FRAG_TRANSITION = `#version 300 es
+precision highp float;
+uniform sampler2D uFrom;
+uniform sampler2D uTo;
+uniform vec2 uRes;
+uniform float uMix;
+uniform float uWipe;   // 0 = kein Wischen, sonst Seite der Kante, auf der das kommende Bild liegt (-1 links, 1 rechts)
+uniform vec2 uZoom;    // Vergrösserung um die Bildmitte: abgehend, kommend
+uniform vec2 uStreak;  // Bewegungsunschärfe des Zooms: Länge der Strahlen als Anteil des Abstands zur Mitte
+uniform float uBlurPx; // Radius der Unschärfescheibe
+out vec4 outColor;
+
+const float N = ${TRANSITION_TAPS}.0;
+
+/** Mipmap-Stufe, bei der Abtaststellen in diesem Abstand (Bildpunkte) lückenlos aneinanderliegen */
+float lod(float gap) { return max(0.0, log2(max(gap, 1.0))); }
+
+vec4 side(sampler2D s, float zoom, float streak) {
+  if (uBlurPx < 0.01 && zoom == 1.0) return texelFetch(s, ivec2(gl_FragCoord.xy), 0);
+  vec2 mid = 0.5 * uRes;
+  vec2 d = (gl_FragCoord.xy - mid) / zoom;
+  vec4 acc = vec4(0.0);
+  if (uBlurPx > 0.01) {
+    float l = lod(uBlurPx * sqrt(3.14159 / N));
+    for (float i = 0.5; i < N; i++) {
+      float a = i * 2.399963;
+      acc += textureLod(s, (mid + d + vec2(cos(a), sin(a)) * sqrt(i / N) * uBlurPx) / uRes, l);
+    }
+    return acc / N;
+  }
+  float len = length(d) * streak;
+  float n = clamp(ceil(len / 5.0), 1.0, N);  // in der Bildmitte sind die Strahlen kurz
+  float l = lod(len / n);
+  for (float i = 0.5; i < n; i++) acc += textureLod(s, (mid + d * (1.0 + streak * (i / n - 0.5))) / uRes, l);
+  return acc / n;
+}
+
+void main() {
+  float m = uMix;
+  if (uWipe != 0.0) {
+    float x = uWipe < 0.0 ? gl_FragCoord.x : uRes.x - gl_FragCoord.x;
+    m = clamp(uMix * uRes.x - x + 0.5, 0.0, 1.0);  // Kante auf einen Bildpunkt geglättet
+  }
+  // Meist ist an einer Stelle nur eine der beiden Seiten zu sehen
+  if (m <= 0.0) outColor = side(uFrom, uZoom.x, uStreak.x);
+  else if (m >= 1.0) outColor = side(uTo, uZoom.y, uStreak.y);
+  else outColor = mix(side(uFrom, uZoom.x, uStreak.x), side(uTo, uZoom.y, uStreak.y), m);
 }`;
 
 /** Fertiges Bild (Lichtmenge) → Canvas (sRGB) */

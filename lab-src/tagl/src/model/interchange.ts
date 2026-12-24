@@ -6,12 +6,13 @@
  * Nicht übertragen: deaktivierte Clips, Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Blend-Modi, Lautstärke.
  * Tempo wird als M2-Zeile (negativ = rückwärts) geschrieben, Überblendungen als `D`-Ereignis.
  */
-import type { Asset, Clip, MediaClip, Project, Track } from './types';
+import type { Asset, Clip, MediaClip, Project, Track, Transition, TransitionKind } from './types';
 import { clipEnd } from './ops';
 import { clipReverse, clipSpeed } from './clipTime';
 import { titleOf } from './tabs';
 import { framesToTimecode } from './timecode';
 import { isVisualTrack } from './tracks';
+import { headFrames, isGpu, isOverlap, tailFrames } from './transitions';
 
 export type EdlTrackKind = 'V' | 'A';
 
@@ -60,9 +61,16 @@ export function sourceRange(c: MediaClip): { in: number; out: number } {
   return { in: a, out: a + span };
 }
 
+/** Übergang zwischen zwei aufeinanderfolgenden Clips, bei dem beide laufen */
+const overlapAt = (prev: Clip | null | undefined, c: Clip): Transition | null =>
+  c.transitionIn && isOverlap(c.transitionIn.kind) && prev && clipEnd(prev) === c.start ? c.transitionIn : null;
+/** wipeLeft → «Wipe Left» */
+const effectName = (k: TransitionKind) => k.replace(/^./, (s) => s.toUpperCase()).replace(/([A-Z])/g, ' $1').trim();
+
 /**
  * Eine EDL für eine Spur. `startHour`: Stunde des Record-Starts (0 = 00:00:00:00).
- * Nur Video-/Audio-/Bildclips sind übertragbar; Überblendungen (dissolve) erscheinen am Folgeclip als `D`.
+ * Nur Video-/Audio-/Bildclips sind übertragbar; Überblendungen erscheinen am Folgeclip als `D`. Auch die GPU-Übergänge: Ihre Art
+ * steht als Kommentar dabei, denn für sie kennt die EDL keinen Code, den alle Programme gleich verstehen.
  */
 export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour?: number; title?: string } = {}): EdlFile | null {
   const track = p.tracks.find((t) => t.id === trackId);
@@ -88,7 +96,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
     const recIn = offset + c.start;
     const recOut = offset + clipEnd(c);
     const prev = media[i - 1];
-    const dissolve = c.transitionIn?.kind === 'dissolve' && prev && clipEnd(prev) === c.start ? c.transitionIn.duration : 0;
+    const dissolve = overlapAt(prev, c);
     const speed = clipSpeed(c);
     const rev = clipReverse(c);
     if (dissolve) {
@@ -96,7 +104,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
       const pr = sourceRange(prev);
       const k = num();
       lines.push(`${k}  ${col(reels[prev.assetId] ?? 'AX', 8)} ${col(chan, 5)} ${col('C', 4)}        ${tc(pr.out, fps)} ${tc(pr.out, fps)} ${tc(recIn, fps)} ${tc(recIn, fps)}`);
-      lines.push(`${k}  ${col(reel, 8)} ${col(chan, 5)} ${col('D', 4)} ${String(dissolve).padStart(3, '0')}    ${tc(r.in, fps)} ${tc(r.out, fps)} ${tc(recIn, fps)} ${tc(recOut, fps)}`);
+      lines.push(`${k}  ${col(reel, 8)} ${col(chan, 5)} ${col('D', 4)} ${String(dissolve.duration).padStart(3, '0')}    ${tc(r.in, fps)} ${tc(r.out, fps)} ${tc(recIn, fps)} ${tc(recOut, fps)}`);
     } else {
       lines.push(`${num()}  ${col(reel, 8)} ${col(chan, 5)} ${col('C', 4)}        ${tc(r.in, fps)} ${tc(r.out, fps)} ${tc(recIn, fps)} ${tc(recOut, fps)}`);
     }
@@ -105,6 +113,7 @@ export function exportEdlForTrack(p: Project, trackId: string, opts: { startHour
     }
     lines.push(`* FROM CLIP NAME: ${asset?.name ?? c.name}`);
     if (c.kind === 'image') lines.push('* NOTE: STANDBILD');
+    if (dissolve && isGpu(dissolve.kind)) lines.push(`* EFFECT NAME: ${effectName(dissolve.kind).toUpperCase()}`);
     lines.push('');
   });
   const base = safeFileName(titleOf(p));
@@ -126,7 +135,8 @@ const range = (start: number, dur: number, rate: number) => ({ OTIO_SCHEMA: 'Tim
 
 /**
  * OpenTimelineIO-Dokument (`.otio`, JSON). Spuren von unten nach oben (OTIO-Konvention: children[0] = unterste Spur),
- * Lücken als `Gap`, Tempo als `LinearTimeWarp` (rückwärts: negativer Faktor plus Metadatum), dissolve als `Transition`.
+ * Lücken als `Gap`, Tempo als `LinearTimeWarp` (rückwärts: negativer Faktor plus Metadatum), Überblendungen als `Transition` (GPU-Übergänge:
+ * `Custom_Transition`, die Art steht in den Metadaten).
  * Medien sind relative Verweise auf den Dateinamen (der Pfad ist im Browser nicht bekannt).
  */
 export function exportOtio(p: Project): { filename: string; text: string; tracks: number; clips: number; skipped: number } {
@@ -153,10 +163,17 @@ export function exportOtio(p: Project): { filename: string; text: string; tracks
         continue;
       }
       if (c.start > cursor) children.push({ OTIO_SCHEMA: 'Gap.1', name: '', source_range: range(0, c.start - cursor, fps), effects: [], markers: [], metadata: {} });
-      if (c.transitionIn?.kind === 'dissolve' && prev && clipEnd(prev) === c.start) {
-        const d = c.transitionIn.duration;
-        const inOff = Math.floor(d / 2);
-        children.splice(children.length, 0, { OTIO_SCHEMA: 'Transition.1', name: 'Cross Dissolve', transition_type: 'SMPTE_Dissolve', in_offset: rt(inOff, fps), out_offset: rt(d - inOff, fps), metadata: {} });
+      const tr = overlapAt(prev, c);
+      if (tr) {
+        const own = isGpu(tr.kind);
+        children.push({
+          OTIO_SCHEMA: 'Transition.1',
+          name: own ? effectName(tr.kind) : 'Cross Dissolve',
+          transition_type: own ? 'Custom_Transition' : 'SMPTE_Dissolve',
+          in_offset: rt(headFrames(tr.duration), fps),
+          out_offset: rt(tailFrames(tr.duration), fps),
+          metadata: own ? { tagl: { transition: tr.kind } } : {},
+        });
       }
       const asset = p.assets[c.assetId];
       const r = sourceRange(c);

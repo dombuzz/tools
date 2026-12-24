@@ -17,6 +17,7 @@ import type { Range } from '../model/params';
 import { ROLES, cleanRole } from '../model/sound';
 import { sequencesOf } from '../model/tabs';
 import { trackLabel } from '../model/tracks';
+import { CUT_TRANSITIONS, TRANSITION_LABELS } from '../model/transitions';
 import type { BusFx, BusId, Ducking, TrackCompressor } from '../model/types';
 import * as A from './actions';
 import * as E from './editing';
@@ -93,6 +94,7 @@ reg({ id: 'seq.trimPrev', label: 'Vom vorigen Schnitt bis Playhead leeren', grou
 reg({ id: 'seq.trimNext', label: 'Vom Playhead bis zum nächsten Schnitt leeren', group: 'Sequenz', key: 'Strg+Alt+w', run: () => E.trimToPlayhead('next') });
 reg({ id: 'seq.closeGaps', label: 'Alle Lücken schliessen', group: 'Sequenz', run: () => E.closeAllGaps() });
 reg({ id: 'seq.videoTransition', label: 'Videoüberblendung anwenden', group: 'Sequenz', key: 'Strg+d', run: () => E.applyTransition('video') });
+for (const k of CUT_TRANSITIONS.slice(1)) reg({ id: `seq.transition.${k}`, label: `Übergang «${TRANSITION_LABELS[k]}» anwenden`, group: 'Sequenz', run: () => E.applyTransition('video', k) });
 reg({ id: 'seq.audioTransition', label: 'Audioüberblendung anwenden', group: 'Sequenz', key: 'Strg+Umschalt+d', run: () => E.applyTransition('audio') });
 reg({ id: 'seq.transitions', label: 'Standardüberblendungen auf Auswahl', group: 'Sequenz', key: 'Umschalt+d', run: () => E.applyTransitionsToSelection() });
 reg({ id: 'seq.linearLight', label: 'Linear-Light ein/aus (mit Licht statt mit Farbwerten mischen)', group: 'Sequenz', run: () => A.setLinearLight(P().colorSpace !== 'linear') });

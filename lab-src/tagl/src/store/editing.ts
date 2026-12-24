@@ -16,7 +16,7 @@ import { clampGain } from '../model/level';
 import { normalizeSpeed, sourceFrame, sourceOut } from '../model/clipTime';
 import { familyOf, familyTracks, isTargeted, isVisualTrack, resolvePatch, targetedTracks, trackNumber, type TrackFamily } from '../model/tracks';
 import { resolveThreePoint } from '../model/trimEdits';
-import { defaultTransitionFrames, neighbors } from '../model/transitions';
+import { defaultTransitionFrames, maxTransitionFrames, neighbors, type CutTransition } from '../model/transitions';
 import type { Clip, Project, Track, Transition } from '../model/types';
 import type { DragPayload } from './dnd';
 import { useProject } from './projectStore';
@@ -443,16 +443,15 @@ export const canDetachAudio = () => Object.values(P().clips).some(hasEmbeddedAud
 /* ----------------------------------------------------------------- Übergänge */
 
 type Medium = 'video' | 'audio';
-type CutTransition = 'dissolve' | 'dipToBlack';
 const matches = (c: Clip, m: Medium) => (m === 'audio' ? c.kind === 'audio' : c.kind !== 'audio' && c.kind !== 'caption');
 
-/** Übergang an einer Kante: Überblendung mit dem Nachbarn, am freien Ende Ein-/Ausblenden. */
+/** Übergang an einer Kante: mit dem Nachbarn die gewünschte Art, am freien Ende Ein-/Ausblenden. */
 function putTransition(d: Project, e: seq.EdgeRef, dur: number, kind: CutTransition = 'dissolve'): number {
   const c = d.clips[e.id];
   if (!c) return 0;
   const side = e.side === 'l' ? 'in' : 'out';
   const nb = neighbors(d, c)[side === 'in' ? 'prev' : 'next'];
-  const t: Transition = nb ? { kind: c.kind === 'audio' ? 'dissolve' : kind, duration: dur } : { kind: 'fade', duration: Math.min(dur, c.duration) };
+  const t: Transition = { kind: nb ? kind : 'fade', duration: dur };
   return ops.setTransition(d, c.id, side, t) ? 1 : 0;
 }
 
@@ -490,7 +489,7 @@ export function transitionDrop(id: string, frame: number): { edge: seq.EdgeRef; 
   if (!c || c.kind === 'caption' || p.tracks.find((t) => t.id === c.trackId)?.locked) return null;
   const side = frame - c.start < ops.clipEnd(c) - frame ? 'l' : 'r';
   const nb = neighbors(p, c)[side === 'l' ? 'prev' : 'next'];
-  const duration = Math.min(defaultTransitionFrames(p.fps), c.duration, nb ? 2 * nb.duration : Infinity);
+  const duration = Math.min(defaultTransitionFrames(p.fps), maxTransitionFrames(c, nb ? 'dissolve' : 'fade', nb));
   const at = side === 'l' ? c.start : ops.clipEnd(c);
   return { edge: { id, side }, trackId: c.trackId, start: nb ? at - Math.floor(duration / 2) : side === 'l' ? at : at - duration, duration };
 }

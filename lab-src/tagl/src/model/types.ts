@@ -24,8 +24,9 @@ export type Ease = 'linear' | 'hold' | 'easeInOut';
  *  - dissolve:   Cross-Dissolve/Crossfade zwischen zwei direkt aneinanderliegenden Clips derselben Spur,
  *                zentriert auf den Schnitt (Details: model/transitions.ts)
  *  - dipToBlack: Ausblenden nach Schwarz und Einblenden aus Schwarz am Schnitt
+ *  - wipeLeft, wipeRight, zoom, blurDissolve: wie dissolve um den Schnitt, das Bild zeichnet WebGL
  */
-export type TransitionKind = 'fade' | 'dissolve' | 'dipToBlack';
+export type TransitionKind = 'fade' | 'dissolve' | 'dipToBlack' | 'wipeLeft' | 'wipeRight' | 'zoom' | 'blurDissolve';
 export interface Transition {
   kind: TransitionKind;
   duration: number;

@@ -4,6 +4,7 @@
  * Laden einer Projektdatei zunächst "offline", bis sie per Relink wieder verknüpft werden.
  */
 import { create } from 'zustand';
+import type { ImageSource } from './compositor';
 import type { Asset, AssetKind } from '../model/types';
 import { newId } from '../model/ids';
 import { computePeaks, type Peaks } from './waveform';
@@ -84,7 +85,9 @@ async function videoThumb(v: HTMLVideoElement): Promise<string | undefined> {
   }
 }
 
-async function loadImage(url: string): Promise<HTMLImageElement> {
+const isSvg = (f: File) => f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
+
+async function loadImage(url: string, file: File): Promise<HTMLImageElement> {
   const img = new Image();
   img.src = url;
   try {
@@ -95,7 +98,19 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
       img.onerror = () => rej(new Error('Bild konnte nicht gelesen werden'));
     });
   }
+  if (isSvg(file)) {
+    // Ein SVG ohne width/height nimmt WebGL nicht an, die Ebene bliebe schwarz
+    img.width = img.naturalWidth || 1280;
+    img.height = img.naturalHeight || 720;
+  }
   return img;
+}
+
+/** Bild eines Mediums für den Compositor (Vorschau und Export) */
+export function imageSource(asset: Asset | undefined, assetId: string): ImageSource | null {
+  const rt = getRuntime(assetId);
+  if (!rt?.image) return null;
+  return { src: rt.image, w: asset?.width || rt.image.naturalWidth || 1280, h: asset?.height || rt.image.naturalHeight || 720, vector: isSvg(rt.file) };
 }
 
 /** Hat das Video eine Tonspur? undefined, wenn nicht feststellbar. */
@@ -149,7 +164,7 @@ export async function importFile(file: File): Promise<Asset | null> {
     const asset: Asset = { id: newId('asset'), name: file.name, kind, size: file.size, lastModified: file.lastModified };
     const rt: AssetRuntime = { file, url };
     if (kind === 'image') {
-      const img = await loadImage(url);
+      const img = await loadImage(url, file);
       asset.width = img.naturalWidth || 1280; // SVG ohne intrinsische Grösse
       asset.height = img.naturalHeight || 720;
       rt.image = img;
@@ -199,7 +214,7 @@ export async function relinkAssets(assets: Asset[], files: File[]): Promise<stri
     const rt: AssetRuntime = { file: f, url };
     if (a.kind === 'image') {
       try {
-        rt.image = await loadImage(url);
+        rt.image = await loadImage(url, f);
         rt.thumb = url;
       } catch {
         URL.revokeObjectURL(url);

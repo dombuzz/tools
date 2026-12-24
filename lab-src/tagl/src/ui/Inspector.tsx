@@ -11,7 +11,7 @@ import { resolveGain, resolveTransform } from '../engine/evaluate';
 import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
-import { defaultTransitionFrames, maxTransitionFrames, neighbors } from '../model/transitions';
+import { CUT_TRANSITIONS, TRANSITION_LABELS, defaultTransitionFrames, isGpu, maxTransitionFrames, neighbors } from '../model/transitions';
 import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
@@ -116,11 +116,13 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
   ];
   if (nb) {
     options.push({ label: isAudio ? 'Crossfade' : 'Cross-Dissolve', value: 'dissolve' });
-    if (!isAudio) options.push({ label: 'Über Schwarz', value: 'dipToBlack' });
+    if (!isAudio) options.push(...CUT_TRANSITIONS.slice(1).map((value) => ({ label: TRANSITION_LABELS[value], value })));
   }
   const kind: TransitionKind | 'none' = t?.kind ?? 'none';
   const max = t ? maxTransitionFrames(clip, t.kind, nb) : clip.duration;
   const label = side === 'in' ? 'Anfang' : 'Ende';
+  const gpu = isGpu(t?.kind);
+  const apart = nb && (clip.kind === 'adjustment' || nb.kind === 'adjustment' || (clip.blend ?? 'normal') !== (nb.blend ?? 'normal'));
   return (
     <>
       <SelectRow
@@ -146,6 +148,8 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
           onChange={(v) => setClipTransition(clip.id, side, { kind: t.kind, duration: Math.max(1, secondsToFrames(v, fps)) }, `trd:${clip.id}:${side}`)}
         />
       )}
+      {gpu && apart && <p className="hint">Mit Einstellungsebenen und bei verschiedenen Mischmodi wird daraus eine Überblendung.</p>}
+      {gpu && !apart && !detectGl().webgl2 && <p className="hint warn">Dieses Gerät hat kein WebGL2. Hier erscheint dafür eine Überblendung, auch im Export.</p>}
     </>
   );
 }
@@ -261,7 +265,7 @@ function GroupsSection() {
   const groups = useProject((s) => s.project.groups);
   const tracks = useProject((s) => s.project.tracks);
   const list = Object.values(groups ?? {});
-  if (!list.length) return <p className="hint">Spurgruppen: im Spurmenü (⋯) eine Gruppe anlegen, um Spuren isoliert zu rendern.</p>;
+  if (!list.length) return <Section title="Spurgruppen"><p className="hint">Im Spurmenü (⋯) eine Gruppe anlegen, um Spuren isoliert zu rendern.</p></Section>;
   return (
     <Section title="Spurgruppen">
       {list.map((g) => (

@@ -15,9 +15,9 @@ import { useTransport } from '../store/transportStore';
 import { projectDuration } from '../model/ops';
 import { rangeOf } from '../model/markers';
 import { activeSequence } from '../model/tabs';
-import { headFrames } from '../model/transitions';
+import { headFrames, isOverlap } from '../model/transitions';
 import { evaluateFrame, type FrameState } from './evaluate';
-import { lastFallback, renderFrame, type LayerBounds, type MediaAccess } from './compositor';
+import { lastFallback, prepareTransitions, renderFrame, type LayerBounds, type MediaAccess } from './compositor';
 import { onGlRestored } from './gl/glCompositor';
 import { audioGraph, mediaPool, type PoolItem } from './audio';
 import { audioPlayer } from './audioPlayer';
@@ -35,7 +35,7 @@ interface CachedFrame {
 }
 const CACHE_BYTES = 192 * 1024 * 1024;
 const CACHE_ENTRIES = 160;
-import { getRuntime, useRuntimeVersion } from './mediaRegistry';
+import { getRuntime, imageSource, useRuntimeVersion } from './mediaRegistry';
 
 /** Begrenzungsrahmen der gezeichneten Ebenen (für das Overlay im Preview). */
 export const useBounds = create<{ bounds: LayerBounds[] }>()(() => ({ bounds: [] }));
@@ -234,11 +234,15 @@ export class PlaybackEngine {
   }
 
   private cueTimer = 0;
-  /** Im Stillstand kurz nach dem letzten Sprung: Ton am Playhead vorladen */
+  /** Im Stillstand kurz nach dem letzten Sprung oder Schnitt: Ton am Playhead und die Übergänge vorbereiten */
   private cueSoon() {
     clearTimeout(this.cueTimer);
     this.cueTimer = window.setTimeout(() => {
-      if (!this.playing && !useTransport.getState().scrubbing && audioGraph.hasContext) void audioPlayer.cue(useProject.getState().project, [useTransport.getState().frame]);
+      const { scrubbing, frame } = useTransport.getState();
+      if (this.playing || scrubbing) return;
+      const p = useProject.getState().project;
+      if (audioGraph.hasContext) void audioPlayer.cue(p, [frame]);
+      prepareTransitions(p);
     }, 150);
   }
 
@@ -392,12 +396,7 @@ export class PlaybackEngine {
       if (!el || el.videoWidth === 0) return null;
       return { w: el.videoWidth, h: el.videoHeight, ready: el.readyState >= 2, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(el, dx, dy, dw, dh), image: el, version: `${el.currentTime}|${el.videoWidth}${suffix}` };
     },
-    image: (assetId) => {
-      const rt = getRuntime(assetId);
-      if (!rt?.image) return null;
-      const a = useProject.getState().project.assets[assetId];
-      return { src: rt.image, w: a?.width || rt.image.naturalWidth || 1280, h: a?.height || rt.image.naturalHeight || 720 };
-    },
+    image: (assetId) => imageSource(useProject.getState().project.assets[assetId], assetId),
   });
   private media = this.mediaFor('');
 
@@ -759,7 +758,7 @@ export class PlaybackEngine {
         it.landed = false;
       }
       if (!playing || clip.disabled) continue;
-      const start = clip.start - (clip.transitionIn?.kind === 'dissolve' ? headFrames(clip.transitionIn.duration) : 0);
+      const start = clip.start - (clip.transitionIn && isOverlap(clip.transitionIn.kind) ? headFrames(clip.transitionIn.duration) : 0);
       const dist = forward ? start - frame : frame - (clip.start + clip.duration - 1);
       if (dist <= 0 || dist > 2 * near) continue;
       // Nicht gerade dann laden, wenn an einem Schnitt ein anderes Element anläuft

@@ -76,6 +76,23 @@ describe('EDL (CMX3600)', () => {
     expect(lines[2]).toMatch(/^002  INTERVI2 V\s+D\s+020\s+00:00:02:00 00:00:06:00 01:00:04:00 01:00:08:00$/);
     void a;
   });
+  it('GPU-Übergänge: in der EDL als D mit Kommentar, in OTIO als eigene Art', () => {
+    const { p, vt } = setup();
+    add(p, 'v1', vt, 0, 100, 0);
+    const b = add(p, 'v2', vt, 50, 150, 100);
+    const names = { wipeLeft: 'Wipe Left', wipeRight: 'Wipe Right', zoom: 'Zoom', blurDissolve: 'Blur Dissolve' } as const;
+    setTransition(p, b.id, 'in', { kind: 'dissolve', duration: 21 });
+    const plain = exportEdlForTrack(p, vt)!.text;
+    expect(plain).not.toContain('EFFECT NAME');
+    for (const [kind, name] of Object.entries(names)) {
+      expect(setTransition(p, b.id, 'in', { kind: kind as keyof typeof names, duration: 21 })).toBe(true);
+      const text = exportEdlForTrack(p, vt)!.text;
+      expect(text).toContain(`* EFFECT NAME: ${name.toUpperCase()}\r\n`);
+      expect(text.replace(/\* EFFECT NAME.*\r\n/, '')).toBe(plain);
+      const tr = JSON.parse(exportOtio(p).text).tracks.children[0].children[1];
+      expect(tr).toMatchObject({ name, transition_type: 'Custom_Transition', in_offset: { value: 10 }, out_offset: { value: 11 }, metadata: { tagl: { transition: kind } } });
+    }
+  });
   it('exportEdls: eine Datei je Spur mit Inhalt; Grafikclips werden gezählt, nicht ausgegeben', () => {
     const { p, vt } = setup();
     add(p, 'v1', vt, 0, 25, 0);

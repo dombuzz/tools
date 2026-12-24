@@ -4,7 +4,7 @@ import { isAutomated } from '../../model/audioMix';
 import { EASE_PRESETS, presetIdOf } from '../../model/keyframes';
 import { syncOffset } from '../../model/links';
 import { MARKER_COLORS } from '../../model/markers';
-import { TRANSITION_LABELS } from '../../model/transitions';
+import { CUT_TRANSITIONS, TRANSITION_LABELS } from '../../model/transitions';
 import type { MediaClip, Track, TransitionKind } from '../../model/types';
 import * as A from '../../store/actions';
 import { commands } from '../../store/commands';
@@ -143,7 +143,7 @@ export function transitionMenu(clipId: string, side: 'in' | 'out'): MenuItem[] {
   const c = P().clips[clipId];
   const t = side === 'in' ? c?.transitionIn : c?.transitionOut;
   if (!c || !t) return [];
-  const kinds: TransitionKind[] = c.kind === 'audio' ? ['dissolve', 'fade'] : ['dissolve', 'dipToBlack', 'fade'];
+  const kinds: TransitionKind[] = c.kind === 'audio' ? ['dissolve', 'fade'] : [...CUT_TRANSITIONS, 'fade'];
   const fps = P().fps;
   return [
     ...kinds.map((k) => ({ label: TRANSITION_LABELS[k], checked: t.kind === k, run: () => A.setClipTransition(clipId, side, { kind: k, duration: t.duration }) })),

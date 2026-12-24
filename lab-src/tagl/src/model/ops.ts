@@ -39,7 +39,7 @@ import { clipReverse, clipSpeed, normalizeSpeed, sourceHandles, sourceOut } from
 import { applyStyle } from './lowerThird';
 import { inEachSequence } from './tabs';
 import { shiftKeyframes, splitKeyframes } from './keyframes';
-import { isPaired, maxTransitionFrames, neighbors, pruneTransitions } from './transitions';
+import { audioKind, isOverlap, isPaired, maxTransitionFrames, neighbors, pruneTransitions } from './transitions';
 
 export const clipEnd = (c: { start: number; duration: number }) => c.start + c.duration;
 
@@ -373,8 +373,8 @@ export const rippleDelete = (p: Project, ids: string[]): number => deleteClips(p
 
 /**
  * Setzt (`t`) oder entfernt (`null`) den Übergang am Anfang (`in`) oder Ende (`out`) eines Clips.
- * dissolve/dipToBlack werden auf den direkt angrenzenden Clip gespiegelt; die Dauer wird auf das
- * Zulässige begrenzt (maxTransitionFrames). false = nichts geändert (gesperrt, dissolve ohne Nachbar).
+ * Alle ausser `fade` werden auf den direkt angrenzenden Clip gespiegelt; die Dauer wird auf das Zulässige begrenzt
+ * (maxTransitionFrames), im Ton wird aus jedem eine Überblendung. false = nichts geändert (gesperrt, kein Nachbar).
  */
 export function setTransition(p: Project, clipId: string, side: 'in' | 'out', t: Transition | null): boolean {
   const c = p.clips[clipId];
@@ -382,16 +382,17 @@ export function setTransition(p: Project, clipId: string, side: 'in' | 'out', t:
   const nb = neighbors(p, c)[side === 'in' ? 'prev' : 'next'];
   const mine = side === 'in' ? 'transitionIn' : 'transitionOut';
   const theirs = side === 'in' ? 'transitionOut' : 'transitionIn';
-  if (t && t.kind === 'dissolve' && !nb) return false;
+  const kind = t && (c.kind === 'audio' ? audioKind(t.kind) : t.kind);
+  if (kind && isOverlap(kind) && !nb) return false;
   const old = c[mine];
   if (old && nb && isPaired(old.kind)) delete nb[theirs];
-  if (!t) {
+  if (!t || !kind) {
     delete c[mine];
     return true;
   }
-  const d = Math.max(1, Math.min(Math.round(t.duration), maxTransitionFrames(c, t.kind, nb)));
-  c[mine] = { kind: t.kind, duration: d };
-  if (nb && isPaired(t.kind)) nb[theirs] = { kind: t.kind, duration: d };
+  const d = Math.max(1, Math.min(Math.round(t.duration), maxTransitionFrames(c, kind, nb)));
+  c[mine] = { kind, duration: d };
+  if (nb && isPaired(kind)) nb[theirs] = { kind, duration: d };
   return true;
 }
 

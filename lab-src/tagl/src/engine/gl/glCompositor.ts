@@ -8,6 +8,9 @@
  *   sonst:     Hintergrund (Bounding-Box) per copyTexSubImage2D in `back` kopieren, Shader rechnet die Mischung.
  * Alpha: Texturen werden vormultipliziert hochgeladen; der Shader entpackt für Farbrechnung und packt wieder.
  *
+ * GPU-Übergänge (`run`, `transition`): Beide Seiten werden je für sich in einen Puffer gezeichnet, der Übergangs-Shader macht daraus
+ * ein Bild, und dieses liegt danach wie eine Ebene auf dem Rest.
+ *
  * Linear-Light (`linear`): Jedes hochgeladene Bild wird einmal in Lichtmengen umgerechnet, alles Weitere (Abtasten, Weichzeichnen,
  * Mischen, Gruppen) rechnet damit, und erst der letzte Schritt aufs Canvas kodiert wieder nach sRGB. Die Puffer sind dann
  * RGBA16F; ohne `EXT_color_buffer_float` sind es 8 Bit mit sRGB-Kodierung (SRGB8_ALPHA8), in denen die GPU ebenfalls linear
@@ -15,8 +18,9 @@
  */
 import { BackendHealth } from '../backend';
 import { decodeLut } from '../../model/cube';
+import { transitionLook, type TransitionLook } from '../../model/transitions';
 import type { LutAsset } from '../../model/types';
-import { FRAG, FRAG_ENCODE, FRAG_LINEARIZE, linear, VERT, VERT_FULL } from './shaders';
+import { FRAG, FRAG_ENCODE, FRAG_LINEARIZE, FRAG_TRANSITION, linear, VERT, VERT_FULL } from './shaders';
 
 export type Raster2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -37,14 +41,19 @@ export interface GlLayer {
   group?: string;
   /** Text/Grafik: auf Pixelraster einrasten (Drehung 0) → scharf */
   snap: boolean;
+  /** GPU-Übergang: Ebenen mit derselben Nummer folgen aufeinander und ergeben ein Bild; `transition` steht auf der kommenden Ebene */
+  run?: number;
+  transition?: TransitionLook;
 }
 
 export type GlSource =
   | { type: 'image'; id: string; src: CanvasImageSource; w: number; h: number; version?: string | number }
-  | { type: 'video'; id: string; w: number; h: number; image?: CanvasImageSource; draw: (ctx: Raster2D, w: number, h: number) => void; version?: string | number }
+  | { type: 'video'; id: string; w: number; h: number; image?: CanvasImageSource; draw: (ctx: Raster2D, w: number, h: number) => void; version?: string | number; /** auch das erste Bild wie Canvas 2D umrechnen (`upload`) */ exact?: boolean }
   | { type: 'raster'; id: string; w: number; h: number; paint: (ctx: Raster2D) => void }
   /** Einstellungsebene: Quelle ist das bisherige Bild (Hintergrund) im aktuellen Ziel */
-  | { type: 'backdrop' };
+  | { type: 'backdrop' }
+  /** nichts zu zeichnen (kommende Seite eines Übergangs ohne Bild) */
+  | { type: 'none' };
 
 interface Target {
   fbo: WebGLFramebuffer;
@@ -59,7 +68,8 @@ const LAYER_UNIFORMS = ['uRes', 'uSrcPx', 'uOpacity', 'uBlend', 'uExposure', 'uC
 const PROGRAMS = {
   layer: { vert: VERT, frag: FRAG, uniforms: LAYER_UNIFORMS },
   layerLinear: { vert: VERT, frag: linear(FRAG), uniforms: [...LAYER_UNIFORMS, 'uGrade', 'uExact'] },
-  linearize: { vert: VERT_FULL, frag: FRAG_LINEARIZE, uniforms: ['uSrc'] },
+  linearize: { vert: VERT_FULL, frag: FRAG_LINEARIZE, uniforms: ['uSrc', 'uSize'] },
+  transition: { vert: VERT_FULL, frag: FRAG_TRANSITION, uniforms: ['uFrom', 'uTo', 'uRes', 'uMix', 'uWipe', 'uZoom', 'uStreak', 'uBlurPx'] },
   encode: { vert: VERT_FULL, frag: FRAG_ENCODE, uniforms: ['uSrc'] },
 };
 type ProgramName = keyof typeof PROGRAMS;
@@ -102,6 +112,9 @@ export class GlCompositor {
   /** Hauptziel und Gruppenpuffer (Zeile 0 = unten) */
   private main: Target | null = null;
   private groupBuf: Target | null = null;
+  /** GPU-Übergang: abgehende Seite, kommende Seite und (nur bei Bedarf) ihr Ergebnis */
+  private sides: Target[] = [];
+  private sidesUsed = 0;
   /** Ziel, in das gerade gezeichnet wird */
   private target: Target | null = null;
   /** Format der Puffer: innere Darstellung und Datentyp */
@@ -197,6 +210,7 @@ export class GlCompositor {
 
   private makeTarget(): Target {
     const gl = this.gl!;
+    gl.activeTexture(gl.TEXTURE0); // bliebe das neue Ziel als Hintergrund (Einheit 1) gebunden, scheiterte das nächste Zeichnen hinein
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, this.format.internal, this.W, this.H, 0, gl.RGBA, this.format.type, null);
@@ -232,6 +246,7 @@ export class GlCompositor {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.freeTarget(this.main);
     this.freeTarget(this.groupBuf);
+    this.freeSides();
     this.main = this.makeTarget();
     this.groupBuf = null; // erst bei Bedarf (Gruppen sind selten)
   }
@@ -281,7 +296,7 @@ export class GlCompositor {
   }
 
   /** Liefert die Textur der Quelle; lädt nur hoch, wenn neu oder Bild geändert (`version`). */
-  private textureFor(s: Exclude<GlSource, { type: 'backdrop' }>, kind: TexEntry['kind']): TexEntry {
+  private textureFor(s: Exclude<GlSource, { type: 'backdrop' | 'none' }>, kind: TexEntry['kind']): TexEntry {
     const gl = this.gl!;
     const key = `${kind}:${s.id}`;
     let e = this.tex.get(key);
@@ -319,7 +334,7 @@ export class GlCompositor {
     }
     if (this.linear) this.linearize(e, fresh, src);
     else if (fresh) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      this.upload(e, src, s.type === 'video' && !!s.exact);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -333,13 +348,26 @@ export class GlCompositor {
   }
 
   /**
+   * Bild in die gebundene, neue Textur laden. `exact`: zuerst anlegen, dann füllen. Chrome rechnet die Farben eines Videobilds bei
+   * texImage2D mit gröberen Farbrändern um als bei texSubImage2D und in Canvas 2D, das erste Bild sähe also minim anders aus als die
+   * folgenden (und als im Export).
+   */
+  private upload(e: TexEntry, src: TexImageSource, exact: boolean) {
+    const gl = this.gl!;
+    if (exact) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, e.w, e.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  }
+
+  /**
    * Linear-Light: `src` nach `raw` hochladen und in die Quelltextur umrechnen. Diese liefert beim Abtasten vormultiplizierte
    * Lichtmengen, darum stimmen auch Skalierung, Mipmaps, Weichzeichnen und halbtransparente Ränder. Gespeichert wird sRGB-kodiert
    * (SRGB8_ALPHA8, die GPU rechnet beim Schreiben und Lesen um): 8 Bit wie die Quelle, ohne Verlust und ohne mehr Speicher.
    */
   private linearize(e: TexEntry, fresh: boolean, src: TexImageSource) {
     const gl = this.gl!;
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    this.upload(e, src, e.kind === 'video');
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -356,6 +384,7 @@ export class GlCompositor {
     gl.viewport(0, 0, e.w, e.h);
     gl.useProgram(p);
     gl.uniform1i(u.uSrc, 0);
+    gl.uniform2i(u.uSize, e.w, e.h);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.raw);
     gl.disable(gl.BLEND);
@@ -427,6 +456,12 @@ export class GlCompositor {
         this.drop(k);
       }
     }
+    if (this.sides.length && this.frameNo - this.sidesUsed > STALE_FRAMES) this.freeSides();
+  }
+
+  private freeSides() {
+    for (const t of this.sides) this.freeTarget(t);
+    this.sides = [];
   }
 
   /* ------------------------------------------------------------ Zeichnen */
@@ -467,20 +502,14 @@ export class GlCompositor {
     while (i < layers.length) {
       const g = layers[i].group;
       const def = g ? groups[g] : undefined;
-      if (!g || !def) {
-        this.drawLayer(layers[i], chk);
-        i++;
-        continue;
-      }
-      let j = i;
+      let j = i + 1;
       while (j < layers.length && layers[j].group === g) j++;
-      if (!this.groupBuf) this.groupBuf = this.makeTarget();
-      this.into(this.groupBuf);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      for (let k = i; k < j; k++) this.drawLayer(layers[k], chk);
-      this.into(this.main);
-      this.drawGroup(this.groupBuf.tex, def, chk);
+      if (def) this.blank((this.groupBuf ??= this.makeTarget()));
+      this.drawSpan(layers, i, j, chk);
+      if (def) {
+        this.into(this.main);
+        this.drawGroup(this.groupBuf!.tex, def, chk);
+      }
       i = j;
     }
 
@@ -506,10 +535,109 @@ export class GlCompositor {
     if (err !== gl.NO_ERROR && err !== gl.CONTEXT_LOST_WEBGL) throw new Error('WebGL-Fehler 0x' + err.toString(16));
   }
 
+  /**
+   * Einmal leer durchlaufen, was ein GPU-Übergang braucht (Shader übersetzen, Puffer anlegen). Sonst wartet die Wiedergabe
+   * mitten im ersten Übergang darauf.
+   */
+  warm() {
+    if (!this.usable || this.programs.has('transition')) return;
+    const none: GlLayer = { cx: 0, cy: 0, w: 1, h: 1, scale: 1, rotation: 0, opacity: 1, blend: 0, fx: NEUTRAL_GL_FX, lut: null, snap: false, source: { type: 'none' }, run: 0 };
+    this.render([none, { ...none, transition: transitionLook('wipeLeft', 0.5) }]);
+  }
+
   /** Ab hier in dieses Ziel zeichnen */
   private into(t: Target) {
     this.target = t;
     this.gl!.bindFramebuffer(this.gl!.FRAMEBUFFER, t.fbo);
+  }
+  /** … und es vorher durchsichtig machen */
+  private blank(t: Target) {
+    this.into(t);
+    this.gl!.clearColor(0, 0, 0, 0);
+    this.gl!.clear(this.gl!.COLOR_BUFFER_BIT);
+  }
+
+  /** Ebenen i…j-1 ins aktuelle Ziel */
+  private drawSpan(layers: GlLayer[], i: number, j: number, chk: (s: string) => void) {
+    while (i < j) {
+      const { run } = layers[i];
+      let k = i + 1;
+      if (run === undefined) this.drawLayer(layers[i], chk);
+      else {
+        while (k < j && layers[k].run === run) k++;
+        this.drawRun(layers.slice(i, k), chk);
+      }
+      i = k;
+    }
+  }
+
+  /**
+   * Eine Spur während eines GPU-Übergangs. Innerhalb der beiden Seiten gibt es nichts zu mischen; der (gemeinsame) Mischmodus
+   * gilt erst, wenn das fertige Bild auf den Rest trifft. Überlappen sich zwei Übergänge, ist das Ergebnis des ersten die
+   * abgehende Seite des zweiten.
+   */
+  private drawRun(run: GlLayer[], chk: (s: string) => void) {
+    const target = this.target!;
+    const { blend } = run[0];
+    this.sidesUsed = this.frameNo;
+    const side = (n: number) => (this.sides[n] ??= this.makeTarget());
+    this.blank(side(0));
+    for (const [i, L] of run.entries()) {
+      if (!L.transition) {
+        this.into(side(0));
+        this.drawLayer({ ...L, blend: 0 }, chk);
+        continue;
+      }
+      this.blank(side(1));
+      this.drawLayer({ ...L, blend: 0 }, chk);
+      const swap = () => void (this.sides = [this.sides[2], this.sides[1], this.sides[0]]);
+      let look = L.transition;
+      if (look.blur > 0) {
+        // Beide Seiten werden gleich weichgezeichnet. Zuerst mischen und dann ein Bild weichzeichnen gibt dasselbe für die halbe Arbeit
+        this.mixSides(side(0), side(1), { ...look, blur: 0 }, side(2), false);
+        swap();
+        look = { ...look, mix: 0 };
+      }
+      const direct = blend === 0 && i === run.length - 1; // üblicher Fall: gleich aufs Ziel, ohne Umweg
+      this.mixSides(side(0), side(1), look, direct ? target : side(2), direct);
+      chk('Übergang');
+      if (direct) return;
+      swap();
+    }
+    this.into(target);
+    this.drawGroup(this.sides[0].tex, { blend, opacity: 1 }, chk);
+  }
+
+  /** Beide Seiten zu einem Bild in `out`; `over` = über dessen Inhalt legen statt ihn zu ersetzen */
+  private mixSides(from: Target, to: Target, look: TransitionLook, out: Target, over: boolean) {
+    const gl = this.gl!;
+    const { p, u } = this.program('transition');
+    this.into(out);
+    [from, to].forEach(({ tex }, i) => {
+      const mips = (i ? look.mix > 0 : look.mix < 1) && (look.blur > 0 || look.streak[i] > 0);
+      gl.activeTexture(i ? gl.TEXTURE1 : gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    });
+    gl.useProgram(p);
+    gl.uniform1i(u.uFrom, 0);
+    gl.uniform1i(u.uTo, 1);
+    gl.uniform2f(u.uRes, this.W, this.H);
+    gl.uniform1f(u.uMix, look.mix);
+    gl.uniform1f(u.uWipe, look.wipe);
+    gl.uniform2f(u.uZoom, look.zoom[0], look.zoom[1]);
+    gl.uniform2f(u.uStreak, look.streak[0], look.streak[1]);
+    gl.uniform1f(u.uBlurPx, look.blur * this.H);
+    if (over) {
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    } else gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
+    // Die Seiten dürfen beim nächsten Mal nicht zugleich Ziel und Textur sein
+    gl.bindTexture(gl.TEXTURE_2D, this.back);
+    gl.useProgram(this.program(this.linear ? 'layerLinear' : 'layer').p);
   }
 
   private setFx(L: { fx: GlLayer['fx']; opacity: number; blend: number }, lut: LutAsset | null, sx: number, sy: number) {
@@ -585,6 +713,7 @@ export class GlCompositor {
     const gl = this.gl!;
     const { W, H } = this;
 
+    if (L.source.type === 'none') return;
     if (L.source.type === 'backdrop') {
       // Einstellungsebene: Bild darunter lesen, Effekte anwenden, mit Deckkraft/Mischmodus zurückschreiben
       this.copyBackdrop(0, W, 0, H);
@@ -674,6 +803,7 @@ export class GlCompositor {
       if (this.back) gl.deleteTexture(this.back);
       this.freeTarget(this.main);
       this.freeTarget(this.groupBuf);
+      this.freeSides();
       this.freeRaw();
       if (this.vbo) gl.deleteBuffer(this.vbo);
       if (this.vao) gl.deleteVertexArray(this.vao);
@@ -685,6 +815,7 @@ export class GlCompositor {
     this.back = null;
     this.main = null;
     this.groupBuf = null;
+    this.sides = [];
     this.raw = null;
     this.rawFbo = null;
     this.programs.clear();

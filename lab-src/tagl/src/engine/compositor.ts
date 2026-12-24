@@ -9,11 +9,13 @@
  * Im Modus 'auto' wird WebGL nur benutzt, wenn eine sichtbare Ebene es braucht; bei jedem Problem
  * (kein WebGL2, Kontextverlust, Fehler) wird still auf Canvas 2D zurückgefallen.
  */
+import type { Project } from '../model/types';
 import type { FrameState, VisualLayer } from './evaluate';
 import { drawTextBlock, measureTextBlock, type Ctx2D } from '../graphics/text';
 import { drawLowerThird, layoutLowerThird } from '../graphics/lowerThirds';
 import { blendIndex } from '../model/color';
 import { chooseBackend, stateNeedsGl, type CompositorMode } from './backend';
+import { isGpu, transitionLook } from '../model/transitions';
 import { getGlCompositor, type GlCompositor, type GlLayer, type GlSource } from './gl/glCompositor';
 
 export interface LayerBounds {
@@ -30,6 +32,8 @@ export interface ImageSource {
   src: CanvasImageSource;
   w: number;
   h: number;
+  /** SVG: hat keine festen Bildpunkte */
+  vector?: boolean;
 }
 
 /**
@@ -120,6 +124,9 @@ export function renderFrame(
 
   const bounds: LayerBounds[] = [];
   const plans: Plan[] = [];
+  // WebGL genau wie Canvas 2D beliefern: SVG in Zielauflösung gerastert, auch das erste Bild eines Videos mit denselben Farbrändern.
+  // Nur mit Linear-Light oder GPU-Übergängen, damit ältere Projekte mit Effekten auf den Bildpunkt gleich bleiben
+  const exact = !!state.linear || state.visual.some((L) => L.gpu);
 
   for (const L of state.visual) {
     const tf = L.transform;
@@ -140,7 +147,7 @@ export function renderFrame(
         if (v.ready) {
           draw = () => v.draw(ctx, -w / 2, -h / 2, w, h);
           gl = () => ({
-            source: { type: 'video', id: L.clipId, w: v.w, h: v.h, image: v.image, version: v.version, draw: (c, dw, dh) => v.draw(c as Ctx2D, 0, 0, dw, dh) },
+            source: { type: 'video', id: L.clipId, w: v.w, h: v.h, image: v.image, version: v.version, exact, draw: (c, dw, dh) => v.draw(c as Ctx2D, 0, 0, dw, dh) },
             w, h, snap: false,
           });
         }
@@ -152,8 +159,11 @@ export function renderFrame(
         const s = Math.min(1, W / im.w, H / im.h);
         w = im.w * s;
         h = im.h * s;
-        draw = () => ctx.drawImage(im.src, -w / 2, -h / 2, w, h);
-        gl = () => ({ source: { type: 'image', id: L.assetId!, src: im.src, w: im.w, h: im.h }, w, h, snap: false });
+        const paint = (c: Ctx2D) => c.drawImage(im.src, -w / 2, -h / 2, w, h);
+        draw = () => paint(ctx);
+        gl = im.vector && exact
+          ? (scale) => raster(`i|${(im.src as HTMLImageElement).src}`, w, h, scale, (c) => paint(c as Ctx2D), 0)
+          : () => ({ source: { type: 'image', id: L.assetId!, src: im.src, w: im.w, h: im.h }, w, h, snap: false });
         break;
       }
       case 'adjustment': {
@@ -190,10 +200,10 @@ export function renderFrame(
         break;
       }
     }
-    if (w === 0) continue;
-    bounds.push({ clipId: L.clipId, cx: ox + tf.x, cy: oy + tf.y, w: w * tf.scale, h: h * tf.scale, rotation: tf.rotation });
-    if (!draw || tf.opacity <= 0.001) continue;
-    plans.push({ L, ox, oy, w, h, draw, gl });
+    if (w > 0) bounds.push({ clipId: L.clipId, cx: ox + tf.x, cy: oy + tf.y, w: w * tf.scale, h: h * tf.scale, rotation: tf.rotation });
+    const visible = w > 0 && !!draw && tf.opacity > 0.001;
+    // Die kommende Seite eines Übergangs zählt auch leer: Die abgehende muss trotzdem weichen
+    if (visible || L.transition) plans.push({ L, ox, oy, w, h, draw: visible ? draw : null, gl: visible ? gl : null });
   }
 
   const needsGl = stateNeedsGl(state);
@@ -211,11 +221,21 @@ export function renderFrame(
   return bounds;
 }
 
+/** Im Stillstand: WebGL für die GPU-Übergänge des Projekts bereitstellen */
+export function prepareTransitions(p: Project) {
+  if (mode === '2d' || !Object.values(p.clips).some((c) => isGpu(c.transitionIn?.kind))) return;
+  try {
+    getGlCompositor(p.width, p.height, 'preview', p.colorSpace === 'linear').warm();
+  } catch {
+    /* was hier scheitert, meldet das Zeichnen selbst */
+  }
+}
+
 /** Text/Grafik: mit Rand und in Zielauflösung rastern (scharf, kein Hochskalieren). */
-function raster(id: string, w: number, h: number, scale: number, paint: (c: Ctx2D) => void) {
-  const sc = Math.max(0.05, Math.min(scale, RASTER_MAX / (w + 2 * RASTER_MARGIN), RASTER_MAX / (h + 2 * RASTER_MARGIN)));
-  const cw = Math.max(1, Math.ceil((w + 2 * RASTER_MARGIN) * sc));
-  const ch = Math.max(1, Math.ceil((h + 2 * RASTER_MARGIN) * sc));
+function raster(id: string, w: number, h: number, scale: number, paint: (c: Ctx2D) => void, margin = RASTER_MARGIN) {
+  const sc = Math.max(0.05, Math.min(scale, RASTER_MAX / (w + 2 * margin), RASTER_MAX / (h + 2 * margin)));
+  const cw = Math.max(1, Math.ceil((w + 2 * margin) * sc));
+  const ch = Math.max(1, Math.ceil((h + 2 * margin) * sc));
   const source: GlSource = {
     type: 'raster', id: `${id}|${cw}x${ch}`, w: cw, h: ch,
     paint: (c) => {
@@ -233,14 +253,14 @@ function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[]
   try {
     const layers: GlLayer[] = [];
     for (const p of plans) {
-      if (!p.gl) continue;
       const tf = p.L.transform;
-      const g = p.gl(tf.scale * q);
+      const g = p.gl?.(tf.scale * q) ?? { source: { type: 'none' as const }, w: 1, h: 1, snap: false };
       const f = p.L.fx;
       layers.push({
         cx: (p.ox + tf.x) * q, cy: (p.oy + tf.y) * q, w: g.w, h: g.h, scale: (p.adjust ? 1 : tf.scale) * q, rotation: p.adjust ? 0 : tf.rotation,
         opacity: tf.opacity, blend: blendIndex(p.L.blend), snap: g.snap, group: p.L.group,
         fx: f, lut: f.lutId ? (state.luts?.[f.lutId] ?? null) : null, source: g.source,
+        run: p.L.run, transition: p.L.transition && transitionLook(p.L.transition.kind, p.L.transition.t),
       });
     }
     const groups: Record<string, { blend: number; opacity: number }> = {};
@@ -312,11 +332,12 @@ function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups'], q: numb
 }
 
 function drawPlan2D(ctx: Ctx2D, { L, ox, oy, draw, adjust }: Plan) {
+  if (!draw && !adjust) return;
   const hasFilter = 'filter' in ctx;
   const tf = L.transform;
   const filter = hasFilter ? filterString(L.fx, ctx.canvas.height) : '';
   ctx.save();
-  ctx.globalAlpha = tf.opacity;
+  ctx.globalAlpha = tf.opacity * (L.transition?.t ?? 1); // GPU-Übergänge werden hier zur Überblendung
   ctx.globalCompositeOperation = CANVAS_BLEND[L.blend] ?? 'source-over';
   if (adjust) {
     if (filter) {

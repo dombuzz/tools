@@ -9,16 +9,15 @@ import { DEFAULT_TRANSFORM } from './defaults';
 import { newId } from './ids';
 import { normalizeLowerThird } from './lowerThird';
 import { inEachSequence, normalizeSequences } from './tabs';
-import { pruneTransitions } from './transitions';
+import { TRANSITION_KINDS, pruneTransitions } from './transitions';
 import { clampTrackGain, hasAudio, normalizeBuses, normalizeSends, normalizeTrackMix } from './audioMix';
 import { compactCompressor } from './compressor';
 import { cleanGainKeyframes } from './automation';
 import { compactDucking } from './ducking';
 import { cleanRole } from './sound';
 
-const KINDS = ['fade', 'dissolve', 'dipToBlack'];
 const cleanTransition = (t: any) =>
-  t && KINDS.includes(t.kind) && Number.isFinite(t.duration) && t.duration >= 1
+  t && TRANSITION_KINDS.includes(t.kind) && Number.isFinite(t.duration) && t.duration >= 1
     ? { kind: t.kind, duration: Math.round(t.duration) }
     : undefined;
 

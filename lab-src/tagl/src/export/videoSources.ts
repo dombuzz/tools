@@ -12,7 +12,7 @@
 import { releaseGlCompositor } from '../engine/gl/glCompositor';
 import type { FrameState } from '../engine/evaluate';
 import type { ImageSource, MediaAccess, VideoSource } from '../engine/compositor';
-import { getRuntime } from '../engine/mediaRegistry';
+import { getRuntime, imageSource } from '../engine/mediaRegistry';
 import { useProject } from '../store/projectStore';
 
 const LOAD_TIMEOUT_MS = 20_000;
@@ -358,10 +358,7 @@ export class ExportVideoSources implements MediaAccess {
     return this.failed.has(clipId) ? null : (this.entries.get(clipId)?.src.view() ?? null);
   }
   image(assetId: string): ImageSource | null {
-    const rt = getRuntime(assetId);
-    if (!rt?.image) return null;
-    const a = useProject.getState().project.assets[assetId];
-    return { src: rt.image, w: a?.width || rt.image.naturalWidth || 1280, h: a?.height || rt.image.naturalHeight || 720 };
+    return imageSource(useProject.getState().project.assets[assetId], assetId);
   }
 
   dispose() {
