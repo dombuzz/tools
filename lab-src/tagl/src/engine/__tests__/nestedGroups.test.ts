@@ -1,96 +1,17 @@
 /** Gruppen in Gruppen: Reihenfolge der Durchgänge und Puffer in WebGL, Canvas-Stapel in 2D */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NEUTRAL_FX } from '../../model/color';
 import { createProject, makeTrack } from '../../model/defaults';
 import { createAdjustmentClip, createTextClip, insertClip } from '../../model/ops';
-import { groupPath } from '../../model/groups';
 import { transitionLook } from '../../model/transitions';
 import type { Project, TrackGroup } from '../../model/types';
 import { lastBackend, renderFrame } from '../compositor';
 import { evaluateFrame } from '../evaluate';
-import { GlCompositor, STALE_FRAMES, type GlGroup, type GlLayer } from '../gl/glCompositor';
+import { STALE_FRAMES, type GlGroup, type GlLayer } from '../gl/glCompositor';
 import { walkGroups } from '../nesting';
-import { fake2d, fakeCanvas, fakeGl, type FakeGl } from './fakeGl';
+import { fake2d } from './fakeGl';
+import { NO_MEDIA, PICTURE, expected, layer, paper, setup } from './pictureLog';
 
 afterEach(() => vi.unstubAllGlobals());
-
-const PICTURE = {} as CanvasImageSource;
-/** `n` ist zugleich die Deckkraft in Tausendsteln: daran erkennt man die Ebene in den Zeichenbefehlen */
-const layer = (n: number, extra: Partial<GlLayer> = {}): GlLayer => ({
-  cx: 32, cy: 18, w: 64, h: 36, scale: 1, rotation: 0, opacity: n / 1000, blend: 0, fx: { ...NEUTRAL_FX }, lut: null, snap: false,
-  source: { type: 'image', id: 'a', src: PICTURE, w: 64, h: 36 }, ...extra,
-});
-function setup(linear = false, extensions = ['EXT_color_buffer_float']) {
-  const { gl, log } = fakeGl({ extensions });
-  vi.stubGlobal('OffscreenCanvas', fakeCanvas(gl));
-  const c = new GlCompositor(64, 36, linear);
-  const draw = (layers: GlLayer[], groups: Record<string, GlGroup> = {}) => {
-    log.draws.length = log.calls.length = log.cleared.length = 0;
-    c.render(layers, groups);
-    return composed(log);
-  };
-  return { c, log, draw };
-}
-
-/** Aus dem Mitschnitt ablesen, woraus das Bild am Ende besteht: Ebenen `7`, Einstellungsebenen `*7`, Gruppen `(…)mischmodus/deckkraft`, Übergänge `<ab|kommend>` */
-function composed(log: FakeGl): string {
-  const content = new Map<object | null, string>();
-  const [draws, cleared] = [[...log.draws], [...log.cleared]];
-  let fbo: any = null;
-  let unit = '';
-  const bound: Record<string, any> = {};
-  let shown: string | undefined;
-  for (const [name, a, b] of log.calls) {
-    if (name === 'bindFramebuffer') {
-      if (a !== 'DRAW_FRAMEBUFFER') fbo = b;
-    } else if (name === 'activeTexture') unit = a;
-    else if (name === 'bindTexture' && a === 'TEXTURE_2D') bound[unit] = b;
-    else if (name === 'copyTexSubImage2D') content.set(bound[unit], content.get(fbo.tex)!);
-    else if (name === 'blitFramebuffer') shown = content.get(fbo.tex)!;
-    else if (name === 'clear') content.set(cleared.shift()!, '');
-    else if (name === 'drawArrays') {
-      const d = draws.shift()!;
-      const u = d.uniforms;
-      if (d.program === 'linearize') continue;
-      if (d.program === 'encode') {
-        shown = content.get(d.from.uSrc);
-        continue;
-      }
-      const under = content.get(d.to)!;
-      if (d.program === 'transition') {
-        const both = `<${content.get(d.from.uFrom)}|${content.get(d.from.uTo)}>`;
-        content.set(d.to, d.blend ? `${under} ${both}`.trim() : both);
-        continue;
-      }
-      // Mischmodus und Einstellungsebene lesen den Hintergrund: Es muss der jetzige Stand des Ziels sein
-      if (u.uBlend) expect(content.get(d.from.uBack)).toBe(under);
-      if (u.uForce) expect(content.get(d.from.uSrc)).toBe(under);
-      const n = Math.round(u.uOpacity * 1000);
-      const what = u.uForce ? `*${n}` : u.uFull ? `(${content.get(d.from.uSrc)})${u.uBlend}/${n}` : `${n}${u.uBlend ? `~${u.uBlend}` : ''}`;
-      content.set(d.to, `${under} ${what}`.trim());
-    }
-  }
-  return shown!;
-}
-/** dasselbe, geradewegs aus den Gruppen hergeleitet */
-function expected(layers: GlLayer[], groups: Record<string, GlGroup>, depth = 0): string {
-  const out: string[] = [];
-  for (let i = 0; i < layers.length; ) {
-    const L = layers[i];
-    const g = groupPath(groups, L.group)[depth];
-    let j = i + 1;
-    if (g) {
-      while (j < layers.length && groupPath(groups, layers[j].group)[depth] === g) j++;
-      out.push(`(${expected(layers.slice(i, j), groups, depth + 1)})${groups[g].blend}/${Math.round(groups[g].opacity * 1000)}`);
-    } else if (L.run !== undefined) {
-      while (j < layers.length && layers[j].run === L.run) j++;
-      const both = `<${Math.round(L.opacity * 1000)}|${Math.round(layers[j - 1].opacity * 1000)}>`;
-      out.push(L.blend ? `(${both})${L.blend}/1000` : both);
-    } else out.push(L.source.type === 'backdrop' ? `*${Math.round(L.opacity * 1000)}` : `${Math.round(L.opacity * 1000)}${L.blend ? `~${L.blend}` : ''}`);
-    i = j;
-  }
-  return out.join(' ');
-}
 
 describe('Reihenfolge', () => {
   it('öffnet aussen zuerst, schliesst innen zuerst, lässt Gemeinsames offen', () => {
@@ -160,7 +81,7 @@ describe('WebGL', () => {
           }
         };
         add();
-        expect(draw(layers, groups), `Runde ${round}`).toBe(expected(layers, groups));
+        expect(draw(layers, groups), `Runde ${round}`).toBe(expected(layers, groups, linear));
       }
       // Tiefe des Baums + 3 für einen Übergang mit Mischmodus: mehr wird nie zugleich gebraucht
       expect(c.poolSize()).toBeLessThanOrEqual(6 + 3);
@@ -207,40 +128,7 @@ function project(groups: TrackGroup[], where: string): Project {
 const group = (id: string, parentGroupId?: string, extra: Partial<TrackGroup> = {}): TrackGroup => ({ id, name: id, isolated: true, ...extra, ...(parentGroupId ? { parentGroupId } : {}) });
 
 describe('Canvas 2D', () => {
-  /** Leinwand, die festhält, woraus ihr Bild besteht */
-  function paper() {
-    const made: any[] = [];
-    vi.stubGlobal('OffscreenCanvas', class {
-      ctx: any;
-      constructor(public width: number, public height: number) {
-        made.push(this);
-      }
-      getContext(kind: string) {
-        return kind === '2d' ? (this.ctx ??= sheet(this)) : null;
-      }
-    });
-    const sheet = (canvas: object) => {
-      const state = { canvas, seen: '', alpha: 1, mode: 'source-over', filter: 'none', saved: [] as [number, string][] };
-      const put = (what: string) => void (state.seen = `${state.seen} ${what}`.trim());
-      const does: Record<string, (...a: any[]) => unknown> = {
-        save: () => void state.saved.push([state.alpha, state.mode]),
-        restore: () => void ([state.alpha, state.mode] = state.saved.pop()!),
-        clearRect: () => void (state.seen = ''),
-        fillRect: () => state.mode === 'destination-out' && put(`-${state.alpha}`),
-        fillText: (t: string) => put(t),
-        drawImage: (c: any) => put(`(${c.ctx.seen})${state.mode}/${state.alpha}`),
-        measureText: () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }),
-      };
-      return new Proxy(state as any, {
-        get: (t, k: string) => (k in t ? t[k] : (does[k] ?? (() => undefined))),
-        set: (t, k: string, v) => ((t[k === 'globalAlpha' ? 'alpha' : k === 'globalCompositeOperation' ? 'mode' : k === 'seen' ? k : '_'] = v), true),
-      });
-    };
-    const ctx = sheet({ width: 64, height: 36 }) as CanvasRenderingContext2D & { seen: string };
-    renderFrame(ctx, 64, 36, evaluateFrame(createProject(), 0), media); // was von einem früheren Test liegt, wird frei
-    return { ctx, made };
-  }
-  const media = { video: () => null, image: () => null };
+  const media = NO_MEDIA;
   it('innere Gruppen vor äusseren, mit eigenem Mischmodus und eigener Deckkraft', () => {
     const p = project([group('X', undefined, { blend: 'multiply', opacity: 0.8 }), group('Y', 'X', { blend: 'screen', opacity: 0.5 })], '.XYX.');
     const { ctx, made } = paper();

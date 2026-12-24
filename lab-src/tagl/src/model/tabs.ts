@@ -48,6 +48,13 @@ export function unstow(s: Stowed): Project {
   const { content, ...now } = activeSequence(s);
   return { ...s, ...content!, sequences: sequencesOf(s).map((x) => (x.id === now.id ? now : x)) };
 }
+/** Das Projekt, als wäre diese Sequenz offen (zum Auswerten, nicht zum Bearbeiten); null, wenn es sie nicht gibt */
+export function viewOf(p: Project, id: string): Project | null {
+  if (id === activeSequence(p).id) return p;
+  return p.sequences?.some((s) => s.id === id && s.content) ? unstow({ ...stow(p), activeSequenceId: id }) : null;
+}
+/** Clips einer Sequenz, auch der offenen; undefined, wenn es sie nicht gibt */
+export const clipsIn = (p: Project, id: string): Record<string, Clip> | undefined => (id === activeSequence(p).id ? p.clips : p.sequences?.find((s) => s.id === id)?.content?.clips);
 
 /* ------------------------------------------------- Bearbeiten (Immer-Entwürfe) */
 
@@ -110,9 +117,13 @@ export function duplicateSequence(p: Project, id: string): string | null {
   const base = src.name.replace(/ Kopie( \d+)?$/, '');
   return insert(p, free(p, (n) => `${base} Kopie${n > 1 ? ` ${n}` : ''}`), withNewIds(src.content ?? contentOf(p)));
 }
+/** Umbenennen; Clips, die die Sequenz in anderen zeigen, heissen danach auch so (ausser sie tragen einen eigenen Namen) */
 export function renameSequence(p: Project, id: string, name: string): void {
-  const s = ensureSequences(p).find((x) => x.id === id);
-  if (s && name.trim()) s.name = name.trim();
+  const list = ensureSequences(p);
+  const s = list.find((x) => x.id === id);
+  if (!s || !name.trim()) return;
+  for (const x of list) for (const c of Object.values(clipsIn(p, x.id) ?? {})) if (c.kind === 'sequence' && c.sequenceId === id && c.name === s.name) c.name = name.trim();
+  s.name = name.trim();
 }
 /** Nächster offener Tab neben `id` (rechts, sonst links); null = es gibt keinen */
 function neighbour(p: Project, id: string): string | null {
@@ -128,7 +139,7 @@ export function closeSequence(p: Project, id: string): void {
   if (id === p.activeSequenceId) activate(p, next);
   s.closed = true;
 }
-/** Sequenz samt Inhalt löschen; die letzte bleibt */
+/** Sequenz samt Inhalt löschen; die letzte bleibt. Clips, die sie in anderen zeigen, entfernt `deleteSequence` (ops.ts) mit */
 export function removeSequence(p: Project, id: string): void {
   const list = p.sequences;
   if (!list || list.length < 2 || !list.some((s) => s.id === id)) return;

@@ -9,13 +9,16 @@
  *  - Ändert sich das Projekt während der Wiedergabe, wird der Vorlauf neu abgesucht; Stimmen, deren Lage gleich bleibt,
  *    spielen ohne Unterbruch weiter.
  * Nicht dekodierbare Medien meldet `handles()` mit false – sie laufen weiter über Medienelemente (playback.ts).
+ * Eine verschachtelte Sequenz ist eine Quelle wie ein Medium: Ihr fertiger Mix kommt aus nestedMix.ts, im Export ebenso.
  */
 import { effectiveTrackGain, hasAudio, isAutomated, trackGainAt } from '../model/audioMix';
+import { sequenceOfMix } from '../model/clipKinds';
 import type { Project, Track } from '../model/types';
 import { audioGraph } from './audio';
-import { audioReader, audioReaderState, readRange, reverseStream } from './audioSources';
+import { audioReaderState, readRange, reverseStream } from './audioSources';
 import { makeEvaluator, type AudioSource } from './evaluate';
 import { gainAtStart, gainReader, scheduleGain } from './gainAutomation';
+import { sourceReader, sourceVersion } from './nestedMix';
 import { StreamResampler } from './resample';
 
 /** So weit im Voraus wird eingeplant (s) */
@@ -28,6 +31,8 @@ const SCRUB_S = 0.09;
 
 interface Voice {
   a: AudioSource;
+  /** Fassung der Quelle, die sie spielt (`sourceVersion`) */
+  version: string;
   startFrame: number;
   gain: GainNode;
   nodes: Set<AudioBufferSourceNode>;
@@ -49,7 +54,7 @@ interface Cue {
 }
 /** So viel wird am Playhead vorgeladen (s) */
 const CUE_S = 0.25;
-const cueKey = (a: AudioSource, at: number) => `${a.assetId}|${at.toFixed(3)}|${a.reverse ? 1 : 0}`;
+const cueKey = (version: string, a: AudioSource, at: number) => `${version}|${at.toFixed(3)}|${a.reverse ? 1 : 0}`;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -72,7 +77,7 @@ class AudioPlayer {
 
   /** Spielt dieses Medium über den AudioContext? undefined = wird noch geprüft (gilt vorläufig als ja) */
   handles(assetId: string): boolean {
-    return audioReaderState(assetId) !== null;
+    return sequenceOfMix(assetId) !== null || audioReaderState(assetId) !== null;
   }
 
   /** Zeit der Audiouhr, zu der ein Frame hörbar wird */
@@ -86,10 +91,10 @@ class AudioPlayer {
    */
   cue(p: Project, frames: readonly number[]): Promise<void> | null {
     const want = new Map<string, AudioSource>();
-    const evalAt = makeEvaluator(p);
+    const evalAt = makeEvaluator(p, 'sound');
     for (const f of frames) for (const a of evalAt(f).audio) {
       const t = p.tracks.find((x) => x.id === a.trackId);
-      if (t && a.gain > 1e-4 && effectiveTrackGain(p, t) > 1e-4 && this.handles(a.assetId)) want.set(cueKey(a, a.srcSeconds), a);
+      if (t && a.gain > 1e-4 && effectiveTrackGain(p, t) > 1e-4 && this.handles(a.assetId)) want.set(cueKey(sourceVersion(p, a.assetId), a, a.srcSeconds), a);
     }
     for (const [k, c] of this.cues) if (!want.has(k)) {
       this.cues.delete(k);
@@ -99,12 +104,12 @@ class AudioPlayer {
     const jobs: Promise<void>[] = [];
     for (const [k, a] of want) {
       if (this.cues.get(k)?.ready) continue;
-      jobs.push(this.load(k, a));
+      jobs.push(this.load(p, k, a));
     }
     return jobs.length ? Promise.all(jobs).then(() => {}) : null;
   }
-  private async load(key: string, a: AudioSource): Promise<void> {
-    const reader = await audioReader(a.assetId);
+  private async load(p: Project, key: string, a: AudioSource): Promise<void> {
+    const reader = await sourceReader(p, a.assetId);
     if (!reader || this.cues.has(key)) return;
     const c: Cue = { src: a.reverse ? reverseStream(reader, a.srcSeconds) : reader.stream(a.srcSeconds), parts: [], ready: false, done: false };
     this.cues.set(key, c);
@@ -116,8 +121,8 @@ class AudioPlayer {
     }
     c.ready = true;
   }
-  private takeCue(a: AudioSource, at: number): Cue | null {
-    const k = cueKey(a, at);
+  private takeCue(v: Voice, at: number): Cue | null {
+    const k = cueKey(v.version, v.a, at);
     const c = this.cues.get(k);
     if (!c?.ready) return null;
     this.cues.delete(k);
@@ -200,7 +205,7 @@ class AudioPlayer {
 
   private setProject(p: Project) {
     this.p = p;
-    this.evalAt = makeEvaluator(p);
+    this.evalAt = makeEvaluator(p, 'sound');
     this.live = new Set(p.tracks.filter((t) => effectiveTrackGain(p, t) > 1e-4).map((t) => t.id));
   }
 
@@ -265,7 +270,7 @@ class AudioPlayer {
 
   /** Läuft die Stimme für diesen Frame an der richtigen Stelle der Quelle? */
   private matches(v: Voice, a: AudioSource, f: number, fps: number): boolean {
-    if (v.dead || v.endFrame !== null || v.a.assetId !== a.assetId || v.a.reverse !== a.reverse || Math.abs(v.a.rate - a.rate) > 1e-6) return false;
+    if (v.dead || v.endFrame !== null || v.a.assetId !== a.assetId || v.version !== sourceVersion(this.p!, a.assetId) || v.a.reverse !== a.reverse || Math.abs(v.a.rate - a.rate) > 1e-6) return false;
     const want = v.a.srcSeconds + ((a.reverse ? -1 : 1) * (f - v.startFrame) * a.rate) / fps;
     if (Math.abs(want - a.srcSeconds) > 0.003) return false;
     if (v.a.trackId !== a.trackId) {
@@ -282,7 +287,7 @@ class AudioPlayer {
     gain.gain.value = 0;
     gain.gain.setValueAtTime(a.gain, Math.max(ctx.currentTime, this.timeOf(f)));
     gain.connect(audioGraph.channelFor(a.trackId).input);
-    const v: Voice = { a, startFrame: f, gain, nodes: new Set(), endFrame: null, lastFrame: f, lastGain: a.gain, pointFrame: f, dead: false };
+    const v: Voice = { a, version: sourceVersion(this.p!, a.assetId), startFrame: f, gain, nodes: new Set(), endFrame: null, lastFrame: f, lastGain: a.gain, pointFrame: f, dead: false };
     this.voices.set(a.clipId, v);
     void this.pump(v, this.run).catch(() => void (v.dead = true));
     return v;
@@ -318,7 +323,7 @@ class AudioPlayer {
   }
 
   private async pump(v: Voice, run: number) {
-    const reader = await audioReader(v.a.assetId);
+    const reader = await sourceReader(this.p!, v.a.assetId);
     const gone = () => v.dead || run !== this.run;
     if (gone()) return;
     if (!reader) return void (v.dead = true);
@@ -330,7 +335,7 @@ class AudioPlayer {
     const late = Math.max(0, ctx.currentTime + 0.005 - t);
     const begin = Math.round((t + late) * sr) / sr;
     const srcAt = v.a.srcSeconds + (v.a.reverse ? -1 : 1) * late * v.a.rate * this.rate;
-    const cued = late === 0 ? this.takeCue(v.a, srcAt) : null;
+    const cued = late === 0 ? this.takeCue(v, srcAt) : null;
     const src = cued?.src ?? (v.a.reverse ? reverseStream(reader, srcAt) : reader.stream(srcAt));
     for (const part of cued?.parts ?? []) rs.push(part);
     let made = 0;
@@ -386,7 +391,7 @@ class AudioPlayer {
     for (const a of sources) {
       const t = p.tracks.find((x) => x.id === a.trackId);
       if (!t || a.gain <= 1e-4 || effectiveTrackGain(p, t) <= 1e-4) continue;
-      const reader = await audioReader(a.assetId);
+      const reader = await sourceReader(p, a.assetId);
       if (!reader || id !== this.scrubRun) continue;
       const from = Math.max(0, a.srcSeconds - (a.reverse ? SCRUB_S : 0));
       const pcm = await readRange(reader, from, from + SCRUB_S * a.rate);

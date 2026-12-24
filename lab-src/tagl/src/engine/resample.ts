@@ -1,3 +1,50 @@
+/** Halbe Breite des Filters in Schwingungen der tieferen Rate, Zwischenstellungen und Form des Fensters (Kaiser, etwa −100 dB) */
+const HALF = 24;
+const PHASES = 512;
+const BETA = 9;
+const bessel = (x: number) => {
+  let sum = 1;
+  let term = 1;
+  for (let k = 1; k < 40; k++) sum += term *= (x / (2 * k)) ** 2;
+  return sum;
+};
+const kernels = new Map<number, Float32Array>();
+/** Rechte Hälfte des Filterkerns (gefensterter Sinus cardinalis) für eine Grenzfrequenz, `PHASES` Werte je Quellsample */
+function kernel(cut: number): Float32Array {
+  const have = kernels.get(cut);
+  if (have) return have;
+  const reach = HALF / cut;
+  const out = new Float32Array(Math.ceil(reach * PHASES) + 2);
+  for (let i = 0; i < out.length; i++) {
+    const x = i / PHASES;
+    const w = x < reach ? bessel(BETA * Math.sqrt(1 - (x / reach) ** 2)) / bessel(BETA) : 0;
+    out[i] = w * cut * (x ? Math.sin(Math.PI * cut * x) / (Math.PI * cut * x) : 1);
+  }
+  kernels.set(cut, out);
+  return out;
+}
+/** Ganzen Abschnitt in bester Güte auf eine andere Rate umrechnen (Filterkern statt Interpolation). Ausserhalb gilt Stille. */
+export function convertRate(data: Float32Array, from: number, to: number): Float32Array {
+  if (from === to) return data;
+  const step = from / to;
+  // Beim Herunterrechnen so tief filtern, dass nichts zurückgespiegelt wird; beim Hinaufrechnen knapp unter der halben Quellrate
+  const cut = Math.min(1, to / from) * 0.97;
+  const k = kernel(cut);
+  const reach = HALF / cut;
+  const out = new Float32Array(Math.round(data.length / step));
+  for (let i = 0; i < out.length; i++) {
+    const x = i * step;
+    let sum = 0;
+    for (let j = Math.max(0, Math.ceil(x - reach)), end = Math.min(data.length - 1, Math.floor(x + reach)); j <= end; j++) {
+      const at = Math.abs(x - j) * PHASES;
+      const n = at | 0;
+      sum += data[j] * (k[n] + (k[n + 1] - k[n]) * (at - n));
+    }
+    out[i] = sum;
+  }
+  return out;
+}
+
 /**
  * Fortlaufender Umrechner auf eine Zielrate mit beliebigem Tempo (rein, ohne Browser-Zugriff). Rechnet über Puffergrenzen
  * hinweg weiter, deshalb gibt es an den Übergängen keine Sprünge oder Knackser. Interpolation: kubisch (Hermite).

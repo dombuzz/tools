@@ -8,6 +8,9 @@
  *                (`Project.colorSpace`, in Canvas 2D nicht möglich: dort mischt es weiter in sRGB).
  * Im Modus 'auto' wird WebGL nur benutzt, wenn eine sichtbare Ebene es braucht; bei jedem Problem
  * (kein WebGL2, Kontextverlust, Fehler) wird still auf Canvas 2D zurückgefallen.
+ *
+ * Verschachtelte Sequenzen gehen denselben Weg: `planFrame` plant sie rekursiv, gezeichnet werden sie für sich in ihrer eigenen Grösse
+ * (Puffer bzw. Leinwand, durchsichtig) und dann als ein Bild in die äussere gelegt.
  */
 import type { Project } from '../model/types';
 import type { FrameState, VisualLayer } from './evaluate';
@@ -15,6 +18,8 @@ import { drawTextBlock, measureTextBlock, type Ctx2D } from '../graphics/text';
 import { drawLowerThird, layoutLowerThird } from '../graphics/lowerThirds';
 import { blendIndex } from '../model/color';
 import { chooseBackend, stateNeedsGl, type CompositorMode } from './backend';
+import { nestedSequences } from '../model/nesting';
+import { clipsIn } from '../model/tabs';
 import { isGpu, transitionLook } from '../model/transitions';
 import { getGlCompositor, type GlCompositor, type GlGroup, type GlLayer, type GlSource } from './gl/glCompositor';
 import { walkGroups } from './nesting';
@@ -124,11 +129,31 @@ export function renderFrame(
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
 
-  const bounds: LayerBounds[] = [];
-  const plans: Plan[] = [];
   // WebGL genau wie Canvas 2D beliefern: SVG in Zielauflösung gerastert, auch das erste Bild eines Videos mit denselben Farbrändern.
   // Nur mit Linear-Light oder GPU-Übergängen, damit ältere Projekte mit Effekten auf den Bildpunkt gleich bleiben
   const exact = !!state.linear || state.visual.some((L) => L.gpu);
+  const { plans, bounds } = planFrame(ctx, W, H, state, media, q, exact);
+
+  const needsGl = stateNeedsGl(state);
+  const gc = mode === 'gl' || (mode === 'auto' && needsGl) ? getGlCompositor(W * q, H * q, media.glScope ?? 'preview', state.linear) : null;
+  lastFallback = false;
+  if (gc && chooseBackend(mode, needsGl, gc.health) === 'gl' && gc.usable && tryGl(gc, ctx, W, H, plans, state, q)) {
+    lastBackend = 'gl';
+    backendFrames.gl++;
+  } else {
+    if (gc && needsGl) lastFallback = gc.health.recoverable ? 'temporary' : 'permanent';
+    lastBackend = '2d';
+    backendFrames['2d']++;
+    draw2D(ctx, plans, state.groups, q, true);
+  }
+  tidyCanvases();
+  return bounds;
+}
+
+/** Ebenen eines Bildes von W × H Projektpunkten: wo sie liegen und wie sie gezeichnet werden. `ctx` dient nur zum Ausmessen von Text. */
+function planFrame(ctx: Ctx2D, W: number, H: number, state: FrameState, media: MediaAccess, q: number, exact: boolean): { plans: Plan[]; bounds: LayerBounds[] } {
+  const bounds: LayerBounds[] = [];
+  const plans: Plan[] = [];
 
   for (const L of state.visual) {
     const tf = L.transform;
@@ -199,31 +224,38 @@ export function renderFrame(
         gl = (scale) => raster(`l|${JSON.stringify(lt)}|${L.pin.toFixed(3)}|${L.pout.toFixed(3)}|${W}x${H}`, w, h, scale, draw!);
         break;
       }
+      case 'sequence': {
+        // Wie ein Medium: eingepasst, in ihrer eigenen Grösse gerechnet (in der Vorschau ebenso verkleinert wie das ganze Bild)
+        const { width, height, state: own } = L.nested!;
+        const s = Math.min(W / width, H / height);
+        w = width * s;
+        h = height * s;
+        const inner = planFrame(ctx, width, height, own, media, q, true).plans;
+        if (!inner.length) break;
+        const [pw, ph] = [width, height].map((v) => Math.max(1, Math.round(v * q)));
+        draw = (c) => {
+          const g = takeCanvas(pw, ph);
+          g.setTransform(q, 0, 0, q, 0, 0);
+          draw2D(g, inner, own.groups, q, false);
+          c.drawImage(g.canvas as CanvasImageSource, -w / 2, -h / 2, w, h);
+          giveCanvas(g);
+        };
+        gl = () => ({ source: { type: 'nested', w: pw, h: ph, linear: !!own.linear, ...glScene(inner, own, q) }, w, h, snap: false });
+        break;
+      }
     }
     if (w > 0) bounds.push({ clipId: L.clipId, cx: ox + tf.x, cy: oy + tf.y, w: w * tf.scale, h: h * tf.scale, rotation: tf.rotation });
     const visible = w > 0 && !!draw && tf.opacity > 0.001;
     // Die kommende Seite eines Übergangs zählt auch leer: Die abgehende muss trotzdem weichen
     if (visible || L.transition) plans.push({ L, ox, oy, w, h, draw: visible ? draw : null, gl: visible ? gl : null });
   }
-
-  const needsGl = stateNeedsGl(state);
-  const gc = mode === 'gl' || (mode === 'auto' && needsGl) ? getGlCompositor(W * q, H * q, media.glScope ?? 'preview', state.linear) : null;
-  lastFallback = false;
-  if (gc && chooseBackend(mode, needsGl, gc.health) === 'gl' && gc.usable && tryGl(gc, ctx, W, H, plans, state, q)) {
-    lastBackend = 'gl';
-    backendFrames.gl++;
-    return bounds;
-  }
-  if (gc && needsGl) lastFallback = gc.health.recoverable ? 'temporary' : 'permanent';
-  lastBackend = '2d';
-  backendFrames['2d']++;
-  draw2D(ctx, plans, state.groups, q);
-  return bounds;
+  return { plans, bounds };
 }
 
 /** Im Stillstand: WebGL für die GPU-Übergänge des Projekts bereitstellen */
 export function prepareTransitions(p: Project) {
-  if (mode === '2d' || !Object.values(p.clips).some((c) => isGpu(c.transitionIn?.kind))) return;
+  const clips = [p.clips, ...nestedSequences(p).map((id) => clipsIn(p, id) ?? {})].flatMap((x) => Object.values(x));
+  if (mode === '2d' || !clips.some((c) => isGpu(c.transitionIn?.kind))) return;
   try {
     getGlCompositor(p.width, p.height, 'preview', p.colorSpace === 'linear').warm();
   } catch {
@@ -249,22 +281,25 @@ function raster(id: string, w: number, h: number, scale: number, paint: (c: Ctx2
 }
 
 
+/** Ebenen und Gruppen für den WebGL-Compositor, bei verschachtelten Sequenzen samt deren Ebenen */
+function glScene(plans: Plan[], state: FrameState, q: number): { layers: GlLayer[]; groups: Record<string, GlGroup> } {
+  const layers = plans.map((p): GlLayer => {
+    const tf = p.L.transform;
+    const g = p.gl?.(tf.scale * q) ?? { source: { type: 'none' as const }, w: 1, h: 1, snap: false };
+    const f = p.L.fx;
+    return {
+      cx: (p.ox + tf.x) * q, cy: (p.oy + tf.y) * q, w: g.w, h: g.h, scale: (p.adjust ? 1 : tf.scale) * q, rotation: p.adjust ? 0 : tf.rotation,
+      opacity: tf.opacity, blend: blendIndex(p.L.blend), snap: g.snap, group: p.L.group,
+      fx: f, lut: f.lutId ? (state.luts?.[f.lutId] ?? null) : null, source: g.source,
+      run: p.L.run, transition: p.L.transition && transitionLook(p.L.transition.kind, p.L.transition.t),
+    };
+  });
+  return { layers, groups: Object.fromEntries(Object.entries(state.groups ?? {}).map(([id, d]) => [id, { ...d, blend: blendIndex(d.blend) }])) };
+}
+
 function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[], state: FrameState, q: number): boolean {
   try {
-    const layers: GlLayer[] = [];
-    for (const p of plans) {
-      const tf = p.L.transform;
-      const g = p.gl?.(tf.scale * q) ?? { source: { type: 'none' as const }, w: 1, h: 1, snap: false };
-      const f = p.L.fx;
-      layers.push({
-        cx: (p.ox + tf.x) * q, cy: (p.oy + tf.y) * q, w: g.w, h: g.h, scale: (p.adjust ? 1 : tf.scale) * q, rotation: p.adjust ? 0 : tf.rotation,
-        opacity: tf.opacity, blend: blendIndex(p.L.blend), snap: g.snap, group: p.L.group,
-        fx: f, lut: f.lutId ? (state.luts?.[f.lutId] ?? null) : null, source: g.source,
-        run: p.L.run, transition: p.L.transition && transitionLook(p.L.transition.kind, p.L.transition.t),
-      });
-    }
-    const groups: Record<string, GlGroup> = {};
-    for (const [id, d] of Object.entries(state.groups ?? {})) groups[id] = { ...d, blend: blendIndex(d.blend) };
+    const { layers, groups } = glScene(plans, state, q);
     gc.render(layers, groups);
     ctx.setTransform(q, 0, 0, q, 0, 0);
     ctx.globalAlpha = 1;
@@ -285,20 +320,30 @@ function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[]
   }
 }
 
-/** Zeichenziele der offenen Gruppen im 2D-Pfad, äusserste zuerst. Sie bleiben für die nächsten Bilder liegen, solange es Gruppen gibt. */
-const stack: Ctx2D[] = [];
-/** Leeres, durchsichtiges Ziel der Ebene `depth` in der Grösse von `ctx` */
-function groupCanvas(ctx: Ctx2D, depth: number): Ctx2D {
-  const { width, height } = ctx.canvas;
-  let g = stack[depth];
-  if (g?.canvas.width !== width || g.canvas.height !== height) {
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
-    g = stack[depth] = (c as any).getContext('2d') as Ctx2D;
-  } else {
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, width, height);
+/** Leinwände zum Zwischenrechnen im 2D-Pfad: offene Gruppen, verschachtelte Sequenzen. Sie bleiben liegen, solange jedes Bild sie braucht. */
+let canvases: { g: Ctx2D; busy: boolean; used: boolean }[] = [];
+/** Leere, durchsichtige Leinwand holen; `giveCanvas` gibt sie zurück */
+function takeCanvas(width: number, height: number): Ctx2D {
+  const have = canvases.find((x) => !x.busy && x.g.canvas.width === width && x.g.canvas.height === height);
+  if (have) {
+    have.g.setTransform(1, 0, 0, 1, 0, 0);
+    have.g.clearRect(0, 0, width, height);
+    have.busy = have.used = true;
+    return have.g;
   }
+  const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
+  const g = (c as any).getContext('2d') as Ctx2D;
+  canvases.push({ g, busy: true, used: true });
   return g;
+}
+function giveCanvas(g: Ctx2D) {
+  const x = canvases.find((o) => o.g === g);
+  if (x) x.busy = false;
+}
+/** Nach jedem Bild: freigeben, was es nicht gebraucht hat */
+function tidyCanvases() {
+  canvases = canvases.filter((x) => x.used);
+  for (const x of canvases) x.busy = x.used = false;
 }
 
 function filterString(fx: VisualLayer['fx'], H: number): string {
@@ -313,49 +358,48 @@ function filterString(fx: VisualLayer['fx'], H: number): string {
 /**
  * Canvas-2D-Pfad: Näherung für Mischmodi und Farbe (ctx.filter, falls vorhanden). Einstellungsebenen zeichnen das
  * bisherige Bild gefiltert über sich selbst; isolierte Gruppen laufen je über ein eigenes transparentes Canvas, innere vor äusseren.
+ * `solid` = `ctx` ist das deckende Hauptbild, nicht die durchsichtige Leinwand einer verschachtelten Sequenz.
  */
-function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups'], q: number) {
+function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups'], q: number, solid: boolean) {
+  const { width, height } = ctx.canvas;
   const targets = [ctx];
-  let deepest = 0;
   walkGroups(plans.map((p) => p.L.group), groups, {
     open: () => {
-      const g = groupCanvas(ctx, targets.length - 1);
+      const g = takeCanvas(width, height);
       g.setTransform(q, 0, 0, q, 0, 0);
-      deepest = Math.max(deepest, targets.push(g) - 1);
+      targets.push(g);
     },
     draw: (i, j) => {
-      const depth = targets.length - 1;
+      const out = targets.at(-1)!;
       for (const plan of plans.slice(i, j)) {
-        if (depth && plan.adjust && plan.L.blend === 'normal') {
-          adjustGroup2D(targets[depth], () => groupCanvas(ctx, depth), plan.L);
-          deepest = Math.max(deepest, depth + 1);
-        } else drawPlan2D(targets[depth], plan);
+        if (plan.adjust && plan.L.blend === 'normal' && !(solid && out === ctx)) adjustClear2D(out, plan.L);
+        else drawPlan2D(out, plan);
       }
     },
     close: ({ blend, opacity }) => {
-      const { canvas } = targets.pop()!;
+      const done = targets.pop()!;
       const out = targets.at(-1)!;
       out.save();
       out.setTransform(1, 0, 0, 1, 0, 0);
       out.globalAlpha = opacity;
       out.globalCompositeOperation = CANVAS_BLEND[blend] ?? 'source-over';
-      out.drawImage(canvas as CanvasImageSource, 0, 0);
+      out.drawImage(done.canvas as CanvasImageSource, 0, 0);
       out.restore();
+      giveCanvas(done);
     },
   });
-  stack.length = deepest;
 }
 
 /**
- * Einstellungsebene in einer Gruppe: Sie tauscht das Bild darunter anteilig aus. Einfach darübergezeichnet (wie auf dem deckenden
- * Hauptbild) würde sie alles Halbtransparente deckender machen.
+ * Einstellungsebene über durchsichtigem Grund (Gruppe, verschachtelte Sequenz): Sie tauscht das Bild darunter anteilig aus. Einfach
+ * darübergezeichnet (wie auf dem deckenden Hauptbild) würde sie alles Halbtransparente deckender machen.
  */
-function adjustGroup2D(ctx: Ctx2D, spare: () => Ctx2D, L: VisualLayer) {
+function adjustClear2D(ctx: Ctx2D, L: VisualLayer) {
   const filter = 'filter' in ctx ? filterString(L.fx, ctx.canvas.height) : '';
   if (!filter) return;
   const { width, height } = ctx.canvas;
   const { opacity } = L.transform;
-  const changed = spare();
+  const changed = takeCanvas(width, height);
   changed.save();
   changed.globalAlpha = opacity;
   changed.filter = filter;
@@ -370,6 +414,7 @@ function adjustGroup2D(ctx: Ctx2D, spare: () => Ctx2D, L: VisualLayer) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(changed.canvas as CanvasImageSource, 0, 0);
   ctx.restore();
+  giveCanvas(changed);
 }
 
 function drawPlan2D(ctx: Ctx2D, { L, ox, oy, draw, adjust }: Plan) {

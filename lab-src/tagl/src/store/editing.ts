@@ -7,9 +7,12 @@ import { engine } from '../engine/playback';
 import { isOnline } from '../engine/mediaRegistry';
 import { sourcePlayer } from '../engine/sourcePlayer';
 import { hasEmbeddedAudio, detachEmbeddedAudio, linkedPartners, syncOffset } from '../model/links';
+import { isSound, isTimed } from '../model/clipKinds';
 import * as marks from '../model/markers';
+import { buildNested, nestProblem, nestProblemOf, nestReason, sequenceFrames } from '../model/nesting';
 import * as ops from '../model/ops';
-import { clipAtFps } from '../model/tabs';
+import { hasSound } from '../model/sound';
+import { clipAtFps, clipsIn } from '../model/tabs';
 import * as seq from '../model/sequence';
 import { newId } from '../model/ids';
 import { clampGain } from '../model/level';
@@ -20,6 +23,7 @@ import { defaultTransitionFrames, maxTransitionFrames, neighbors, type CutTransi
 import type { Clip, Project, Track, Transition } from '../model/types';
 import type { DragPayload } from './dnd';
 import { useProject } from './projectStore';
+import { openNested } from './sequences';
 import { useSourceViewer } from './sourceViewerStore';
 import { useTransport } from './transportStore';
 import { useUI, type TrimType } from './uiStore';
@@ -285,8 +289,11 @@ export function cutSelection(): void {
 export function pasteClips(insert = false): void {
   if (!board) return toast('Zwischenablage ist leer');
   const at = head();
-  const items = boardItems().filter((i) => !('assetId' in i.clip) || P().assets[i.clip.assetId]);
-  if (!items.length) return toast('Die kopierten Clips gehören zu Medien, die in diesem Projekt fehlen', 'error');
+  const p0 = P();
+  const items = boardItems().filter(({ clip: c }) => (c.kind === 'sequence' ? clipsIn(p0, c.sequenceId) : !('assetId' in c) || p0.assets[c.assetId]));
+  if (!items.length) return toast('Die kopierten Clips gehören zu Medien oder Sequenzen, die in diesem Projekt fehlen', 'error');
+  const nested = nestProblemOf(p0, items.map((i) => i.clip));
+  if (nested) return toast(nestReason(nested), 'error');
   const origin = Math.min(...boardItems().map((i) => i.clip.start));
   let ids: string[] = [];
   let failed = false;
@@ -327,10 +334,11 @@ export function pasteAttributes(what: seq.AttributeSet): void {
   let n = 0;
   commit('Attribute einfügen', (d) => {
     // Bild-Eigenschaften vom ersten Bildclip, Pegel vom ersten Tonclip der Zwischenablage
-    const look = boardItems().find((i) => i.clip.kind !== 'audio')?.clip;
-    const sound = boardItems().find((i) => i.clip.kind === 'audio')?.clip;
-    if (look) n += seq.pasteAttributes(d, look, sel.filter((id) => d.clips[id]?.kind !== 'audio'), { ...what, volume: false });
-    if (sound) n += seq.pasteAttributes(d, sound, sel.filter((id) => d.clips[id]?.kind === 'audio'), { volume: what.volume, fades: what.fades });
+    const look = boardItems().find((i) => !isSound(i.clip))?.clip;
+    const sound = boardItems().find((i) => isSound(i.clip))?.clip;
+    const heard = (id: string) => !!d.clips[id] && isSound(d.clips[id]);
+    if (look) n += seq.pasteAttributes(d, look, sel.filter((id) => !heard(id)), { ...what, volume: false });
+    if (sound) n += seq.pasteAttributes(d, sound, sel.filter(heard), { volume: what.volume, fades: what.fades });
   });
   toast(n ? `Attribute auf ${n} ${n === 1 ? 'Clip' : 'Clips'} übertragen` : 'Keine passenden Clips in der Auswahl');
 }
@@ -443,7 +451,7 @@ export const canDetachAudio = () => Object.values(P().clips).some(hasEmbeddedAud
 /* ----------------------------------------------------------------- Übergänge */
 
 type Medium = 'video' | 'audio';
-const matches = (c: Clip, m: Medium) => (m === 'audio' ? c.kind === 'audio' : c.kind !== 'audio' && c.kind !== 'caption');
+const matches = (c: Clip, m: Medium) => (m === 'audio' ? isSound(c) : !isSound(c) && c.kind !== 'caption');
 
 /** Übergang an einer Kante: mit dem Nachbarn die gewünschte Art, am freien Ende Ein-/Ausblenden. */
 function putTransition(d: Project, e: seq.EdgeRef, dur: number, kind: CutTransition = 'dissolve'): number {
@@ -660,9 +668,10 @@ export function goToGap(dir: -1 | 1): void {
 
 /* ---------------------------------------------------------------- Match Frame */
 
-/** F: Quelle des Clips am Playhead im Quellmonitor an genau diesem Bild öffnen (In/Out der Quelle bleiben). */
+/** F: Quelle des Clips am Playhead im Quellmonitor an genau diesem Bild öffnen (In/Out der Quelle bleiben). Eine verschachtelte Sequenz öffnet sich an diesem Bild. */
 export function matchFrame(): void {
   const c = clipAtPlayhead();
+  if (c?.kind === 'sequence') return void openNested(c.id, head());
   if (!c || (c.kind !== 'video' && c.kind !== 'audio' && c.kind !== 'image')) return toast('Am Playhead liegt auf den Zielspuren kein Medien-Clip');
   sourcePlayer.pause();
   const f = c.kind === 'image' ? 0 : Math.max(0, Math.round(sourceFrame(c, head() - c.start)));
@@ -767,7 +776,7 @@ export function editFromSource(mode: 'insert' | 'overwrite', fit?: FitChoice): b
     const videoTrack = useV ? patch.video ?? addTrackAtEnd(d, 'V') : null;
     const audioTrack = useA ? patch.audio ?? addTrackAtEnd(d, 'A') : null;
     const clips = seq.buildFromSource(d, { assetId: asset.id, sourceIn: r.sourceIn, sourceOut: r.sourceOut, at: r.timelineIn, videoTrack, audioTrack });
-    if (speed !== 1 && ti !== null && to !== null) for (const c of clips) if (c.kind === 'video' || c.kind === 'audio') {
+    if (speed !== 1 && ti !== null && to !== null) for (const c of clips) if (isTimed(c)) {
       const span = c.duration;
       c.speed = normalizeSpeed(speed); // «Tempo anpassen»: ganzer Quellbereich in die markierte Länge
       c.duration = Math.max(1, Math.min(to - ti, Math.floor(span / c.speed + 1e-6)));
@@ -799,24 +808,38 @@ export interface DropPlan {
 
 export const payloadFrames = (p: Project, payload: DragPayload): number => {
   if (payload.type === 'range') return Math.max(1, payload.out - payload.in);
+  if (payload.type === 'sequence') return Math.max(1, sequenceFrames(p, payload.sequenceId) ?? 0);
   if (payload.type !== 'asset') return Math.round(4 * p.fps);
   const a = p.assets[payload.assetId];
   if (!a) return p.fps;
   return a.kind === 'image' ? Math.round(5 * p.fps) : Math.max(1, Math.round((a.duration ?? 1) * p.fps));
 };
 
+/** Warum sich eine Sequenz nicht in die offene legen lässt; null = es geht */
+export function nestRefusal(p: Project, sequenceId: string): string | null {
+  const why = nestProblem(p, sequenceId);
+  if (why) return nestReason(why);
+  return sequenceFrames(p, sequenceId) ? null : 'Diese Sequenz ist noch leer';
+}
+
 /** Wohin fällt der Inhalt? Bild auf Vn bringt seinen Ton auf An mit (wie in Premiere). `trackId` null = neue Spur. */
 function dropTracks(p: Project, payload: DragPayload, trackId: string | null): { v: string | null | 'new'; a: string | null | 'new'; bad?: string } {
   const track = trackId ? p.tracks.find((t) => t.id === trackId) : undefined;
-  if (payload.type !== 'asset' && payload.type !== 'range') {
+  if (payload.type !== 'asset' && payload.type !== 'range' && payload.type !== 'sequence') {
     if (!track) return { v: 'new', a: null };
     return isVisualTrack(track.kind) ? { v: track.id, a: null } : { v: null, a: null, bad: 'Titel und Einstellungsebenen gehören auf eine Bildspur' };
   }
-  const asset = p.assets[payload.assetId];
-  if (!asset) return { v: null, a: null, bad: 'Medium nicht gefunden' };
-  const mode = payload.type === 'range' ? payload.mode : 'both';
-  const hasV = asset.kind !== 'audio' && mode !== 'audio';
-  const hasA = asset.kind === 'audio' || (asset.kind === 'video' && asset.audio !== false && mode !== 'video');
+  let [hasV, hasA] = [true, true];
+  if (payload.type === 'sequence') {
+    const bad = nestRefusal(p, payload.sequenceId);
+    if (bad) return { v: null, a: null, bad };
+  } else {
+    const asset = p.assets[payload.assetId];
+    if (!asset) return { v: null, a: null, bad: 'Medium nicht gefunden' };
+    const mode = payload.type === 'range' ? payload.mode : 'both';
+    hasV = asset.kind !== 'audio' && mode !== 'audio';
+    hasA = asset.kind === 'audio' || (asset.kind === 'video' && asset.audio !== false && mode !== 'video');
+  }
   if (!track) return { v: hasV ? 'new' : null, a: hasA ? 'new' : null };
   if (track.kind === 'audio') return hasA ? { v: null, a: track.id } : { v: null, a: null, bad: 'Dieser Inhalt hat keinen Ton' };
   if (!isVisualTrack(track.kind)) return { v: null, a: null, bad: 'Auf Untertitelspuren liegen nur Untertitel' };
@@ -848,7 +871,8 @@ export function dropOnTrack(payload: DragPayload, trackId: string | null, start:
     const v = t.v === 'new' ? addTrackAtEnd(d, 'V') : t.v;
     const a = t.a === 'new' ? addTrackAtEnd(d, 'A') : t.a;
     let clips: Clip[];
-    if (payload.type === 'asset' || payload.type === 'range') {
+    if (payload.type === 'sequence') clips = buildNested(d, payload.sequenceId, start, v, a);
+    else if (payload.type === 'asset' || payload.type === 'range') {
       clips = seq.buildFromSource(d, { assetId: payload.assetId, sourceIn: payload.type === 'range' ? payload.in : null, sourceOut: payload.type === 'range' ? payload.out : null, at: start, videoTrack: v, audioTrack: a });
     } else {
       const c = payload.type === 'text' ? ops.createTextClip(v!, d.fps) : payload.type === 'adjustment' ? ops.createAdjustmentClip(v!, d.fps) : ops.createLowerThirdClip(payload.template, v!, d.fps, payload.style);
@@ -897,7 +921,7 @@ export function changeGain(ids: string[], fn: (g: number) => number, label = 'Au
   commit(label, (d) => {
     for (const id of ids) {
       const c = d.clips[id];
-      if (!c || (c.kind !== 'audio' && !hasEmbeddedAudio(c)) || d.tracks.find((t) => t.id === c.trackId)?.locked) continue;
+      if (!c || !hasSound(c) || d.tracks.find((t) => t.id === c.trackId)?.locked) continue;
       c.gain = clampGain(fn(c.gain));
       for (const k of c.keyframes.gain ?? []) k.v = clampGain(fn(k.v));
     }

@@ -1,6 +1,9 @@
 /**
  * Frame-Auswertung: Timeline-Modell + Zeitpunkt -> was muss JETZT gezeichnet / gehört werden?
  * Reine Funktion ohne DOM-Zugriff – deshalb testbar und von Preview UND Export identisch nutzbar.
+ *
+ * Verschachtelte Sequenzen: Der Clip gibt eine Ebene, deren Bild (`nested`) dieselbe Auswertung der inneren Sequenz an der passenden Stelle
+ * ist, und eine Tonquelle, die den fertigen Mix der inneren abspielt (engine/nestedMix.ts). Beides verhält sich nach aussen wie ein Medium.
  */
 import { captionLayer, mergeCaptionStyle } from '../model/captions';
 import { lowerThirdProgress } from '../model/lowerThird';
@@ -8,16 +11,20 @@ import { normalizeBlend, resolveFx, type ResolvedFx } from '../model/color';
 import { groupPath } from '../model/groups';
 import type { BlendMode, Clip, LutAsset, LowerThirdContent, Project, TextContent, Transform } from '../model/types';
 import { evalKeyframes } from '../model/keyframes';
+import { isSound, isTimed, mixId } from '../model/clipKinds';
 import { audioStartFrame, clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
-import { clipEnd } from '../model/ops';
+import { MAX_SEQUENCE_DEPTH } from '../model/nesting';
+import { clipEnd, projectDuration } from '../model/ops';
+import { viewOf } from '../model/tabs';
 import {
   buildAdjacency, equalPowerIn, equalPowerOut, headFrames, isGpu, isOverlap, nextOf, overlapFrames, prevOf, tailFrames,
   type AdjacencyIndex, type GpuTransition,
 } from '../model/transitions';
 
 export interface VisualLayer {
+  /** in einer verschachtelten Sequenz mit den Clips davor, die dorthin führen: `aussen/innen` */
   clipId: string;
-  kind: 'video' | 'image' | 'text' | 'lowerThird' | 'adjustment';
+  kind: 'video' | 'image' | 'text' | 'lowerThird' | 'adjustment' | 'sequence';
   assetId?: string;
   text?: TextContent;
   /** Untertitel links/rechts: `transform.x` gilt für diese Kante des Textblocks statt für seine Mitte */
@@ -50,10 +57,21 @@ export interface VisualLayer {
    * Canvas 2D, dieser Wechsel soll nicht mitten in eine Einstellung fallen.
    */
   gpu?: boolean;
+  /** verschachtelte Sequenz: ihr Bild an dieser Stelle */
+  nested?: NestedFrame;
+}
+/** Bild einer verschachtelten Sequenz. Es wird für sich gerechnet und liegt dann wie ein Medium in der äusseren. */
+export interface NestedFrame {
+  width: number;
+  height: number;
+  /** Bildrate der inneren Sequenz */
+  fps: number;
+  state: FrameState;
 }
 
 export interface AudioSource {
   clipId: string;
+  /** Medium, bei einer verschachtelten Sequenz `mixId` */
   assetId: string;
   /** Startposition des Tons im Quellmedium (Sekunden); bei `reverse` das obere Ende des Frame-Intervalls */
   srcSeconds: number;
@@ -132,12 +150,35 @@ function edgeFactor(c: Clip, local: number, idx: AdjacencyIndex): number {
   return f;
 }
 
+/** Innere Sequenz, wie sie die Auswertung der äusseren braucht */
+interface Inner {
+  view: Project;
+  /** Länge in ihren eigenen Frames */
+  frames: number;
+  /** ihr Bild; `within` = Clips davor, die hierher führen */
+  picture: (frame: number, within: string) => FrameState;
+}
+interface Options {
+  /** Kennungen der Sequenzen darum herum, äusserste zuerst: Eine davon darf nicht nochmals vorkommen */
+  path?: readonly string[];
+  /** nur Bild oder nur Ton auswerten; fehlt = beides */
+  only?: 'picture' | 'sound';
+}
+/** Innere Sequenz auflösen; null = gibt es nicht, schliesst einen Ring oder liegt zu tief. Das Modell verhindert die letzten beiden, hier geht es darum, dass nie etwas endlos läuft. */
+function resolveInner(p: Project, id: string, path: readonly string[], evaluate: (view: Project, o: Options) => Inner['picture']): Inner | null {
+  const above = [...path, p.activeSequenceId ?? ''];
+  if (above.includes(id) || above.length > MAX_SEQUENCE_DEPTH) return null;
+  const view = viewOf(p, id);
+  return view && { view, frames: projectDuration(view), picture: evaluate(view, { path: above, only: 'picture' }) };
+}
+
 /**
  * Auswerter für ein unverändertes Projekt (Export, Lautheitsmessung): Nachbarschaftsindex und je Spur sortierte Clips
  * werden einmal aufgebaut, jeder Frame kostet danach nur noch eine Binärsuche pro Spur statt einen Durchlauf über alle Clips.
  * Das Projekt darf sich währenddessen nicht ändern.
  */
-export function makeEvaluator(p: Project): (frame: number) => FrameState {
+export const makeEvaluator = (p: Project, only?: Options['only']): ((frame: number) => FrameState) => evaluator(p, { only });
+function evaluator(p: Project, o: Options): (frame: number, within?: string) => FrameState {
   const idx = buildAdjacency(p);
   const byTrack = new Map<string, Clip[]>();
   for (const c of Object.values(p.clips)) {
@@ -159,17 +200,25 @@ export function makeEvaluator(p: Project): (frame: number) => FrameState {
     }
     return active;
   };
-  return (frame) => evaluateWith(p, frame, idx, activeAt(frame));
+  const known = new Map<string, Inner | null>();
+  const inner = (id: string) => {
+    let x = known.get(id);
+    if (x === undefined) known.set(id, (x = resolveInner(p, id, o.path ?? [], evaluator)));
+    return x;
+  };
+  return (frame, within = '') => evaluateWith(p, frame, idx, activeAt(frame), inner, within, o.only);
 }
 
-export function evaluateFrame(p: Project, frame: number): FrameState {
-  const active = new Map<string, Clip>(); // trackId -> aktiver Clip (Spuren sind überlappungsfrei)
-  for (const c of Object.values(p.clips)) if (!c.disabled && c.start <= frame && frame < clipEnd(c)) active.set(c.trackId, c);
-  return evaluateWith(p, frame, buildAdjacency(p), active);
+export const evaluateFrame = (p: Project, frame: number, only?: Options['only']): FrameState => evaluateOnce(p, { only })(frame);
+function evaluateOnce(p: Project, o: Options): (frame: number, within?: string) => FrameState {
+  return (frame, within = '') => {
+    const active = new Map<string, Clip>(); // trackId -> aktiver Clip (Spuren sind überlappungsfrei)
+    for (const c of Object.values(p.clips)) if (!c.disabled && c.start <= frame && frame < clipEnd(c)) active.set(c.trackId, c);
+    return evaluateWith(p, frame, buildAdjacency(p), active, (id) => resolveInner(p, id, o.path ?? [], evaluateOnce), within, o.only);
+  };
 }
 
-function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdjacency>, active: Map<string, Clip>): FrameState {
-
+function evaluateWith(p: Project, frame: number, idx: AdjacencyIndex, active: Map<string, Clip>, inner: (id: string) => Inner | null, within: string, only: Options['only']): FrameState {
   const visual: VisualLayer[] = [];
   const groups: NonNullable<FrameState['groups']> = {};
   const audio: AudioSource[] = [];
@@ -183,7 +232,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
     const inside = local >= 0 && local < c.duration;
     const fade = inside ? fadeFactor(local, c.duration, c.fadeIn, c.fadeOut) * edgeFactor(c, local, idx) : 1;
 
-    if (t.kind !== 'audio' && !t.muted && c.kind !== 'audio') {
+    if (only !== 'sound' && t.kind !== 'audio' && !t.muted && c.kind !== 'audio' && !isSound(c)) {
       const lf = Math.max(0, Math.min(local, c.duration - 1)); // Keyframes/Animation am Rand halten
       const tf = resolveTransform(c, lf);
       const kind = c.transitionIn?.kind;
@@ -204,6 +253,18 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
           hold = ghost; // nur Partner werden gehalten; reguläre Clips laufen wie bisher
         }
       }
+      let nested: NestedFrame | undefined;
+      if (c.kind === 'sequence') {
+        const seq = inner(c.sequenceId);
+        if (!seq) return;
+        const { width, height, fps } = seq.view;
+        let at = Math.floor(src * fps + 1e-6); // läuft mit ihrer eigenen Bildrate
+        if (ghost && (at < 0 || at >= seq.frames)) {
+          at = Math.max(0, Math.min(at, seq.frames - 1));
+          hold = true;
+        }
+        nested = { width, height, fps, state: seq.picture(at, `${within}${c.id}/`) };
+      }
       let capText: TextContent | undefined;
       let anchor: VisualLayer['anchor'];
       if (c.kind === 'caption') {
@@ -219,7 +280,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         groups[g] = { blend: normalizeBlend(blend), opacity: opacity ?? 1, ...(i ? { parentGroupId: around[i - 1] } : {}) };
       });
       visual.push({
-        clipId: c.id,
+        clipId: within + c.id,
         kind: c.kind === 'caption' ? 'text' : c.kind,
         assetId: c.kind === 'video' || c.kind === 'image' ? c.assetId : undefined,
         text: c.kind === 'text' ? c.text : capText,
@@ -236,19 +297,23 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         fx: resolveFx(c.fx),
         transition,
         gpu: isGpu(kind) || isGpu(c.transitionOut?.kind) || undefined,
+        ...(nested ? { nested } : {}),
       });
     }
+    if (only === 'picture') return;
 
     // Reine Bild-Clips (Pegel 0, Ton liegt als eigener Clip auf der Tonspur) tragen nichts zum Ton bei
-    if (c.kind === 'audio' || (c.kind === 'video' && (c.gain > 0 || c.keyframes.gain))) {
+    if (isTimed(c) && (isSound(c) || (c.kind === 'video' && (c.gain > 0 || c.keyframes.gain)))) {
       const pos = sourceFrame(c, local) / p.fps; // Quellposition des Frames (Bildzeit)
-      const dur = p.assets[c.assetId]?.duration;
+      const seq = c.kind === 'sequence' ? inner(c.sequenceId) : null;
+      if (c.kind === 'sequence' && !seq?.frames) return;
+      const dur = c.kind === 'sequence' ? seq!.frames / seq!.view.fps : p.assets[c.assetId]?.duration;
       const hasMaterial = pos >= 0 && (!dur || pos < dur); // Partner ohne Quellmaterial bleiben stumm
       const src = audioStartFrame(c, local) / p.fps; // Rückwärts beginnt der Ton am oberen Frame-Ende
       if (hasMaterial) {
         audio.push({
           clipId: c.id,
-          assetId: c.assetId,
+          assetId: c.kind === 'sequence' ? mixId(c.sequenceId) : c.assetId,
           trackId: t.id,
           srcSeconds: src,
           rate: clipSpeed(c),

@@ -1,6 +1,7 @@
 /** Kontextmenüs der Timeline. Einträge mit Kürzel kommen aus dem Befehlsregister, damit Menü und Taste dasselbe tun. */
 import { engine } from '../../engine/playback';
 import { isAutomated } from '../../model/audioMix';
+import { isSound, isTimed } from '../../model/clipKinds';
 import { EASE_PRESETS, presetIdOf } from '../../model/keyframes';
 import { syncOffset } from '../../model/links';
 import { MARKER_COLORS } from '../../model/markers';
@@ -12,6 +13,7 @@ import * as E from '../../store/editing';
 import { hasTranscript } from '../../store/handoff';
 import { keyLabel } from '../../store/keys';
 import { useProject } from '../../store/projectStore';
+import { openNested } from '../../store/sequences';
 import { openClipInSource } from '../../store/sourceActions';
 import { useSourceViewer } from '../../store/sourceViewerStore';
 import { useTransport } from '../../store/transportStore';
@@ -85,6 +87,7 @@ export function clipMenu(id: string, frame: number, kf?: { prop: LineProp; index
   if (!c) return [];
   const media = c.kind === 'video' || c.kind === 'audio';
   const off = syncOffset(p, id);
+  const cutHere = { label: 'Hier schneiden', run: () => void E.razorAt(id, frame) };
   const out: MenuItem[] = kf ? keyframeItems(id, kf.prop, kf.index) : [];
   if (off) {
     out.push(
@@ -95,12 +98,13 @@ export function clipMenu(id: string, frame: number, kf?: { prop: LineProp; index
   }
   out.push(cmd('edit.cut'), cmd('edit.copy'), cmd('edit.pasteAttributes'), cmd('clip.resetAttributes'), SEP, cmd('edit.delete', 'Löschen'), cmd('edit.rippleDelete', 'Löschen und Lücke schliessen'), SEP);
   out.push({ ...cmd('clip.enable', 'Aktivieren'), checked: !c.disabled }, cmd('clip.link', c.link ? 'Verknüpfung aufheben' : 'Verknüpfen'), cmd('clip.group'), cmd('clip.ungroup'), SEP);
-  if (media) out.push(cmd('clip.speed'));
-  if (c.kind === 'audio' || c.gain > 0) out.push(cmd('clip.gain'));
+  if (isTimed(c)) out.push(cmd('clip.speed'));
+  if (isSound(c) || c.gain > 0) out.push(cmd('clip.gain'));
   if (hasTranscript(c)) out.push(cmd('caption.fromText'));
   if (c.kind === 'video' && c.gain > 0) out.push({ label: 'Ton auf eigene Spur legen', run: () => void E.detachAudio([id]) });
   out.push(cmd('seq.transitions'), cmd('clip.join'));
-  if (media || c.kind === 'image') out.push(SEP, { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', run: () => void openClipInSource(id) }, { label: 'In den Medien zeigen', run: () => useUI.getState().set({ revealAsset: (c as MediaClip).assetId }) }, { label: 'Durch Quelle ersetzen', disabled: !useSourceViewer.getState().activeAssetId, run: () => void E.replaceWith(id) }, { label: 'Hier schneiden', run: () => void E.razorAt(id, frame) });
+  if (media || c.kind === 'image') out.push(SEP, { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', run: () => void openClipInSource(id) }, { label: 'In den Medien zeigen', run: () => useUI.getState().set({ revealAsset: (c as MediaClip).assetId }) }, { label: 'Durch Quelle ersetzen', disabled: !useSourceViewer.getState().activeAssetId, run: () => void E.replaceWith(id) }, cutHere);
+  if (c.kind === 'sequence') out.push(SEP, { label: 'Sequenz öffnen', keys: 'Doppelklick', run: () => void openNested(id) }, { label: 'Sequenz an dieser Stelle öffnen', run: () => void openNested(id, frame) }, cutHere);
   return out;
 }
 
@@ -145,7 +149,7 @@ export function transitionMenu(clipId: string, side: 'in' | 'out'): MenuItem[] {
   const c = P().clips[clipId];
   const t = side === 'in' ? c?.transitionIn : c?.transitionOut;
   if (!c || !t) return [];
-  const kinds: TransitionKind[] = c.kind === 'audio' ? ['dissolve', 'fade'] : [...CUT_TRANSITIONS, 'fade'];
+  const kinds: TransitionKind[] = isSound(c) ? ['dissolve', 'fade'] : [...CUT_TRANSITIONS, 'fade'];
   const fps = P().fps;
   return [
     ...kinds.map((k) => ({ label: TRANSITION_LABELS[k], checked: t.kind === k, run: () => A.setClipTransition(clipId, side, { kind: k, duration: t.duration }) })),

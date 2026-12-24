@@ -10,7 +10,7 @@
  */
 
 export type TrackKind = 'video' | 'audio' | 'graphic' | 'caption';
-export type ClipKind = 'video' | 'audio' | 'image' | 'text' | 'lowerThird' | 'caption' | 'adjustment';
+export type ClipKind = 'video' | 'audio' | 'image' | 'text' | 'lowerThird' | 'caption' | 'adjustment' | 'sequence';
 export type AssetKind = 'video' | 'audio' | 'image';
 
 export type AnimProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity';
@@ -172,11 +172,11 @@ interface ClipCommon {
   /** Frames auf der Timeline */
   start: number;
   duration: number;
-  /** Start im Quellmedium in Frames (nur video/audio relevant) */
+  /** Start in der Quelle in Frames des Projekts (nur video/audio/sequence relevant) */
   srcIn: number;
-  /** Wiedergabetempo 0.25…4 (nur video/audio); fehlend = 1 */
+  /** Wiedergabetempo 0.1…10 (nur video/audio/sequence); fehlend = 1 */
   speed?: number;
-  /** Rückwärtslauf (nur video/audio); fehlend = false */
+  /** Rückwärtslauf (nur video/audio/sequence); fehlend = false */
   reverse?: boolean;
   fadeIn: number;
   fadeOut: number;
@@ -220,7 +220,17 @@ export interface CaptionClip extends ClipCommon {
 export interface AdjustmentClip extends ClipCommon {
   kind: 'adjustment';
 }
-export type Clip = MediaClip | TextClip | LowerThirdClip | CaptionClip | AdjustmentClip;
+/**
+ * Verschachtelte Sequenz: spielt eine andere Sequenz des Projekts ab wie ein Medium (model/nesting.ts). Bild und Ton sind wie bei
+ * einem Video zwei verknüpfte Clips; `sound` = die Tonhälfte, sie liegt auf einer Audiospur. Zeiten zählen in Frames dieser Sequenz,
+ * auch wenn die innere eine andere Bildrate hat.
+ */
+export interface SequenceClip extends ClipCommon {
+  kind: 'sequence';
+  sequenceId: string;
+  sound?: true;
+}
+export type Clip = MediaClip | TextClip | LowerThirdClip | CaptionClip | AdjustmentClip | SequenceClip;
 
 /**
  * Spurgruppe. Die Spuren einer Gruppe liegen (samt Untergruppen) nebeneinander in `Project.tracks`. Ist sie `isolated`, wird ihr

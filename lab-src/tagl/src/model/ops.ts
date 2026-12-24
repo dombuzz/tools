@@ -7,7 +7,6 @@ import type {
   Transition,
   Asset,
   Clip,
-  ClipKind,
   LowerThirdClip,
   LowerThirdStyle,
   LowerThirdTemplateId,
@@ -36,26 +35,17 @@ import {
 } from './defaults';
 import { newId } from './ids';
 import { clipReverse, clipSpeed, normalizeSpeed, sourceHandles, sourceOut } from './clipTime';
+import { fitsTrack, isSound, isTimed } from './clipKinds';
 import { settleTrack } from './groups';
 import { applyStyle } from './lowerThird';
-import { inEachSequence } from './tabs';
+import { nestProblemOf, nestReason, sequenceFrames } from './nesting';
+import { inEachSequence, removeSequence, sequencesOf } from './tabs';
 import { shiftKeyframes, splitKeyframes } from './keyframes';
 import { audioKind, isOverlap, isPaired, maxTransitionFrames, neighbors, pruneTransitions } from './transitions';
 
 export const clipEnd = (c: { start: number; duration: number }) => c.start + c.duration;
 
-/** Welche Clip-Typen passen auf welche Spur? */
-export function canPlace(trackKind: TrackKind, clipKind: ClipKind): boolean {
-  switch (trackKind) {
-    case 'audio':
-      return clipKind === 'audio';
-    case 'caption':
-      return clipKind === 'caption';
-    case 'video':
-    case 'graphic': // Bildspuren nehmen jeden sichtbaren Inhalt auf (wie V1, V2 … in Premiere)
-      return clipKind !== 'audio' && clipKind !== 'caption';
-  }
-}
+export { canPlace } from './clipKinds';
 
 export function projectDuration(p: Project): number {
   let m = 0;
@@ -71,6 +61,9 @@ export function clipsOnTrack(p: Project, trackId: string): Clip[] {
 
 export const assetDurationFrames = (a: Asset | undefined, fps: number): number | null =>
   a && a.duration !== undefined ? Math.max(1, Math.round(a.duration * fps)) : null;
+/** Länge der Quelle eines Clips (Medium oder Sequenz) in Frames; null = unbekannt oder ohne eigene Länge */
+export const sourceFrames = (p: Project, c: Clip): number | null =>
+  c.kind === 'sequence' ? sequenceFrames(p, c.sequenceId) : 'assetId' in c ? assetDurationFrames(p.assets[c.assetId], p.fps) : null;
 
 /* ------------------------------------------------------------------ Fabriken */
 
@@ -203,7 +196,9 @@ export function insertClip(p: Project, clip: Clip, desiredStart: number): Clip {
   const track = p.tracks.find((t) => t.id === clip.trackId);
   if (!track) throw new Error('Spur nicht gefunden');
   if (track.locked) throw new Error('Spur ist gesperrt');
-  if (!canPlace(track.kind, clip.kind)) throw new Error('Dieser Clip-Typ passt nicht auf diese Spur');
+  if (!fitsTrack(track.kind, clip)) throw new Error('Dieser Clip-Typ passt nicht auf diese Spur');
+  const nested = nestProblemOf(p, [clip]);
+  if (nested) throw new Error(nestReason(nested));
   clip.start = findFreeStart(p, track.id, clip.duration, Math.max(0, Math.round(desiredStart)));
   p.clips[clip.id] = clip;
   return clip;
@@ -221,7 +216,7 @@ export function validateMoves(p: Project, moves: Move[]): boolean {
     const c = p.clips[m.id];
     const to = p.tracks.find((t) => t.id === m.trackId);
     const from = c && p.tracks.find((t) => t.id === c.trackId);
-    if (!c || !to || to.locked || from?.locked || m.start < 0 || !canPlace(to.kind, c.kind)) return false;
+    if (!c || !to || to.locked || from?.locked || m.start < 0 || !fitsTrack(to.kind, c)) return false;
     if (!isFree(p, m.trackId, m.start, c.duration, ids)) return false;
   }
   for (let i = 0; i < moves.length; i++) {
@@ -258,9 +253,9 @@ export function trimLimits(p: Project, clip: Clip): { minStart: number; maxEnd: 
     if (clipEnd(o) <= clip.start) minStart = Math.max(minStart, clipEnd(o));
     else if (o.start >= clipEnd(clip)) maxEnd = Math.min(maxEnd, o.start);
   }
-  if (clip.kind === 'video' || clip.kind === 'audio') {
+  if (isTimed(clip)) {
     // Spielraum im Quellmaterial, in Timeline-Frames: vorwärts liegt `low` links und `high` rechts, rückwärts umgekehrt
-    const { low, high } = sourceHandles(clip, assetDurationFrames(p.assets[clip.assetId], p.fps));
+    const { low, high } = sourceHandles(clip, sourceFrames(p, clip));
     const [left, right] = clipReverse(clip) ? [high, low] : [low, high];
     minStart = Math.max(minStart, clip.start - left);
     maxEnd = Math.min(maxEnd, clipEnd(clip) + right);
@@ -289,7 +284,7 @@ export function trimClip(p: Project, id: string, want: { start?: number; end?: n
   const { start, end } = clampTrim(p, c, want);
   const delta = start - c.start;
   if (delta === 0 && end === clipEnd(c)) return false;
-  if (c.kind === 'video' || c.kind === 'audio') {
+  if (isTimed(c)) {
     // vorwärts schneidet die linke Kante am Quellanfang, rückwärts die rechte (dort liegt der Quellanfang)
     if (clipReverse(c)) c.srcIn += (clipEnd(c) - end) * clipSpeed(c);
     else c.srcIn += delta * clipSpeed(c);
@@ -315,7 +310,7 @@ export function splitClip(p: Project, id: string, at: number): string | null {
   right.id = newId('clip');
   right.start = at;
   right.duration = clipEnd(c) - at;
-  if (right.kind === 'video' && c.kind === 'video' || right.kind === 'audio' && c.kind === 'audio') {
+  if (isTimed(c)) {
     const s = clipSpeed(c);
     if (clipReverse(c)) c.srcIn += (c.duration - offset) * s; // linke Hälfte zeigt den oberen Quellteil
     else right.srcIn = c.srcIn + offset * s;
@@ -383,7 +378,7 @@ export function setTransition(p: Project, clipId: string, side: 'in' | 'out', t:
   const nb = neighbors(p, c)[side === 'in' ? 'prev' : 'next'];
   const mine = side === 'in' ? 'transitionIn' : 'transitionOut';
   const theirs = side === 'in' ? 'transitionOut' : 'transitionIn';
-  const kind = t && (c.kind === 'audio' ? audioKind(t.kind) : t.kind);
+  const kind = t && (isSound(c) ? audioKind(t.kind) : t.kind);
   if (kind && isOverlap(kind) && !nb) return false;
   const old = c[mine];
   if (old && nb && isPaired(old.kind)) delete nb[theirs];
@@ -419,9 +414,8 @@ export function duplicateClips(p: Project, ids: string[]): string[] {
 export function applyCrossfade(p: Project, clipId: string): boolean {
   const s = p.clips[clipId];
   if (!s) return false;
-  const visual = (k: ClipKind) => k !== 'audio';
   for (const o of Object.values(p.clips)) {
-    if (o.id === s.id || o.trackId === s.trackId || visual(o.kind) !== visual(s.kind)) continue;
+    if (o.id === s.id || o.trackId === s.trackId || isSound(o) !== isSound(s)) continue;
     const ov = Math.min(clipEnd(s), clipEnd(o)) - Math.max(s.start, o.start);
     if (ov <= 0) continue;
     if (s.start >= o.start && clipEnd(s) >= clipEnd(o)) {
@@ -472,6 +466,21 @@ export function removeAsset(p: Project, assetId: string): number {
     n += gone.length;
   });
   delete p.assets[assetId];
+  return n;
+}
+
+/** Sequenz löschen, samt den Clips, die sie in anderen zeigen. Rückgabe: Anzahl entfernter Clips; die letzte Sequenz bleibt (null) */
+export function deleteSequence(p: Project, id: string): number | null {
+  const count = sequencesOf(p).length;
+  removeSequence(p, id);
+  if (sequencesOf(p).length === count) return null;
+  let n = 0;
+  inEachSequence(p, () => {
+    const gone = Object.values(p.clips).filter((c) => c.kind === 'sequence' && c.sequenceId === id);
+    for (const c of gone) delete p.clips[c.id];
+    if (gone.length) pruneTransitions(p);
+    n += gone.length;
+  });
   return n;
 }
 
@@ -604,7 +613,7 @@ export function createClipFromRange(p: Project, a: RangeArgs): MediaClip | null 
   if (!asset || !track) return null;
   const mode = a.mode ?? 'both';
   const kind: 'video' | 'audio' | 'image' = asset.kind === 'image' ? 'image' : asset.kind === 'audio' || mode === 'audio' || track.kind === 'audio' ? 'audio' : 'video';
-  if (!canPlace(track.kind, kind)) return null;
+  if (!fitsTrack(track.kind, { kind })) return null;
   const clip = createMediaClip(asset, kind, a.trackId, p.fps);
   if (kind === 'image') {
     // Bilder haben keine Dauer: eine Auswahl bestimmt höchstens die Länge
@@ -660,7 +669,7 @@ export function addClipFromRange(p: Project, a: RangeArgs): Clip | null {
  */
 export function setClipSpeed(p: Project, id: string, speed: number): boolean {
   const c = p.clips[id];
-  if (!c || (c.kind !== 'video' && c.kind !== 'audio')) return false;
+  if (!c || !isTimed(c)) return false;
   if (p.tracks.find((t) => t.id === c.trackId)?.locked) return false;
   const next = normalizeSpeed(speed);
   const old = clipSpeed(c);
@@ -671,7 +680,7 @@ export function setClipSpeed(p: Project, id: string, speed: number): boolean {
   const nextStart = clipsOnTrack(p, c.trackId).find((o) => o.id !== c.id && o.start >= clipEnd(c))?.start ?? Infinity;
   dur = Math.min(dur, nextStart - c.start);
   // Quellmaterial: der Bereich darf das Medienende nicht überschreiten
-  const af = assetDurationFrames(p.assets[c.assetId], p.fps);
+  const af = sourceFrames(p, c);
   if (af !== null) dur = Math.min(dur, Math.floor((af - c.srcIn) / next + 1e-9));
   dur = Math.max(1, dur);
   c.speed = next;
@@ -684,7 +693,7 @@ export function setClipSpeed(p: Project, id: string, speed: number): boolean {
 /** Schaltet den Rückwärtslauf um. Der Quellbereich bleibt gleich, nur die Abspielrichtung dreht sich. */
 export function setClipReverse(p: Project, id: string, reverse: boolean): boolean {
   const c = p.clips[id];
-  if (!c || (c.kind !== 'video' && c.kind !== 'audio')) return false;
+  if (!c || !isTimed(c)) return false;
   if (p.tracks.find((t) => t.id === c.trackId)?.locked) return false;
   if (clipReverse(c) === reverse) return false;
   c.reverse = reverse;

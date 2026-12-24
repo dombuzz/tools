@@ -77,6 +77,15 @@ export class LruCache<V> {
     this.trim();
   }
 
+  /** Eintrag entfernen */
+  drop(key: string) {
+    const e = this.map.get(key);
+    if (!e) return;
+    this.map.delete(key);
+    this.total -= e.bytes;
+    this.onEvict?.(e.value);
+  }
+
   clear() {
     for (const e of this.map.values()) this.onEvict?.(e.value);
     this.map.clear();

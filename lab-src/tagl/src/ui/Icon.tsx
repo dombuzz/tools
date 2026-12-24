@@ -28,6 +28,7 @@ const P = {
   download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></>,
   upload: <><path d="M12 15V3M7 8l5-5 5 5M5 21h14" /></>,
   film: <><rect x="2" y="3" width="20" height="18" rx="2" /><path d="M7 3v18M17 3v18M2 9h5M17 9h5M2 15h5M17 15h5" /></>,
+  nested: <><rect x="3" y="3" width="18" height="18" rx="2" /><rect x="8" y="9" width="8" height="6" rx="1" fill="currentColor" stroke="none" /></>,
   music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
   type: <><path d="M4 7V4h16v3M9 20h6M12 4v16" /></>,
   image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="M21 15l-5-5L5 21" /></>,

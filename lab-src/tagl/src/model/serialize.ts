@@ -8,6 +8,8 @@ import type { Project } from './types';
 import { DEFAULT_TRANSFORM } from './defaults';
 import { newId } from './ids';
 import { normalizeLowerThird } from './lowerThird';
+import { isTimed } from './clipKinds';
+import { cleanNested } from './nesting';
 import { inEachSequence, normalizeSequences } from './tabs';
 import { TRANSITION_KINDS, pruneTransitions } from './transitions';
 import { clampTrackGain, hasAudio, normalizeBuses, normalizeSends, normalizeTrackMix } from './audioMix';
@@ -58,6 +60,7 @@ export function parseFile(text: string): { project: Project; savedAt: number } {
   }
   normalizeLuts(p);
   normalizeSequences(p);
+  cleanNested(p);
   inEachSequence(p, normalizeContent);
   return { project: p, savedAt: Date.parse(raw.savedAt) || 0 };
 }
@@ -100,7 +103,8 @@ function normalizeContent(p: Project) {
     if (typeof c.group !== 'string' || !c.group) delete c.group;
     if (c.disabled !== true) delete c.disabled;
     c.srcIn ??= 0;
-    if (c.kind === 'video' || c.kind === 'audio') {
+    if (c.kind === 'sequence' && c.sound !== true) delete c.sound;
+    if (isTimed(c)) {
       c.speed = normalizeSpeed(c.speed);
       c.reverse = c.reverse === true;
       const role = cleanRole(c.role);

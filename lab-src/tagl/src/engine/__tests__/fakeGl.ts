@@ -4,7 +4,9 @@
  */
 export interface Draw {
   /** Name des Uniforms, an dem man das Programm erkennt */
-  program: 'layer' | 'transition' | 'linearize' | 'encode';
+  program: 'layer' | 'transition' | 'linearize' | 'encode' | 'encodeAlpha';
+  /** rechnet der Shader der Ebene in Lichtmengen? */
+  linear: boolean;
   /** Textur des Ziels; null = Canvas */
   to: object | null;
   /** Textur je Sampler des Programms */
@@ -21,6 +23,8 @@ export interface FakeGl {
   /** innere Formate aller mit `texImage2D` angelegten Texturen, in Reihenfolge */
   formats: () => string[];
   names: () => string[];
+  /** Grösse (`BxH`) und Farbraum einer Zieltextur; null = Canvas */
+  about: (tex: object | null) => { size: string; linear: boolean };
   /** Kontext verloren (Rückgabe von `isContextLost`) */
   lost: boolean;
   /** jeder Durchgang endet mit einem GL-Fehler */
@@ -30,13 +34,15 @@ const SAMPLERS = ['uSrc', 'uBack', 'uFrom', 'uTo'];
 export function fakeGl({ extensions = [], incomplete = [] }: { extensions?: string[]; incomplete?: string[] } = {}): { gl: WebGL2RenderingContext; log: FakeGl } {
   const calls: FakeGl['calls'] = [];
   const format = new Map<object, string>();
+  const size = new Map<object, string>();
+  let canvas = '';
   const units: Record<string, object | null> = {};
   let unit = 'TEXTURE0';
   let fbo: any = null;
   let program: any = null;
   let blend = false;
   let n = 0;
-  const log: FakeGl = { calls, draws: [], cleared: [], formats: () => calls.filter((c) => c[0] === 'texImage2D').map((c) => c[3]), names: () => calls.map((c) => c[0]), lost: false, broken: false };
+  const log: FakeGl = { calls, draws: [], cleared: [], formats: () => calls.filter((c) => c[0] === 'texImage2D').map((c) => c[3]), names: () => calls.map((c) => c[0]), about: (tex) => ({ size: tex ? size.get(tex)! : canvas, linear: !!tex && /16F|SRGB/.test(format.get(tex)!) }), lost: false, broken: false };
   const special: Record<string, (...a: any[]) => unknown> = {
     isContextLost: () => log.lost,
     getParameter: () => 8192,
@@ -50,7 +56,12 @@ export function fakeGl({ extensions = [], incomplete = [] }: { extensions?: stri
     useProgram: (p) => void (program = p),
     activeTexture: (u) => void (unit = u),
     bindTexture: (t, tex) => void (t === 'TEXTURE_2D' && (units[unit] = tex)),
-    texImage2D: (_t, _l, internal) => void (units[unit] && format.set(units[unit]!, internal)),
+    texImage2D: (_t, _l, internal, w, h) => {
+      if (!units[unit]) return;
+      format.set(units[unit]!, internal);
+      size.set(units[unit]!, `${w}x${h}`);
+    },
+    viewport: (_x, _y, w, h) => void (canvas ||= `${w}x${h}`),
     bindFramebuffer: (t, f) => void (t !== 'READ_FRAMEBUFFER' && (fbo = f)),
     framebufferTexture2D: (_t, _a, _tt, tex) => void (fbo && (fbo.tex = tex)),
     checkFramebufferStatus: () => (fbo?.tex && incomplete.includes(format.get(fbo.tex)!) ? 'FRAMEBUFFER_UNSUPPORTED' : 'FRAMEBUFFER_COMPLETE'),
@@ -62,7 +73,7 @@ export function fakeGl({ extensions = [], incomplete = [] }: { extensions?: stri
       const from = Object.fromEntries(SAMPLERS.filter((s) => set?.[s] !== undefined).map((s) => [s, units[`TEXTURE${set[s]}`] ?? null]));
       const to = fbo?.tex ?? null;
       if (to && Object.values(from).includes(to)) throw new Error('Rückkopplung: Ziel ist zugleich Quelle');
-      log.draws.push({ program: src.includes('uFrom') ? 'transition' : src.includes('uBlend') ? 'layer' : src.includes('texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0).rgb') ? 'encode' : 'linearize', to, from, uniforms: { ...set }, blend });
+      log.draws.push({ program: src.includes('uFrom') ? 'transition' : src.includes('uBlend') ? 'layer' : src.includes('texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0).rgb') ? 'encode' : src.includes('toSrgb(clamp(s.rgb') ? 'encodeAlpha' : 'linearize', linear: src.includes('#define LINEAR'), to, from, uniforms: { ...set }, blend });
     },
   };
   const gl = new Proxy({}, {

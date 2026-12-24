@@ -4,17 +4,17 @@
  * Alle Funktionen klemmen auf das Zulässige (Nachbarclips, Quellmaterial, Mindestlänge 1 Frame) und geben den
  * tatsächlich angewendeten Wert zurück (0 / null = nichts geändert, Projekt unverändert).
  */
-import type { Clip, MediaClip, Project } from './types';
-import { assetDurationFrames, clipEnd, clipsOnTrack, trimClip } from './ops';
+import type { Clip, Project } from './types';
+import { clipEnd, clipsOnTrack, sourceFrames, trimClip } from './ops';
+import { isTimed } from './clipKinds';
 import { clipReverse, clipSpeed, sourceHandles } from './clipTime';
 
-const isMedia = (c: Clip): c is MediaClip => c.kind === 'video' || c.kind === 'audio';
 const locked = (p: Project, c: Clip) => !!p.tracks.find((t) => t.id === c.trackId)?.locked;
 
 /** Spielraum im Quellmaterial links/rechts in Timeline-Frames (rückwärts vertauscht); Infinity ohne Quellbezug. */
 export function handleRoom(p: Project, c: Clip): { left: number; right: number } {
-  if (!isMedia(c)) return { left: Infinity, right: Infinity };
-  const { low, high } = sourceHandles(c, assetDurationFrames(p.assets[c.assetId], p.fps));
+  if (!isTimed(c)) return { left: Infinity, right: Infinity };
+  const { low, high } = sourceHandles(c, sourceFrames(p, c));
   return clipReverse(c) ? { left: high, right: low } : { left: low, right: high };
 }
 
@@ -66,8 +66,8 @@ export function rollEdit(p: Project, leftId: string, rightId: string, delta: num
  */
 export function slipClip(p: Project, id: string, delta: number): number {
   const c = p.clips[id];
-  if (!c || !isMedia(c) || locked(p, c)) return 0;
-  const { low, high } = sourceHandles(c, assetDurationFrames(p.assets[c.assetId], p.fps));
+  if (!c || !isTimed(c) || locked(p, c)) return 0;
+  const { low, high } = sourceHandles(c, sourceFrames(p, c));
   const d = Math.max(-low, Math.min(high, Math.round(delta)));
   if (d === 0 || !Number.isFinite(d)) return 0;
   c.srcIn += d * clipSpeed(c);

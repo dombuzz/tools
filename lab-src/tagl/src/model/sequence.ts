@@ -14,14 +14,15 @@ import { rippleGainKeys } from './automation';
 import { shiftMarkers } from './markers';
 import { newId } from './ids';
 import { assetHasAudio, audioTrackBelow, linkedPartners, relinkAfterSplit } from './links';
-import { addClipFromRange, assetDurationFrames, canPlace, clipEnd, clipsOnTrack, createClipFromRange, splitClip, trimClip, trimLimits, type RangeArgs } from './ops';
+import { fitsTrack, isSound, isTimed, sourceIdOf, type TimedClip } from './clipKinds';
+import { nestProblemOf } from './nesting';
+import { addClipFromRange, assetDurationFrames, clipEnd, clipsOnTrack, createClipFromRange, sourceFrames, splitClip, trimClip, trimLimits, type RangeArgs } from './ops';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, normalizeSpeed, sourceSpan } from './clipTime';
 import { adjacent, handleRoom } from './trimEdits';
 import { isVisualTrack, offsetTrack, rippleTracks } from './tracks';
-import type { AnimProp, Clip, MediaClip, Project } from './types';
+import type { AnimProp, Clip, Project } from './types';
 
 const NONE: ReadonlySet<string> = new Set();
-const isMedia = (c: Clip): c is MediaClip => c.kind === 'video' || c.kind === 'audio';
 const lockedTrack = (p: Project, trackId: string) => !!p.tracks.find((t) => t.id === trackId)?.locked;
 const editable = (p: Project, id: string): Clip | undefined => {
   const c = p.clips[id];
@@ -263,11 +264,11 @@ export interface Placement {
 }
 
 /** Passen die Clips auf ihre Spuren, sind diese offen und überlappen sich die Clips nicht gegenseitig? */
-export function canPlaceAll(p: Project, clips: readonly Pick<Clip, 'kind' | 'trackId' | 'start' | 'duration'>[]): boolean {
+export function canPlaceAll(p: Project, clips: readonly (Pick<Clip, 'kind' | 'trackId' | 'start' | 'duration'> & { sound?: boolean })[]): boolean {
   for (let i = 0; i < clips.length; i++) {
     const c = clips[i];
     const t = p.tracks.find((x) => x.id === c.trackId);
-    if (!t || t.locked || c.start < 0 || !canPlace(t.kind, c.kind)) return false;
+    if (!t || t.locked || c.start < 0 || !fitsTrack(t.kind, c)) return false;
     for (let k = i + 1; k < clips.length; k++) {
       const o = clips[k];
       if (o.trackId === c.trackId && o.start < c.start + c.duration && c.start < o.start + o.duration) return false;
@@ -278,7 +279,7 @@ export function canPlaceAll(p: Project, clips: readonly Pick<Clip, 'kind' | 'tra
 
 /** Neue bzw. herausgenommene Clips an ihre (schon gesetzten) Positionen legen. false = unzulässig, Projekt unverändert. */
 export function placeNew(p: Project, clips: Clip[], how: Placement): boolean {
-  if (!clips.length || !canPlaceAll(p, clips)) return false;
+  if (!clips.length || !canPlaceAll(p, clips) || nestProblemOf(p, clips)) return false;
   if (how.mode === 'insert') {
     const at = Math.min(...clips.map((c) => c.start));
     const end = Math.max(...clips.map(clipEnd));
@@ -300,7 +301,7 @@ export interface SeqMove {
 export function moveClipsTo(p: Project, moves: readonly SeqMove[], how: Placement & { closeOrigin?: boolean }): boolean {
   const list = moves.map((m) => ({ m, c: editable(p, m.id) })).filter((x): x is { m: SeqMove; c: Clip } => !!x.c);
   if (list.length !== moves.length || !list.length) return false;
-  if (!canPlaceAll(p, list.map(({ m, c }) => ({ kind: c.kind, trackId: m.trackId, start: m.start, duration: c.duration })))) return false;
+  if (!canPlaceAll(p, list.map(({ m, c }) => ({ kind: c.kind, sound: isSound(c), trackId: m.trackId, start: m.start, duration: c.duration })))) return false;
   if (list.every(({ m, c }) => m.start === c.start && m.trackId === c.trackId)) return false;
   const origins = list.map(({ c }) => ({ a: c.start, b: clipEnd(c), tracks: new Set([c.trackId]) }));
   for (const { c } of list) delete p.clips[c.id];
@@ -621,7 +622,7 @@ export function stretchEdges(p: Project, edges: readonly EdgeRef[], delta: numbe
     const maxEnd = Math.min(Infinity, ...others.filter((o) => o.start >= clipEnd(c)).map((o) => o.start));
     let dMin = 1;
     let dMax = Infinity;
-    if (isMedia(c)) {
+    if (isTimed(c)) {
       const span = sourceSpan(c);
       dMin = Math.max(1, Math.ceil(span / SPEED_MAX - 1e-6));
       dMax = Math.max(1, Math.floor(span / SPEED_MIN + 1e-6));
@@ -637,7 +638,7 @@ export function stretchEdges(p: Project, edges: readonly EdgeRef[], delta: numbe
   const d = clampInt(delta, lo, hi);
   if (!d) return 0;
   for (const { e, c } of list) {
-    if (!isMedia(c)) {
+    if (!isTimed(c)) {
       trimClip(p, c.id, e.side === 'l' ? { start: c.start + d } : { end: clipEnd(c) + d });
       continue;
     }
@@ -650,10 +651,10 @@ export function stretchEdges(p: Project, edges: readonly EdgeRef[], delta: numbe
 }
 
 /** Tempo so setzen, dass `span` Quellframes in `dur` Timeline-Frames laufen (gerundet, ohne über das Medienende zu lesen). */
-function setSpeedFor(p: Project, c: MediaClip, span: number, dur: number, speed = span / dur) {
+function setSpeedFor(p: Project, c: TimedClip, span: number, dur: number, speed = span / dur) {
   c.duration = dur;
   c.speed = normalizeSpeed(speed);
-  const af = assetDurationFrames(p.assets[c.assetId], p.fps);
+  const af = sourceFrames(p, c);
   if (af !== null && c.srcIn + dur * c.speed > af + 1e-6) c.srcIn = Math.max(0, af - dur * c.speed);
   c.fadeIn = Math.min(c.fadeIn, dur);
   c.fadeOut = Math.min(c.fadeOut, dur);
@@ -665,10 +666,10 @@ function setSpeedFor(p: Project, c: MediaClip, span: number, dur: number, speed 
  */
 export function setSpeed(p: Project, ids: readonly string[], speed: number, opts: { ripple?: boolean; reverse?: boolean } = {}): { changed: number; clamped: boolean; blocked: string | null } {
   const next = normalizeSpeed(speed);
-  const list = ids.map((id) => editable(p, id)).filter((c): c is MediaClip => !!c && isMedia(c));
+  const list = ids.map((id) => editable(p, id)).filter((c): c is TimedClip => !!c && isTimed(c));
   const res = { changed: 0, clamped: false, blocked: null as string | null };
   // Verknüpfte Clips gleichen Tempos als Einheit, von rechts nach links (Ripple verschiebt nur Späteres)
-  const units = new Map<string, MediaClip[]>();
+  const units = new Map<string, TimedClip[]>();
   for (const c of list) {
     const key = c.link ? `${c.link}|${clipSpeed(c)}` : c.id;
     (units.get(key) ?? units.set(key, []).get(key)!).push(c);
@@ -690,7 +691,7 @@ export function setSpeed(p: Project, ids: readonly string[], speed: number, opts
 }
 
 /** Einheit um ihren Anfang strecken/stauchen, Folgendes rückt mit. false = eine Spur ist im Weg (nichts geändert). */
-function speedWithRipple(p: Project, u: MediaClip[], factor: number, res: { blocked: string | null }): boolean {
+function speedWithRipple(p: Project, u: TimedClip[], factor: number, res: { blocked: string | null }): boolean {
   const t0 = Math.min(...u.map((c) => c.start));
   const scaled = (f: number) => t0 + Math.round((f - t0) * factor);
   const plan = u.map((c) => ({ c, span: sourceSpan(c), start: scaled(c.start), end: Math.max(scaled(c.start) + 1, scaled(clipEnd(c))) }));
@@ -731,7 +732,7 @@ function speedWithRipple(p: Project, u: MediaClip[], factor: number, res: { bloc
 }
 
 /** Anfänge bleiben stehen; der nächste Clip begrenzt die Länge – für Bild und Ton gleich, damit das Paar gleich lang bleibt. */
-function speedInPlace(p: Project, u: MediaClip[], next: number, res: { clamped: boolean }) {
+function speedInPlace(p: Project, u: TimedClip[], next: number, res: { clamped: boolean }) {
   let room = Infinity;
   for (const c of u) for (const o of clipsOnTrack(p, c.trackId)) if (o.id !== c.id && o.start >= clipEnd(c)) room = Math.min(room, o.start - c.start);
   for (const c of u) {
@@ -750,7 +751,7 @@ function speedInPlace(p: Project, u: MediaClip[], next: number, res: { clamped: 
 
 /** Slip mehrerer (verknüpfter) Clips um denselben Wert; der engste begrenzt. */
 export function slipClips(p: Project, ids: readonly string[], delta: number): number {
-  const list = ids.map((id) => editable(p, id)).filter((c): c is MediaClip => !!c && isMedia(c));
+  const list = ids.map((id) => editable(p, id)).filter((c): c is TimedClip => !!c && isTimed(c));
   if (!list.length) return 0;
   let lo = -Infinity;
   let hi = Infinity;
@@ -888,8 +889,8 @@ export function nudgeClips(p: Project, ids: readonly string[], frames: number, t
 
 /** Zwei anliegende Clips, die lückenlos dasselbe Material zeigen (z. B. nach versehentlichem Schnitt)? */
 export function isThroughEdit(l: Clip, r: Clip): boolean {
-  if (l.trackId !== r.trackId || clipEnd(l) !== r.start || l.kind !== r.kind || !isMedia(l) || !isMedia(r)) return false;
-  if (l.assetId !== r.assetId || clipSpeed(l) !== clipSpeed(r) || clipReverse(l) !== clipReverse(r)) return false;
+  if (l.trackId !== r.trackId || clipEnd(l) !== r.start || l.kind !== r.kind || !isTimed(l) || !isTimed(r)) return false;
+  if (sourceIdOf(l) !== sourceIdOf(r) || clipSpeed(l) !== clipSpeed(r) || clipReverse(l) !== clipReverse(r)) return false;
   if (l.transitionOut || r.transitionIn || l.fadeOut || r.fadeIn || !!l.disabled !== !!r.disabled) return false;
   const s = clipSpeed(l);
   return Math.abs(clipReverse(l) ? r.srcIn + r.duration * s - l.srcIn : l.srcIn + l.duration * s - r.srcIn) < 0.51;
@@ -944,7 +945,7 @@ export function pasteAttributes(p: Project, src: Clip, ids: readonly string[], w
   for (const id of ids) {
     const c = editable(p, id);
     if (!c) continue;
-    const look = c.kind !== 'audio' && src.kind !== 'audio'; // Bild-Eigenschaften nur von Bild zu Bild
+    const look = !isSound(c) && !isSound(src); // Bild-Eigenschaften nur von Bild zu Bild
     const props: AnimProp[] = [...(look && what.motion ? (['x', 'y', 'scale', 'rotation'] as const) : []), ...(look && what.opacity ? (['opacity'] as const) : [])];
     for (const k of props) {
       c.transform[k] = src.transform[k];
@@ -959,7 +960,7 @@ export function pasteAttributes(p: Project, src: Clip, ids: readonly string[], w
       if (src.fx) c.fx = copy(src.fx);
       else delete c.fx;
     }
-    if (what.volume && c.kind === 'audio' && src.kind === 'audio') {
+    if (what.volume && isSound(c) && isSound(src)) {
       c.gain = src.gain;
       if (src.keyframes.gain) c.keyframes.gain = copy(src.keyframes.gain);
       else delete c.keyframes.gain;

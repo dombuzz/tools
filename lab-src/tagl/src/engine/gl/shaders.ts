@@ -226,6 +226,17 @@ void main() {
   else outColor = mix(side(uFrom, uZoom.x, uStreak.x), side(uTo, uZoom.y, uStreak.y), m);
 }`;
 
+/** Bild einer verschachtelten Sequenz mit Linear-Light → sRGB-kodiert für eine äussere ohne. Beides vormultipliziert, durchsichtig bleibt durchsichtig */
+export const FRAG_ENCODE_ALPHA = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+out vec4 outColor;
+${CURVE}
+void main() {
+  vec4 s = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0);
+  outColor = vec4(s.a > 0.0 ? toSrgb(clamp(s.rgb / s.a, 0.0, 1.0)) * s.a : vec3(0.0), s.a);
+}`;
+
 /** Fertiges Bild (Lichtmenge) → Canvas (sRGB) */
 export const FRAG_ENCODE = `#version 300 es
 precision highp float;

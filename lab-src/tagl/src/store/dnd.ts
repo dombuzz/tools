@@ -6,6 +6,8 @@ export type DragPayload =
   | { type: 'asset'; assetId: string }
   /** Ausschnitt aus dem Quellmonitor (Out exklusiv) */
   | { type: 'range'; assetId: string; in: number; out: number; mode: 'both' | 'video' | 'audio' }
+  /** Tab einer Sequenz: wird als verschachtelter Clip eingesetzt */
+  | { type: 'sequence'; sequenceId: string }
   | { type: 'text' }
   | { type: 'adjustment' }
   | { type: 'lowerThird'; template: LowerThirdTemplateId; /** eigene Vorlage: Stil überschreibt die Standardwerte */ style?: LowerThirdStyle };

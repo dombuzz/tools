@@ -26,12 +26,13 @@ export function layerNeedsGl(L: FrameState['visual'][number], luts: FrameState['
 
 /**
  * Isolierte Gruppen sind nur dann ein Fall für WebGL, wenn sie etwas bewirken: Mischmodus/Deckkraft der Gruppe oder einer Gruppe
- * darum oder Inhalt, der selbst WebGL braucht (Mischmodus im Inneren würde sonst gegen das ganze Bild rechnen).
+ * darum oder Inhalt, der selbst WebGL braucht (Mischmodus im Inneren würde sonst gegen das ganze Bild rechnen). Für eine
+ * verschachtelte Sequenz zählt ebenso, was in ihr zu sehen ist.
  */
 export function stateNeedsGl(state: FrameState): boolean {
   return state.visual.some((L) => {
     if (L.transform.opacity <= 0.001) return false;
-    if (state.linear || L.gpu || layerNeedsGl(L, state.luts)) return true;
+    if (state.linear || L.gpu || layerNeedsGl(L, state.luts) || (L.nested && stateNeedsGl(L.nested.state))) return true;
     return groupPath(state.groups, L.group).some((g) => state.groups![g].blend !== 'normal' || state.groups![g].opacity < 1);
   });
 }

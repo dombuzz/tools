@@ -78,10 +78,12 @@ export const audioReader = (assetId: string): Promise<AudioReader | null> => ent
 /** Schon bekanntes Ergebnis: Leser, null (geht nicht) oder undefined (wird noch geprüft; stösst die Prüfung an) */
 export const audioReaderState = (assetId: string): AudioReader | null | undefined => entry(assetId)?.value;
 
-/** Bereich [a, b) Sekunden als zusammenhängendes PCM je Kanal */
-export async function readRange(r: AudioReader, a: number, b: number): Promise<Float32Array[]> {
-  const n = Math.max(0, Math.round((b - a) * r.sampleRate));
-  const out = Array.from({ length: r.channels }, () => new Float32Array(n));
+/** Länge des Bereichs [a, b) Sekunden in Samples */
+export const rangeLength = (r: AudioReader, a: number, b: number): number => Math.max(0, Math.round((b - a) * r.sampleRate));
+/** Bereich [a, b) Sekunden als zusammenhängendes PCM je Kanal; `out` = dort hineinschreiben */
+export async function readRange(r: AudioReader, a: number, b: number, out?: Float32Array[]): Promise<Float32Array[]> {
+  const n = rangeLength(r, a, b);
+  out ??= Array.from({ length: r.channels }, () => new Float32Array(n));
   let at = 0;
   if (n) for await (const part of r.stream(a, b)) {
     const k = Math.min(part[0].length, n - at);

@@ -6,6 +6,7 @@ import { useUI } from './uiStore';
 import { sourceFrame, sourceSpan } from '../model/clipTime';
 import { sourcePlayer } from '../engine/sourcePlayer';
 import { ensurePeaks } from '../engine/mediaRegistry';
+import { openNested } from './sequences';
 
 /** Medium im Quellmonitor öffnen (Doppelklick im Media-Bin). */
 export function openInSource(assetId: string) {
@@ -19,11 +20,13 @@ export function openInSource(assetId: string) {
 
 /**
  * Doppelklick auf einen Clip in der Timeline: öffnet sein Medium im Quellmonitor an der Stelle, an der der Playhead
- * im Clip liegt (ausserhalb: Clipanfang). In/Out entsprechen dem Ausschnitt des Clips (Out exklusiv).
+ * im Clip liegt (ausserhalb: Clipanfang). In/Out entsprechen dem Ausschnitt des Clips (Out exklusiv). Eine verschachtelte Sequenz
+ * öffnet stattdessen ihren Tab.
  */
 export function openClipInSource(clipId: string): boolean {
   const p = useProject.getState().project;
   const c = p.clips[clipId];
+  if (c?.kind === 'sequence') return openNested(clipId);
   if (!c || (c.kind !== 'video' && c.kind !== 'audio' && c.kind !== 'image')) return false;
   const a = p.assets[c.assetId];
   if (!a) return false;

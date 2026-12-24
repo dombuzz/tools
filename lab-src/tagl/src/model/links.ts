@@ -3,6 +3,7 @@
  * Reine Funktionen, kein DOM.
  */
 import { newId } from './ids';
+import { isSound, isTimed, sourceIdOf } from './clipKinds';
 import { addTrack, clipEnd, isFree, moveTrack } from './ops';
 import { audioKind } from './transitions';
 import type { Asset, Clip, Project } from './types';
@@ -153,12 +154,12 @@ function phase(c: Clip): number {
   const s = c.speed ?? 1;
   return c.reverse ? clipEnd(c) + c.srcIn / s : c.start - c.srcIn / s;
 }
-/** Versatz von `c` gegen den am meisten überlappenden Partner der anderen Gattung (gleiches Medium, gleiches Tempo) */
+/** Versatz von `c` gegen den am meisten überlappenden Partner der anderen Gattung (gleiche Quelle, gleiches Tempo) */
 function offsetIn(c: Clip, group: readonly Clip[]): number {
-  if (c.kind !== 'video' && c.kind !== 'audio') return 0;
+  if (!isTimed(c)) return 0;
   let best: { o: Clip; overlap: number } | null = null;
   for (const o of group) {
-    if (o.id === c.id || o.kind === c.kind || (o.kind !== 'video' && o.kind !== 'audio') || o.assetId !== c.assetId || (o.speed ?? 1) !== (c.speed ?? 1) || !!o.reverse !== !!c.reverse) continue;
+    if (o.id === c.id || isSound(o) === isSound(c) || !isTimed(o) || sourceIdOf(o) !== sourceIdOf(c) || (o.speed ?? 1) !== (c.speed ?? 1) || !!o.reverse !== !!c.reverse) continue;
     const overlap = Math.min(clipEnd(c), clipEnd(o)) - Math.max(c.start, o.start);
     if (!best || overlap > best.overlap) best = { o, overlap };
   }

@@ -1,14 +1,15 @@
 /** Dialoge nach dem Vorbild von Premiere: Geschwindigkeit/Dauer, Audioverstärkung, Attribute einfügen, Marke, Frame-Export, Clip anpassen. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { engine } from '../engine/playback';
-import { ensurePeaks, getRuntime } from '../engine/mediaRegistry';
+import { useRuntimeVersion } from '../engine/mediaRegistry';
+import { makePeaks, peaksFor, useMixPeaks } from '../engine/nestedMix';
 import { sourcePlayer } from '../engine/sourcePlayer';
+import { isSound, isTimed, sourceIdOf, type TimedClip } from '../model/clipKinds';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, normalizeSpeed, sourceSpan } from '../model/clipTime';
 import { clampGain, dbOf, fmtDb, gainOf } from '../model/level';
 import { MARKER_COLORS } from '../model/markers';
 import { titleOf } from '../model/tabs';
 import { framesToTimecode, parseTimecodeInput } from '../model/timecode';
-import type { MediaClip } from '../model/types';
 import { downloadBlob, importFiles } from '../store/actions';
 import * as E from '../store/editing';
 import { useProject } from '../store/projectStore';
@@ -56,7 +57,7 @@ const num = (s: string) => parseFloat(s.replace(',', '.').replace('−', '-'));
 
 function SpeedDialog({ ids }: { ids: string[] }) {
   const p = useProject((s) => s.project);
-  const clips = ids.map((id) => p.clips[id]).filter((c): c is MediaClip => c?.kind === 'video' || c?.kind === 'audio');
+  const clips = ids.map((id) => p.clips[id]).filter((c): c is TimedClip => !!c && isTimed(c));
   const first = clips[0];
   const [speed, setSpeed] = useState(first ? String(Math.round(clipSpeed(first) * 10000) / 100) : '100');
   const [reverse, setReverse] = useState(first ? clipReverse(first) : false);
@@ -64,7 +65,7 @@ function SpeedDialog({ ids }: { ids: string[] }) {
   if (!first) {
     return (
       <Modal title="Geschwindigkeit/Dauer" onClose={close} onOk={close}>
-        <p>Tempo lässt sich nur bei Video- und Audio-Clips ändern.</p>
+        <p>Tempo lässt sich nur bei Videos, Ton und Sequenzen ändern.</p>
         <Actions />
       </Modal>
     );
@@ -111,7 +112,7 @@ function DurationRow({ frames, fps, onChange }: { frames: number; fps: number; o
 
 function GainDialog({ ids }: { ids: string[] }) {
   const p = useProject((s) => s.project);
-  const clips = ids.map((id) => p.clips[id]).filter((c) => c && (c.kind === 'audio' || c.gain > 0));
+  const clips = ids.map((id) => p.clips[id]).filter((c) => c && (isSound(c) || c.gain > 0));
   const cur = clips[0]?.gain ?? 1;
   const [mode, setMode] = useState<'set' | 'add' | 'peak'>('add');
   const [set, setSet] = useState(dbOf(cur) === -Infinity ? '0' : (Math.round(dbOf(cur) * 10) / 10).toString());
@@ -120,8 +121,7 @@ function GainDialog({ ids }: { ids: string[] }) {
   // Spitzenpegel des Ausschnitts aus den Wellenform-Daten (Näherung, für die Anzeige und «Normalisieren»)
   const peakOf = (id: string): number | null => {
     const c = p.clips[id];
-    if (!c || !('assetId' in c)) return null;
-    const pk = getRuntime(c.assetId)?.peaks;
+    const pk = c && isTimed(c) && peaksFor(p, sourceIdOf(c)!);
     if (!pk) return null;
     const a = Math.floor((c.srcIn / p.fps) * pk.perSec);
     const b = Math.ceil(((c.srcIn + sourceSpan(c)) / p.fps) * pk.perSec);
@@ -130,8 +130,11 @@ function GainDialog({ ids }: { ids: string[] }) {
     return m;
   };
   useEffect(() => {
-    for (const c of clips) if ('assetId' in c) void ensurePeaks(c.assetId);
+    for (const c of clips) if (isTimed(c)) makePeaks(p, sourceIdOf(c)!);
   }, []);
+  // neu zeichnen, sobald die Werte da sind
+  useRuntimeVersion((s) => s.v);
+  useMixPeaks((s) => s.v);
   const peaks = clips.map((c) => peakOf(c.id)).filter((x): x is number => x !== null && x > 0);
   const loudest = peaks.length ? Math.max(...peaks) : null;
   const val = num(mode === 'set' ? set : mode === 'add' ? add : peak);

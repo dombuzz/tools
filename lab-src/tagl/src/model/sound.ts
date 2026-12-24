@@ -4,6 +4,7 @@
  */
 import { hasAudio, trackAudible } from './audioMix';
 import { GAIN_MAX, clampGain } from './level';
+import { isSound } from './clipKinds';
 import { hasEmbeddedAudio } from './links';
 import type { AudioRole, Clip, Project, Track } from './types';
 
@@ -18,7 +19,7 @@ export const cleanRole = (r: unknown): AudioRole | undefined => ROLES.find((x) =
 export const roleLabel = (r: AudioRole | undefined): string => ROLES.find((x) => x.id === r)?.label ?? 'Keine';
 
 /** Trägt der Clip Ton? (reine Bild-Clips nicht, ihr Ton liegt im verknüpften Clip) */
-export const hasSound = (c: Clip): boolean => c.kind === 'audio' || hasEmbeddedAudio(c);
+export const hasSound = (c: Clip): boolean => isSound(c) || hasEmbeddedAudio(c);
 const trackOf = (p: Pick<Project, 'tracks'>, c: Clip): Track | undefined => p.tracks.find((t) => t.id === c.trackId);
 /** Rolle eines Clips: seine eigene, sonst die seiner Spur */
 export const roleOf = (p: Pick<Project, 'tracks'>, c: Clip): AudioRole | undefined => c.role ?? trackOf(p, c)?.role;

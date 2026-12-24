@@ -13,6 +13,7 @@ import { releaseGlCompositor } from '../engine/gl/glCompositor';
 import type { FrameState } from '../engine/evaluate';
 import type { ImageSource, MediaAccess, VideoSource } from '../engine/compositor';
 import { getRuntime, imageSource } from '../engine/mediaRegistry';
+import { videosOf } from '../engine/videoUses';
 import { useProject } from '../store/projectStore';
 
 const LOAD_TIMEOUT_MS = 20_000;
@@ -298,14 +299,9 @@ export class ExportVideoSources implements MediaAccess {
     return e;
   }
 
-  /** Positioniert alle Videoebenen des Frames auf ihre Quellzeit. */
+  /** Positioniert alle Videoebenen des Frames auf ihre Quellzeit, auch die in verschachtelten Sequenzen. */
   async prepare(state: FrameState, tick: number): Promise<void> {
-    const jobs: Promise<void>[] = [];
-    for (const L of state.visual) {
-      if (L.kind !== 'video' || !L.assetId) continue;
-      jobs.push(this.seek(L.clipId, L.assetId, L.srcSeconds + 0.5 / this.fps, tick));
-    }
-    await Promise.all(jobs);
+    await Promise.all(videosOf(state, this.fps).map((v) => this.seek(v.clipId, v.assetId, v.srcSeconds + 0.5 / v.fps, tick)));
     this.evict(tick);
   }
 

@@ -3,7 +3,7 @@
  *
  * EDL ist spurweise (eine Datei je Spur, ein Kanalpaar): Reel-Namen sind auf 8 Zeichen gekürzte, eindeutige
  * Dateinamen; Record-Timecode beginnt bei `startHour` (Standard 01:00:00:00, Schnittplatz-Konvention).
- * Nicht übertragen: deaktivierte Clips, Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Blend-Modi, Lautstärke.
+ * Nicht übertragen: deaktivierte Clips, verschachtelte Sequenzen, Titel, Untertitel, Einstellungsebenen, Keyframes, Effekte, Blend-Modi, Lautstärke.
  * Tempo wird als M2-Zeile (negativ = rückwärts) geschrieben, Überblendungen als `D`-Ereignis.
  */
 import type { Asset, Clip, MediaClip, Project, Track, Transition, TransitionKind } from './types';

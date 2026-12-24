@@ -8,6 +8,7 @@
  */
 import type { Project } from '../model/types';
 import { getRuntime } from './mediaRegistry';
+import { clipsOnPath } from './videoUses';
 import { MixGraph, chainLatencyFrames, type MasterBus, type MeterTap, type TrackChannel } from './dsp';
 
 /**
@@ -147,6 +148,10 @@ class MediaPool {
   get(clipId: string): PoolItem | undefined {
     return this.items.get(clipId);
   }
+  /** Kennungen aller offenen Elemente (Clips, auch in verschachtelten Sequenzen: `aussen/innen`) */
+  ids(): string[] {
+    return [...this.items.keys()];
+  }
 
   /**
    * Liefert (und erzeugt bei Bedarf) das Element eines Clips; null, wenn das Asset offline ist.
@@ -256,7 +261,7 @@ class MediaPool {
   /** Entfernt Elemente gelöschter Clips. */
   gc(p: Project) {
     for (const id of [...this.items.keys()]) {
-      const c = p.clips[id.replace(/#2$/, '')];
+      const c = clipsOnPath(p, id.replace(/#2$/, ''))?.at(-1);
       if (!c || (c.kind !== 'video' && c.kind !== 'audio')) this.dispose(id);
     }
   }

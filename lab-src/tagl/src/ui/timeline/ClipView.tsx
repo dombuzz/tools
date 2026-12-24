@@ -2,9 +2,13 @@ import { memo, useEffect, useRef } from 'react';
 import { captionIssues, captionOverrideLabel } from '../../model/captions';
 import { clipReverse, clipSpeed } from '../../model/clipTime';
 import { framesToTimecode } from '../../model/timecode';
-import { ANIM_PROPS, type Asset, type Clip, type MediaClip } from '../../model/types';
+import { isSound, isTimed, sourceIdOf, type TimedClip } from '../../model/clipKinds';
+import { ANIM_PROPS, type Asset, type Clip } from '../../model/types';
 import { getRuntime, useRuntimeVersion } from '../../engine/mediaRegistry';
+import { makePeaks, peaksFor, sourceVersion, useMixPeaks } from '../../engine/nestedMix';
+import { useProject } from '../../store/projectStore';
 import type { TrimType } from '../../store/uiStore';
+import { Icon } from '../Icon';
 import { LINES, curvePath, lineBox, linePoints, type LineProp } from './lines';
 
 /** Sichtbarer Ausschnitt der Timeline in Frames (grob gerastert, damit nicht jedes Rollen neu zeichnet) */
@@ -14,9 +18,19 @@ export interface ViewRange {
 }
 
 /** Wellenform von unten nach oben; gezeichnet wird nur der sichtbare Teil, damit sie auch bei starkem Zoom scharf bleibt. */
-function Waveform({ clip, fps, ppf, h, view }: { clip: MediaClip; fps: number; ppf: number; h: number; view: ViewRange }) {
+function Waveform({ clip, fps, ppf, h, view }: { clip: TimedClip; fps: number; ppf: number; h: number; view: ViewRange }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const version = useRuntimeVersion((s) => s.v);
+  const media = useRuntimeVersion((s) => s.v);
+  const mixes = useMixPeaks((s) => s.v);
+  const source = sourceIdOf(clip)!;
+  // Verschachtelte Sequenz: Ihr Mix wird erst gerechnet, wenn sich eine Weile nichts mehr daran ändert
+  const mix = useProject((s) => (clip.kind === 'sequence' ? sourceVersion(s.project, source) : null));
+  useEffect(() => {
+    if (!mix) return;
+    const timer = setTimeout(() => makePeaks(useProject.getState().project, source), 700);
+    return () => clearTimeout(timer);
+  }, [mix, source]);
+  const version = `${media}|${mixes}|${mix}`;
   const from = Math.max(0, Math.floor(view.a - clip.start));
   const to = Math.min(clip.duration, Math.ceil(view.b - clip.start));
   const w = Math.max(0, Math.round((to - from) * ppf));
@@ -24,7 +38,7 @@ function Waveform({ clip, fps, ppf, h, view }: { clip: MediaClip; fps: number; p
   const rev = clipReverse(clip);
   useEffect(() => {
     const cv = ref.current;
-    const peaks = getRuntime(clip.assetId)?.peaks;
+    const peaks = peaksFor(useProject.getState().project, source);
     if (!cv || !peaks || w < 1) return;
     const W = Math.min(8192, w);
     cv.width = W;
@@ -47,7 +61,7 @@ function Waveform({ clip, fps, ppf, h, view }: { clip: MediaClip; fps: number; p
       ctx.rect(x, cv.height - a, 1, a);
     }
     ctx.fill();
-  }, [clip.assetId, clip.srcIn, clip.duration, speed, rev, from, to, w, h, fps, version]);
+  }, [source, clip.srcIn, clip.duration, speed, rev, from, to, w, h, fps, version]);
   if (w < 1) return null;
   return <canvas ref={ref} className="wave" style={{ left: from * ppf, width: w, height: h }} />;
 }
@@ -104,22 +118,23 @@ const plain = (c: Clip) => {
 
 export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, selected, locked, ghost, offline, sync, edgeL, edgeR, through, lines, covered, view }: Props) {
   const width = Math.max(2, clip.duration * ppf);
-  const cls = `clip kind-${clip.kind}${selected ? ' selected' : ''}${locked ? ' locked' : ''}${ghost ? ' ghost' : ''}${offline ? ' offline' : ''}${clip.disabled ? ' disabled' : ''}`;
+  const heard = isSound(clip);
+  const cls = `clip kind-${heard ? 'audio' : clip.kind}${heard && clip.kind === 'sequence' ? ' nested' : ''}${selected ? ' selected' : ''}${locked ? ' locked' : ''}${ghost ? ' ghost' : ''}${offline ? ' offline' : ''}${clip.disabled ? ' disabled' : ''}`;
   // Weit herausgezoomt: nur der Block, ohne Beschriftung, Wellenform und Griffe
   if (width < 7 && !edgeL && !edgeR) return <div data-clip={clip.id} className={cls} style={{ left: clip.start * ppf, width, height }} />;
   const thumb = clip.kind === 'video' || clip.kind === 'image' ? getRuntime(clip.assetId)?.thumb : undefined;
   const label = clip.kind === 'lowerThird' ? `${clip.name}: ${clip.lowerThird.title}` : clip.kind === 'text' ? clip.text.text.split('\n')[0] : clip.kind === 'caption' ? clip.caption.text.split('\n')[0] : clip.name;
   const capWarn = clip.kind === 'caption' ? captionIssues(clip.caption.text, clip.duration, fps) : [];
-  const media = clip.kind === 'video' || clip.kind === 'audio';
-  const speed = media ? clipSpeed(clip) : 1;
-  const rev = media && clipReverse(clip);
+  const timed = isTimed(clip);
+  const speed = timed ? clipSpeed(clip) : 1;
+  const rev = timed && clipReverse(clip);
   const wide = width > 34;
   const thumbW = asset?.width && asset.height ? (height * asset.width) / asset.height : height * 1.78;
-  const fades = clip.kind === 'audio' && width > 24 && !locked;
+  const fades = heard && width > 24 && !locked;
   // Deckkraft nur zeigen, wenn sie gebraucht wird – sonst greift man beim Verschieben versehentlich die Linie
-  const line: LineProp | null = covered ? null : clip.kind === 'audio' ? 'gain' : clip.kind !== 'caption' && (lines || clip.transform.opacity !== 1 || clip.keyframes.opacity?.length) ? 'opacity' : null;
+  const line: LineProp | null = covered ? null : heard ? 'gain' : clip.kind !== 'caption' && (lines || clip.transform.opacity !== 1 || clip.keyframes.opacity?.length) ? 'opacity' : null;
   // übrige Keyframes (Position, Grösse, Drehung) als Punkte am unteren Rand
-  const ticks = clip.kind === 'audio' ? [] : [...new Set(ANIM_PROPS.flatMap((p) => (p === line ? [] : clip.keyframes[p]?.map((k) => k.t) ?? [])))];
+  const ticks = heard ? [] : [...new Set(ANIM_PROPS.flatMap((p) => (p === line ? [] : clip.keyframes[p]?.map((k) => k.t) ?? [])))];
   const labelLeft = 6 + Math.max(0, Math.min(width - 60, (view.a - clip.start) * ppf));
 
   return (
@@ -127,17 +142,18 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
       data-clip={clip.id}
       className={cls}
       style={{ left: clip.start * ppf, width, height }}
-      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.kind === 'caption' && clip.caption.style ? `\n${captionOverrideLabel(clip.caption.style)}` : ''}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
+      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.kind === 'caption' && clip.caption.style ? `\n${captionOverrideLabel(clip.caption.style)}` : ''}${clip.kind === 'sequence' ? '\nSequenz, Doppelklick öffnet sie' : ''}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
     >
       {thumb && width > 20 && <div className="clip-thumb" style={{ width: Math.min(width, thumbW), backgroundImage: `url(${thumb})` }} />}
-      {clip.kind === 'audio' && asset && <Waveform clip={clip} fps={fps} ppf={ppf} h={height - 4} view={view} />}
+      {timed && heard && (asset || clip.kind === 'sequence') && <Waveform clip={clip} fps={fps} ppf={ppf} h={height - 4} view={view} />}
       {clip.fadeIn > 0 && <div className="fade fade-in" style={{ width: clip.fadeIn * ppf }} />}
       {clip.fadeOut > 0 && <div className="fade fade-out" style={{ width: clip.fadeOut * ppf }} />}
       {line && height > 26 && width > 10 && <ValueLine clip={clip} prop={line} ppf={ppf} h={height} w={width} />}
       {ticks.map((t) => <div key={t} className="kf-tick" style={{ left: t * ppf }} />)}
       {wide && (
         <div className="clip-label" style={{ left: labelLeft }}>
-          {clip.kind !== 'audio' && clip.kind !== 'caption' && !plain(clip) && <span className="fx-badge" title="Bewegung, Effekte oder Mischmodus geändert">fx</span>}
+          {clip.kind === 'sequence' && <Icon name="nested" size={11} />}
+          {!heard && clip.kind !== 'caption' && !plain(clip) && <span className="fx-badge" title="Bewegung, Effekte oder Mischmodus geändert">fx</span>}
           {clip.kind === 'caption' && clip.caption.style && <span className="own-dot" />}
           {clip.link && <span className="linked">{label}</span>}
           {!clip.link && label}

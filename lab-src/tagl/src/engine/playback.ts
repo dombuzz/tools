@@ -10,18 +10,20 @@
  */
 import { create } from 'zustand';
 import { clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
+import { clipsOnPath, isInner, motionOf, videosOf } from './videoUses';
 import { useProject } from '../store/projectStore';
 import { useTransport } from '../store/transportStore';
 import { projectDuration } from '../model/ops';
 import { rangeOf } from '../model/markers';
 import { activeSequence } from '../model/tabs';
 import { headFrames, isOverlap } from '../model/transitions';
-import { evaluateFrame, type FrameState } from './evaluate';
+import { evaluateFrame, makeEvaluator, type FrameState } from './evaluate';
 import { lastFallback, prepareTransitions, renderFrame, type LayerBounds, type MediaAccess } from './compositor';
 import { onGlRestored } from './gl/glCompositor';
 import { audioGraph, mediaPool, type PoolItem } from './audio';
 import { audioPlayer } from './audioPlayer';
-import { audioReader, readRange } from './audioSources';
+import { readRange } from './audioSources';
+import { sourceReader } from './nestedMix';
 import { MasterClock, frameAt, type ClockSample } from './clock';
 import { LruCache } from './frameCache';
 import type { Project } from '../model/types';
@@ -480,13 +482,12 @@ export class PlaybackEngine {
     const states = frames.map((f) => evaluateFrame(p, f));
     let shown: Shown = 'exact';
     states.forEach((s, i) => {
-      for (const L of s.visual) {
-        if (L.kind !== 'video' || !L.assetId) continue;
-        const target = L.srcSeconds + 0.5 / p.fps;
-        const it = mediaPool.acquire(L.clipId + (i ? '#2' : ''), L.assetId, target);
+      for (const v of videosOf(s, p.fps)) {
+        const target = v.srcSeconds + 0.5 / v.fps;
+        const it = mediaPool.acquire(v.clipId + (i ? '#2' : ''), v.assetId, target);
         if (!it) continue;
         mediaPool.setGain(it, 0);
-        shown = worse(shown, this.still(it, target, p.fps, true));
+        shown = worse(shown, this.still(it, target, v.fps, true));
       }
     });
     if (this.waitFor(shown)) return false;
@@ -556,6 +557,13 @@ export class PlaybackEngine {
     return true;
   }
 
+  private evaluator: { p: Project; at: (frame: number) => FrameState } | null = null;
+  /** Bild `frame` auswerten. Projekte im Store ändern sich nie, jede Änderung gibt ein neues: Der Auswerter gilt, bis eines kommt. */
+  private evaluate(p: Project, frame: number): FrameState {
+    if (this.evaluator?.p !== p) this.evaluator = { p, at: makeEvaluator(p) };
+    return this.evaluator.at(frame);
+  }
+
   /** Programmbild zeichnen; false = das bisherige bleibt stehen, weil Videobilder noch fehlen */
   private paint(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): boolean {
     const p = useProject.getState().project;
@@ -563,7 +571,7 @@ export class PlaybackEngine {
     if (canvas.width !== p.width * q || canvas.height !== p.height * q) this.resizeCanvas(canvas, ctx, p.width * q, p.height * q);
     if (this.peek && !this.playing) return this.renderPeek(ctx);
     const frame = useTransport.getState().frame;
-    const state = evaluateFrame(p, frame);
+    const state = this.evaluate(p, frame);
     const shown = this.syncMedia(state, frame);
     // Cache nur im Stillstand/Scrubben: bei Wiedergabe wäre das Kopieren jedes Frames teurer als das Rendern
     const useCache = !this.playing && this.cacheEnabled;
@@ -647,6 +655,41 @@ export class PlaybackEngine {
     return there ? 'exact' : moving && it.landed ? 'near' : 'missing';
   }
 
+  /** Zeitpunkt der letzten Vorschau auf kommende Bilder in verschachtelten Sequenzen */
+  private lookedAt = 0;
+  /** Elemente dort, die schon bereitstehen: Clip → Stelle in der Quelle */
+  private ready = new Map<string, number>();
+  /**
+   * Videos in verschachtelten Sequenzen beginnen an deren eigenen Schnitten. Statt diese umzurechnen, wird vorausgeschaut: Was in
+   * den nächsten 2 s auftaucht, steht danach schon an dem Bild, mit dem es beginnt.
+   */
+  private lookAhead(p: Project, frame: number, dir: 1 | -1, near: number, want: ReadonlyMap<string, unknown>) {
+    const now = performance.now();
+    if (now - this.lookedAt < 250 || now - this.wantedAt < 400) return;
+    this.lookedAt = now;
+    const inner = (f: number) => new Map(videosOf(this.evaluate(p, f), p.fps).filter((v) => isInner(v.clipId)).map((v) => [v.clipId, v]));
+    for (const id of this.ready.keys()) if (want.has(id)) this.ready.delete(id);
+    for (const d of [0.5, 1, 2]) {
+      const f = frame + dir * Math.round(d * near);
+      if (f < 0) break;
+      for (const id of inner(f).keys()) {
+        if (want.has(id) || (this.ready.has(id) && mediaPool.get(id))) continue;
+        let [no, yes] = [frame, f]; // dazwischen taucht es auf
+        while (Math.abs(yes - no) > 1) {
+          const mid = Math.round((no + yes) / 2);
+          if (inner(mid).has(id)) yes = mid;
+          else no = mid;
+        }
+        const v = inner(yes).get(id)!;
+        const at = v.srcSeconds + 0.5 / v.fps;
+        const it = mediaPool.acquire(id, v.assetId, at);
+        if (!it) continue;
+        this.ready.set(id, at);
+        if (!it.el.seeking && Math.abs(it.el.currentTime - at) > 0.02) this.seekTo(it, at);
+      }
+    }
+  }
+
   /** Clips, die beim letzten Abgleich zu sehen oder zu hören waren, und seit wann */
   private wanted = '';
   private wantedAt = 0;
@@ -670,15 +713,13 @@ export class PlaybackEngine {
     const burst = !playing && tr.scrubbing && tr.scrubAudio;
     const now = performance.now();
 
-    const want = new Map<string, { assetId: string; time: number; gain: number; hold: boolean; use: 'picture' | 'both' | 'sound' }>();
-    for (const L of state.visual) {
-      if (L.kind === 'video' && L.assetId) want.set(L.clipId, { assetId: L.assetId, time: L.srcSeconds, gain: 0, hold: !!L.hold, use: 'picture' });
-    }
+    const want = new Map<string, { assetId: string; time: number; fps: number; gain: number; hold: boolean; use: 'picture' | 'both' | 'sound' }>();
+    for (const v of videosOf(state, p.fps)) want.set(v.clipId, { assetId: v.assetId, time: v.srcSeconds, fps: v.fps, gain: 0, hold: v.hold, use: 'picture' });
     for (const A of state.audio) {
       if (audioPlayer.handles(A.assetId)) continue;
       const w = want.get(A.clipId);
       if (w) Object.assign(w, { gain: A.gain, use: 'both' });
-      else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, gain: A.gain, hold: false, use: 'sound' });
+      else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, fps: p.fps, gain: A.gain, hold: false, use: 'sound' });
     }
     if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)), frame);
     this.scrubbedFrame = frame;
@@ -690,16 +731,16 @@ export class PlaybackEngine {
 
     let shown: Shown = 'exact';
     for (const [clipId, w] of want) {
-      const it = mediaPool.acquire(clipId, w.assetId, w.time + 0.5 / p.fps, p.clips[clipId]?.trackId, w.use);
+      const { fps } = w;
+      // auf die Mitte des Frame-Intervalls zielen, damit sicher dieser Frame gezeigt wird
+      const target = w.time + 0.5 / fps;
+      const it = mediaPool.acquire(clipId, w.assetId, target, p.clips[clipId]?.trackId, w.use);
       if (!it) continue;
       const el = it.el;
-      // auf die Mitte des Frame-Intervalls zielen, damit sicher dieser Frame gezeigt wird
-      const target = w.time + 0.5 / p.fps;
       const off = el.currentTime - target; // > 0 = zu weit
       if (playing) this.drift.set(clipId, off);
-      const mc = p.clips[clipId];
-      const eff = Math.min(16, Math.max(0.0625, rate * (mc ? clipSpeed(mc) : 1))); // Grenzen des Browsers
-      const rev = !!mc && clipReverse(mc);
+      const { speed, reverse: rev } = motionOf(clipsOnPath(p, clipId) ?? []);
+      const eff = Math.min(16, Math.max(0.0625, rate * speed)); // Grenzen des Browsers
 
       // frei laufen lassen …
       if (forward && !rev && !w.hold) {
@@ -710,7 +751,7 @@ export class PlaybackEngine {
         let here = !!el.error || el.readyState >= 2;
         if (el.paused) {
           // Steht das Element schon richtig (vorgewärmt), ohne Sprung anlaufen – der kostet am Schnitt sichtbar Bilder
-          if (Math.abs(off) > 1.5 / p.fps) {
+          if (Math.abs(off) > 1.5 / fps) {
             this.seekTo(it, ahead);
             here = !!el.error;
           }
@@ -719,7 +760,7 @@ export class PlaybackEngine {
           void el.play().catch(() => {});
         } else if (Math.abs(off) > (it.sound ? DRIFT_SOUND : DRIFT_SEEK) * Math.max(1, eff) && (it.sound || !slowStart)) this.seekTo(it, ahead);
         else {
-          const nudge = it.sound || el.seeking || Math.abs(off) < 0.6 / p.fps ? 0 : Math.max(-0.5, Math.min(0.5, (-off / eff) * 1.5));
+          const nudge = it.sound || el.seeking || Math.abs(off) < 0.6 / fps ? 0 : Math.max(-0.5, Math.min(0.5, (-off / eff) * 1.5));
           const r = Math.min(16, Math.max(0.0625, eff * (1 + nudge)));
           if (Math.abs(el.playbackRate - r) > 0.02 * eff || (nudge === 0 && el.playbackRate !== eff)) el.playbackRate = r;
         }
@@ -743,12 +784,19 @@ export class PlaybackEngine {
       // … sonst Stillstand: Pause, Scrubben, rückwärts, gehaltener Überblend-Partner
       clearTimeout(it.burstTimer);
       mediaPool.setGain(it, 0);
-      const s = this.still(it, target, p.fps, playing || tr.scrubbing);
+      const s = this.still(it, target, fps, playing || tr.scrubbing);
       if (w.use !== 'sound') shown = worse(shown, s);
     }
 
     // Nicht benötigte Elemente anhalten; das nächste Bild in Laufrichtung schon 2 s (bei höherem Tempo früher) vor dem Schnitt bereitstellen
     const near = p.fps * Math.max(1, Math.abs(rate));
+    for (const id of mediaPool.ids()) if (isInner(id) && !want.has(id)) {
+      const it = mediaPool.get(id)!;
+      if (!it.el.paused) it.el.pause();
+      it.landed = false;
+    }
+    if (!playing) this.ready.clear();
+    else if (Object.values(p.clips).some((c) => c.kind === 'sequence')) this.lookAhead(p, frame, forward ? 1 : -1, near, want);
     for (const clip of Object.values(p.clips)) {
       if ((clip.kind !== 'video' && clip.kind !== 'audio') || want.has(clip.id)) continue;
       const it = mediaPool.get(clip.id);
@@ -799,7 +847,7 @@ export const engine = new PlaybackEngine();
   graph: () => audioGraph,
   voices: () => audioPlayer.count,
   pcm: async (assetId: string, a: number, b: number) => {
-    const r = await audioReader(assetId);
+    const r = await sourceReader(useProject.getState().project, assetId);
     return r ? { rate: r.sampleRate, start: r.start, data: (await readRange(r, a, b))[0] } : null;
   },
   runtime: getRuntime,

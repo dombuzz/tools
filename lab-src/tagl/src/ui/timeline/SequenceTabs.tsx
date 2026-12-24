@@ -1,12 +1,21 @@
-/** Tabs der Sequenzen über der Timeline: Klick öffnet, Doppelklick benennt um, Rechtsklick zeigt alles Weitere */
+/**
+ * Tabs der Sequenzen über der Timeline: Klick öffnet, Doppelklick benennt um, Rechtsklick zeigt alles Weitere. In die Timeline gezogen
+ * wird eine Sequenz zu einem Clip der offenen. Um die offene in eine andere zu legen, beim Ziehen kurz auf deren Tab warten: Er öffnet sich.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { activeSequence, sequencesOf } from '../../model/tabs';
 import type { Sequence } from '../../model/types';
+import { appendAtPlayhead } from '../../store/actions';
+import { dnd, DND_MIME } from '../../store/dnd';
+import { nestRefusal } from '../../store/editing';
 import { useProject } from '../../store/projectStore';
 import { closeSequence, deleteSequence, duplicateSequence, newSequence, openSequence, renameSequence } from '../../store/sequences';
 import { useUI, type MenuItem } from '../../store/uiStore';
 import { Icon } from '../Icon';
 import { SEP } from './menus';
+
+/** So lange (ms) muss etwas Gezogenes über einem Tab ruhen, bis er sich öffnet */
+const SPRING_MS = 600;
 
 export function SequenceTabs() {
   const list = useProject((s) => sequencesOf(s.project));
@@ -14,6 +23,11 @@ export function SequenceTabs() {
   const [editing, setEditing] = useState<string | null>(null);
   const open = list.filter((s) => !s.closed);
   const bar = useRef<HTMLDivElement>(null);
+  const spring = useRef<{ id: string; timer: number } | null>(null);
+  const relax = () => {
+    clearTimeout(spring.current?.timer);
+    spring.current = null;
+  };
   // `void`: neuere Browser geben hier ein Promise zurück, das React für eine Aufräumfunktion hielte
   useEffect(() => void bar.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), [active, open.length]);
 
@@ -24,6 +38,7 @@ export function SequenceTabs() {
   const tabMenu = (s: Sequence): MenuItem[] => [
     { label: 'Umbenennen', keys: 'Doppelklick', run: () => setEditing(s.id) },
     { label: 'Duplizieren', run: () => duplicateSequence(s.id) },
+    { label: 'Am Playhead in die offene Sequenz einsetzen', disabled: !!nestRefusal(useProject.getState().project, s.id), run: () => void appendAtPlayhead({ type: 'sequence', sequenceId: s.id }) },
     SEP,
     { label: 'Tab schliessen (bleibt im Projekt)', disabled: open.length < 2, run: () => closeSequence(s.id) },
     { label: 'Sequenz löschen', disabled: list.length < 2, run: () => deleteSequence(s.id) },
@@ -34,13 +49,43 @@ export function SequenceTabs() {
     <div className="seq-bar">
       <div className="seq-tabs" role="tablist" aria-label="Sequenzen" ref={bar}>
         {open.map((s) => (
-          <div key={s.id} className="seq-tab">
+          <div
+            key={s.id}
+            className="seq-tab"
+            draggable={editing !== s.id}
+            onDragStart={(e) => {
+              dnd.payload = { type: 'sequence', sequenceId: s.id };
+              e.dataTransfer.setData(DND_MIME, s.id);
+              e.dataTransfer.effectAllowed = 'copy';
+            }}
+            onDragEnd={() => {
+              dnd.payload = null;
+              relax();
+            }}
+            onDragOver={() => {
+              if (!dnd.payload || s.id === active || spring.current?.id === s.id) return;
+              relax();
+              spring.current = { id: s.id, timer: window.setTimeout(() => openSequence(s.id), SPRING_MS) };
+            }}
+            onDragLeave={relax}
+          >
             {editing === s.id ? (
               <NameField name={s.name} onDone={(name) => { setEditing(null); if (name !== null && name !== s.name) renameSequence(s.id, name); }} />
             ) : (
-              <button role="tab" aria-selected={s.id === active} title={`${s.name}\nDoppelklick: umbenennen · Rechtsklick: duplizieren, schliessen, löschen`} onClick={() => openSequence(s.id)} onDoubleClick={() => setEditing(s.id)} onAuxClick={(e) => e.button === 1 && closeSequence(s.id)} onContextMenu={(e) => menu(e, tabMenu(s))}>
+              // kein <button>: aus einem solchen heraus lässt Firefox nichts ziehen
+              <div
+                role="tab"
+                tabIndex={0}
+                aria-selected={s.id === active}
+                title={`${s.name}\nIn die Timeline ziehen: als Clip einsetzen · Doppelklick: umbenennen · Rechtsklick: duplizieren, schliessen, löschen`}
+                onClick={() => openSequence(s.id)}
+                onDoubleClick={() => setEditing(s.id)}
+                onAuxClick={(e) => e.button === 1 && closeSequence(s.id)}
+                onContextMenu={(e) => menu(e, tabMenu(s))}
+                onKeyDown={(e) => e.key === 'Enter' && openSequence(s.id)} // die Leertaste bleibt überall die Wiedergabe
+              >
                 {s.name}
-              </button>
+              </div>
             )}
             {open.length > 1 && <button className="seq-x" aria-label={`Tab «${s.name}» schliessen`} title="Tab schliessen; die Sequenz bleibt im Projekt" onClick={() => closeSequence(s.id)}>×</button>}
           </div>

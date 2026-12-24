@@ -3,7 +3,9 @@
  * also auch das, was man hört.
  */
 import { produce } from 'immer';
+import { sourceVersion } from '../engine/nestedMix';
 import { normalizeEq, trackAudible } from '../model/audioMix';
+import { mixId } from '../model/clipKinds';
 import { applyDucking, isDucked } from '../model/ducking';
 import { TARGET_LUFS, clipLoudness, levelPerFrame } from '../model/loudness';
 import { clipEnd, projectDuration } from '../model/ops';
@@ -65,7 +67,8 @@ export function dialogueOnly(p: Project): Project {
 /** Woran der Dialogpegel hängt: Bleibt der Text gleich, gilt eine frühere Messung weiter */
 export function dialogueKey(p: Project): string {
   const q = dialogueOnly(p);
-  return JSON.stringify([q.fps, projectDuration(p), q.tracks, q.clips]);
+  const inner = Object.values(q.clips).flatMap((c) => (c.kind === 'sequence' ? [sourceVersion(p, mixId(c.sequenceId))] : []));
+  return JSON.stringify([q.fps, projectDuration(p), q.tracks, q.clips, ...inner]);
 }
 /** Dialogpegel je Frame in LUFS */
 export async function dialogueLevels(p: Project, signal: AbortSignal, onProgress?: Progress): Promise<{ levels: Float32Array; warnings: string[] }> {

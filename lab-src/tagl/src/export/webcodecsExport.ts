@@ -307,7 +307,7 @@ export const webCodecsBackend: ExportBackend = {
       const outCtx = scaled ? ctxOf(outCanvas) : renderCtx;
       if (scaled) outCtx.imageSmoothingQuality = 'high';
       const kfi = keyframeInterval(outFps);
-      const evalAt = makeEvaluator(project);
+      const evalAt = makeEvaluator(project, 'picture');
 
       const prof = { queueMs: 0, seekMs: 0, renderMs: 0 };
       let lastKey: string | null = null;

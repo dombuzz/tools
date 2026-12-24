@@ -14,6 +14,9 @@
  * GPU-Übergänge (`run`, `transition`): Beide Seiten werden je für sich in einen Puffer gezeichnet, der Übergangs-Shader macht daraus
  * ein Bild, und dieses liegt danach wie eine Ebene auf dem Rest.
  *
+ * Verschachtelte Sequenz (Quelle `nested`): Ihre Ebenen werden in ihrer eigenen Grösse und in ihrem eigenen Farbraum in einen Puffer
+ * gezeichnet, mit allem, was oben steht. Der Puffer ist danach die Textur der Ebene. Was zu Grösse und Farbraum gehört, steckt in `Stage`.
+ *
  * Alle diese Puffer kommen aus einem Vorrat (`take`, `give`): Er ist so gross, wie Puffer gleichzeitig gebraucht wurden, und gibt
  * nach einer Weile wieder her, was niemand mehr braucht.
  *
@@ -27,7 +30,7 @@ import { walkGroups } from '../nesting';
 import { decodeLut } from '../../model/cube';
 import { transitionLook, type TransitionLook } from '../../model/transitions';
 import type { LutAsset } from '../../model/types';
-import { FRAG, FRAG_ENCODE, FRAG_LINEARIZE, FRAG_TRANSITION, linear, VERT, VERT_FULL } from './shaders';
+import { FRAG, FRAG_ENCODE, FRAG_ENCODE_ALPHA, FRAG_LINEARIZE, FRAG_TRANSITION, linear, VERT, VERT_FULL } from './shaders';
 
 export type Raster2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -57,6 +60,8 @@ export type GlSource =
   | { type: 'image'; id: string; src: CanvasImageSource; w: number; h: number; version?: string | number }
   | { type: 'video'; id: string; w: number; h: number; image?: CanvasImageSource; draw: (ctx: Raster2D, w: number, h: number) => void; version?: string | number; /** auch das erste Bild wie Canvas 2D umrechnen (`upload`) */ exact?: boolean }
   | { type: 'raster'; id: string; w: number; h: number; paint: (ctx: Raster2D) => void }
+  /** verschachtelte Sequenz: `w` × `h` Bildpunkte, gemischt im Farbraum `linear`, durchsichtig, wo nichts liegt */
+  | { type: 'nested'; w: number; h: number; linear: boolean; layers: GlLayer[]; groups: Record<string, GlGroup> }
   /** Einstellungsebene: Quelle ist das bisherige Bild (Hintergrund) im aktuellen Ziel */
   | { type: 'backdrop' }
   /** nichts zu zeichnen (kommende Seite eines Übergangs ohne Bild) */
@@ -77,6 +82,20 @@ interface Target {
   /** gerade vergeben */
   busy: boolean;
 }
+/** Zeichenfläche einer Grösse und eines Farbraums: eine für das Hauptbild, je nach Bedarf weitere für verschachtelte Sequenzen */
+interface Stage {
+  W: number;
+  H: number;
+  linear: boolean;
+  /** Format der Puffer: innere Darstellung und Datentyp */
+  format: { internal: number; type: number };
+  /** Kopie des Hintergrunds für Mischmodi und Einstellungsebenen */
+  back: WebGLTexture;
+  /** Vorrat an Zwischenpuffern: offene Gruppen, Seiten der GPU-Übergänge, fertige innere Sequenzen */
+  pool: Target[];
+  /** letzter Frame, in dem sie gebraucht wurde */
+  used: number;
+}
 interface Program {
   p: WebGLProgram;
   u: Record<string, WebGLUniformLocation | null>;
@@ -89,6 +108,7 @@ const PROGRAMS = {
   linearize: { vert: VERT_FULL, frag: FRAG_LINEARIZE, uniforms: ['uSrc', 'uSize'] },
   transition: { vert: VERT_FULL, frag: FRAG_TRANSITION, uniforms: ['uFrom', 'uTo', 'uRes', 'uMix', 'uWipe', 'uZoom', 'uStreak', 'uBlurPx'] },
   encode: { vert: VERT_FULL, frag: FRAG_ENCODE, uniforms: ['uSrc'] },
+  encodeAlpha: { vert: VERT_FULL, frag: FRAG_ENCODE_ALPHA, uniforms: ['uSrc'] },
 };
 type ProgramName = keyof typeof PROGRAMS;
 
@@ -126,15 +146,13 @@ export class GlCompositor {
   private u: Program['u'] = {};
   private vbo: WebGLBuffer | null = null;
   private vao: WebGLVertexArrayObject | null = null;
-  private back: WebGLTexture | null = null;
   /** Hauptziel (Zeile 0 = unten) */
   private main: Target | null = null;
-  /** Vorrat an Zwischenpuffern: offene Gruppen, Seiten der GPU-Übergänge */
-  private pool: Target[] = [];
+  private stages = new Map<string, Stage>();
+  /** Fläche, auf der gerade gezeichnet wird */
+  private s!: Stage;
   /** Ziel, in das gerade gezeichnet wird */
   private target: Target | null = null;
-  /** Format der Puffer: innere Darstellung und Datentyp */
-  private format: { internal: number; type: number } = { internal: 0, type: 0 };
   /** Linear-Light: zuletzt hochgeladenes Bild und der Framebuffer, der daraus die Quelltextur rechnet */
   private raw: WebGLTexture | null = null;
   private rawFbo: WebGLFramebuffer | null = null;
@@ -189,7 +207,7 @@ export class GlCompositor {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
-    this.makeBack();
+    this.makeMain();
   }
 
   /** Programm holen, beim ersten Mal übersetzen */
@@ -217,23 +235,49 @@ export class GlCompositor {
     return made;
   }
 
-  /** Format der Puffer für den jetzigen Farbraum */
-  private pickFormat() {
+  /** Format der Puffer eines Farbraums */
+  private formatOf(linear: boolean): Stage['format'] {
     const gl = this.gl!;
-    if (!this.linear) this.format = { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE };
-    else this.format = rendersFloat(gl) ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : { internal: gl.SRGB8_ALPHA8, type: gl.UNSIGNED_BYTE };
+    if (!linear) return { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE };
+    return rendersFloat(gl) ? { internal: gl.RGBA16F, type: gl.HALF_FLOAT } : { internal: gl.SRGB8_ALPHA8, type: gl.UNSIGNED_BYTE };
+  }
+
+  /** Leere Textur in Grösse und Format einer Fläche; sie bleibt an der aktiven Einheit gebunden */
+  private emptyTexture({ W, H, format }: Pick<Stage, 'W' | 'H' | 'format'>): WebGLTexture {
+    const gl = this.gl!;
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, format.internal, W, H, 0, gl.RGBA, format.type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  /** Fläche für eine Grösse und einen Farbraum, beim ersten Mal angelegt */
+  private stageFor(W: number, H: number, linear: boolean): Stage {
+    const key = `${W}x${H}${linear ? ' linear' : ''}`;
+    let s = this.stages.get(key);
+    if (!s) {
+      if (W > this.maxTex || H > this.maxTex) throw new Error(`Bild ${W}×${H} grösser als MAX_TEXTURE_SIZE`);
+      const format = this.formatOf(linear);
+      this.gl!.activeTexture(this.gl!.TEXTURE0);
+      s = { W, H, linear, format, back: this.emptyTexture({ W, H, format }), pool: [], used: 0 };
+      this.stages.set(key, s);
+    }
+    s.used = this.frameNo;
+    return s;
+  }
+  private freeStage(s: Stage) {
+    this.freePool(s);
+    if (this.gl && !this.gl.isContextLost()) this.gl.deleteTexture(s.back);
   }
 
   private makeTarget(): Target {
     const gl = this.gl!;
     gl.activeTexture(gl.TEXTURE0); // bliebe das neue Ziel als Hintergrund (Einheit 1) gebunden, scheiterte das nächste Zeichnen hinein
-    const tex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, this.format.internal, this.W, this.H, 0, gl.RGBA, this.format.type, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const tex = this.emptyTexture(this.s);
     const fbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
@@ -243,8 +287,9 @@ export class GlCompositor {
   }
   /** Zwischenpuffer holen. Der Inhalt ist beliebig; wer ihn nicht ganz überschreibt, nimmt zuerst `blank`. */
   private take(): Target {
-    let t = this.pool.find((x) => !x.busy);
-    if (!t) this.pool.push((t = this.makeTarget()));
+    const { pool } = this.s;
+    let t = pool.find((x) => !x.busy);
+    if (!t) pool.push((t = this.makeTarget()));
     t.busy = true;
     t.used = this.frameNo;
     return t;
@@ -259,21 +304,18 @@ export class GlCompositor {
     this.gl.deleteTexture(t.tex);
   }
 
-  /** Hintergrund-Kopie (RGBA) und Framebuffer neu anlegen (Start, neue Grösse, neuer Farbraum, nach Kontextwiederherstellung). */
-  private makeBack() {
-    const gl = this.gl!;
-    this.pickFormat();
-    if (this.back) gl.deleteTexture(this.back);
-    this.back = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, this.back);
-    gl.texImage2D(gl.TEXTURE_2D, 0, this.format.internal, this.W, this.H, 0, gl.RGBA, this.format.type, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  /** Hauptziel samt Hintergrund-Kopie neu anlegen (Start, neue Grösse, neuer Farbraum, nach Kontextwiederherstellung). */
+  private makeMain() {
     this.freeTarget(this.main);
-    this.freePool();
+    this.freeStages();
+    this.s = this.stageFor(this.W, this.H, this.linear);
     this.main = this.makeTarget();
+  }
+  private freeStages(which: (s: Stage) => boolean = () => true) {
+    for (const [key, s] of this.stages) if (which(s)) {
+      this.freeStage(s);
+      this.stages.delete(key);
+    }
   }
 
   /** Grösse und Farbraum der nächsten Bilder */
@@ -291,7 +333,7 @@ export class GlCompositor {
       for (const k of [...this.tex.keys()]) this.drop(k); // Quelltexturen gelten nur für einen Farbraum
       this.freeRaw();
     }
-    if (this.gl && !this.gl.isContextLost()) this.makeBack();
+    if (this.gl && !this.gl.isContextLost()) this.makeMain();
   }
 
   get usable() {
@@ -321,9 +363,10 @@ export class GlCompositor {
   }
 
   /** Liefert die Textur der Quelle; lädt nur hoch, wenn neu oder Bild geändert (`version`). */
-  private textureFor(s: Exclude<GlSource, { type: 'backdrop' | 'none' }>, kind: TexEntry['kind']): TexEntry {
+  private textureFor(s: Exclude<GlSource, { type: 'backdrop' | 'none' | 'nested' }>, kind: TexEntry['kind']): TexEntry {
     const gl = this.gl!;
-    const key = `${kind}:${s.id}`;
+    const { linear } = this.s;
+    const key = `${kind}:${s.id}${linear ? '|linear' : ''}`;
     let e = this.tex.get(key);
     const ver: any = s.type === 'image' ? s.src : s.type === 'video' ? s.version : undefined;
     const hasVer = s.type === 'image' ? true : s.type === 'video' ? s.version !== undefined : true;
@@ -343,7 +386,7 @@ export class GlCompositor {
       this.tex.set(key, e);
       this.bytes += s.w * s.h * 4;
     }
-    if (this.linear) {
+    if (linear) {
       gl.bindTexture(gl.TEXTURE_2D, (this.raw ??= gl.createTexture()));
     } else gl.bindTexture(gl.TEXTURE_2D, e.tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -357,7 +400,7 @@ export class GlCompositor {
       else s.paint(ctx);
       src = this.scratch as TexImageSource;
     }
-    if (this.linear) this.linearize(e, fresh, src);
+    if (linear) this.linearize(e, fresh, src);
     else if (fresh) {
       this.upload(e, src, s.type === 'video' && !!s.exact);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -416,7 +459,7 @@ export class GlCompositor {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // zurück zum Bild
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
-    gl.viewport(0, 0, this.W, this.H);
+    gl.viewport(0, 0, this.s.W, this.s.H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target!.fbo);
     gl.useProgram(this.program('layerLinear').p);
   }
@@ -481,11 +524,13 @@ export class GlCompositor {
         this.drop(k);
       }
     }
-    this.freePool((t) => this.frameNo - t.used > STALE_FRAMES);
+    const stale = (x: { used: number }) => this.frameNo - x.used > STALE_FRAMES;
+    this.freeStages(stale); // die Fläche des Hauptbilds ist in jedem Frame in Gebrauch
+    for (const s of this.stages.values()) this.freePool(s, stale);
   }
 
-  private freePool(which: (t: Target) => boolean = () => true) {
-    this.pool = this.pool.filter((t) => {
+  private freePool(s: Stage, which: (t: Target) => boolean = () => true) {
+    s.pool = s.pool.filter((t) => {
       if (!which(t)) return true;
       this.freeTarget(t);
       return false;
@@ -504,17 +549,10 @@ export class GlCompositor {
     if (!gl || gl.isContextLost() || !this.main) throw new Error('WebGL-Kontext nicht verfügbar');
     this.frameNo++;
     const { W, H } = this;
-    gl.viewport(0, 0, W, H);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
-    const layer = this.program(this.linear ? 'layerLinear' : 'layer');
-    this.u = layer.u;
-    gl.useProgram(layer.p);
     gl.bindVertexArray(this.vao);
-    gl.uniform2f(this.u.uRes, W, H);
-    gl.uniform1i(this.u.uSrc, 0);
-    gl.uniform1i(this.u.uBack, 1);
-    gl.uniform1i(this.u.uLut, 2);
+    this.enter(this.stageFor(W, H, this.linear));
     const chk = (stage: string) => {
       if (!(globalThis as any).__nleGlDebug) return;
       const e = gl.getError();
@@ -522,25 +560,11 @@ export class GlCompositor {
     };
     chk('Setup');
 
-    for (const t of this.pool) t.busy = false; // ein abgebrochenes Bild kann welche behalten haben
+    for (const s of this.stages.values()) for (const t of s.pool) t.busy = false; // ein abgebrochenes Bild kann welche behalten haben
     this.into(this.main);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-
-    const stack = [this.main];
-    walkGroups(layers.map((L) => L.group), groups, {
-      open: () => {
-        stack.push(this.take());
-        this.blank(stack.at(-1)!);
-      },
-      draw: (i, j) => this.drawSpan(layers, i, j, chk),
-      close: (group) => {
-        const done = stack.pop()!;
-        this.into(stack.at(-1)!);
-        this.drawGroup(done.tex, group, chk);
-        this.give(done);
-      },
-    });
+    this.compose(layers, groups, this.main, chk);
 
     // Ergebnis in den Canvas-Framebuffer übernehmen (kein Alpha, ohne MSAA → blitFramebuffer ist zulässig)
     gl.disable(gl.BLEND);
@@ -572,6 +596,67 @@ export class GlCompositor {
     if (!this.usable || this.programs.has('transition')) return;
     const none: GlLayer = { cx: 0, cy: 0, w: 1, h: 1, scale: 1, rotation: 0, opacity: 1, blend: 0, fx: NEUTRAL_GL_FX, lut: null, snap: false, source: { type: 'none' }, run: 0 };
     this.render([none, { ...none, transition: transitionLook('wipeLeft', 0.5) }]);
+  }
+
+  /** Alle Ebenen samt Gruppen auf `base` zeichnen, das schon das Ziel und bereit ist */
+  private compose(layers: GlLayer[], groups: Record<string, GlGroup>, base: Target, chk: (s: string) => void) {
+    const stack = [base];
+    walkGroups(layers.map((L) => L.group), groups, {
+      open: () => {
+        stack.push(this.take());
+        this.blank(stack.at(-1)!);
+      },
+      draw: (i, j) => this.drawSpan(layers, i, j, chk),
+      close: (group) => {
+        const done = stack.pop()!;
+        this.into(stack.at(-1)!);
+        this.drawGroup(done.tex, group, chk);
+        this.give(done);
+      },
+    });
+  }
+
+  /** Auf dieser Fläche weiterzeichnen; das Ziel darauf wählt der Aufrufer */
+  private enter(s: Stage) {
+    const gl = this.gl!;
+    this.s = s;
+    const layer = this.program(s.linear ? 'layerLinear' : 'layer');
+    this.u = layer.u;
+    gl.viewport(0, 0, s.W, s.H);
+    gl.useProgram(layer.p);
+    gl.uniform2f(this.u.uRes, s.W, s.H);
+    gl.uniform1i(this.u.uSrc, 0);
+    gl.uniform1i(this.u.uBack, 1);
+    gl.uniform1i(this.u.uLut, 2);
+  }
+
+  /** Verschachtelte Sequenz für sich zeichnen. Rückgabe: vergebener Puffer mit ihrem Bild im Farbraum der Fläche, auf der sie liegen soll */
+  private drawNested(src: Extract<GlSource, { type: 'nested' }>, chk: (s: string) => void): Target {
+    const [outer, target] = [this.s, this.target!];
+    this.enter(this.stageFor(src.w, src.h, src.linear));
+    let out = this.take();
+    this.blank(out);
+    this.compose(src.layers, src.groups, out, chk);
+    if (src.linear !== outer.linear) {
+      const gl = this.gl!;
+      const inner = out;
+      this.enter(this.stageFor(src.w, src.h, outer.linear));
+      out = this.take();
+      this.into(out);
+      const { p, u } = this.program(outer.linear ? 'linearize' : 'encodeAlpha');
+      gl.useProgram(p);
+      gl.uniform1i(u.uSrc, 0);
+      if (outer.linear) gl.uniform2i(u.uSize, src.w, src.h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, inner.tex);
+      gl.disable(gl.BLEND);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.give(inner);
+    }
+    chk('verschachtelte Sequenz');
+    this.enter(outer);
+    this.into(target);
+    return out;
   }
 
   /** Ab hier in dieses Ziel zeichnen */
@@ -659,12 +744,12 @@ export class GlCompositor {
     gl.useProgram(p);
     gl.uniform1i(u.uFrom, 0);
     gl.uniform1i(u.uTo, 1);
-    gl.uniform2f(u.uRes, this.W, this.H);
+    gl.uniform2f(u.uRes, this.s.W, this.s.H);
     gl.uniform1f(u.uMix, look.mix);
     gl.uniform1f(u.uWipe, look.wipe);
     gl.uniform2f(u.uZoom, look.zoom[0], look.zoom[1]);
     gl.uniform2f(u.uStreak, look.streak[0], look.streak[1]);
-    gl.uniform1f(u.uBlurPx, look.blur * this.H);
+    gl.uniform1f(u.uBlurPx, look.blur * this.s.H);
     if (over) {
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -672,8 +757,8 @@ export class GlCompositor {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
     // Die Seiten dürfen beim nächsten Mal nicht zugleich Ziel und Textur sein
-    gl.bindTexture(gl.TEXTURE_2D, this.back);
-    gl.useProgram(this.program(this.linear ? 'layerLinear' : 'layer').p);
+    gl.bindTexture(gl.TEXTURE_2D, this.s.back);
+    gl.useProgram(this.program(this.s.linear ? 'layerLinear' : 'layer').p);
   }
 
   private setFx(L: { fx: GlLayer['fx']; opacity: number; blend: number }, lut: LutAsset | null, sx: number, sy: number) {
@@ -694,18 +779,19 @@ export class GlCompositor {
     gl.uniform1f(this.u.uSaturation, f.saturation);
     gl.uniform1f(this.u.uTemperature, f.temperature);
     gl.uniform1f(this.u.uTint, f.tint);
-    gl.uniform1f(this.u.uBlurPx, f.blur * 0.05 * this.H);
+    gl.uniform1f(this.u.uBlurPx, f.blur * 0.05 * this.s.H);
     gl.uniform1f(this.u.uSharpen, f.sharpen);
     gl.uniform1f(this.u.uVignette, f.vignette);
-    if (this.linear) gl.uniform1i(this.u.uGrade, lutOn || f.exposure || f.contrast || f.saturation || f.temperature || f.tint ? 1 : 0);
+    if (this.s.linear) gl.uniform1i(this.u.uGrade, lutOn || f.exposure || f.contrast || f.saturation || f.temperature || f.tint ? 1 : 0);
   }
 
   /** Hintergrund (aktuelles Ziel) im Bereich [x0,x1)×[y0,y1) (Pixel, y nach unten) in `back` kopieren. */
   private copyBackdrop(x0: number, x1: number, y0: number, y1: number) {
     const gl = this.gl!;
+    const { H, back } = this.s;
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.back);
-    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x0, this.H - y1, x0, this.H - y1, x1 - x0, y1 - y0);
+    gl.bindTexture(gl.TEXTURE_2D, back);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x0, H - y1, x0, H - y1, x1 - x0, y1 - y0);
   }
 
   private uploadQuad(pts: [number, number][], uv: [number, number][]) {
@@ -718,14 +804,14 @@ export class GlCompositor {
   }
 
   private fullQuad() {
-    const { W, H } = this;
+    const { W, H } = this.s;
     this.uploadQuad([[0, 0], [W, 0], [0, H], [W, H]], [[0, 0], [1, 0], [0, 1], [1, 1]]);
   }
 
   /** Gruppenpuffer als Ganzes auflegen (vormultipliziert, Gruppen-Mischmodus und -Deckkraft). */
   private drawGroup(tex: WebGLTexture, def: GlGroup, chk: (s: string) => void) {
     const gl = this.gl!;
-    const { W, H } = this;
+    const { W, H } = this.s;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -747,14 +833,19 @@ export class GlCompositor {
 
   private drawLayer(L: GlLayer, chk: (s: string) => void) {
     const gl = this.gl!;
-    const { W, H } = this;
+    const { W, H, back } = this.s;
 
     if (L.source.type === 'none') return;
+    if (L.source.type === 'nested') {
+      const inner = this.drawNested(L.source, chk);
+      this.drawQuad(L, { tex: inner.tex, w: L.source.w, h: L.source.h, mips: false }, true, chk);
+      return this.give(inner);
+    }
     if (L.source.type === 'backdrop') {
       // Einstellungsebene: Bild darunter lesen, Effekte anwenden, mit Deckkraft/Mischmodus zurückschreiben
       this.copyBackdrop(0, W, 0, H);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.back);
+      gl.bindTexture(gl.TEXTURE_2D, back);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       this.setFx(L, L.lut, W, H);
       gl.uniform1i(this.u.uFull, 1);
@@ -766,9 +857,15 @@ export class GlCompositor {
       return;
     }
 
-    const kind = L.source.type === 'raster' ? 'raster' : L.source.type;
-    const e = this.textureFor(L.source, kind);
+    const e = this.textureFor(L.source, L.source.type);
     chk('Textur');
+    this.drawQuad(L, e, false, chk);
+  }
+
+  /** Textur als Rechteck der Ebene zeichnen; `fromBuffer` = sie stammt aus einem Puffer, dort liegt die unterste Zeile zuerst */
+  private drawQuad(L: GlLayer, e: Pick<TexEntry, 'tex' | 'w' | 'h' | 'mips'>, fromBuffer: boolean, chk: (s: string) => void) {
+    const gl = this.gl!;
+    const { W, H, linear } = this.s;
     const sx = L.w * L.scale;
     const sy = L.h * L.scale;
     let cx = L.cx;
@@ -788,7 +885,8 @@ export class GlCompositor {
     const uy = 0.5 + hh / sy;
     const corner = (dx: number, dy: number): [number, number] => [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
     const pts = [corner(-hw, -hh), corner(hw, -hh), corner(-hw, hh), corner(hw, hh)];
-    this.uploadQuad(pts, [[1 - ux, 1 - uy], [ux, 1 - uy], [1 - ux, uy], [ux, uy]]);
+    const [top, bottom] = fromBuffer ? [uy, 1 - uy] : [1 - uy, uy];
+    this.uploadQuad(pts, [[1 - ux, top], [ux, top], [1 - ux, bottom], [ux, bottom]]);
     chk('Vertexdaten');
 
     gl.activeTexture(gl.TEXTURE0);
@@ -803,7 +901,7 @@ export class GlCompositor {
     } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 
     this.setFx(L, L.lut, sx, sy);
-    if (this.linear) {
+    if (linear) {
       const whole = (v: number) => Math.abs(v - Math.round(v)) < 1e-6;
       gl.uniform1i(this.u.uExact, Math.abs(sx - e.w) + Math.abs(sy - e.h) < 1e-6 && a % (2 * Math.PI) === 0 && whole(cx - sx / 2) && whole(cy - sy / 2) ? 1 : 0);
     }
@@ -836,9 +934,8 @@ export class GlCompositor {
     if (gl && deleteGl && !gl.isContextLost()) {
       for (const e of this.tex.values()) gl.deleteTexture(e.tex);
       for (const t of this.luts.values()) gl.deleteTexture(t);
-      if (this.back) gl.deleteTexture(this.back);
       this.freeTarget(this.main);
-      this.freePool();
+      this.freeStages();
       this.freeRaw();
       if (this.vbo) gl.deleteBuffer(this.vbo);
       if (this.vao) gl.deleteVertexArray(this.vao);
@@ -847,9 +944,8 @@ export class GlCompositor {
     this.tex.clear();
     this.luts.clear();
     this.bytes = 0;
-    this.back = null;
     this.main = null;
-    this.pool = [];
+    this.stages.clear();
     this.raw = null;
     this.rawFbo = null;
     this.programs.clear();
@@ -858,12 +954,15 @@ export class GlCompositor {
   textureCount() {
     return this.tex.size;
   }
-  /** Zwischenpuffer im Vorrat (ohne das Hauptziel) */
+  /** Zwischenpuffer im Vorrat aller Flächen (ohne das Hauptziel) */
   poolSize() {
-    return this.pool.length;
+    return [...this.stages.values()].reduce((n, s) => n + s.pool.length, 0);
+  }
+  stageCount() {
+    return this.stages.size;
   }
   bufferFormat(): 'RGBA8' | 'RGBA16F' | 'SRGB8_ALPHA8' | null {
-    return this.gl && (['RGBA8', 'RGBA16F', 'SRGB8_ALPHA8'] as const).find((k) => this.gl![k] === this.format.internal) || null;
+    return this.gl && (['RGBA8', 'RGBA16F', 'SRGB8_ALPHA8'] as const).find((k) => this.gl![k] === this.s?.format.internal) || null;
   }
 
   dispose() {

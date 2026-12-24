@@ -334,7 +334,7 @@ function InterchangeSection() {
   const [trackId, setTrackId] = useState('');
   const sel = (tracks.find((t) => t.id === trackId) ?? filled ?? tracks[0])?.id ?? '';
   return (
-    <div className="field-row interchange" title="Nur die Schnittliste (Clips, Zeiten, Tempo, Überblendungen) – Titel, Untertitel und Effekte werden nicht übertragen">
+    <div className="field-row interchange" title="Nur die Schnittliste (Clips, Zeiten, Tempo, Überblendungen) – verschachtelte Sequenzen, Titel, Untertitel und Effekte werden nicht übertragen">
       <label>Schnittliste</label>
       <select value={sel} onChange={(e) => setTrackId(e.target.value)} aria-label="Spur für EDL">
         {tracks.map((t) => (

@@ -13,6 +13,7 @@
   --c-video: #3a6fd8;
   --c-audio: #2f9e6e;
   --c-image: #8b5cf6;
+  --c-seq: #83892b;
   --c-text: #d9892b;
   --c-lt: #d6477a;
   --sunk: #0f1219; --raise: #232837; --tl-bg: #11141b; --tl-head: #14171f; --lbl: #aab2c6; --stage: #0b0d12;
@@ -131,7 +132,7 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .seq-bar .icon-btn { width: 22px; height: 20px; flex: none; }
 .seq-tabs { display: flex; min-width: 0; overflow: auto hidden; scrollbar-width: none; align-self: stretch; }
 .seq-tab { position: relative; display: flex; align-items: center; flex: none; max-width: 220px; border-right: 1px solid var(--line); }
-.seq-tab [role='tab'] { height: 100%; min-width: 0; padding: 0 22px 0 10px; border: 0; border-top: 2px solid transparent; background: none; color: var(--dim); font-size: 11px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seq-tab [role='tab'] { height: 100%; min-width: 56px; padding: 0 22px 0 10px; line-height: 22px; border: 0; border-top: 2px solid transparent; background: none; color: var(--dim); font-size: 11px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seq-tab [role='tab']:hover { color: var(--text); }
 .seq-tab [aria-selected='true'] { border-top-color: var(--accent); background: var(--panel); color: var(--text); }
 .seq-tab input { height: 20px; margin: 0 4px; font-size: 11px; }
@@ -201,6 +202,9 @@ html[data-theme='light'] :is(.track-header .icon-btn.auto.has, .track-header .db
 .clip { position: absolute; top: 0; border-radius: 4px; overflow: hidden; cursor: default; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2), 0 1px 2px rgba(0,0,0,0.4); touch-action: none; }
 .clip.kind-video { background: linear-gradient(180deg, #4a7fe6, var(--c-video)); }
 .clip.kind-audio { background: linear-gradient(180deg, #38b585, var(--c-audio)); }
+.clip.kind-sequence { background: linear-gradient(180deg, #a3a83f, var(--c-seq)); }
+.clip.nested::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: #a3a83f; pointer-events: none; }
+.clip-label svg { flex: none; margin-right: 3px; vertical-align: -1px; }
 .clip.kind-image { background: linear-gradient(180deg, #9c74f7, var(--c-image)); }
 .clip.kind-text { background: linear-gradient(180deg, #e69a3c, var(--c-text)); }
 .clip.kind-lowerThird { background: linear-gradient(180deg, #e55b8c, var(--c-lt)); }

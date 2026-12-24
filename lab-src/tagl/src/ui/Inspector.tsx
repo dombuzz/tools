@@ -17,7 +17,10 @@ import { nestGroupAction, setGroupAction, ungroupAction, importLut, removeLut, r
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
+import { isSound, isTimed, sourceIdOf } from '../model/clipKinds';
 import { ROLES, cleanRole, hasSound, roleLabel } from '../model/sound';
+import { sequencesOf, viewOf } from '../model/tabs';
+import { openNested } from '../store/sequences';
 import { chooseClipRole } from '../store/sound';
 import { commands } from '../store/commands';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, sourceSpan } from '../model/clipTime';
@@ -51,7 +54,7 @@ function TransformSection({ clip }: { clip: Clip }) {
   const { local, kf } = useKeyed(clip);
   const tf = resolveTransform(clip, local);
   const set = (prop: AnimProp) => (v: number) => setTransform(clip.id, { [prop]: v });
-  if (clip.kind === 'audio') return null;
+  if (isSound(clip)) return null;
   return (
     <Section title="Transformation">
       <PropRow label="Position X" value={tf.x} min={-4000} max={4000} sliderMin={-1000} sliderMax={1000} unit="px" reset={0} onChange={set('x')} keyed={kf('x')} />
@@ -110,7 +113,7 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
   const fps = project.fps;
   const nb = neighbors(project, clip)[side === 'in' ? 'prev' : 'next'];
   const t = side === 'in' ? clip.transitionIn : clip.transitionOut;
-  const isAudio = clip.kind === 'audio';
+  const isAudio = isSound(clip);
   const options: { label: string; value: TransitionKind | 'none' }[] = [
     { label: 'Kein Übergang', value: 'none' },
     { label: side === 'in' ? 'Einblenden (Fade)' : 'Ausblenden (Fade)', value: 'fade' },
@@ -158,7 +161,7 @@ function TransitionRow({ clip, side }: { clip: Clip; side: 'in' | 'out' }) {
 function TransitionSection({ clip }: { clip: Clip }) {
   if (clip.kind === 'caption') return null;
   return (
-    <Section title={`Übergänge (${clip.kind === 'audio' ? 'Strg+Umschalt+D' : 'Strg+D'} = Standard)`}>
+    <Section title={`Übergänge (${isSound(clip) ? 'Strg+Umschalt+D' : 'Strg+D'} = Standard)`}>
       <TransitionRow clip={clip} side="in" />
       <TransitionRow clip={clip} side="out" />
     </Section>
@@ -169,10 +172,9 @@ const SPEED_PRESETS = [0.5, 1, 2];
 
 function SpeedSection({ clip }: { clip: Clip }) {
   const fps = useProject((s) => s.project.fps);
-  if (clip.kind !== 'video' && clip.kind !== 'audio') return null;
+  if (!isTimed(clip)) return null;
   const speed = clipSpeed(clip);
   const rev = clipReverse(clip);
-  const hasSound = clip.kind === 'audio' || clip.kind === 'video';
   return (
     <Section title="Geschwindigkeit">
       <div className="speed-presets">
@@ -187,9 +189,9 @@ function SpeedSection({ clip }: { clip: Clip }) {
       <CheckRow label="Rückwärts" checked={rev} onChange={(v) => setClipReverse(clip.id, v)} />
       <p className="hint">
         Länge {framesToSeconds(clip.duration, fps).toFixed(2)} s · Quelle {framesToSeconds(sourceSpan(clip), fps).toFixed(2)} s
-        {speed !== 1 && hasSound ? ' · Tonhöhe folgt dem Tempo' : ''}
+        {speed !== 1 ? ' · Tonhöhe folgt dem Tempo' : ''}
       </p>
-      {rev && clip.kind === 'audio' && !audioPlayer.handles(clip.assetId) && (
+      {rev && isSound(clip) && !audioPlayer.handles(sourceIdOf(clip)!) && (
         <p className="hint warn">Dieser Ton lässt sich im Browser nicht stückweise lesen: rückwärts ist er in der Vorschau nicht zu hören, der Export enthält ihn.</p>
       )}
     </Section>
@@ -200,7 +202,7 @@ function ColorFxSection({ clip }: { clip: Clip }) {
   const luts = useProject((s) => s.project.luts);
   const fileRef = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState('');
-  if (clip.kind === 'audio') return null;
+  if (isSound(clip)) return null;
   const fx = resolveFx(clip.fx);
   const blend = normalizeBlend(clip.blend);
   const gl = detectGl().webgl2;
@@ -311,7 +313,7 @@ function RoleRow({ ids }: { ids: readonly string[] }) {
 function AudioSection({ clip }: { clip: Clip }) {
   const { local, kf } = useKeyed(clip);
   const old = clip.kind === 'video' && hasEmbeddedAudio(clip);
-  if (clip.kind !== 'audio' && !old) return null; // reine Bild-Clips: der Ton liegt im verknüpften Clip
+  if (!isSound(clip) && !old) return null; // reine Bild-Clips: der Ton liegt im verknüpften Clip
   const g = resolveGain(clip, local);
   return (
     <Section title="Audio">
@@ -320,6 +322,21 @@ function AudioSection({ clip }: { clip: Clip }) {
       <RoleRow ids={[clip.id]} />
       <button className="btn small" onClick={() => commands.exec('clip.gain')} title="Verstärkung einstellen, anpassen oder normalisieren (G)">Verstärkung …</button>{' '}
       {old && <button className="btn small" onClick={() => void detachAudio([clip.id])}>Ton auf eigene Spur legen</button>}
+    </Section>
+  );
+}
+
+/** Was ein Sequenz-Clip zeigt */
+function NestedSection({ clip }: { clip: Clip & { kind: 'sequence' } }) {
+  const p = useProject((s) => s.project);
+  const view = viewOf(p, clip.sequenceId);
+  const name = sequencesOf(p).find((s) => s.id === clip.sequenceId)?.name;
+  return (
+    <Section title="Sequenz">
+      <p className="hint">
+        {view ? `«${name}» · ${view.width}×${view.height}, ${view.fps} fps${view.fps !== p.fps ? ` (hier ${p.fps})` : ''}. Sie spielt wie ein Medium; Änderungen darin sind hier sofort zu sehen.` : 'Diese Sequenz gibt es nicht mehr.'}
+      </p>
+      {view && <button className="btn small" onClick={() => openNested(clip.id)}>Sequenz öffnen</button>}
     </Section>
   );
 }
@@ -416,12 +433,13 @@ export function Inspector() {
           <TextRow label="Name" value={clip.name} onChange={(v) => updateClip(clip.id, (c) => void (c.name = v), `name:${clip.id}`)} />
           {pair && (
             <div className="meta">
-              Verknüpft mit {clip.kind === 'audio' ? 'Bild' : 'Ton'}-Clip · Anzeige: {clip.kind === 'audio' ? 'Ton' : 'Bild'}{' '}
+              Verknüpft mit {isSound(clip) ? 'Bild' : 'Ton'}-Clip · Anzeige: {isSound(clip) ? 'Ton' : 'Bild'}{' '}
               <button className="btn small" onClick={() => void unlinkSelection()}>Verknüpfung lösen</button>
             </div>
           )}
           {asset && <div className="meta">{asset.name}{asset.width ? ` · ${asset.width}×${asset.height}` : ''}</div>}
         </Section>
+        {clip.kind === 'sequence' && <NestedSection clip={clip} />}
         {clip.kind === 'text' && <TextSection clip={clip} />}
         {clip.kind === 'lowerThird' && <LowerThirdPanel clip={clip} />}
         {clip.kind === 'caption' && <CaptionPanel clip={clip} />}

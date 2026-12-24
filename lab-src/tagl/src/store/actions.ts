@@ -9,7 +9,9 @@ import { allClips, sequencesOf, titleOf } from '../model/tabs';
 import { busOf, isAutomated, trackGainAt } from '../model/audioMix';
 import { clearGainKeys, removeGainKey, setGainKey, writeRide, type RidePoint } from '../model/automation';
 import { newId } from '../model/ids';
-import { detachEmbeddedAudio, hasEmbeddedAudio, linkedPartners } from '../model/links';
+import { isSound } from '../model/clipKinds';
+import { audioTrackBelow, detachEmbeddedAudio, hasEmbeddedAudio, linkedPartners } from '../model/links';
+import { buildNested } from '../model/nesting';
 import { addVideoWithAudio, linkedEdges, splitAt } from '../model/sequence';
 import { clampBezier, specFromPreset, type EasePreset } from '../model/keyframes';
 import type { BezierPoints, Interpolation } from '../model/types';
@@ -26,6 +28,7 @@ import { useProject } from './projectStore';
 import { useTransport } from './transportStore';
 import { useUI, type TrimType } from './uiStore';
 import type { DragPayload } from './dnd';
+import { nestRefusal, payloadFrames } from './editing';
 
 const commit = (label: string, recipe: (d: Project) => void, coalesce?: string) =>
   useProject.getState().commit(label, recipe, coalesce ? { coalesce } : undefined);
@@ -171,6 +174,14 @@ function placeFree(payload: DragPayload, trackId: string, start: number): string
       id = c.id;
       return;
     }
+    if (payload.type === 'sequence') {
+      const [picture, sound] = buildNested(d, payload.sequenceId, start, trackId, trackId);
+      ops.insertClip(d, picture, start);
+      sound.trackId = audioTrackBelow(d, trackId, picture.start, picture.duration, true);
+      ops.insertClip(d, sound, picture.start);
+      id = picture.id;
+      return;
+    }
     const clip = payload.type === 'text' ? ops.createTextClip(trackId, d.fps) : payload.type === 'adjustment' ? ops.createAdjustmentClip(trackId, d.fps) : ops.createLowerThirdClip(payload.template, trackId, d.fps, payload.style);
     id = ops.insertClip(d, clip, start).id;
   });
@@ -179,25 +190,22 @@ function placeFree(payload: DragPayload, trackId: string, start: number): string
 }
 
 function targetTrackKind(payload: DragPayload, p: Project): TrackKind {
+  if (payload.type === 'sequence') return 'video';
   if (payload.type !== 'asset' && payload.type !== 'range') return 'graphic';
   const a = p.assets[payload.assetId];
   return a?.kind === 'video' ? 'video' : a?.kind === 'audio' ? 'audio' : 'graphic';
 }
 
-function payloadDuration(payload: DragPayload): number {
-  const p = project();
-  if (payload.type === 'range') return Math.max(1, payload.out - payload.in);
-  if (payload.type !== 'asset') return Math.round(4 * p.fps);
-  const a = p.assets[payload.assetId];
-  if (!a) return p.fps;
-  return a.kind === 'image' ? Math.round(5 * p.fps) : Math.max(1, Math.round((a.duration ?? 1) * p.fps));
-}
-
 /** Fügt Inhalt am Playhead auf der ersten passenden, nicht gesperrten Spur ein (legt bei Bedarf eine Spur an). */
 export function appendAtPlayhead(payload: DragPayload): string | null {
   const p = project();
+  const refused = payload.type === 'sequence' && nestRefusal(p, payload.sequenceId);
+  if (refused) {
+    toast(refused, 'error');
+    return null;
+  }
   const kind = targetTrackKind(payload, p);
-  const dur = payloadDuration(payload);
+  const dur = payloadFrames(p, payload);
   const head = playhead();
   // erste entsperrte Spur dieses Typs, auf der am Playhead Platz ist – sonst neue Spur anlegen
   let track = p.tracks.find((t) => t.kind === kind && !t.locked && ops.isFree(p, t.id, head, dur));
@@ -726,7 +734,7 @@ export function exportOtioFile(): boolean {
     return false;
   }
   downloadBlob(new Blob([o.text], { type: 'application/json' }), o.filename);
-  toast(`${o.filename}: ${o.tracks} Spuren, ${o.clips} Clips${o.skipped ? `, ${o.skipped} nicht übertragbar (Titel, Untertitel …)` : ''}`);
+  toast(`${o.filename}: ${o.tracks} Spuren, ${o.clips} Clips${o.skipped ? `, ${o.skipped} nicht übertragbar (Titel, Untertitel, Sequenzen …)` : ''}`);
   return true;
 }
 
@@ -751,7 +759,7 @@ export function resetAttributes(ids: string[]) {
       c.keyframes = {};
       delete c.fx;
       delete c.blend;
-      if (c.kind === 'audio') c.gain = 1;
+      if (isSound(c)) c.gain = 1;
       if (c.kind === 'caption') delete c.caption.style;
       c.fadeIn = 0;
       c.fadeOut = 0;

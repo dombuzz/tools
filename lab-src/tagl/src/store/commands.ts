@@ -331,6 +331,7 @@ const onSequence = (which: string, run: (id: string) => void) => {
 };
 const SEQ = { type: 'string', doc: 'Name oder Kennung' } as const;
 reg({ id: 'tab.open', label: 'Sequenz öffnen', group: 'Automatisierung', params: { sequence: SEQ }, run: (p: { sequence: string }) => onSequence(p.sequence, Q.openSequence) });
+reg({ id: 'tab.insert', label: 'Sequenz als Clip in die offene einsetzen', group: 'Automatisierung', params: { sequence: SEQ }, run: (p: { sequence: string }) => onSequence(p.sequence, (id) => void A.appendAtPlayhead({ type: 'sequence', sequenceId: id })) });
 reg({ id: 'tab.rename', label: 'Sequenz umbenennen', group: 'Automatisierung', params: { sequence: SEQ, name: { type: 'string' } }, run: (p: { sequence: string; name: string }) => onSequence(p.sequence, (id) => Q.renameSequence(id, p.name)) });
 
 reg({ id: 'sound.measure', label: 'Lautheit messen (EBU R128)', group: 'Sequenz', run: () => void S.measureSound() });

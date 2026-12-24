@@ -11,10 +11,15 @@
  *
  * Kleine Dateien werden am Stück dekodiert (decodeAudioData, bestes Resampling); aus grossen Videodateien liest der Export
  * nur die benötigten Bereiche (engine/audioSources.ts). Der Mix-Puffer belegt ~23 MB pro Minute (48 kHz, Stereo, Float32).
+ *
+ * Eine verschachtelte Sequenz ist eine Quelle wie jede andere: Ihr fertiger Mix (engine/nestedMix.ts) entsteht mit denselben Funktionen.
  */
 import { makeEvaluator } from '../engine/evaluate';
-import { audioReader, readRange } from '../engine/audioSources';
+import { audioReader, rangeLength, readRange, type AudioReader } from '../engine/audioSources';
 import { getRuntime } from '../engine/mediaRegistry';
+import { nestedMix } from '../engine/nestedMix';
+import { convertRate } from '../engine/resample';
+import { sequenceOfMix } from '../model/clipKinds';
 import type { Project } from '../model/types';
 import { effectiveTrackGain, isAutomated, mixTail } from '../model/audioMix';
 import { MixGraph, chainLatencyFrames, type TrackChannel } from '../engine/dsp';
@@ -72,7 +77,7 @@ export interface AudioSegment {
 
 /** Sammelt, wann welcher Clip mit welchem Pegel zu hören ist (ab `from`, Zeiten relativ dazu). Rein rechnerisch, ohne Dekodierung. */
 export function collectAudioSegments(project: Project, totalFrames: number, signal?: AbortSignal, from = 0): AudioSegment[] {
-  const evalAt = makeEvaluator(project);
+  const evalAt = makeEvaluator(project, 'sound');
   const open = new Map<string, AudioSegment & { last: number }>();
   const done: AudioSegment[] = [];
   for (let f = 0; f < totalFrames; f++) {
@@ -105,10 +110,10 @@ export interface MixPlan {
 }
 /**
  * Mix für `frames` Bilder ab `from` planen. Klingen Echo oder Hall der Busse nach, beginnt er entsprechend früher: Ein Ausschnitt
- * tönt dann am Anfang gleich wie dieselbe Stelle im ganzen Export.
+ * tönt dann am Anfang gleich wie dieselbe Stelle im ganzen Export. `settle` = mindestens so viele Sekunden früher beginnen.
  */
-export function planAudioMix(project: Project, frames: number, signal?: AbortSignal, from = 0): MixPlan {
-  const lead = Math.min(from, Math.ceil(mixTail(project) * project.fps));
+export function planAudioMix(project: Project, frames: number, signal?: AbortSignal, from = 0, settle = 0): MixPlan {
+  const lead = Math.min(from, Math.ceil(Math.max(mixTail(project), settle) * project.fps));
   return { segments: collectAudioSegments(project, lead + frames, signal, from - lead), from: from - lead, lead, frames: lead + frames };
 }
 
@@ -123,8 +128,31 @@ export function reverseBuffer(ctx: BaseAudioContext, buf: AudioBuffer): AudioBuf
   return out;
 }
 
-/** Ton eines Mediums dekodieren: klein = ganz, gross = nur die Bereiche. null = nicht möglich */
-async function decodeAsset(ctx: BaseAudioContext, id: string, file: File, ranges: { a: number; b: number }[], signal: AbortSignal): Promise<DecodedPart[] | null> {
+/** Bereiche einer Quelle als Puffer in der Rate des Graphen lesen (`exact`) oder in ihrer eigenen */
+async function decodeRanges(ctx: BaseAudioContext, reader: AudioReader, ranges: { a: number; b: number }[], signal: AbortSignal, exact: boolean): Promise<DecodedPart[]> {
+  const out: DecodedPart[] = [];
+  for (const r of ranges) {
+    signal.throwIfAborted();
+    const n = rangeLength(reader, r.a, r.b);
+    if (!n) continue;
+    let buf = ctx.createBuffer(reader.channels, n, reader.sampleRate);
+    const pcm = Array.from({ length: reader.channels }, (_, c) => buf.getChannelData(c));
+    await readRange(reader, r.a, r.b, pcm); // gleich an Ort und Stelle, lange Bereiche liegen sonst zweimal im Speicher
+    if (exact && reader.sampleRate !== ctx.sampleRate) {
+      const other = pcm.map((d) => convertRate(d, reader.sampleRate, ctx.sampleRate));
+      buf = ctx.createBuffer(other.length, other[0].length, ctx.sampleRate);
+      other.forEach((d, c) => buf.copyToChannel(d as Float32Array<ArrayBuffer>, c));
+    }
+    out.push({ buf, base: Math.round(r.a * reader.sampleRate) / reader.sampleRate }); // gelesen wird ab einem ganzen Sample
+  }
+  return out;
+}
+
+/**
+ * Ton eines Mediums dekodieren: klein = ganz, gross = nur die Bereiche. null = nicht möglich. `ranges` = immer nur die Bereiche: für
+ * viele kurze Durchgänge, die sonst jedes Mal die ganze Datei dekodierten.
+ */
+async function decodeAsset(ctx: BaseAudioContext, id: string, file: File, ranges: { a: number; b: number }[], signal: AbortSignal, onlyRanges = false): Promise<DecodedPart[] | null> {
   const whole = async (): Promise<DecodedPart[] | null> => {
     try {
       return [{ buf: await ctx.decodeAudioData(await file.arrayBuffer()), base: 0 }];
@@ -134,19 +162,9 @@ async function decodeAsset(ctx: BaseAudioContext, id: string, file: File, ranges
   };
   const byRange = async (): Promise<DecodedPart[] | null> => {
     const reader = await audioReader(id);
-    if (!reader) return null;
-    const out: DecodedPart[] = [];
-    for (const r of ranges) {
-      signal.throwIfAborted();
-      const pcm = await readRange(reader, r.a, r.b);
-      if (!pcm[0]?.length) continue;
-      const buf = ctx.createBuffer(pcm.length, pcm[0].length, reader.sampleRate);
-      pcm.forEach((d, c) => buf.copyToChannel(d as Float32Array<ArrayBuffer>, c));
-      out.push({ buf, base: r.a });
-    }
-    return out;
+    return reader && decodeRanges(ctx, reader, ranges, signal, onlyRanges);
   };
-  if (file.size > RANGE_BYTES) return (await byRange()) ?? (file.size <= MAX_DECODE_BYTES ? whole() : null);
+  if (onlyRanges || file.size > RANGE_BYTES) return (await byRange()) ?? (file.size <= MAX_DECODE_BYTES ? whole() : null);
   return (await whole()) ?? byRange();
 }
 
@@ -156,8 +174,11 @@ export interface AudioMix {
   warnings: string[];
 }
 
-/** Dekodiert die benötigten Assets und rendert den geplanten Mix. */
-export async function renderAudioMix(project: Project, plan: MixPlan, signal: AbortSignal, onProgress?: (fraction: number) => void): Promise<AudioMix> {
+/**
+ * Dekodiert die benötigten Assets und rendert den geplanten Mix. `ranges`: siehe `decodeAsset`. `shift` = so viele Sekunden (weniger als
+ * ein Sample) nach dem ersten Sample beginnt das erste Bild; damit schliessen Stücke bei krummen Bildraten ohne Versatz aneinander.
+ */
+export async function renderAudioMix(project: Project, plan: MixPlan, signal: AbortSignal, onProgress?: (fraction: number) => void, opts: { ranges?: boolean; shift?: number } = {}): Promise<AudioMix> {
   const { segments, from, lead, frames } = plan;
   const warnings: string[] = [];
   if (!segments.length) return { channels: null, warnings };
@@ -166,8 +187,8 @@ export async function renderAudioMix(project: Project, plan: MixPlan, signal: Ab
   const leadIn = Math.round((lead / fps) * AUDIO_SAMPLE_RATE);
   const skip = Math.round(SETTLE_S * AUDIO_SAMPLE_RATE) + leadIn + chainLatencyFrames(AUDIO_SAMPLE_RATE);
   const ctx = new OfflineAudioContext(AUDIO_CHANNELS, skip + length, AUDIO_SAMPLE_RATE);
-  /** Zeit im Graphen zu einem Frame des Plans; das erste Bild nach dem Vorlauf beginnt genau auf einem Sample */
-  const at = (frame: number) => SETTLE_S + leadIn / AUDIO_SAMPLE_RATE + (frame - lead) / fps;
+  /** Zeit im Graphen zu einem Frame des Plans; das erste Bild nach dem Vorlauf beginnt genau auf einem Sample (ausser mit `shift`) */
+  const at = (frame: number) => SETTLE_S + leadIn / AUDIO_SAMPLE_RATE + (opts.shift ?? 0) + (frame - lead) / fps;
 
   // Mischgraph: derselbe wie live (ohne Pegelabgriffe)
   const mix = new MixGraph(ctx, ctx.destination);
@@ -196,9 +217,17 @@ export async function renderAudioMix(project: Project, plan: MixPlan, signal: Ab
     const id = assetIds[i];
     const name = project.assets[id]?.name ?? id;
     const rt = getRuntime(id);
-    if (!rt) warnings.push(`Ton von «${name}» fehlt (Medium offline).`);
+    const need = () => mergeRanges(segments.filter((s) => s.assetId === id).map((s) => segmentRange(s, project.fps)));
+    const sequence = sequenceOfMix(id);
+    if (sequence !== null) {
+      const inner = nestedMix(project, sequence);
+      if (inner) {
+        parts.set(id, await decodeRanges(ctx, inner, need(), signal, true));
+        for (const w of inner.warnings) if (!warnings.includes(w)) warnings.push(w);
+      }
+    } else if (!rt) warnings.push(`Ton von «${name}» fehlt (Medium offline).`);
     else {
-      const got = await decodeAsset(ctx, id, rt.file, mergeRanges(segments.filter((s) => s.assetId === id).map((s) => segmentRange(s, project.fps))), signal);
+      const got = await decodeAsset(ctx, id, rt.file, need(), signal, opts.ranges);
       if (got) parts.set(id, got);
       else if (rt.file.size > MAX_DECODE_BYTES) warnings.push(`Ton von «${name}» ist zu gross zum Dekodieren (${Math.round(rt.file.size / 1048576)} MB) und fehlt im Export.`);
       // Videos ohne Tonspur landen auch hier – bei reinen Bildquellen unkritisch

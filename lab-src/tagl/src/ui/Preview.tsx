@@ -178,7 +178,7 @@ export function Preview() {
       const clip = useProject.getState().project.clips[b.clipId];
       const k = resolveTransform(clip, localOf(clip)).scale || 1;
       const natural = { w: b.w / k, h: b.h / k };
-      if (clip.kind === 'video' || clip.kind === 'image') {
+      if (clip.kind === 'video' || clip.kind === 'image' || clip.kind === 'sequence') {
         items.push({ label: 'In Rahmen einpassen', run: () => fitClip(clip.id, 'fit', natural) }, { label: 'Rahmen füllen', run: () => fitClip(clip.id, 'fill', natural) });
       }
       items.push({ label: 'Zentrieren', run: () => setTransform(clip.id, { x: 0, y: 0 }) }, cmd('clip.resetAttributes'), SEP);
