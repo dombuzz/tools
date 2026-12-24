@@ -118,6 +118,7 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .f{display:flex;flex-direction:column;gap:3px;font-size:.76rem;color:var(--muted)}
 .f input[type=number]{width:84px}
 .f .two{display:flex;gap:4px}
+.names{margin:2px 0 0;max-width:560px}.names input{width:100%}
 .hint{color:var(--muted);font-size:.8rem;margin:8px 0 0}
 .ck{display:flex;gap:8px;align-items:center;font-size:.86rem;cursor:pointer;padding:3px 0}
 .sl{display:grid;grid-template-columns:112px 1fr 72px;gap:10px;align-items:center;font-size:.86rem;margin:7px 0}
@@ -1006,6 +1007,23 @@ class WordLM {
     const m = Math.max(...s), p = s.map(x => Math.exp((x - m) * 0.5)), z = p.reduce((a, b) => a + b, 0); this.mix = p.map(x => x / z);
     const a = this.adj || (this.adj = new Float32Array(this.M)); for (let w = 4; w < this.M; w++) { let q = 0; for (let v = 0; v < 6; v++) q += this.mix[v] * (this.share(w, v) + 0.25); a[w] = pull * Math.log(q / 16.5 * 6); } return this.mix;
   }
+  /* Namen und Fachwörter ergänzen. Sie gehören zu keinem Idiom und bekommen eine feste, eher hohe Wahrscheinlichkeit (lp, natürlicher Logarithmus).
+     Bekannte Wörter werden nur angehoben und so geschrieben wie in der Liste, ausser bei soft: Dann bleiben sie, wie sie sind.
+     Buchstaben, die das Hörmodell nicht kennt (š, ł), sucht es ohne Zeichen; im Text steht das Wort trotzdem wie in der Liste. */
+  learn(list, soft = false, lp = -9) {
+    const lu = Math.round(-lp * 16), plain = s => [...s.toLowerCase()].map(c => this.col.has(c) ? c : ({ 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ß': 'ss', 'æ': 'ae' }[c] || c.normalize('NFD')[0])).join(''), todo = [], done = new Set();
+    const walk = s => { let x = 0; for (const c of s) { const k = this.col.get(c); let y = this.first[x]; while (y && this.nc[y] !== k) y = this.next[y]; if (!y) return 0; x = y; } return x; }, lift = s => { let x = 0; for (const c of s) { const k = this.col.get(c); let y = this.first[x]; while (this.nc[y] !== k) y = this.next[y]; x = y; if (-lu / 16 > this.la[x]) this.la[x] = -lu / 16; } };
+    this.show = this.show || new Map(); let copied = false;
+    for (const w of list) {
+      const s = plain(w); if (s.length < 2 || s.length > 60 || done.has(s) || ![...s].every(c => this.col.get(c))) continue; done.add(s); const n = walk(s), id = n ? this.end[n] : -1;
+      if (id < 0) { todo.push([s, w]); continue; } if (soft) continue; if (w !== w.toLowerCase()) this.show.set(id, w); if (this.lu[id] > lu) { if (!copied) { this.lu = this.lu.slice(); copied = true; } this.lu[id] = lu; lift(s); }
+    }
+    if (!todo.length) return 0; const M = this.M, M2 = M + todo.length, more = todo.reduce((n, t) => n + t[0].length, 1), grow = (a, n, f) => { const b = new a.constructor(n).fill(f); b.set(a); return b; };
+    for (const k of ['nc', 'first', 'next', 'par']) this[k] = grow(this[k], this[k].length + more, 0); this.end = grow(this.end, this.end.length + more, -1); this.la = grow(this.la, this.la.length + more, -99);
+    this.lu = grow(this.lu, M2, lu); this.bo = grow(this.bo, M2, 128); this.form = grow(this.form, M2, 0); this.s2 = grow(this.s2, M2 + 1, this.s2[M]); const idi = new Uint8Array(3 * M2).fill(0x22); for (let r = 0; r < 3; r++) idi.set(this.idi.subarray(r * M, (r + 1) * M), r * M2); this.idi = idi; this.M = M2; this.adj = null;
+    todo.forEach(([s, w], i) => { let v = 0; for (const c of s) { const k = this.col.get(c); let x = this.first[v]; while (x && this.nc[x] !== k) x = this.next[x]; if (!x) { x = this.N++; this.nc[x] = k; this.par[x] = v; this.next[x] = this.first[v]; this.first[v] = x; } v = x; } this.end[v] = M + i; this.words[M + i] = s; this.show.set(M + i, w); lift(s); });
+    return todo.length;
+  }
   find(arr, a, b, w) { while (a < b) { const m = (a + b) >> 1, v = arr[m]; if (v < w) a = m + 1; else if (v > w) b = m; else return m; } return -1; }
   /* Zustand: Wortnummer, oder M + Nummer eines Wortpaars, wenn es dazu Dreierfolgen gibt. Gibt [Logarithmus, neuer Zustand] */
   step(st, w) {
@@ -1014,7 +1032,7 @@ class WordLM {
   }
   state(k, w) { return k >= 0 && this.s3[k + 1] > this.s3[k] ? this.M + k : w; }
   w2h(b) { return this.w2[b]; }                                                    // zweites Wort des Paars = letztes gesprochenes Wort
-  spell(w) { const s = this.words[w], f = this.form[w]; return f === 0 ? s : f === 2 ? s.toUpperCase() : f === 3 ? s.replace(/(^|-)(.)/g, (m, a, b) => a + b.toUpperCase()) : s[0].toUpperCase() + s.slice(1); }
+  spell(w) { if (this.show && this.show.has(w)) return this.show.get(w); const s = this.words[w], f = this.form[w]; return f === 0 ? s : f === 2 ? s.toUpperCase() : f === 3 ? s.replace(/(^|-)(.)/g, (m, a, b) => a + b.toUpperCase()) : s[0].toUpperCase() + s.slice(1); }
 }
 /* Gewichte, abgestimmt an einem Beitrag von RTR (Minisguard, 112 Sekunden) mit tests/asr-probe.html:
    lm Sprachmodell, word je Wort, glue Wortgrenze ohne Leerzeichen, split Leerzeichen mitten im Wort, floor Untergrenze je Zeitschritt,
@@ -1200,7 +1218,7 @@ async function omni(o) {
   if (o.raw) return { async part(x) { return { ...await infer(x), chars }; } };                // nur für tests/asr-probe.html
   if (!o.words) {
     /* Wortwissen: aus der lautnahen Ausgabe echte Wörter machen. Fehlt die Datei, bleibt die lautnahe Schreibweise */
-    const lm = await know(o.base, chars).catch(() => null), late = []; let st = 0;
+    const lm = await know(o.base, chars).catch(() => null), late = []; let st = 0; if (lm) { lm.learn(o.names || []); lm.learn(o.maybe || [], true); }      // Namen aus der Liste, dazu Unbekanntes aus dem Dateinamen
     return { async part(x) {
       const { e, T } = await infer(x); if (!lm) return ctcWords(e, T, K, chars, chars.map((_, i) => i), 0.02);
       lm.adj = null; lm.tune([...late, ...lexSearch(e, T, K, lm, st).words]);                    // erster Durchgang: welches Idiom ist es?
@@ -1270,7 +1288,7 @@ const signed = (v, d = 1) => (v > 0 ? '+' : '') + num(v, d);
 const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)'), apple = /^Apple/.test(navigator.vendor || ''), asApp = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
 /* ---------- Zustand ---------- */
-const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false };
+const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false };
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-tun') || '{}')); } catch (e) {}
 const saveS = () => { try { localStorage.setItem('dbz-tun', JSON.stringify(S)); } catch (e) {} };
 const newTrack = (name, role) => ({ id: uid(), name, role, vol: 0, pan: 0, mute: false, solo: false });
@@ -2067,6 +2085,10 @@ function textRuns() {
   }
   return out.sort((a, b) => a.clips[0].start - b.clips[0].start);
 }
+/* Namen und Fachwörter: was in der Liste steht, dazu Wörter aus dem Dateinamen (gross geschriebene; ist alles klein, dann alle). Nur für Rumantsch */
+const bare = w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), nameList = () => [...new Set((S.names || '').split(/[\s,;]+/).map(bare).filter(w => w.length > 2 && /\p{L}/u.test(w)))].slice(0, 3000);
+const DULL = /^(interview|aufnahme|audio|cut|final|master|mix|export|test|ton|oton|atmo|voice|memo|sprachmemo|recording|neue?|new|whatsapp|zoom|video|clip|track|spur|intro|outro|beitrag|version|kopie|copy|roh|teil|part|datei|file)$/i;
+const fileNames = name => { const l = name.normalize('NFC').split(/[^\p{L}]+/u).filter(w => w.length > 3 && !DULL.test(w)), big = l.filter(w => /^\p{Lu}\p{Ll}/u.test(w)); return big.length ? big : l.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()); };
 const langSel = () => `<select data-a="lang" aria-label="Sprache">${Object.entries(LANG).map(([k, l]) => `<option value="${k}"${S.lang === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>${LANG[S.lang][1] === 'whisper' ? `<select data-a="size" aria-label="Sprachmodell">${Object.entries(SIZES).map(([k, l]) => `<option value="${k}"${S.size === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>` : ''}`;
 function layoutText(force) {
   const sig = JSON.stringify([S.gone, S.lang, S.size, !!ASR, P.tracks.map(t => [t.id, t.role]), P.clips.map(c => [c.id, c.start, c.in, c.dur, c.track])]);
@@ -2076,7 +2098,7 @@ function layoutText(force) {
   RN.forEach((r, ri) => {
     const as = assets.get(r.asset), T = texts.get(r.asset), last = r.clips[r.clips.length - 1];
     h += `<div class="run" data-r="${ri}" style="--c:${hue(r.track)}"><div class="top"><b>${esc(as.name)}</b><span>${clock(r.clips[0].start, 0)}–${clock(endOf(last), 0)}</span>`;
-    if (!T) { h += ASR && ASR.asset === r.asset ? '</div></div>' : `<span class="grow"></span></div><div class="bar" style="margin:6px 0 4px">${langSel()}<button class="pri sm" data-a="asr">Text erkennen</button><button class="sm" data-a="file">Textdatei laden</button><button class="sm" data-a="paste">Text einfügen</button></div></div>`; return; }
+    if (!T) { h += ASR && ASR.asset === r.asset ? '</div></div>' : `<span class="grow"></span></div><div class="bar" style="margin:6px 0 4px">${langSel()}<button class="pri sm" data-a="asr">Text erkennen</button><button class="sm" data-a="file">Textdatei laden</button><button class="sm" data-a="paste">Text einfügen</button></div>${S.lang === 'rm' ? `<label class="f names">Namen und Fachwörter, die vorkommen<input type="text" data-a="names" value="${esc(S.names || '')}" placeholder="zum Beispiel Courchevel, Niederreiter, Minergie" autocomplete="off" spellcheck="false"></label><p class="hint" style="margin:4px 0 8px">Diese Wörter erkennt Tun besser. Die Liste bleibt gemerkt, Wörter aus dem Dateinamen kommen von selbst dazu.</p>` : ''}</div>`; return; }
     h += `${T.est ? '<button class="link" data-a="exact" title="Die Zeiten der Wörter sind bisher aus den Sprechpausen geschätzt. Das Sprachmodell bestimmt sie genau.">Zeiten genau bestimmen</button>' : ''}<span class="grow"></span><button class="sm" data-a="more" aria-label="Mehr zu diesem Text">⋯</button></div><p>`;
     const ws = T.words; let n = 0, prevW = null;
     r.clips.forEach((c, ci) => {
@@ -2181,6 +2203,8 @@ function fixWords() {
     const nw = i.value.trim().split(/\s+/).filter(Boolean); let n;
     if (nw.length === old.length) n = nw.map((t, k) => ({ a: old[k].a, b: old[k].b, t })); else { const a = old[0].a, b = old[old.length - 1].b, W = nw.reduce((s, t) => s + t.length + 1, 0); let p = 0; n = nw.map(t => { const s = a + (b - a) * p / W; p += t.length + 1; return { a: s, b: a + (b - a) * p / W, t }; }); }
     i.blur(); commit('Text korrigieren', () => setText(x.c.asset, { ...T, words: [...T.words.slice(0, i0), ...n, ...T.words.slice(i1 + 1)] })); getSelection().removeAllRanges();
+    const known = new Set([...nameList(), ...old.map(w => bare(w.t))]), fresh = T.lang === 'rm' ? [...new Set(nw.map(bare))].filter(w => /^\p{Lu}.{2,}/u.test(w) && !known.has(w)) : [];      // neuer Name? Für das nächste Mal merken
+    if (fresh.length) say('Text korrigiert', { act: [[`«${fresh.join(' ')}» für die Erkennung merken`, () => { S.names = [S.names, ...fresh].filter(Boolean).join(', '); saveS(); say('Gemerkt. Beim nächsten Erkennen hört Tun auch auf diesen Namen.'); }]] });
   };
   i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') { i.blur(); showPick(null); } }; bar.querySelector('button').onclick = e => { e.stopPropagation(); ok(); };
 }
@@ -2191,7 +2215,8 @@ $('txt').onclick = e => {
   const k = e.target.closest('[data-k]'); if (!k || !getSelection().isCollapsed) return; const t = TK[+k.dataset.k];
   if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
 };
-$('txt').onchange = e => { const a = e.target.dataset.a; if (a === 'lang' || a === 'size') { S[a] = e.target.value; saveS(); layoutText(); } };
+$('txt').onchange = e => { const a = e.target.dataset.a; if (a === 'names') { S.names = e.target.value.trim(); saveS(); } if (a === 'lang' || a === 'size') { S[a] = e.target.value; saveS(); layoutText(); } };
+$('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.a === 'names') { e.preventDefault(); e.target.blur(); recognise(RN[+e.target.closest('.run').dataset.r].asset); } });
 $('tGone').onchange = () => { S.gone = $('tGone').checked; saveS(); layoutText(); };
 $('tCopy').onclick = async () => { const t = RN.map((r, i) => TK.filter(t => t.r === i && t.k === 'w').map(t => t.w.t).join(' ')).filter(Boolean).join('\n\n'); try { await navigator.clipboard.writeText(t); say('Text kopiert'); } catch (e) { say('Kopieren geht hier nicht.', { err: true }); } };
 function runMenu(btn) {
@@ -2244,7 +2269,7 @@ async function recognise(id, exact) {
   w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   let fail = ''; awake(1);
   try {
-    const r = await ask({ op: 'start', engine, lang, base: location.origin, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null }); const t0 = performance.now(); let heard = 0;
+    const r = await ask({ op: 'start', engine, lang, base: location.origin, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null, ...(engine === 'omni' && !exact ? { names: nameList(), maybe: fileNames(as.name) } : {}) }); const t0 = performance.now(); let heard = 0;
     for (const [i, [a, b]] of parts.entries()) {
       const x = to16k(as, ch, a, b), z = heard && (performance.now() - t0) / 1000 / heard * (secs - heard); show(exact ? 'Wortzeiten werden bestimmt' : 'Text wird erkannt', heard / secs, `${clock(heard, 0)} von ${clock(secs, 0)}${z ? ', noch etwa ' + (z < 60 ? Math.ceil(z / 5) * 5 + ' Sekunden' : Math.ceil(z / 60) + (z <= 60 ? ' Minute' : ' Minuten')) : ''}${r.threads === 1 && !z ? ' · Dieser Browser rechnet nur mit einem Kern, das dauert länger.' : ''}`);
       const m = await ask({ op: 'part', i, t0: a, audio: x }, [x.buffer]); heard += b - a; done++;

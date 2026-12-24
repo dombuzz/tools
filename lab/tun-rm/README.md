@@ -16,6 +16,9 @@
 
 Neue Wörter (Namen, Themen seit 2008) kommen so dazu: Texte im selben XML-Format in `la_quotidiana/` legen und neu bauen.
 
+## Namen zur Laufzeit
+`WordLM.learn(liste)` fügt Wörter beim Erkennen hinzu, ohne neu zu bauen. Tun nimmt dafür das Feld «Namen und Fachwörter» und gross geschriebene Wörter aus dem Dateinamen (diese nur, wenn sie im Wortwissen fehlen). Die Schreibweise der Liste gilt auch im Text. Gemessen am selben Beitrag wie unten: falsche Wörter 30,2 % ohne und 25,2 % mit den 13 Namen und Fachwörtern, die darin vorkommen.
+
 ## Abstimmen
 Die Gewichte stehen in `LEX`. `tests/asr-probe.html?audio=<Adresse>` rechnet das Sprachmodell und zeichnet seine Ausgabe als Bild, damit sich die Suche ohne Browser abstimmen lässt.
 Stand 24.12.2026, gemessen an einem Beitrag von RTR (Minisguard, 112 Sekunden, Sursilvan) gegen eine von Hand geschriebene Vorlage: falsche Wörter 66 % ohne, 30 % mit Wortwissen; falsche Zeichen 19 % und 10 %. Ein Beitrag ist wenig, die Zahlen sind nur ein Anhaltspunkt.
