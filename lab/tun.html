@@ -154,6 +154,7 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 #editor #rBar #rKeep{background:var(--accent)!important;color:#fff!important;padding:5px 12px}
 #segIO{display:inline-flex}#segIO button{padding-inline:10px;border-radius:0;margin-left:-1px}#segIO button:first-child{border-radius:8px 0 0 8px;margin:0}#segIO button:last-child{border-radius:0 8px 8px 0}#segIO button:hover{position:relative;z-index:1}
 #kpFind{width:100%;margin:0 0 10px}
+.kph{margin:0 0 8px}#kpSum{margin:0 0 8px}#kpSum:empty{display:none}
 #kpList{max-height:min(56vh,560px);overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
 .kp{border:1px solid var(--line);border-radius:var(--r-m,12px);padding:9px 10px;margin:0 0 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px}
 .kp.new{border-color:var(--accent)}
@@ -167,6 +168,12 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .kp .tx.all{display:block;max-height:240px;overflow:auto}
 .kp .bar{grid-column:1/-1;gap:6px}
 #kpN{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}#kpN:empty{display:none}
+/* Ablage exportieren und importieren */
+.cks{max-height:min(44vh,400px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r-m,12px);margin:6px 0 10px;padding:4px}
+.ck{display:flex;gap:10px;align-items:center;padding:6px 9px;border-radius:var(--r-s,8px);cursor:pointer;font-size:.88rem}.ck:hover{background:var(--field)}#aAllR{padding-left:14px;font-weight:600}
+.ck>span:first-of-type{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck .hint{margin:0;font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 9px;font-size:.88rem}.hit+.hit{border-top:1px solid var(--line)}.hit b,.hit .hint{overflow-wrap:anywhere}.hit .hint{grid-column:1/-1;margin:0}.hit select{padding-block:5px}
+#iBad ul{margin:4px 0 0;padding-left:18px;max-height:min(24vh,190px);overflow:auto}#iBad li{margin:0 0 2px;overflow-wrap:anywhere}#iHits .hd{margin:14px 0 0}#iHits h3{flex:1;margin:0}
 /* Projekte */
 #bProj{order:2;align-self:center;max-width:min(320px,46vw);padding:5px 9px 5px 11px;margin:0 0 3px}
 #bProjN{overflow:hidden;text-overflow:ellipsis}
@@ -305,6 +312,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .sl input,.th input[type=range]{height:26px}
   .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,#xfBox button.sm,#cXs button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
   #kpList{max-height:none;overflow:visible}
+  .ck{padding:11px 9px}.hit{padding:10px 9px}.hit select{padding-block:8px}.kph .seg{flex:1}.kph .seg button{flex:1}.kph #kpAdd{flex:1 0 auto}.kph .grow{display:none}
   #editor #rBar button{padding:9px 11px}#editor #rBar #rKeep{padding:9px 12px}#rBar button>span{display:none}
   .tools #segIO button{padding:9px 14px}
   #toast{bottom:calc(82px + env(safe-area-inset-bottom));width:max-content}
@@ -377,6 +385,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <input type="file" id="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff,.wma,.amr,.caf,.mp2,.mxf,.mov,.mp4,.dss,.ds2" multiple hidden>
     <input type="file" id="tfile" accept=".srt,.vtt,.ttml,.xml,.dfxp,.sbv,.ass,.json,.txt" hidden>
     <input type="file" id="pfile" accept=".tun,.zip,audio/*,video/*" multiple hidden>
+    <input type="file" id="kfile" accept=".zip,.tun,.wav,application/zip" multiple hidden>
     <input type="file" id="afile" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff,.wma,.amr,.caf,.mp2,.mxf,.mov,.mp4,.dss,.ds2,.zip" multiple hidden>
   </div>
 
@@ -479,7 +488,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <div id="kList"></div>
       </div>
       <div class="pane hidden" id="pane-keep">
-        <div class="hd" style="margin-bottom:10px"><button class="sm" id="kpAdd" title="Markierte Wörter, markierter Bereich oder gewählter Clip (C)">Auswahl speichern</button><span class="grow"></span><span class="hint" id="kpSum" style="margin:0"></span></div>
+        <div class="hd kph"><button class="sm" id="kpAdd" title="Markierte Wörter, markierter Bereich oder gewählter Clip (C)">Auswahl speichern</button><span class="grow"></span><span class="seg"><button class="sm" id="kpOut" title="Alle oder einzelne Clips als ZIP-Datei speichern, zum Mitnehmen auf ein anderes Gerät">Exportieren</button><button class="sm" id="kpIn" title="Clips aus einer solchen ZIP-Datei in diese Ablage laden">Importieren</button></span></div>
+        <p class="hint" id="kpSum"></p>
         <input type="text" id="kpFind" class="hidden" placeholder="Suchen: Name, Person oder Wort im Text" aria-label="Clips suchen" autocomplete="off" spellcheck="false">
         <div id="kpList"></div>
       </div>
@@ -551,6 +561,27 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="kpHear">Anhören</button><button class="pri" id="kpGo">Speichern</button></div>
 </form></dialog>
 
+<dialog id="aDlg" aria-labelledby="aTitle"><form method="dialog" class="in" id="aForm">
+  <div class="hd"><h2 id="aTitle">Clips exportieren</h2><button type="button" class="x" id="aClose" aria-label="Schliessen">✕</button></div>
+  <label class="ck" id="aAllR"><input type="checkbox" id="aAll"><span>Alle Clips</span><span class="hint" id="aSum" role="status"></span></label>
+  <div id="aList" class="cks"></div>
+  <p class="hint" style="margin:0">Eine ZIP-Datei mit jedem Ton als WAV (24 Bit) und allen Angaben: Text mit Wortzeiten, Personen, Marker, Lautheit und Herkunft. Auf dem anderen Gerät lädst du sie im Reiter «Ablage» mit «Importieren».</p>
+  <p class="note hidden" id="aErr" role="alert"></p>
+  <div id="aProg" class="hidden"><div class="barw"><i></i></div><span class="hint"></span></div>
+  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="aStop" class="hidden">Abbrechen</button><button class="pri" id="aGo">Als ZIP speichern</button></div>
+</form></dialog>
+
+<dialog id="iDlg" aria-labelledby="iTitle"><div class="in">
+  <div class="hd"><h2 id="iTitle">Clips importieren</h2><button type="button" class="x" id="iClose" aria-label="Schliessen">✕</button></div>
+  <div id="iProg"><div class="barw"><i></i></div><span class="hint" role="status"></span></div>
+  <div id="iAsk" class="hidden">
+    <div id="iBad" class="note"><b></b><ul></ul></div>
+    <div id="iHits"><div class="hd"><h3></h3><select id="iAll" aria-label="Für alle diese Clips"><option value="" hidden>Einzeln gewählt</option><option value="skip">Alle überspringen</option><option value="rename">Alle umbenennen</option><option value="replace">Alle ersetzen</option></select></div><div id="iList" class="cks"></div></div>
+    <p id="iSum" role="status" style="margin:12px 0 0;font-size:.9rem"></p>
+  </div>
+  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="iNo">Abbrechen</button><button type="button" class="pri" id="iGo">Laden</button></div>
+</div></dialog>
+
 <dialog id="sDlg" aria-labelledby="sTitle"><form method="dialog" class="in" id="sForm">
   <div class="hd"><h2 id="sTitle">Projekt speichern</h2><button type="button" class="x" id="sClose" aria-label="Schliessen">✕</button></div>
   <div class="row"><label class="l" for="sName">Name</label><span class="fn"><input type="text" id="sName" maxlength="100" autocomplete="off" spellcheck="false"></span></div>
@@ -617,9 +648,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>Esc</kbd></dt><dd>Auswahl aufheben</dd>
   </dl>
   <h3>Projekte</h3>
-  <p class="hint" style="margin-top:0">Tun sichert laufend in diesem Browser. Unter «Projekt» oben links öffnest du frühere Projekte wieder, mit allen Clips, Blenden, Pegeln, Texten und Markern. Als Datei speicherst du ein Projekt auf zwei Arten: «Nur Projektdatei» (.tun) ist klein und enthält keinen Ton. «Mit allen Audiodateien» legt die Originaltöne einzeln daneben, dann kann auch jemand anderes damit weiterarbeiten. Fehlt beim Öffnen ein Ton, fragt Tun danach. Die Clip-Ablage gehört nicht dazu.</p>
+  <p class="hint" style="margin-top:0">Tun sichert laufend in diesem Browser. Unter «Projekt» oben links öffnest du frühere Projekte wieder, mit allen Clips, Blenden, Pegeln, Texten und Markern. Als Datei speicherst du ein Projekt auf zwei Arten: «Nur Projektdatei» (.tun) ist klein und enthält keinen Ton. «Mit allen Audiodateien» legt die Originaltöne einzeln daneben, dann kann auch jemand anderes damit weiterarbeiten. Fehlt beim Öffnen ein Ton, fragt Tun danach. Die Clip-Ablage gehört nicht dazu, sie hat im Reiter «Ablage» einen eigenen Export.</p>
   <h3>Clip-Ablage</h3>
-  <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt.</p>
+  <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt. Auf ein anderes Gerät nimmst du sie mit «Exportieren» mit, ganz oder einzelne Clips: Das gibt eine ZIP-Datei, die dort «Importieren» wieder einliest. Tun prüft dabei jeden Ton und fragt, wenn es einen Clip oder einen Namen schon gibt.</p>
   <h3>Mit der Maus</h3>
   <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Liegen Clips übereinander, blendet Tun von selbst über die ganze Überlappung. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
   <h3>Am Handy</h3>
@@ -1467,12 +1498,18 @@ const fileSafe = (n, none = 'Projekt') => String(n).normalize('NFC').replace(/[\
 function distinct(list) {
   const had = new Set(); return list.map(n => { const m = n.match(/^(.*?)(\.\w{1,5})?$/s); let x = n; for (let i = 2; had.has(x.toLowerCase()); i++) x = `${m[1]} (${i})${m[2] || ''}`; had.add(x.toLowerCase()); return x; });
 }
-const CRC = (() => { const t = Array.from({ length: 4 }, () => new Uint32Array(256)); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xedb88320 : c >>> 1; t[0][i] = c; } for (let i = 0; i < 256; i++) for (let k = 1; k < 4; k++) t[k][i] = t[k - 1][i] >>> 8 ^ t[0][t[k - 1][i] & 255]; return t; })();
-/* Prüfsumme, in Stücken fortsetzbar: c ist der Stand bisher */
+const CRC = (() => { const t = Array.from({ length: 16 }, () => new Int32Array(256)); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xedb88320 : c >>> 1; t[0][i] = c; } for (let k = 1; k < 16; k++) for (let i = 0; i < 256; i++) t[k][i] = t[k - 1][i] >>> 8 ^ t[0][t[k - 1][i] & 255]; return t; })();
+/* Prüfsumme (CRC-32), in Stücken fortsetzbar: c ist der Stand bisher. 16 Bytes aufs Mal, das ist gut viermal so schnell wie 4 */
 function crc32(u, c = 0) {
-  const [a, b, d, e] = CRC, n = u.length, m = n - n % 4; let x = ~c, i = 0;
-  for (; i < m; i += 4) { x ^= u[i] | u[i + 1] << 8 | u[i + 2] << 16 | u[i + 3] << 24; x = e[x & 255] ^ d[x >>> 8 & 255] ^ b[x >>> 16 & 255] ^ a[x >>> 24]; }
-  for (; i < n; i++) x = x >>> 8 ^ a[(x ^ u[i]) & 255];
+  const [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15] = CRC, n = u.length; let x = ~c, i = 0;
+  if (!(u.byteOffset & 3)) {
+    const w = new Int32Array(u.buffer, u.byteOffset, n >> 2), m = n >> 4 << 2; i = m * 4;
+    for (let j = 0; j < m; j += 4) {
+      const a = w[j] ^ x, b = w[j + 1], d = w[j + 2], e = w[j + 3];
+      x = t15[a & 255] ^ t14[a >>> 8 & 255] ^ t13[a >>> 16 & 255] ^ t12[a >>> 24] ^ t11[b & 255] ^ t10[b >>> 8 & 255] ^ t9[b >>> 16 & 255] ^ t8[b >>> 24] ^ t7[d & 255] ^ t6[d >>> 8 & 255] ^ t5[d >>> 16 & 255] ^ t4[d >>> 24] ^ t3[e & 255] ^ t2[e >>> 8 & 255] ^ t1[e >>> 16 & 255] ^ t0[e >>> 24];
+    }
+  }
+  for (; i < n; i++) x = x >>> 8 ^ t0[(x ^ u[i]) & 255];
   return ~x >>> 0;
 }
 /* ZIP ohne Kompression, Ton lässt sich ja kaum verkleinern. f: {name, size, crc}, at: Zeitpunkt. Gibt den Kopf vor der Datei und den Eintrag im Verzeichnis */
@@ -1482,7 +1519,22 @@ function zipHead(f, at = new Date()) {
   return { local: bytesOf(le(0x04034b50), two(20), body, name), entry: off => bytesOf(le(0x02014b50), two(20, 20), body, two(0, 0, 0), le(0, off), name) };
 }
 const zipEnd = (n, size, off) => bytesOf(le(0x06054b50, 0), new Uint8Array([n & 255, n >>> 8, n & 255, n >>> 8]), le(size, off), new Uint8Array(2));
-/* Inhalt eines ZIP, auch eines neu gepackten (Windows, Mac): [{name, size, open() → Blob}] */
+/* Prüfsumme eines Blobs in Stücken von 8 MB, vier davon werden im Voraus gelesen: rund dreimal so schnell wie einzeln und braucht auch bei langem Ton wenig Speicher. tell(n): so viele Bytes dazu, off(): abbrechen */
+async function crcOf(blob, tell = () => {}, off = () => false) {
+  const q = []; let c = 0, o = 0; const next = () => { if (o < blob.size) { const p = blob.slice(o, o += 8 << 20).arrayBuffer(); p.catch(() => {}); q.push(p); } }; for (let i = 0; i < 4; i++) next();
+  while (q.length) { if (off()) throw new Error('STOP'); const u = new Uint8Array(await q.shift()); next(); c = crc32(u, c); tell(u.length); } return c;
+}
+/* Dateien der Reihe nach in ein ZIP legen. files: [{name, blob, quiet (zählt nicht beim Fortschritt)}] oder eine Funktion, die den Eintrag aus den Prüfsummen der vorigen macht (sums: Name → CRC-32).
+   Der Inhalt bleibt ein Verweis auf den Blob, erst das Herunterladen liest ihn ganz. big: Meldung, wenn es über 4 GB geht */
+async function zipPack(files, { at = new Date(), tell = () => {}, off = () => false, big = 'Das ist zu gross für eine ZIP-Datei (über 4 GB).' } = {}) {
+  const parts = [], dir = [], sums = new Map(); let pos = 0, len = 0; if (files.length > 65000) throw new Error('Das sind zu viele Dateien für ein ZIP.');
+  for (const x of files) {
+    const f = typeof x === 'function' ? x(sums) : x, crc = await crcOf(f.blob, f.quiet ? undefined : tell, off), z = zipHead({ name: f.name, size: f.blob.size, crc }, at), e = z.entry(pos);
+    parts.push(z.local, f.blob); dir.push(e); sums.set(f.name, crc); pos += z.local.length + f.blob.size; len += e.length; if (pos + len > 0xfff00000) throw new Error(big);
+  }
+  return new Blob([...parts, ...dir, zipEnd(dir.length, len, pos)], { type: 'application/zip' });
+}
+/* Inhalt eines ZIP, auch eines neu gepackten (Windows, Mac): [{name, size, crc, open() → Blob}] */
 async function zipList(blob) {
   const bad = () => { throw new Error('Diese ZIP-Datei ist beschädigt oder unvollständig.'); }, read = async (a, b) => new DataView(await blob.slice(a, b).arrayBuffer());
   const from = Math.max(0, blob.size - 65557), t = await read(from, blob.size); let e = t.byteLength - 22; while (e >= 0 && t.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) bad();
@@ -1490,10 +1542,10 @@ async function zipList(blob) {
   const d = await read(at, at + size), out = []; let o = 0;
   for (let i = 0; i < n; i++) {
     if (o + 46 > d.byteLength || d.getUint32(o, true) !== 0x02014b50) bad();
-    const [flag, how] = [d.getUint16(o + 8, true), d.getUint16(o + 10, true)], [packed, full] = [d.getUint32(o + 20, true), d.getUint32(o + 24, true)], [a, b, c] = [28, 30, 32].map(k => d.getUint16(o + k, true)), off = d.getUint32(o + 42, true), raw = new Uint8Array(d.buffer, d.byteOffset + o + 46, a);
+    const [flag, how] = [d.getUint16(o + 8, true), d.getUint16(o + 10, true)], [packed, full] = [d.getUint32(o + 20, true), d.getUint32(o + 24, true)], [a, b, c] = [28, 30, 32].map(k => d.getUint16(o + k, true)), off = d.getUint32(o + 42, true), sum = d.getUint32(o + 16, true), raw = new Uint8Array(d.buffer, d.byteOffset + o + 46, a);
     let name; try { name = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch (x) { name = new TextDecoder(flag & 0x800 ? 'utf-8' : 'windows-1252').decode(raw); }
     o += 46 + a + b + c; name = name.replace(/\\/g, '/').normalize('NFC'); if (name.endsWith('/') || /(^|\/)(__MACOSX\/|\._|\.DS_Store$)/.test(name)) continue;
-    out.push({ name, size: full, async open(type = '') {
+    out.push({ name, size: full, crc: sum, async open(type = '') {
       const h = await read(off, off + 30); if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) bad(); const s = off + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = blob.slice(s, s + packed, type); if (part.size !== packed) bad();
       if (how === 0) return part; if (how !== 8) throw new Error('Diese ZIP-Datei ist auf eine Art gepackt, die der Browser nicht kennt. Entpacke sie zuerst.');
       const x = await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); if (x.size !== full) bad(); return x.slice(0, x.size, type);
@@ -1501,12 +1553,17 @@ async function zipList(blob) {
   }
   return out;
 }
-/* Projektdatei lesen. Sie kann von jemand anderem kommen oder beschädigt sein: Übernommen werden nur bekannte Felder mit gültigen Werten */
+/* Angaben aus Dateien, die von jemand anderem kommen oder beschädigt sein können: nur gültige Werte durchlassen */
+const SANE = {
+  num: (v, lo, hi, d) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, str: (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '', arr: v => Array.isArray(v) ? v : [], one: (v, l) => l.includes(v) ? v : l[0], ok: v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v), DAY: 864e2 * 7,
+  /* Wörter mit Zeiten, Sicherheit, Person (nur solche, die es gibt: Nummern unter n) und Vorschlag */
+  words: (l, n) => l.filter(w => w && Number.isFinite(w.a) && Number.isFinite(w.b) && w.b > w.a && typeof w.t === 'string').map(w => ({ a: w.a, b: w.b, t: w.t.slice(0, 200), ...(Number.isFinite(w.p) ? { p: w.p } : {}), ...(Number.isInteger(w.s) && w.s >= 0 && w.s < n ? { s: w.s, ...(w.g === 1 || w.g === 2 ? { g: w.g } : {}) } : {}) }))
+};
+/* Projektdatei lesen: Übernommen werden nur bekannte Felder mit gültigen Werten */
 function readProject(j) {
   if (!j || j.format !== 'tun-projekt' || !j.P) throw new Error('Das ist keine Projektdatei von Tun.');
   if (j.v > 1) throw new Error('Diese Projektdatei stammt aus einer neueren Fassung von Tun. Lade die Seite neu und versuch es nochmals.');
-  const num = (v, lo, hi, d) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '', arr = v => Array.isArray(v) ? v : [], one = (v, l) => l.includes(v) ? v : l[0], ok = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v), DAY = 864e2 * 7;
-  const p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
+  const { num, str, arr, one, ok, DAY } = SANE, p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
   const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true, color: /^#[0-9a-f]{6}$/i.test(t.color) ? onDark(t.color.toLowerCase()) : '' })); tracks.forEach((t, i) => { t.color = t.color || COLORS[i % COLORS.length]; }); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
   const on = new Set(tracks.map(t => t.id)), src = new Map(arr(j.files).filter(f => f && ok(f.id)).map(f => [f.id, { id: f.id, name: str(f.name) || 'Ton', file: str(f.file, 260), type: str(f.type, 80), size: num(f.size, 0, 1e13, 0), fp: /^[0-9a-f]{8,64}$/.test(f.fp) ? f.fp : '', dur: num(f.dur, 0, DAY, 0), nch: f.nch > 1 ? 2 : 1, own: f.own === true, ...(typeof f.as === 'string' && f.as ? { as: str(f.as, 260), asSize: num(f.asSize, 0, 1e13, 0), asFp: /^[0-9a-f]{8,64}$/.test(f.asFp) ? f.asFp : '' } : {}) }]));
   const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -60, 24)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}) }));
@@ -1515,11 +1572,80 @@ function readProject(j) {
   for (const c of clips) { const s = src.get(c.asset); s.dur = Math.max(s.dur, q(c.in + c.dur)); }
   const markers = arr(p.markers).slice(0, 5000).filter(m => m && Number.isFinite(m.t)).map(m => ({ id: fresh(m.id), t: q(clamp(m.t, 0, DAY)), name: str(m.name), ...(m.end > m.t ? { end: q(clamp(m.end, 0, DAY)) } : {}) }));
   const d = p.duck || {}, who = p.who && Array.isArray(p.who.names) ? { on: p.who.on === true, names: p.who.names.slice(0, 6).map((n, i) => str(n, 60) || `Person ${i + 1}`) } : null, used = new Set(clips.map(c => c.asset)), texts = new Map();
-  for (const [id, T] of Object.entries(j.texts || {})) if (used.has(id) && T && Array.isArray(T.words)) texts.set(id, { words: T.words.filter(w => w && Number.isFinite(w.a) && Number.isFinite(w.b) && w.b > w.a && typeof w.t === 'string').map(w => ({ a: w.a, b: w.b, t: w.t.slice(0, 200), ...(Number.isFinite(w.p) ? { p: w.p } : {}), ...(who && Number.isInteger(w.s) && w.s >= 0 && w.s < who.names.length ? { s: w.s, ...(w.g === 1 || w.g === 2 ? { g: w.g } : {}) } : {}) })), est: T.est === true, ...(ok(T.lang) ? { lang: T.lang } : {}) });
+  for (const [id, T] of Object.entries(j.texts || {})) if (used.has(id) && T && Array.isArray(T.words)) texts.set(id, { words: SANE.words(T.words, who ? who.names.length : 0), est: T.est === true, ...(ok(T.lang) ? { lang: T.lang } : {}) });
   const s = j.set || {}, set = {}; for (const [k, l] of Object.entries({ fmt: ['wav', 'mp3', 'm4a', 'ogg'], bits: [24, 16], kbps: [128, 192, 320], lufs: [-23, -16, 0], nch: [2, 1] })) if (l.includes(s[k])) set[k] = s[k];
   const io = arr(j.io).map(x => num(x, 0, DAY, 0));
   return { id: ok(j.id) ? j.id : '', name: str(j.name, 100).trim(), made: num(j.made, 0, 1e14, 0), saved: num(j.saved, 0, 1e14, 0), out: str(j.out, 200), io: io.length === 2 && io[1] > io[0] ? io : null, set, texts, src: [...src.values()].filter(x => used.has(x.id)),
     P: { v: 2, tracks, clips, markers, duck: { on: d.on !== false, db: num(d.db, 0, 36, 12), attack: num(d.attack, 0.01, 3, 0.3), release: num(d.release, 0.05, 6, 0.8), hold: num(d.hold, 0, 4, 1.2) }, ...(who ? { who } : {}) } };
+}
+/* ---------- Clip-Ablage als Archiv ---------- */
+/* Aufbau wie bei der Weitergabe eines Projekts: ein ZIP mit einem Ordner, darin jeder Ton als WAV mit 24 Bit und Name.tun mit den Angaben (JSON, format «tun-ablage»).
+   Ein Eintrag hat alles, was im Speicher «clips» steht: id, v, at, name, dur, nch, size, I, tp, wave, marks, text, from. Dazu kommen file und crc (CRC-32) seiner Tondatei.
+   JSON kennt kein −∞ (Clip zu leise zum Messen), dort steht null. list: [{rec, file, size, crc}] */
+const clipsFile = (list, saved = Date.now()) => JSON.stringify({ format: 'tun-ablage', v: 1, app: 'tools.dombuzz.ch/lab/tun', saved, clips: list.map(({ rec, file, size, crc }) => ({ ...rec, I: Number.isFinite(rec.I) ? rec.I : null, tp: Number.isFinite(rec.tp) ? rec.tp : null, wave: [...rec.wave], size, file, crc })) });
+/* Angaben lesen: [{rec, file, crc}], bei unbrauchbaren {name, why} */
+function readClips(j) {
+  if (!j || j.format !== 'tun-ablage' || !Array.isArray(j.clips)) throw new Error('Das ist keine Clip-Ablage von Tun.');
+  if (j.v > 1) throw new Error('Dieses Archiv stammt aus einer neueren Fassung von Tun. Lade die Seite neu und versuch es nochmals.');
+  const { num, str, arr, ok, words, DAY } = SANE, ids = new Set(), loud = v => typeof v === 'number' && Number.isFinite(v) ? clamp(v, -200, 60) : -Infinity;
+  return j.clips.slice(0, 20000).map((c, i) => {
+    c = c || {}; const name = str(c.name, 120).trim() || `Clip ${i + 1}`, dur = num(c.dur, 0, DAY, 0), size = num(c.size, 0, 1e13, 0), wave = arr(c.wave), T = c.text;
+    if (!(dur > 0) || !(size > 44) || typeof c.file !== 'string' || !Number.isInteger(c.crc) || wave.length !== 240 || !wave.every(v => Number.isInteger(v) && v >= 0 && v <= 255)) return { name, why: 'Die Angaben sind unvollständig.' };
+    const id = ok(c.id) && !ids.has(c.id) ? c.id : uid(), who = T ? arr(T.who).slice(0, 6).map((n, k) => str(n, 60) || `Person ${k + 1}`) : [], ws = T ? words(arr(T.words), who.length) : [], from = c.from || {}; ids.add(id);
+    return { name, file: c.file, crc: c.crc, rec: { id, v: 1, at: num(c.at, 0, 1e14, Date.now()), name, dur, nch: c.nch > 1 ? 2 : 1, size, I: loud(c.I), tp: loud(c.tp), wave: Uint8Array.from(wave),
+      marks: arr(c.marks).slice(0, 5000).filter(m => m && Number.isFinite(m.t) && m.t >= 0 && m.t <= dur + 1e-3).map(m => ({ t: m.t, name: str(m.name), ...(m.end > m.t ? { end: Math.min(m.end, dur) } : {}) })),
+      ...(ws.length ? { text: { lang: ok(T.lang) ? T.lang : '', est: T.est === true, words: ws, ...(who.length ? { who } : {}) } } : {}),
+      from: { asset: ok(from.asset) ? from.asset : '', name: str(from.name) || name, t: num(from.t, 0, DAY, 0) } } };
+  });
+}
+/* Kopf einer WAV-Datei: {nch, bits, rate, dur}. null: keine gewöhnliche WAV-Datei */
+async function wavInfo(blob) {
+  const d = new DataView(await blob.slice(0, 4096).arrayBuffer()), id = o => String.fromCharCode(d.getUint8(o), d.getUint8(o + 1), d.getUint8(o + 2), d.getUint8(o + 3)); let f = null; if (d.byteLength < 44 || id(0) !== 'RIFF' || id(8) !== 'WAVE') return null;
+  for (let o = 12; o + 8 <= d.byteLength;) {
+    const n = d.getUint32(o + 4, true); if (id(o) === 'fmt ' && o + 24 <= d.byteLength) f = { how: d.getUint16(o + 8, true), nch: d.getUint16(o + 10, true), rate: d.getUint32(o + 12, true), bits: d.getUint16(o + 22, true) };
+    if (id(o) === 'data') return f && f.how === 1 && f.nch && f.rate && f.bits && o + 8 + n <= blob.size ? { nch: f.nch, bits: f.bits, rate: f.rate, dur: n / (f.nch * f.bits / 8) / f.rate } : null; o += 8 + n + n % 2;
+  }
+  return null;
+}
+/* Archiv prüfen, bevor etwas geschrieben wird. list: aus readClips, side: Dateien daneben [{name, size, get() → Blob}]. Jeder Ton wird einmal ganz gelesen und mit seiner Prüfsumme verglichen,
+   umbenannte oder vertauschte WAV-Dateien findet es so am Inhalt. tell(Bytes, Nummer des Clips), off(): abbrechen. Gibt {items: [{rec, get}], bad: [{name, why}]} */
+async function checkClips(list, side, { tell = () => {}, off = () => false } = {}) {
+  const items = [], bad = [], used = new Set(), sums = new Map(), low = s => s.normalize('NFC').toLowerCase().split(/[\\/]/).pop();
+  for (const [i, c] of list.entries()) {
+    if (!c.rec) { bad.push(c); continue; }
+    const { size, nch, dur } = c.rec, free = side.filter(f => !used.has(f)), named = free.find(f => low(f.name) === low(c.file)); let n = 0, hit = null, why = !named ? 'Der Ton fehlt im Archiv.' : named.size === size ? 'Der Ton ist beschädigt.' : 'Der Ton ist unvollständig.';
+    const step = k => { k = Math.min(k, size - n); n += k; tell(k, i); };
+    for (const f of free.filter(f => f.size === size).sort((x, y) => (y === named) - (x === named))) {
+      if (!sums.has(f)) sums.set(f, await f.get().then(b => crcOf(b, step, off)).catch(e => { if (e && e.message === 'STOP') throw e; return -1; })); if (sums.get(f) === c.crc) { hit = f; break; }
+    }
+    step(size); if (!hit) { bad.push({ name: c.name, why }); continue; } used.add(hit); const w = await wavInfo(await hit.get());
+    if (!w || w.bits !== 24 || w.rate !== SR) bad.push({ name: c.name, why: 'Der Ton ist kein WAV mit 24 Bit und 48 kHz.' }); else if (w.nch !== nch || Math.abs(w.dur - dur) > 0.002) bad.push({ name: c.name, why: 'Ton und Angaben passen nicht zusammen.' }); else items.push({ rec: c.rec, get: () => hit.get() });
+  }
+  return { items, bad };
+}
+const nameKey = s => s.trim().normalize('NFC').toLowerCase();
+/* Gibt es diesen Clip hier schon? {kind: 'id' (derselbe Clip) | 'name' (ein anderer mit gleichem Namen), old} oder null */
+function clipHit(rec, have) { const a = have.find(h => h.id === rec.id); if (a) return { kind: 'id', old: a }; const k = nameKey(rec.name), b = have.filter(h => nameKey(h.name) === k).sort((x, y) => y.at - x.at)[0]; return b ? { kind: 'name', old: b } : null; }
+/* Was mit jedem Clip geschieht. have: Ablage hier, how(rec, hit): 'skip' überspringen, 'rename' beide behalten, 'replace' ersetzen (gefragt wird nur bei einer Kollision).
+   Gibt [{rec, get, how: 'add' | 'rename' | 'replace' | 'skip', drop (Nummer des Eintrags, der dafür weggeht)}]. Neue Namen gibt es hier und im Archiv sonst nicht; ein Eintrag wird höchstens einmal ersetzt */
+function planClips(items, have, how) {
+  const names = new Map(have.map(h => [h.id, nameKey(h.name)])), all = new Set(items.map(x => nameKey(x.rec.name))), gone = new Set(), taken = k => [...names.values()].includes(k);
+  const free = n => { if (!taken(nameKey(n))) return n; const m = n.match(/^(.*?)(?: \((\d{1,2})\))?$/s); for (let i = 2; ; i++) { const x = `${m[1].slice(0, 114)} (${i})`; if (!taken(nameKey(x)) && !all.has(nameKey(x))) return x; } };
+  return items.map(({ rec, get }) => {
+    const hit = clipHit(rec, have); let act = hit ? how(rec, hit) : 'add', drop; if (act === 'skip') return { rec, get, how: act }; if (act === 'replace' && gone.has(hit.old.id)) act = 'rename';
+    if (act === 'replace') { gone.add(hit.old.id); names.delete(hit.old.id); if (hit.kind === 'name') drop = hit.old.id; } const r = { ...rec, id: act !== 'replace' && names.has(rec.id) ? uid() : rec.id }; if (act !== 'add') r.name = free(rec.name); names.set(r.id, nameKey(r.name)); return { rec: r, get, how: act, ...(drop ? { drop } : {}) };
+  });
+}
+/* Nacheinander ablegen. write(rec, blob, {fresh (die Nummer muss frei sein), drop}): Angaben und Ton zusammen, alles oder nichts. Misslingt ein Clip, betrifft das nur ihn, ausser der Speicher ist voll.
+   Der Ton geht als Verweis auf die gewählte Datei an write. Gibt {done, skipped, failed: [{name, why}], full, off} */
+async function storeClips(plan, write, { tell = () => {}, off = () => false } = {}) {
+  const r = { done: [], skipped: 0, failed: [], full: false, off: false };
+  for (const x of plan) {
+    if (x.how === 'skip') { r.skipped++; continue; } if (r.full || r.off || (r.off = off())) { r.failed.push({ name: x.rec.name, why: '' }); continue; }
+    try { const b = await x.get(); await write(x.rec, b.slice(0, b.size, 'audio/wav'), { fresh: x.how !== 'replace' || !!x.drop, drop: x.drop }); r.done.push(x); }
+    catch (e) { r.full = !!e && e.name === 'QuotaExceededError'; r.failed.push({ name: x.rec.name, why: r.full ? '' : e && e.name === 'ConstraintError' ? 'Ist inzwischen schon da.' : 'Liess sich nicht ablegen.' }); } tell(x.rec.size);
+  }
+  return r;
 }
 /* Wellenform für einen Ton, der fehlt: überall still */
 function noPeaks(dur, nch) { const levels = []; for (let size = PK, n = Math.ceil(dur * SR / PK) || 1; ; size *= 4, n = Math.ceil(n / 4)) { levels.push({ size, ch: Array.from({ length: nch > 1 ? 3 : 1 }, () => ({ mn: new Int16Array(n), mx: new Int16Array(n), rms: new Uint16Array(n) })), hue: new Uint8Array(n) }); if (n <= 256) break; } return { len: Math.round(dur * SR), nch, twin: false, levels, peak: 0, clips: [], nclip: 0, gate: -30, mono: 0, corr: 1 }; }
@@ -1774,14 +1900,17 @@ const idb = () => dbp || (dbp = new Promise((ok, no) => {
 /* store: ein Speicher oder mehrere zusammen (dann gilt alles oder nichts). iOS kappt die Verbindung, wenn die Seite im Hintergrund war, ohne es zu melden: dann einmal neu öffnen */
 async function tx(store, mode, fn, again) {
   const d = await idb();
-  try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(...[store].flat().map(s => t.objectStore(s))); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
+  try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(...[store].flat().map(s => t.objectStore(s))); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = e => no(t.error || e.target.error); }); }
   catch (e) { if (again || !e || !/InvalidState|Unknown/.test(e.name)) throw e; dbp = null; try { d.close(); } catch (x) {} return tx(store, mode, fn, true); }
 }
+/* Ein Teil einer Datei (Ton aus einem ZIP, PART) darf nicht als Verweis in die Datenbank: Safari legt dann meist die ganze Datei ab statt des Teils, und der Ton ist kaputt. Darum kommt dort eine Kopie hinein.
+   Chrome speichert den Teil richtig, das braucht kaum Arbeitsspeicher. Firefox liess sich nicht prüfen und bekommt ebenfalls die Kopie */
+const PART = new WeakSet(), solid = async b => { if (/Chrome\//.test(navigator.userAgent)) return b; const p = []; for (let o = 0; o < b.size; o += 8 << 20) p.push(new Blob([await b.slice(o, o + (8 << 20)).arrayBuffer()])); return new Blob(p, { type: b.type }); };
 /* Ton und Wellenform ablegen. file, size, fp: die Datei, aus der er kommt. own: Aufnahme oder Clip aus der Ablage, also nirgends sonst als Datei. slim: Video, davon nur der Ton.
    Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
-function keepSound(a) {
-  const r = { id: a.id, name: a.name, file: a.file || '', size: a.size, fp: a.fp || '', own: !!a.own, slim: !!a.slim }; put('peaks', { peaks: a.peaks, dur: a.dur }, a.id);
-  return tx('assets', 'readwrite', o => o.put({ ...r, blob: a.blob })).catch(async e => e && e.name === 'QuotaExceededError' ? warnSave() : put('assets', { ...r, raw: await a.blob.arrayBuffer(), type: a.blob.type }));
+async function keepSound(a) {
+  const r = { id: a.id, name: a.name, file: a.file || '', size: a.size, fp: a.fp || '', own: !!a.own, slim: !!a.slim }; put('peaks', { peaks: a.peaks, dur: a.dur }, a.id); const blob = PART.has(a.blob) ? await solid(a.blob) : a.blob;
+  return tx('assets', 'readwrite', o => o.put({ ...r, blob })).catch(async e => e && e.name === 'QuotaExceededError' ? warnSave() : put('assets', { ...r, raw: await a.blob.arrayBuffer(), type: a.blob.type }));
 }
 const put = (s, v, k) => tx(s, 'readwrite', o => k === undefined ? o.put(v) : o.put(v, k)).catch(warnSave);
 let saveT = 0, warned = false;
@@ -1791,7 +1920,7 @@ const persistOnce = () => { if (persistOnce.done) return; persistOnce.done = tru
 /* Safari löscht trotzdem alles, wenn man die Seite sieben Tage nicht öffnet, ausser sie liegt auf dem Home-Bildschirm: einmal sagen */
 function tellApple() {
   if (!apple || asApp || S.told) return; S.told = true; saveS();
-  say(`Dieser Browser löscht Projekte und Clip-Ablage, wenn du Tun sieben Tage nicht öffnest. Speichere wichtige Projekte als Datei, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über das Browser-Menü «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
+  say(`Dieser Browser löscht Projekte und Clip-Ablage, wenn du Tun sieben Tage nicht öffnest. Speichere wichtige Projekte als Datei und exportiere die Ablage, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über das Browser-Menü «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
 }
 
 /* ---------- Hintergrund-Worker ---------- */
@@ -2722,7 +2851,7 @@ function taken() { clearTimeout(saveT); saveT = 0; PR.off = true; if (live) stop
 const beg = id => new Promise(ok => { if (!bus) return ok(); const t = setTimeout(end, 700), on = e => { if (e.data && e.data.t === 'left' && e.data.id === id) end(); }; function end() { clearTimeout(t); bus.removeEventListener('message', on); ok(); } bus.addEventListener('message', on); bus.postMessage({ t: 'leave', id }); });
 
 /* ---------- Zeigen, wechseln, neu ---------- */
-const stopper = () => MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird noch erkannt. Warte, bis er fertig ist, oder brich die Erkennung ab.' : exporting || SV ? 'Einen Moment, es wird noch gerechnet.' : loadingN || keepPut.on ? 'Der Ton wird noch geladen. Gleich nochmals versuchen.' : '';
+const stopper = () => MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird noch erkannt. Warte, bis er fertig ist, oder brich die Erkennung ab.' : exporting || SV || ARC ? 'Einen Moment, es wird noch gerechnet.' : loadingN || keepPut.on ? 'Der Ton wird noch geladen. Gleich nochmals versuchen.' : '';
 const mute1 = () => new AudioBuffer({ length: 1, numberOfChannels: 1, sampleRate: SR });
 /* Platzhalter für einen Ton, der fehlt. m: was das Projekt über ihn weiss */
 function gone(id, m, p) { const dur = Math.max(m ? m.dur : 0, ...p.clips.filter(c => c.asset === id).map(c => q(c.in + c.dur))); return { name: 'Unbekannter Ton', nch: 1, ...m, id, off: true, dur, blob: null, buf: mute1(), data: null, peaks: noPeaks(dur, m ? m.nch : 1), ready: Promise.resolve() }; }
@@ -2834,10 +2963,7 @@ async function toFolder(d, name, side, tell = () => {}) {
   for (const f of side) { const have = await fileIn(d, f.as); if (have && have.size === f.blob.size && await printOf(have) === f.fp) { tell(f.blob.size); continue; } await writeTo(await d.getFileHandle(f.as, { create: true }), f.blob, tell); }
   await writeTo(await d.getFileHandle(name + '.tun', { create: true }), tunBlob(projText(recNow(), texts, PR.name || name, side)));
 }
-async function toZip(name, side, tell = () => {}) {
-  const parts = [], dir = [], at = new Date(); let off = 0; const add = async (n, blob, quiet) => { let c = 0; for (let o = 0; o < blob.size; o += 8 << 20) { if (SV && SV.off) throw new Error('STOP'); const u = new Uint8Array(await blob.slice(o, o + (8 << 20)).arrayBuffer()); c = crc32(u, c); if (!quiet) tell(u.length); } const z = zipHead({ name: `${name}/${n}`, size: blob.size, crc: c }, at); parts.push(z.local, blob); dir.push(z.entry(off)); off += z.local.length + blob.size; if (off > 0xfff00000) throw new Error('Das Projekt ist zu gross für eine ZIP-Datei (über 4 GB). Speichere es am Computer in einen Ordner, das geht in Chrome und Edge.'); };
-  await add(name + '.tun', tunBlob(projText(recNow(), texts, PR.name || name, side)), true); for (const f of side) await add(f.as, f.blob); return new Blob([...parts, ...dir, zipEnd(dir.length, dir.reduce((s, u) => s + u.length, 0), off)], { type: 'application/zip' });
-}
+const toZip = (name, side, tell) => zipPack([{ name: `${name}/${name}.tun`, blob: tunBlob(projText(recNow(), texts, PR.name || name, side)), quiet: true }, ...side.map(f => ({ name: `${name}/${f.as}`, blob: f.blob }))], { tell, off: () => !!SV && SV.off, big: 'Das Projekt ist zu gross für eine ZIP-Datei (über 4 GB). Speichere es am Computer in einen Ordner, das geht in Chrome und Edge.' });
 function savedAs(name, to) { PR.last = { name, at: Date.now() }; PR.to = to; PR.dirty = false; clearTimeout(saveT); saveT = 0; store(); projShow(); }
 
 /* Dialog «Projekt speichern» */
@@ -2927,14 +3053,15 @@ async function sweep(r) {
 
 /* Dateien, die jemand wählt oder hineinzieht, in einheitlicher Form: {name, size, get() → File} */
 const isTun = f => /\.tun$/i.test(f.name) && !/^\._/.test(f.name), isZip = f => /\.zip$/i.test(f.name), isSound = n => /\.(wav|wave|bwf|mp3|m4a|m4b|aac|ogg|oga|opus|flac|aiff?|aifc|wma|amr|caf|mp2|mxf|mov|mp4|m4v|mkv|webm|avi|mts|m2ts|wmv|3gp|dss|ds2)$/i.test(n), candidate = f => ({ name: f.name, size: f.size, f, get: async () => f });
-const zipped = x => { const n = x.name.split('/').pop(); return { name: n, size: x.size, get: async () => { const b = await x.open(); return new File([b], n, { type: b.type }); } }; };
+const zipped = x => { const n = x.name.split('/').pop(); return { name: n, size: x.size, get: async () => { const b = await x.open(), f = new File([b], n, { type: b.type }); PART.add(f); return f; } }; };
 /* Alles, was als Ton in Frage kommt, auch aus einem ZIP */
 const candidates = async files => (await Promise.all(files.map(async f => isZip(f) ? (await zipList(f).catch(() => [])).map(zipped) : [candidate(f)]))).flat();
 /* Projektdatei und Dateien daneben finden, auch in einem ZIP */
 async function findProject(files) {
   const f = files.find(isTun); if (f) return { text: await f.text(), name: f.name.replace(/\.tun$/i, ''), side: await candidates(files.filter(x => x !== f && !isTun(x))) };
   for (const z of files.filter(isZip)) {
-    const l = await zipList(z), depth = x => x.name.split('/').length, t = l.filter(x => /\.tun$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0]; if (t) return { text: await (await t.open()).text(), side: l.filter(x => x !== t).map(zipped) };
+    const l = await zipList(z), depth = x => x.name.split('/').length, t = l.filter(x => /\.tun$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0]; if (!t) continue;
+    const b = await t.open(); if (await crcOf(b) !== t.crc) throw new Error('Diese ZIP-Datei ist beschädigt oder unvollständig.'); return { text: await b.text(), side: l.filter(x => x !== t).map(zipped) };
   }
   return null;
 }
@@ -2952,17 +3079,18 @@ async function takeSound(s, { file, soft }, id) {
   let a; try { a = await readSound(file, s.name, id); } catch (e) { return null; }
   if (soft && s.dur && Math.abs(a.dur - s.dur) > 0.1 && !confirm(`«${file.name}» ist ${clock(a.dur, 1)} lang, im Projekt war «${s.file || s.name}» ${clock(s.dur, 1)} lang. Trotzdem verwenden? Schnitte können dann an der falschen Stelle liegen.`)) return null; return a;
 }
-/* Töne, die schon in diesem Browser liegen: Fingerabdruck → Nummern */
-async function known() { const m = new Map(); for (const r of await tx('assets', 'readonly', s => s.getAll())) { const fp = r.fp || await printOf(r.blob || new Blob([r.raw])).catch(() => ''); if (fp) m.set(fp, [...(m.get(fp) || []), r.id]); } return m; }
+/* Töne, die schon in diesem Browser liegen: Fingerabdruck → Nummern. Stimmt die Grösse nicht, hat Safari früher statt des Tons die ganze ZIP-Datei abgelegt (siehe PART): dann zählt er als fehlend und wird neu geholt */
+async function known() { const m = new Map(); for (const r of await tx('assets', 'readonly', s => s.getAll())) { if (r.blob && !r.slim && r.size && r.blob.size !== r.size) continue; const fp = r.fp || await printOf(r.blob || new Blob([r.raw])).catch(() => ''); if (fp) m.set(fp, [...(m.get(fp) || []), r.id]); } return m; }
 const sameWork = (a, b) => JSON.stringify([a.P, [...a.texts].sort((x, y) => x[0] < y[0] ? -1 : 1)]) === JSON.stringify([b.P, [...b.texts].sort((x, y) => x[0] < y[0] ? -1 : 1)]);
 /* beside: Die Töne liegen neben der Projektdatei, aber gewählt wurde nur diese. Mehr sieht der Browser nicht */
 const missing = (l, beside) => new Promise(ok => { oView('miss'); $('oMiss').textContent = beside ? `Zu diesem Projekt ${l.length === 1 ? 'gehört eine Audiodatei, die' : 'gehören Audiodateien, die'} neben der Projektdatei ${l.length === 1 ? 'liegt' : 'liegen'}. Der Browser sieht nur, was du ihm gibst:` : l.length === 1 ? 'Diesen Ton findet Tun hier nicht:' : `Diese ${l.length} Töne findet Tun hier nicht:`; $('oMissL').innerHTML = [...new Map(l.map(s => [(beside && s.as) || s.id, s])).values()].map(s => `<li><b>${esc((beside && s.as) || s.file || s.as || s.name)}</b> <span class="hint">${clock(s.dur, 0)}</span></li>`).join(''); missOk = f => { missOk = null; oView('work'); ok(f); }; });
-/* Öffnet das Projekt in diesen Dateien. to: Datei oder Ordner auf der Platte, in den Ctrl+S später zurückschreibt */
+const jsonOf = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+/* Öffnet das Projekt in diesen Dateien. Ist es ein Archiv der Clip-Ablage, übernimmt der Import. to: Datei oder Ordner auf der Platte, in den Ctrl+S später zurückschreibt */
 async function openFiles(files, to) {
-  const no = stopper(); if (no) return say(no); if (live) stop(); oFail(''); oView('work'); oWork('Projekt wird gelesen …', 0.02); if (!$('oDlg').open) $('oDlg').showModal(); const me = OP = { off: false, last: false, end: () => { if (!me.gone) { me.gone = true; awake(-1); loadingN--; } } }, halt = () => { if (me.off) throw new Error('STOP'); }; awake(1); loadingN++;
+  const no = stopper(); if (no) return say(no); if (live) stop(); oFail(''); oView('work'); oWork('Projekt wird gelesen …', 0.02); const show = () => { if (!$('oDlg').open) $('oDlg').showModal(); }, me = OP = { off: false, last: false, end: () => { if (!me.gone) { me.gone = true; awake(-1); loadingN--; } } }, halt = () => { if (me.off) throw new Error('STOP'); }; awake(1); loadingN++;
   try {
-    const f = await findProject(files); if (!f) throw new Error(files.some(isZip) ? 'In dieser ZIP-Datei ist kein Projekt von Tun.' : 'Hier ist kein Projekt von Tun dabei. Es hat die Endung .tun.');
-    let j; try { j = JSON.parse(f.text); } catch (e) { throw new Error('Diese Projektdatei ist beschädigt oder unvollständig.'); } const R = readProject(j), file = (f.name || '').replace(/ ?\(\d+\)$/, ''); let name = R.name; if (f.name && fileSafe(R.name) !== file && fileSafe(R.name) !== f.name) name = f.name;
+    const f = await findProject(files), j = f && jsonOf(f.text); halt(); if (j && j.format === 'tun-ablage') { me.end(); OP = null; $('oDlg').close(); return await arcRead(j, f.side, !!f.name); } show(); if (!f) throw new Error(files.some(isZip) ? 'In dieser ZIP-Datei ist kein Projekt von Tun.' : 'Hier ist kein Projekt von Tun dabei. Es hat die Endung .tun.');
+    if (!j) throw new Error('Diese Projektdatei ist beschädigt oder unvollständig.'); const R = readProject(j), file = (f.name || '').replace(/ ?\(\d+\)$/, ''); let name = R.name; if (f.name && fileSafe(R.name) !== file && fileSafe(R.name) !== f.name) name = f.name;
     halt(); const have = R.id && await tx('state', 'readonly', s => s.get(pkey(R.id)));
     if (have) {                                // Liegt genau dieser Stand schon hier, dann diesen öffnen
       const T = new Map(); for (const id of soundsIn(have.P)) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, R.id))); if (t) T.set(id, t); }
@@ -2983,7 +3111,7 @@ async function openFiles(files, to) {
     const rec = { v: 1, id, name: title, made: R.made || Date.now(), at: Date.now(), P: P1, out: R.out, io: R.io, set: R.set, src, ...(to && title === base ? { to, last: { name: to.h.name, at: R.saved || Date.now() } } : {}) };
     await tx(['state', 'texts'], 'readwrite', (s, t) => { for (const [a, x] of T) t.put(x, tkey(a, id)); return s.put(rec, pkey(id)); }).catch(warnSave); await claim(id); await showProject(rec, { A: gotA, T }); $('oDlg').close(); persistOnce();
     say(title === base ? `«${title}» ist offen.` : `Als «${title}» geöffnet: «${base}» gibt es in diesem Browser schon${have ? ' in einer anderen Fassung' : ''}.`, title === base ? {} : { stay: true });
-  } catch (e) { if (!me.off) { oView('list'); oFail(e.message || e.name); openList(); } }
+  } catch (e) { if (!me.off) { show(); oView('list'); oFail(e.message || e.name); openList(); } }
   finally { me.end(); if (OP === me) OP = missOk = null; }
 }
 /* Nachgereichte Dateien den fehlenden Tönen des offenen Projekts zuordnen. Gibt zurück, was nicht dazugehört */
@@ -3528,7 +3656,7 @@ function pickTagl() { if (!pick || pick.pause || !loaded() || exporting) return;
 /* Gespeicherte Ausschnitte (Keeper) für später und für andere Beiträge. Sie gehören zu keinem Projekt, «Neu» lässt sie stehen.
    clips: {id, v, at, name, dur, nch, size, I, tp, wave, marks, text?, from}, tones: der Ton dazu als WAV, 24 Bit, im Pegel des Projekts, mit 8 ms Blende an beiden Rändern.
    text wie bei spokenWords, Zeiten ab Beginn des Clips. from: Quelle und Stelle darin */
-let KEEP = [], ask = null, KP = null, fresh1 = '';
+let KEEP = [], ask = null, KP = null, newIds = new Set();
 const bus = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dbz-tun'), keepTell = () => { keepShow(); if (bus) bus.postMessage('clips'); }; if (bus) bus.onmessage = ({ data: m }) => { if (m === 'clips') keepLoad(); else if (m && m.id === PR.id && !PR.off) { if (m.t === 'leave') flush().then(() => bus.postMessage({ t: 'left', id: m.id })); else if (m.t === 'name') { PR.name = m.name; projShow(); } } };
 async function keepLoad(first) {
   try {
@@ -3536,8 +3664,8 @@ async function keepLoad(first) {
     const ids = new Set(KEEP.map(r => r.id)); for (const k of keys) if (!ids.has(k)) tx('tones', 'readwrite', s => s.delete(k)).catch(() => {});
   } catch (e) {} keepShow();
 }
-/* Angaben und Ton zusammen: alles oder nichts. Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
-const keepWrite = (rec, blob) => { const w = tone => tx(['clips', 'tones'], 'readwrite', (c, t) => { t.put(tone, rec.id); return c.put(rec); }); return w({ blob }).catch(async e => { if (e && e.name === 'QuotaExceededError') throw e; return w({ raw: await blob.arrayBuffer(), type: blob.type }); }); };
+/* Angaben und Ton zusammen: alles oder nichts. fresh: Die Nummer muss frei sein, sonst gilt nichts. drop: dieser Eintrag geht dafür im selben Zug weg. Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
+const keepWrite = (rec, blob, { fresh, drop } = {}) => { const w = tone => tx(['clips', 'tones'], 'readwrite', (c, t) => { if (drop) { c.delete(drop); t.delete(drop); } t.put(tone, rec.id); return fresh ? c.add(rec) : c.put(rec); }); return w({ blob }).catch(async e => { if (e && /Quota|Constraint/.test(e.name)) throw e; return w({ raw: await blob.arrayBuffer(), type: blob.type }); }); };
 async function toneOf(rec) { const r = await tx('tones', 'readonly', s => s.get(rec.id)); if (!r) throw new Error('Der Ton dieses Clips ist nicht mehr da.'); return r.blob || new Blob([r.raw], { type: r.type }); }
 
 /* Was wird gespeichert? Ein Auftrag: {a, b, only (nur diese Spur), bare (Clip mit Crossfade: nur er selbst, ohne den Nachbarn), label (Name der Region), name} */
@@ -3573,8 +3701,8 @@ $('kpForm').onsubmit = async e => {
   e.preventDefault(); if (exporting || !ask) return; const jobs = ask.map(chosen), bar = $('kpProg').querySelector('i'), got = []; if (jobs.length === 1) jobs[0].name = $('kpName').value.trim() || jobs[0].name;
   stop(); $('kpGo').disabled = true; $('kpErr').classList.add('hidden'); bar.style.width = '0'; $('kpProg').classList.remove('hidden');
   try { await busy(async () => { for (const [i, j] of jobs.entries()) got.push(await keepSave(j, f => { bar.style.width = ((i + f) / jobs.length * 100).toFixed(1) + '%'; })); }); }
-  catch (x) { if (x.message !== 'STOP') { $('kpErr').textContent = x.name === 'QuotaExceededError' ? 'Der Speicher des Browsers ist voll. Lösche Clips aus der Ablage oder lade sie herunter.' : 'Speichern fehlgeschlagen: ' + (x.message || x.name); $('kpErr').classList.remove('hidden'); } }
-  $('kpGo').disabled = false; $('kpProg').classList.add('hidden'); if (got.length) { fresh1 = got[got.length - 1].id; persistOnce(); keepTell(); } if (got.length < jobs.length) return;
+  catch (x) { if (x.message !== 'STOP') { $('kpErr').textContent = x.name === 'QuotaExceededError' ? 'Der Speicher des Browsers ist voll. Exportiere Clips, die du nicht mehr hier brauchst, und lösche sie dann.' : 'Speichern fehlgeschlagen: ' + (x.message || x.name); $('kpErr').classList.remove('hidden'); } }
+  $('kpGo').disabled = false; $('kpProg').classList.add('hidden'); if (got.length) { newIds = new Set(got.map(r => r.id)); persistOnce(); keepTell(); } if (got.length < jobs.length) return;
   $('kpDlg').close(); getSelection().removeAllRanges(); showPick(null); if (range) away = true; say(got.length === 1 ? `«${got[0].name}» liegt in der Ablage.` : `${got.length} Clips liegen in der Ablage.`, S.tab === 'keep' ? {} : { act: [['Zeigen', () => { tab('keep'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }]] }); tellApple();
 };
 const keepShut = () => { if (exporting) exporting.off = true; if (live && live.opt.back !== undefined) stop(live.opt.back); $('kpDlg').close(); }; $('kpClose').onclick = keepShut; $('kpDlg').addEventListener('cancel', e => { e.preventDefault(); keepShut(); }); $('kpDlg').onclick = e => { if (e.target === $('kpDlg')) keepShut(); };
@@ -3588,14 +3716,16 @@ async function keepSave(j, tell) {
 
 /* Liste */
 const when = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'heute ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric', ...(d.getFullYear() === n.getFullYear() ? {} : { year: 'numeric' }) }); }, wordsIn = r => r.text ? r.text.words.map(w => w.t).join(' ') : '';
+/* Clips, die zur Suche passen */
+const keepHits = () => { const s = $('kpFind').value.trim().toLowerCase(); return s ? KEEP.filter(r => [r.name, r.from.name, ...((r.text && r.text.who) || []), wordsIn(r)].join(' ').toLowerCase().includes(s)) : KEEP; }, lenOf = r => r.dur < 60 ? num(r.dur, 1) + ' s' : clock(r.dur, 0);
 function keepShow() {
-  const l = $('kpList'), f = $('kpFind'); $('kpN').textContent = KEEP.length || ''; $('emKeep').classList.toggle('hidden', !KEEP.length); $('kpSum').textContent = KEEP.length ? `${some(KEEP.length, 'Clip', 'Clips')} · ${(x => x < 10 ? num(x, 1) : Math.round(x))(KEEP.reduce((s, r) => s + r.size, 0) / 1e6)} MB` : '';
+  const l = $('kpList'), f = $('kpFind'); $('kpOut').disabled = !KEEP.length; $('kpN').textContent = KEEP.length || ''; $('emKeep').classList.toggle('hidden', !KEEP.length); $('kpSum').textContent = KEEP.length ? `${some(KEEP.length, 'Clip', 'Clips')} · ${(x => x < 10 ? num(x, 1) : Math.round(x))(KEEP.reduce((s, r) => s + r.size, 0) / 1e6)} MB` : '';
   f.classList.toggle('hidden', KEEP.length < 6 && !f.value); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; l.textContent = '';
-  if (!KEEP.length) { l.innerHTML = '<p class="hint" style="margin:0">Hier sammelst du gute Stellen für später (Keeper). Markiere Wörter im Text oder mit In und Out einen Bereich und wähle «Als Clip speichern». Bei Regionen und Markern geht es im Reiter «Marker».</p><p class="hint">Gespeicherte Clips bleiben in diesem Browser, auch wenn du ein neues Projekt beginnst. Text, Personen und Marker kommen beim Einfügen mit.</p>'; return; }
-  const s = f.value.trim().toLowerCase(), hits = KEEP.filter(r => !s || [r.name, r.from.name, ...((r.text && r.text.who) || []), wordsIn(r)].join(' ').toLowerCase().includes(s)); if (!hits.length) l.innerHTML = '<p class="hint" style="margin:0">Kein Clip passt zu dieser Suche.</p>';
+  if (!KEEP.length) { l.innerHTML = '<p class="hint" style="margin:0">Hier sammelst du gute Stellen für später (Keeper). Markiere Wörter im Text oder mit In und Out einen Bereich und wähle «Als Clip speichern». Bei Regionen und Markern geht es im Reiter «Marker».</p><p class="hint">Gespeicherte Clips bleiben in diesem Browser, auch wenn du ein neues Projekt beginnst. Text, Personen und Marker kommen beim Einfügen mit. Clips von einem anderen Gerät holst du mit «Importieren».</p>'; return; }
+  const hits = keepHits(); if (!hits.length) l.innerHTML = '<p class="hint" style="margin:0">Kein Clip passt zu dieser Suche.</p>';
   for (const r of hits) {
-    const el = document.createElement('div'), tx1 = wordsIn(r); el.className = 'kp' + (r.id === fresh1 ? ' new' : ''); el.dataset.id = r.id;
-    el.innerHTML = `<button class="ear" title="Anhören" aria-label="Anhören">${icon('play', 0)}</button><div style="min-width:0"><input type="text" class="nm" aria-label="Name" maxlength="120" title="Antippen zum Umbenennen"><canvas${coarse.matches ? '' : ' draggable="true" title="Klick spielt ab hier. Ziehen legt den Clip auf die Zeitleiste."'}></canvas><p class="hint">${[r.dur < 60 ? num(r.dur, 1) + ' s' : clock(r.dur, 0), ...((r.text && r.text.who) || []).map(esc), ...(r.marks.length ? [some(r.marks.length, 'Marker', 'Marker')] : []), when(r.at), ...(r.name.startsWith(r.from.name) ? [] : [`aus «${esc(r.from.name)}»`])].join(' · ')}</p>${tx1 ? `<p class="tx" title="Antippen zeigt den ganzen Text">${esc(tx1.slice(0, 4000))}</p>` : ''}</div>
+    const el = document.createElement('div'), tx1 = wordsIn(r); el.className = 'kp' + (newIds.has(r.id) ? ' new' : ''); el.dataset.id = r.id;
+    el.innerHTML = `<button class="ear" title="Anhören" aria-label="Anhören">${icon('play', 0)}</button><div style="min-width:0"><input type="text" class="nm" aria-label="Name" maxlength="120" title="Antippen zum Umbenennen"><canvas${coarse.matches ? '' : ' draggable="true" title="Klick spielt ab hier. Ziehen legt den Clip auf die Zeitleiste."'}></canvas><p class="hint">${[lenOf(r), ...((r.text && r.text.who) || []).map(esc), ...(r.marks.length ? [some(r.marks.length, 'Marker', 'Marker')] : []), when(r.at), ...(r.name.startsWith(r.from.name) ? [] : [`aus «${esc(r.from.name)}»`])].join(' · ')}</p>${tx1 ? `<p class="tx" title="Antippen zeigt den ganzen Text">${esc(tx1.slice(0, 4000))}</p>` : ''}</div>
       <div class="bar"><button class="pri sm" data-a="put" title="Am Abspielkopf auf der gewählten Spur einfügen">Einfügen</button><button class="sm" data-a="wav" title="Als WAV laden, Lautheit wie im Export-Dialog">WAV</button><button class="sm" data-a="mp3" title="Als MP3 laden, Lautheit und Bitrate wie im Export-Dialog">MP3</button><button class="sm" data-a="tagl" title="Ton, Text und Marker direkt im Videoschnitt einsetzen">An Tagl</button><span class="grow"></span><button class="sm" data-a="del" title="Aus der Ablage löschen" aria-label="Clip löschen">×</button></div>`;
     const n = el.querySelector('.nm'); n.value = r.name; n.onkeydown = e => { if (e.key === 'Enter') n.blur(); }; n.onchange = () => { const v = n.value.trim(); if (!v || v === r.name) { n.value = r.name; return; } r.name = v; put('clips', r).then(keepTell); }; l.append(el); keepWave(r);
   }
@@ -3645,9 +3775,93 @@ async function keepPut(r, at, track) {
 }
 /* Löschen: Der Ton geht erst weg, wenn «Rückgängig» nicht mehr da steht */
 async function keepDrop(r) {
-  if (KP && KP.id === r.id) clipHush(); KEEP = KEEP.filter(x => x.id !== r.id); await tx('clips', 'readwrite', s => s.delete(r.id)).catch(() => {}); keepTell(); const t = setTimeout(() => tx('tones', 'readwrite', s => s.delete(r.id)).catch(() => {}), 9000);
-  say(`«${r.name}» gelöscht`, { act: [['Rückgängig', () => { clearTimeout(t); put('clips', r).then(() => { KEEP.push(r); KEEP.sort((a, b) => b.at - a.at); keepTell(); }); }]] });
+  if (KP && KP.id === r.id) clipHush(); KEEP = KEEP.filter(x => x.id !== r.id); await tx('clips', 'readwrite', s => s.delete(r.id)).catch(() => {}); keepTell(); const t = setTimeout(() => tx(['clips', 'tones'], 'readwrite', (c, t) => { const q = c.getKey(r.id); q.onsuccess = () => { if (q.result === undefined) t.delete(r.id); }; return q; }).catch(() => {}), 9000);      // nur, wenn der Clip nicht inzwischen aus einem Archiv zurück ist
+  say(`«${r.name}» gelöscht`, { act: [['Rückgängig', () => { clearTimeout(t); if (KEEP.some(x => x.id === r.id)) return; put('clips', r).then(() => { KEEP.push(r); KEEP.sort((a, b) => b.at - a.at); keepTell(); }); }]] });
 }
+/* ---------- Ablage exportieren und importieren ---------- */
+/* Als ZIP-Datei auf ein anderes Gerät. Aufbau, Prüfung und Kollisionen: siehe «Clip-Ablage als Archiv» im Kern */
+let ARC = null, IMP = null;                   // ARC: läuft gerade {off: abgebrochen}. IMP: geprüftes Archiv {items, bad, pick: Nummer → Wahl bei einer Kollision}
+const arcBar = (id, n, sum, t) => { const f = sum ? n / sum : 0; $(id).querySelector('i').style.width = (f * 100).toFixed(1) + '%'; $(id).querySelector('.hint').textContent = n ? `${t} · ${Math.floor(f * 100)} %, ${size1(n)} von ${size1(sum)}` : t + ' …'; };
+
+/* Exportieren: Vorgeschlagen sind alle Clips. Ist im Reiter gerade gesucht worden, nur die Treffer */
+function arcAsk() {
+  const no = stopper(); if (no) return say(no); if (!KEEP.length) return; clipHush(); if (live) stop(); const on = new Set(keepHits().map(r => r.id)), all = !on.size;
+  $('aList').innerHTML = KEEP.map(r => `<label class="ck"><input type="checkbox" value="${r.id}"${all || on.has(r.id) ? ' checked' : ''}><span>${esc(r.name)}</span><span class="hint">${lenOf(r)} · ${size1(r.size)}</span></label>`).join('');
+  $('aErr').classList.add('hidden'); $('aProg').classList.add('hidden'); arcSum(); $('aDlg').showModal(); $('aGo').focus(); const x = $('aList').querySelector(':checked'); if (x && !all) x.scrollIntoView({ block: 'nearest' });
+}
+const arcPick = () => { const on = new Set([...$('aList').querySelectorAll(':checked')].map(i => i.value)); return KEEP.filter(r => on.has(r.id)); }, arcErr = t => { $('aErr').textContent = t; $('aErr').classList.toggle('hidden', !t); };
+function arcSum() {
+  const l = arcPick(), n = l.reduce((s, r) => s + r.size, 0), big = n > 0xffe00000, a = $('aAll'); a.checked = l.length === KEEP.length; a.indeterminate = l.length > 0 && !a.checked; $('aGo').disabled = !l.length || big;
+  $('aSum').textContent = l.length ? `${a.checked ? some(l.length, 'Clip', 'Clips') : `${l.length} von ${KEEP.length}`} · ${size1(n)}` : 'nichts gewählt'; arcErr(big ? 'Das ist zu gross für eine einzige ZIP-Datei (über 4 GB). Exportiere die Clips in mehreren Teilen.' : '');
+}
+async function arcSave() {
+  const l = arcPick(); if (ARC || !l.length) return; const me = ARC = { off: false }, sum = l.reduce((s, r) => s + r.size, 0), gone = []; let n = 0;
+  const lock = on => { $('aForm').querySelectorAll('input,#aGo').forEach(x => { x.disabled = on; }); $('aStop').classList.toggle('hidden', !on); $('aProg').classList.toggle('hidden', !on); }; arcErr(''); arcBar('aProg', 0, sum, 'Archiv wird geschrieben'); lock(true); awake(1);
+  try {
+    const out = []; for (const rec of l) { const blob = await toneOf(rec).catch(() => null); if (blob) out.push({ rec, blob }); else gone.push(rec.name); } if (!out.length) throw new Error('Der Ton dieser Clips ist nicht mehr da.');
+    const d = new Date(), p = x => String(x).padStart(2, '0'), name = l.length === 1 ? fileSafe(l[0].name, 'Clip') : `Tun-Ablage ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; distinct(out.map(x => fileSafe(x.rec.name, 'Clip') + '.wav')).forEach((f, i) => { out[i].file = f; });
+    const z = await zipPack([...out.map(x => ({ name: `${name}/${x.file}`, blob: x.blob })), sums => ({ name: `${name}/${name}.tun`, quiet: true, blob: tunBlob(clipsFile(out.map(x => ({ rec: x.rec, file: x.file, size: x.blob.size, crc: sums.get(`${name}/${x.file}`) })))) })],
+      { tell: k => arcBar('aProg', n += k, sum, 'Archiv wird geschrieben'), off: () => me.off, big: 'Das ist zu gross für eine einzige ZIP-Datei (über 4 GB). Exportiere die Clips in mehreren Teilen.' });
+    if (me.off) return; download(z, name + '.zip'); $('aDlg').close(); dispatchEvent(new Event('dbz-success')); const f = coarse.matches ? new File([z], name + '.zip', { type: 'application/zip' }) : null;
+    say(`«${name}.zip» gespeichert, ${size1(z.size)} mit ${some(out.length, 'Clip', 'Clips')}.${gone.length ? ` Ohne ${gone.map(x => `«${x}»`).join(', ')}: Der Ton ist nicht mehr da.` : ''}`, { stay: gone.length > 0, ...(f && navigator.canShare && navigator.canShare({ files: [f] }) ? { act: [['Teilen', () => navigator.share({ files: [f] }).catch(() => {})]] } : {}) });
+  } catch (e) { if (!me.off) arcErr('Exportieren fehlgeschlagen: ' + (e.message || e.name)); }
+  finally { ARC = null; awake(-1); lock(false); if (me.off) $('aDlg').close(); }
+}
+$('kpOut').onclick = arcAsk; $('aAll').onchange = () => { $('aList').querySelectorAll('input').forEach(i => { i.checked = $('aAll').checked; }); arcSum(); }; $('aList').onchange = arcSum; $('aForm').onsubmit = e => { e.preventDefault(); arcSave(); };
+const aShut = () => { if (ARC) ARC.off = true; else $('aDlg').close(); }; $('aClose').onclick = $('aStop').onclick = aShut; $('aDlg').addEventListener('cancel', e => { e.preventDefault(); aShut(); }); $('aDlg').onclick = e => { if (e.target === $('aDlg') && !ARC) aShut(); };
+
+/* Importieren. Ein Archiv, das jemand auf die Seite zieht oder über «Projekt», «Öffnen» wählt, kommt aus openFiles direkt zu arcRead */
+async function arcFiles(files) {
+  const no = stopper(); if (no) return say(no);
+  try {
+    if (files.filter(f => isZip(f) || isTun(f)).length > 1) throw new Error('Das sind mehrere Archive. Lade eines nach dem anderen.');
+    const f = await findProject(files); if (!f) throw new Error(files.some(isZip) ? 'In dieser ZIP-Datei ist keine Clip-Ablage von Tun.' : 'Das ist kein Archiv der Clip-Ablage. Wähle die ZIP-Datei, die du mit «Exportieren» gespeichert hast.');
+    const j = jsonOf(f.text); if (!j) throw new Error('Die Angaben in diesem Archiv sind beschädigt.'); if (j.format === 'tun-projekt') throw new Error('Das ist ein Projekt, keine Clip-Ablage. Öffne es oben links unter «Projekt», «Öffnen …».'); await arcRead(j, f.side, !!f.name);
+  } catch (e) { say(e.message || e.name, { err: true }); }
+}
+const arcView = ask => { $('iProg').classList.toggle('hidden', ask); $('iAsk').classList.toggle('hidden', !ask); if (!ask) $('iGo').classList.add('hidden'); $('iNo').textContent = 'Abbrechen'; if (!$('iDlg').open) $('iDlg').showModal(); };
+/* Prüfen. Ist alles in Ordnung und nichts davon schon hier, geht es ohne Rückfrage weiter. loose: nicht aus einem ZIP, sondern die entpackte .tun-Datei */
+async function arcRead(j, side, loose) {
+  let me; try {
+    const list = readClips(j), sum = list.reduce((s, c) => s + (c.rec ? c.rec.size : 0), 0); let n = 0; if (!list.length) throw new Error('Dieses Archiv ist leer.'); if (loose && !side.length) throw new Error(`Die Töne fehlen: Neben dieser Datei ${list.length === 1 ? 'liegt eine WAV-Datei' : `liegen ${list.length} WAV-Dateien`}. Wähle alles zusammen aus${coarse.matches ? '' : ' oder zieh den ganzen Ordner auf die Seite'}.`);
+    me = ARC = { off: false }; IMP = null; clipHush(); if (live) stop(); awake(1); arcBar('iProg', 0, sum, 'Archiv wird geprüft'); arcView(false);
+    const r = await checkClips(list, side, { tell: (k, i) => arcBar('iProg', n += k, sum, `Clip ${i + 1} von ${list.length} wird geprüft`), off: () => me.off }); if (me.off) return; await keepLoad(); IMP = { ...r, pick: new Map() };
+  } catch (e) { if (!me || !me.off) { $('iDlg').close(); say(e.message || e.name, { err: true }); } return; }
+  finally { if (me) { awake(-1); if (ARC === me) ARC = null; } }
+  if (IMP.bad.length || IMP.items.some(x => clipHit(x.rec, KEEP))) arcShow(); else await arcStore();
+}
+/* Vorgabe bei einer Kollision, bis jemand anders wählt: nichts überschreiben und nichts verlieren. Derselbe Clip bleibt weg, ein anderer mit gleichem Namen bekommt eine Nummer */
+const arcPlan = () => planClips(IMP.items, KEEP, (rec, hit) => IMP.pick.get(rec.id) || (hit.kind === 'id' ? 'skip' : 'rename')), arcHits = () => IMP.items.map((x, i) => ({ rec: x.rec, i, hit: clipHit(x.rec, KEEP) })).filter(x => x.hit);
+const arcBad = (t, l) => { $('iBad').classList.toggle('hidden', !l.length); $('iBad').firstElementChild.textContent = t; $('iBad').lastElementChild.innerHTML = l.map(x => `<li>«${esc(x.name)}»${x.why ? ': ' + esc(x.why) : ''}</li>`).join(''); };
+function arcShow() {
+  const { bad, items } = IMP, hits = arcHits(); arcBad(bad.length === 1 ? 'Ein Clip lässt sich nicht laden' : `${bad.length} Clips lassen sich nicht laden`, bad); $('iHits').classList.toggle('hidden', !hits.length); $('iHits').querySelector('h3').textContent = `Schon da: ${hits.length}`; $('iAll').classList.toggle('hidden', hits.length < 2);
+  $('iList').innerHTML = hits.map(({ rec }) => `<div class="hit" data-id="${rec.id}"><b>${esc(rec.name)}</b><select aria-label="${esc(rec.name)}: Was tun?"><option value="skip">Überspringen</option><option value="rename">Umbenennen</option><option value="replace">Ersetzen</option></select><p class="hint"></p></div>`).join('');
+  arcFresh(); arcView(true); if (!items.length) $('iNo').textContent = 'Schliessen'; ($('iGo').disabled ? $('iNo') : $('iGo')).focus();
+}
+/* Folgen der Wahl zeigen */
+function arcFresh() {
+  const plan = arcPlan(), hits = arcHits(), n = k => plan.filter(x => x.how === k).length, load = plan.length - n('skip'), ways = new Set(hits.map(x => plan[x.i].how));
+  hits.forEach(({ rec, i, hit: { kind, old } }, k) => {
+    const el = $('iList').children[k], { how, rec: r } = plan[i], same = kind === 'id' && old.name === rec.name; el.querySelector('select').value = how;
+    el.querySelector('p').textContent = (kind === 'id' ? same ? 'Derselbe Clip liegt schon hier.' : `Derselbe Clip liegt schon hier und heisst «${old.name}».` : `Hier heisst ein anderer Clip auch so (${lenOf(old)}, ${when(old.at)}), dieser ist ${lenOf(rec)} lang.`) + (how === 'rename' ? ` Kommt als «${r.name}» dazu.` : how === 'replace' ? kind === 'id' ? ' Wird überschrieben.' : ' Der Clip hier wird gelöscht.' : '');
+  });
+  $('iAll').value = ways.size === 1 ? [...ways][0] : ''; $('iSum').textContent = plan.length ? [[n('add'), 'neu'], [n('rename'), 'mit neuem Namen'], [n('replace'), 'ersetzt'], [n('skip'), 'übersprungen']].filter(x => x[0]).map(x => x.join(' ')).join(', ') + '.' : 'Von diesem Archiv lässt sich nichts laden.';
+  $('iGo').disabled = !load; $('iGo').classList.toggle('hidden', !plan.length); $('iGo').textContent = load ? some(load, 'Clip', 'Clips') + ' laden' : 'Nichts zu laden';
+}
+/* Ablegen, jeder Clip für sich ganz oder gar nicht */
+async function arcStore() {
+  if (ARC || !IMP) return; const plan = arcPlan(), bad = IMP.bad.length, go = plan.filter(x => x.how !== 'skip'), sum = go.reduce((s, x) => s + x.rec.size, 0), me = ARC = { off: false }; let n = 0, k = 0;
+  clipHush(); awake(1); arcBar('iProg', 0, sum, 'Clips werden abgelegt'); arcView(false); const r = await storeClips(plan, async (rec, b, o) => keepWrite(rec, await solid(b), o), { tell: b => arcBar('iProg', n += b, sum, `Clip ${++k} von ${go.length} abgelegt`), off: () => me.off }), done = r.done.map(x => x.rec); awake(-1); ARC = IMP = null;
+  if (done.length) { newIds = new Set(done.map(x => x.id)); $('kpFind').value = ''; await keepLoad(); if (bus) bus.postMessage('clips'); persistOnce(); tab('keep'); }
+  const got = !done.length ? 'Kein Clip geladen.' : done.length === go.length ? `${some(done.length, 'Clip liegt', 'Clips liegen')} jetzt in der Ablage.` : `${done.length} von ${go.length} Clips ${done.length === 1 ? 'liegt' : 'liegen'} jetzt in der Ablage.`, back = done.length && !r.done.some(x => x.how === 'replace') ? { act: [['Rückgängig', () => arcUndo(done)]] } : {};
+  if (r.failed.length && !r.off) { arcBad(r.full ? 'Der Speicher des Browsers ist voll. Nicht geladen:' : 'Nicht geladen:', r.failed); $('iHits').classList.add('hidden'); $('iSum').textContent = got; $('iGo').classList.add('hidden'); arcView(true); $('iNo').textContent = 'Schliessen'; $('iNo').focus(); return; }
+  $('iDlg').close(); say(`${r.off ? 'Abgebrochen. ' : ''}${got}${bad ? ` ${some(bad, 'Clip liess', 'Clips liessen')} sich nicht laden.` : ''}`, back); if (!r.off) { $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); setTimeout(tellApple, 8000); }      // der Hinweis für Safari erst, wenn «Rückgängig» weg ist
+}
+async function arcUndo(l) { clipHush(); await tx(['clips', 'tones'], 'readwrite', (c, t) => { for (const r of l) { c.delete(r.id); t.delete(r.id); } return c.count(); }).catch(() => {}); await keepLoad(); if (bus) bus.postMessage('clips'); say(`${some(l.length, 'Clip', 'Clips')} wieder entfernt.`); }
+$('kpIn').onclick = () => { const no = stopper(); if (no) return say(no); pickFiles('kfile', arcFiles); }; if (coarse.matches) $('kfile').removeAttribute('accept'); $('iGo').onclick = arcStore; $('iAll').onchange = () => { for (const { rec } of arcHits()) IMP.pick.set(rec.id, $('iAll').value); arcFresh(); }; $('iList').onchange = e => { IMP.pick.set(e.target.closest('.hit').dataset.id, e.target.value); arcFresh(); };
+/* Schliessen heisst abbrechen. Was beim Ablegen schon fertig ist, bleibt */
+const iShut = () => { if (ARC) ARC.off = true; IMP = null; $('iDlg').close(); }; $('iClose').onclick = $('iNo').onclick = iShut; $('iDlg').addEventListener('cancel', e => { e.preventDefault(); iShut(); }); $('iDlg').onclick = e => { if (e.target === $('iDlg') && !ARC) iShut(); };
+
 for (const id of ['rBar', 'kpAdd', 'segIO']) $(id).addEventListener('pointerdown', e => { barAt = performance.now(); e.preventDefault(); }); $('kpAdd').onclick = keepNow; $('rKeep').onclick = () => { if (range && loaded()) keepAsk([rangeJob()]); }; $('rCrop').onclick = doCrop; $('rReg').onclick = addRegion; $('ioIn').onclick = () => setIO(0); $('ioOut').onclick = () => setIO(1); $('ioX').onclick = clearIO; $('ioClip').onclick = $('cIO').onclick = clipIO; $('cKeep').onclick = () => { if (clip() && loaded()) keepAsk([clipJob(clip())]); };
 
 /* ---------- Bedienung ---------- */
@@ -3664,7 +3878,7 @@ $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute(
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
-const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage. Als Datei gespeicherte Projekte bleiben immer.'; $('hDlg').showModal(); };
+const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage. Als Datei gespeicherte Projekte und exportierte Clips bleiben immer.'; $('hDlg').showModal(); };
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
@@ -3690,7 +3904,7 @@ const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp')); $(
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
 const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
 addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
-addEventListener('beforeunload', e => { if (MIC.on || ASR || SV) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (MIC.on || ASR || SV || ARC) { e.preventDefault(); e.returnValue = ''; } });
 $('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true;
 relayout(); playIcon(); fit(); refresh(); meters(); keepLoad(true);
 /* Mehrere Rechenkerne (schnellere Texterkennung) gibt es nur mit Kopfzeilen, die sw.js setzt. Beim allerersten Besuch ist der
