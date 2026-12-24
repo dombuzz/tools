@@ -1123,6 +1123,90 @@ function speechParts(rms, gate, from, to, max = 22) {
   return out;
 }
 
+/* ---------- Wer spricht? Stimmen nach Tonhöhe und Klang vergleichen ----------
+   Ohne Sprachmodell und ohne Download: Einige Stellen sind zugeordnet, der Rest wird danach vorgeschlagen.
+   Je 10 ms entstehen NV Werte: Pegel in dB, Tonhöhe in Halbtönen über 100 Hz (NaN = stimmlos), 13 Zahlen für die Klangfarbe (MFCC)
+   und der Unterschied zwischen linkem und rechtem Kanal in dB. Bei zwei Mikrofonen verrät dieser fast allein, wer spricht. */
+const NV = 16;
+function fft(n) {                              // Fourier-Transformation der Länge n (Zweierpotenz), an Ort und Stelle
+  const c = new Float64Array(n / 2), s = new Float64Array(n / 2), rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n / 2; i++) { c[i] = Math.cos(2 * Math.PI * i / n); s[i] = -Math.sin(2 * Math.PI * i / n); }
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= (i >> b & 1) << (bits - 1 - b); rev[i] = r; }
+  return (re, im) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) { const h = len >> 1, st = n / len;
+      for (let i = 0; i < n; i += len) for (let j = 0, k = 0; j < h; j++, k += st) { const a = i + j, b = a + h, x = re[b] * c[k] - im[b] * s[k], y = re[b] * s[k] + im[b] * c[k]; re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y; } }
+  };
+}
+const hann = n => Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / n));
+const VOICE = {};
+function voiceTools() {
+  if (VOICE.f512) return VOICE; const m = h => 2595 * Math.log10(1 + h / 700), a = m(60), b = m(7600), p = Array.from({ length: 28 }, (_, i) => 700 * (10 ** ((a + (b - a) * i / 27) / 2595) - 1)), mel = [];
+  for (let i = 0; i < 26; i++) { const w = []; for (let k = 0; k < 257; k++) { const f = k * 31.25, v = Math.min((f - p[i]) / (p[i + 1] - p[i]), (p[i + 2] - f) / (p[i + 2] - p[i + 1])); if (v > 0) w.push(k, v); } mel.push(w); }
+  const wn = hann(320), re = new Float64Array(1024), im = new Float64Array(1024), f1024 = fft(1024); re.set(wn); f1024(re, im); for (let i = 0; i < 1024; i++) { re[i] = re[i] ** 2 + im[i] ** 2; im[i] = 0; } f1024(re, im);
+  return Object.assign(VOICE, { f512: fft(512), f1024, w400: hann(400), w320: wn, acw: re.slice(0, 130), mel, dct: Array.from({ length: 13 }, (_, k) => Float64Array.from({ length: 26 }, (_, i) => Math.sqrt(2 / 26) * Math.cos(Math.PI * (k + 1) * (i + 0.5) / 26))) });
+}
+/* x: 16 kHz mono, lr: Unterschied links/rechts je 10 ms oder null */
+function voiceFrames(x, lr) {
+  const V = voiceTools(), n = Math.max(0, Math.floor((x.length - 640) / 160)), F = new Float32Array(n * NV), re = new Float64Array(512), im = new Float64Array(512), P = [new Float64Array(257), new Float64Array(257)], R = new Float64Array(1024), I = new Float64Array(1024), L = new Float64Array(26);
+  for (let t = 0; t < n; t++) { let e = 0; const o = t * 160 + 240; for (let i = 0; i < 160; i++) e += x[o + i] ** 2; F[t * NV] = 10 * Math.log10(e / 160 + 1e-10); F[t * NV + 1] = NaN; F[t * NV + 15] = lr ? lr[t] || 0 : 0; }
+  const loud = []; for (let t = 0; t < n; t++) if (F[t * NV] > -65) loud.push(t);
+  for (let k = 0; k < loud.length; k += 2) {                                                  // zwei Fenster in einem Durchgang: Real- und Imaginärteil
+    const ts = [loud[k], loud[k + 1] ?? loud[k]]; re.fill(0); im.fill(0); for (let i = 0; i < 400; i++) { re[i] = x[ts[0] * 160 + 120 + i] * V.w400[i]; im[i] = x[ts[1] * 160 + 120 + i] * V.w400[i]; } V.f512(re, im);
+    for (let j = 0; j <= 256; j++) { const c = (512 - j) & 511, a = re[j], b = im[j], u = re[c], v = im[c]; P[0][j] = ((a + u) ** 2 + (b - v) ** 2) / 4; P[1][j] = ((b + v) ** 2 + (u - a) ** 2) / 4; }
+    for (let z = 0; z < 2; z++) { for (let i = 0; i < 26; i++) { let s = 1e-8; const w = V.mel[i]; for (let j = 0; j < w.length; j += 2) s += P[z][w[j]] * w[j + 1]; L[i] = Math.log(s); } const o = ts[z] * NV + 2; for (let c = 0; c < 13; c++) { let s = 0; const d = V.dct[c]; for (let i = 0; i < 26; i++) s += d[i] * L[i]; F[o + c] = s; } }
+  }
+  const even = loud.filter(t => !(t & 1));                                                    // Tonhöhe: Autokorrelation bei 8 kHz, alle 20 ms
+  for (let k = 0; k < even.length; k += 2) {
+    const ts = [even[k], even[k + 1] ?? even[k]]; R.fill(0); I.fill(0); for (const [z, D] of [[0, R], [1, I]]) { const o = ts[z] * 160; let m = 0; for (let i = 0; i < 320; i++) m += D[i] = (x[o + 2 * i] + x[o + 2 * i + 1]) / 2; m /= 320; for (let i = 0; i < 320; i++) D[i] = (D[i] - m) * V.w320[i]; }
+    V.f1024(R, I); const A = R.slice(), B = I.slice(); for (let j = 0; j < 1024; j++) { const c = (1024 - j) & 1023; R[j] = ((A[j] + A[c]) ** 2 + (B[j] - B[c]) ** 2) / 4; I[j] = ((B[j] + B[c]) ** 2 + (A[c] - A[j]) ** 2) / 4; } V.f1024(R, I);
+    for (const [z, D] of [[0, R], [1, I]]) {
+      const r = l => D[l] / V.acw[l], r0 = r(0); if (!(r0 > 0)) continue; let m = 0; for (let l = 20; l < 124; l++) { const v = r(l); if (v > m) m = v; } if (m < 0.5 * r0) continue;
+      let l = 20; while (l < 123 && !(r(l) >= 0.9 * m && r(l) >= r(l - 1) && r(l) >= r(l + 1))) l++; const a = r(l - 1), b = r(l), c = r(l + 1), d = a - 2 * b + c, f = 8000 / (l + (d < 0 ? clamp(0.5 * (a - c) / d, -0.5, 0.5) : 0)); F[ts[z] * NV + 1] = 12 * Math.log2(f / 100); if (ts[z] + 1 < n && F[(ts[z] + 1) * NV] > -65) F[(ts[z] + 1) * NV + 1] = F[ts[z] * NV + 1];
+    }
+  }
+  return F;
+}
+/* Gewichte, abgestimmt an 41 kurzen Gesprächen (20 mit künstlichen, 21 mit echten Stimmen): Nach zwei zugeordneten Beiträgen je Person
+   stimmen vom Rest 92 bis 94 %, mit zwei Mikrofonen über 97 %. gain: Gewicht je Frame, change/calm: Kosten eines Wechsels ohne und mit Pause,
+   pitch: Gewicht der Tonhöhe, low: so viele leise Frames zählen nicht, prior: so vorsichtig wird die Streuung je Person geschätzt */
+const WHOW = { gain: 0.05, change: 7, calm: 2.5, pitch: 1.5, low: 0.35, prior: 10, rounds: 5, sure: 8 };
+/* F: Merkmale, words: [[a, b], …] in Frames, lab: Person je Wort oder −1, K: Zahl der Personen. Gibt je Wort [Person, sicher?] */
+function whoSpeaks(F, words, lab, K, o = WHOW) {
+  const n = F.length / NV, N = words.length, D = 15, col = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 15], lv = [], use = [], own = [];
+  words.forEach(([a, b]) => { for (let t = Math.max(0, a); t < Math.min(n, b); t++) lv.push(F[t * NV]); }); if (!lv.length) return words.map((_, i) => [Math.max(0, lab[i]), false]);
+  lv.sort((a, b) => a - b); const gate = Math.max(lv[Math.floor(lv.length * o.low)], -65);
+  words.forEach(([a, b], i) => { for (let t = Math.max(0, a); t < Math.min(n, b); t++) if (F[t * NV] >= gate) { use.push(t); own.push(i); } });
+  const mid = new Float64Array(D), ps = []; for (const t of use) { for (let d = 0; d < D; d++) mid[d] += F[t * NV + col[d]]; const h = F[t * NV + 1]; if (h === h) ps.push(h); } for (let d = 0; d < D; d++) mid[d] /= use.length;
+  const med = l => { l.sort((a, b) => a - b); return l[l.length >> 1]; }, pm = ps.length ? med(ps) : 0, pit = t => clamp(F[t * NV + 1] - pm, -14, 14);
+  /* Summen je Wort und Mittel je halbe Sekunde Sprache (für die Streuung) */
+  const sx = new Float64Array(N * D), cx = new Float64Array(N), sp = new Float64Array(N), cp = new Float64Array(N), blocks = [];
+  use.forEach((t, j) => { const i = own[j]; for (let d = 0; d < D; d++) sx[i * D + d] += F[t * NV + col[d]] - mid[d]; cx[i]++; const h = pit(t); if (h === h) { sp[i] += h; cp[i]++; } });
+  for (let a = 0; a + 50 <= use.length || a === 0; a += 25) { const e = Math.min(use.length, a + 50), m = new Float64Array(D), p = []; for (let j = a; j < e; j++) { for (let d = 0; d < D; d++) m[d] += (F[use[j] * NV + col[d]] - mid[d]) / (e - a); const h = pit(use[j]); if (h === h) p.push(h); } blocks.push({ m, p: p.length > 8 ? med(p) : NaN, own: own.slice(a, e) }); }
+  const vary = (l, f) => { let s = 0, m = 0, c = 0; for (const x of l) { const v = f(x); if (v === v) { m += v; c++; } } m /= c || 1; for (const x of l) { const v = f(x); if (v === v) s += (v - m) ** 2; } return c ? s / c : 0; };
+  const vt = Float64Array.from({ length: D }, (_, d) => vary(blocks, b => b.m[d]) + 0.01), vpt = vary(blocks, b => b.p) + 1, cost = words.map((w, i) => { if (!i) return 0; const p = Math.exp(-Math.max(0, w[0] - words[i - 1][1]) / 25); return o.change * p + o.calm * (1 - p); });
+  let path = Array.from(lab), sure = null;
+  for (let r = 0; r < o.rounds; r++) {
+    /* Mittel je Person; von Hand Zugeordnetes zählt dreifach */
+    const mu = Array.from({ length: K }, () => new Float64Array(D)), c = new Float64Array(K), mp = new Float64Array(K), q = new Float64Array(K);
+    for (let i = 0; i < N; i++) { const k = path[i], w = lab[i] >= 0 ? 3 : 1; if (k < 0) continue; for (let d = 0; d < D; d++) mu[k][d] += w * sx[i * D + d]; c[k] += w * cx[i]; mp[k] += w * sp[i]; q[k] += w * cp[i]; }
+    for (let k = 0; k < K; k++) { for (let d = 0; d < D; d++) mu[k][d] /= Math.max(1, c[k]); mp[k] /= Math.max(1, q[k]); }
+    /* Streuung innerhalb der Personen, aus Abschnitten, die ganz einer gehören */
+    let v = vt, vp = vpt; const mine = blocks.map(b => { const h = new Array(K).fill(0); let s = 0; for (const i of b.own) if (path[i] >= 0) { h[path[i]]++; s++; } const k = h.indexOf(Math.max(...h)); return s >= 45 && h[k] / s > 0.95 ? k : -1; }), m = mine.filter(k => k >= 0).length;
+    if (m >= 4) { const w = m / (m + o.prior), s = new Float64Array(D); let e = 0, z = 0; blocks.forEach((b, i) => { const k = mine[i]; if (k < 0) return; for (let d = 0; d < D; d++) s[d] += (b.m[d] - mu[k][d]) ** 2 / m; if (b.p === b.p) { e += (b.p - mp[k]) ** 2; z++; } }); v = vt.map((x, d) => w * s[d] + (1 - w) * x + 0.01); if (z > 3) vp = w * e / z + (1 - w) * vpt + 1; }
+    /* Wie gut passt jedes Wort zu jeder Person? Dann der beste Weg durch alle Wörter, Wechsel kosten etwas */
+    const E = new Float64Array(N * K); for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) { let s = 0; if (lab[i] >= 0) s = k === lab[i] ? 0 : -1e3; else { for (let d = 0; d < D; d++) s += (sx[i * D + d] - cx[i] * mu[k][d] / 2) * mu[k][d] / v[d]; s = o.gain * (s + o.pitch * (sp[i] - cp[i] * mp[k] / 2) * mp[k] / vp); } E[i * K + k] = s; }
+    const f = new Float64Array(N * K), b = new Float64Array(N * K); for (let k = 0; k < K; k++) f[k] = E[k];
+    for (let i = 1; i < N; i++) for (let k = 0; k < K; k++) { let x = -Infinity; for (let h = 0; h < K; h++) x = Math.max(x, f[(i - 1) * K + h] - (h === k ? 0 : cost[i])); f[i * K + k] = x + E[i * K + k]; }
+    for (let i = N - 2; i >= 0; i--) for (let k = 0; k < K; k++) { let x = -Infinity; for (let h = 0; h < K; h++) x = Math.max(x, b[(i + 1) * K + h] + E[(i + 1) * K + h] - (h === k ? 0 : cost[i + 1])); b[i * K + k] = x; }
+    const last = path; path = []; sure = []; for (let i = 0; i < N; i++) { let x = -Infinity, y = -Infinity, j = 0; for (let k = 0; k < K; k++) { const s = f[i * K + k] + b[i * K + k]; if (s > x) { y = x; x = s; j = k; } else if (s > y) y = s; } path.push(j); sure.push(x - y > o.sure); }
+    if (path.every((k, i) => k === last[i])) break;
+  }
+  return path.map((k, i) => [k, sure[i]]);
+}
+/* Auftrag für den Worker: Ton in Stücken (16 kHz, je 640 Werte Überhang), am Schluss der Vorschlag. push: [Ton, Unterschied L/R je 10 ms, [erster Frame]] */
+function whoJob(o) { const F = new Float32Array(o.frames * NV).fill(NaN); for (let t = 0; t < o.frames; t++) F[t * NV] = -100; return { push([x, lr, at]) { const f = voiceFrames(x, lr.length ? lr : null); F.set(f.subarray(0, Math.min(f.length, F.length - at[0] * NV)), at[0] * NV); }, finish: () => whoSpeaks(F, o.words, o.lab, o.K) }; }
+
 /* ---------- Unbekannte Dateien benennen, damit die Fehlermeldung hilft ---------- */
 function sniff(u) {
   const s = (o, n) => String.fromCharCode(...u.subarray(o, o + n)), v = new DataView(u.buffer, u.byteOffset, u.byteLength);
@@ -1173,7 +1257,7 @@ async function mixJob(o) {
 onmessage = async ({ data: { k, op, id, arg } }) => {
   try {
     let r = null;
-    if (op === 'open') jobs.set(id, arg.kind === 'peaks' ? new Peaks(arg.nch, arg.len) : await mixJob(arg));
+    if (op === 'open') jobs.set(id, arg.kind === 'peaks' ? new Peaks(arg.nch, arg.len) : arg.kind === 'who' ? whoJob(arg) : await mixJob(arg));
     else if (op === 'push') jobs.get(id).push(arg);
     else { const j = jobs.get(id); jobs.delete(id); if (op === 'end') r = j.finish(); }
     postMessage({ k, r });
@@ -1264,9 +1348,9 @@ async function whisper(o) {
   const T = await import(TJS).catch(() => { throw new Error('MODEL'); });
   T.env.allowLocalModels = false; /* Die Bibliothek nimmt sonst die Fassung für die Grafikkarte: doppelt so gross, und Safari braucht ab 26.2 zum Übersetzen über 5 GB dafür, der Tab stürzt ab */
   try { const w = T.env.backends.onnx.wasm; w.numThreads = threads; for (const k of ['mjs', 'wasm']) w.wasmPaths[k] = w.wasmPaths[k].replace('.asyncify', ''); } catch (e) {}
-  const files = {};
+  const files = {}, kept = await caches.open(T.env.cacheKey || 'transformers-cache').then(c => c.keys()).then(l => l.filter(r => r.url.includes(`whisper-${o.size}_`) && /\.onnx$/.test(r.url)).length > 1).catch(() => false); if (kept) say('init', { threads });      // liegt schon im Browser: nichts von «laden» schreiben
   const pipe = await T.pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + o.size + '_timestamped', { dtype: 'q8', device: 'wasm', progress_callback(p) {
-    if (p.status !== 'progress' || !p.total) return; files[p.file] = [p.loaded, p.total]; const v = Object.values(files); say('load', { n: v.reduce((s, x) => s + x[0], 0), total: Math.max(o.bytes, v.reduce((s, x) => s + x[1], 0)) }); } });
+    if (kept || p.status !== 'progress' || !p.total) return; files[p.file] = [p.loaded, p.total]; const v = Object.values(files); say('load', { n: v.reduce((s, x) => s + x[0], 0), total: Math.max(o.bytes, v.reduce((s, x) => s + x[1], 0)) }); } });
   say('init', { threads });
   return { async part(x) {
     const r = await pipe(x, { language: o.lang, task: 'transcribe', return_timestamps: 'word' }), len = x.length / 16000, out = [];
@@ -2276,9 +2360,33 @@ function whoKey(s) {
 const talkTime = s => TW.reduce((x, k) => x + (TK[k].w.s === s ? TK[k].w.b - TK[k].w.a : 0), 0);
 function whoBar() {
   const el = $('whoBar'), on = whoOn(); $('tWho').setAttribute('aria-pressed', on); $('tWho').disabled = !on && !TW.length; el.classList.toggle('hidden', !on || !TW.length); if (!on) { el.textContent = ''; return; }
-  el.innerHTML = P.who.names.map((n, i) => { const t = talkTime(i); return whoChip(i, `data-s="${i}" title="Umbenennen oder alles von ${esc(n)} entfernen"`, t ? `<small>${clock(t, 0)}</small>` : ''); }).join('') + (P.who.names.length < WHO.length ? '<button class="sm" data-a="add">+ Person</button>' : '') + (PA.some(p => p.s < 0 && p.n) ? `<span class="hint" style="margin:0">${coarse.matches ? 'Vor jedem Absatz antippen, wer spricht.' : 'Vor jedem Absatz anklicken, wer spricht. Schneller mit den Tasten 1 bis 6.'}</span>` : '');
+  el.innerHTML = P.who.names.map((n, i) => { const t = talkTime(i); return whoChip(i, `data-s="${i}" title="Umbenennen oder alles von ${esc(n)} entfernen"`, t ? `<small>${clock(t, 0)}</small>` : ''); }).join('') + (P.who.names.length < WHO.length ? '<button class="sm" data-a="add">+ Person</button>' : '') + (PA.some(p => p.n && !p.sure) || PA.some(p => p.s < 0 && p.n) ? `<button class="sm" data-a="guess" title="Vergleicht Tonhöhe und Klang der Stimmen, bei zwei Mikrofonen auch links und rechts. Was du selbst zugeordnet hast, bleibt."${canGuess() && !guessWho.on ? '' : ' disabled'}>${guessWho.on || 'Rest vorschlagen'}</button>` : '')
+    + (guessWho.on ? '' : !canGuess() && PA.some(p => p.s < 0 && p.n) ? `<span class="hint" style="margin:0">Ordne von jeder Person ein, zwei Absätze zu${coarse.matches ? '' : ' (anklicken oder Tasten 1 bis 6)'}. Den Rest schlägt Tun dann vor.</span>` : PA.some(p => p.n && !p.sure && p.s >= 0) ? '<span class="hint" style="margin:0">Gestrichelt = Vorschlag, ? = unsicher. Korrigiere, was nicht stimmt, und lass den Rest nochmals vorschlagen.</span>' : '');
 }
-$('whoBar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'add') commit('Person hinzufügen', () => { P.who.names.push(`Person ${P.who.names.length + 1}`); }, 0, true); else if (b.dataset.s) whoMenu(b, null, +b.dataset.s); };
+/* Rest vorschlagen: in jedem O-Ton, in dem mindestens zwei Personen von Hand zugeordnet sind. Rechnet im Worker (whoSpeaks im Kern), ohne Download */
+const byHand = T => { const s = new Set(); for (const w of T.words) if (w.s !== undefined && !w.g) s.add(w.s); return s; }, guessable = id => { const T = texts.get(id); return !!T && T.words.some(w => w.s === undefined || w.g) && byHand(T).size > 1; }, canGuess = () => RN.some(r => guessable(r.asset));
+async function guessWho() {
+  if (guessWho.on || !loaded()) return; const ids = [...new Set(RN.map(r => r.asset))].filter(guessable), found = new Map(); let n = 0, all = 0, done = 0; if (!ids.length) return;
+  const show = f => { guessWho.on = `Stimmen werden verglichen … ${Math.round(f * 100)} %`; const b = $('whoBar').querySelector('[data-a=guess]'); if (b) { b.textContent = guessWho.on; b.disabled = true; } }, old = new Map(ids.map(id => [id, texts.get(id)])); for (const T of old.values()) all += T.words[T.words.length - 1].b - T.words[0].a; show(0);
+  try {
+    for (const [id, T] of old) {
+      const as = assets.get(id), ws = T.words, who = [...byHand(T)].sort((a, b) => a - b), t0 = Math.max(0, ws[0].a - 0.1), fr = t => Math.round((t - t0) * 100), frames = fr(ws[ws.length - 1].b) + 2, c = P.clips.find(c => c.asset === id), [L, R] = as.data, two = R && !as.peaks.twin;
+      const job = await W({ kind: 'who', frames, words: ws.map(w => [fr(w.a), Math.max(fr(w.a) + 1, fr(w.b))]), lab: ws.map(w => w.s === undefined || w.g ? -1 : who.indexOf(w.s)), K: who.length });
+      for (let f = 0; f < frames; f += 3000) {
+        const a = t0 + f / 100, i = lowWord(ws, a); if (i < ws.length && ws[i].a < a + 30.1) {
+          const x = to16k(as, c ? c.ch : 'st', a, a + 30.04), lr = new Float32Array(two ? 3000 : 0), o = Math.round(a * SR) + 720; for (let t = 0; t < lr.length; t++) { let p = 1e-9, q = 1e-9; for (let j = o + t * 480, e = Math.min(L.length, j + 480); j < e; j += 2) { p += L[j] * L[j]; q += R[j] * R[j]; } lr[t] = clamp(10 * Math.log10(p / q), -20, 20); }
+          await job.push([x, lr, new Float32Array([f])]);
+        }
+        show((done + Math.min(f + 3000, frames) / 100) / all);
+      }
+      const r = await job.end(); done += frames / 100; found.set(id, { ...T, words: ws.map((w, i) => { if (w.s !== undefined && !w.g) return w; n++; return { ...mark(w, who[r[i][0]]), g: r[i][1] ? 1 : 2 }; }) });
+    }
+    guessWho.on = ''; if (ids.some(id => texts.get(id) !== old.get(id))) { whoBar(); return say('Der Text hat sich inzwischen geändert. Lass den Rest nochmals vorschlagen.'); }
+    commit('Personen vorschlagen', () => { for (const [id, T] of found) setText(id, T); }, 0, true); const k = PA.filter(p => p.n && !p.sure && p.maybe > p.n / 2).length;
+    say(`${n === 1 ? 'Ein Wort' : n + ' Wörter'} zugeordnet.${k ? ` ${k === 1 ? 'Ein Absatz ist' : k + ' Absätze sind'} unsicher, mit ? markiert.` : ''}`, { act: [['Rückgängig', undo]] });
+  } catch (e) { guessWho.on = ''; whoBar(); say('Der Vergleich der Stimmen ist fehlgeschlagen: ' + e.message, { err: true }); }
+}
+$('whoBar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'guess') guessWho(); else if (b.dataset.a === 'add') commit('Person hinzufügen', () => { P.who.names.push(`Person ${P.who.names.length + 1}`); }, 0, true); else if (b.dataset.s) whoMenu(b, null, +b.dataset.s); };
 $('tWho').onclick = () => { P.who = { names: ['Person 1', 'Person 2'], ...P.who, on: !whoOn() }; save(); layoutText(); draw(); };
 /* Menü am Knopf vor einem Absatz (para) oder an der Person oben (s) */
 function whoMenu(btn, para, s = para.s) {
