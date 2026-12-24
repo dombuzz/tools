@@ -973,6 +973,99 @@ function ctcAlign(em, T, K, ids, mid = null, half = 1e9) {
   for (let t = T - 1; t >= 0; t--) { if (s & 1) { const k = s >> 1; at[k][0] = Math.min(at[k][0], t); at[k][1] = Math.max(at[k][1], t); } if (t) s -= B[t * W + s - off(t)]; }
   return at;
 }
+/* ---------- Rumantsches Wortwissen ----------
+   Das Sprachmodell schreibt lautnah («massa cuelms a valadas»). Die Suche unten nimmt seine Wahrscheinlichkeiten je Zeitschritt und
+   sucht die Folge echter Wörter, die am besten dazu passt. Welche Wörter es gibt und welche aufeinander folgen, steht in
+   lab/tun-rm/wortwissen.gz (gezählt in 32 Millionen Wörtern der «Quotidiana», alle Idiome; Aufbau in lab/tun-rm/README.md). */
+class WordLM {
+  constructor(buf, chars) {
+    const dv = new DataView(buf), u = new Uint8Array(buf), I = i => dv.getUint32(i * 4, true); if (I(0) !== 0x314d4c54) throw new Error('Wortwissen');
+    const M = this.M = I(1), nb = this.nb = I(2), nt = I(3), n = I(4); let o = 20 + n * 4; const sec = Array.from({ length: n }, (_, i) => { const l = I(5 + i); o += l; return u.subarray(o - l, o); });
+    const ints = (s, len) => { const r = new Uint32Array(len); let p = 0; for (let i = 0; i < len; i++) { let v = 0, sh = 1, b; do { b = s[p++]; v += (b & 127) * sh; sh *= 128; } while (b > 127); r[i] = v; } return r; };
+    const runs = (cnt, d) => { const st = new Uint32Array(cnt.length + 1); for (let i = 0, p = 0; i < cnt.length; i++) { for (let k = 1; k < cnt[i]; k++) d[p + k] += d[p + k - 1]; st[i + 1] = p += cnt[i]; } return st; };
+    const [pre, suf, ch, form, lu, bo, n2, d2, l2, n3, b3, d3, l3, idi] = sec; this.idi = idi;
+    this.form = form; this.lu = lu; this.bo = bo; this.l2 = l2; this.l3 = l3; this.w2 = ints(d2, nb); this.s2 = runs(ints(n2, M), this.w2); this.w3 = ints(d3, nt); const c3 = ints(n3, nb); this.s3 = runs(c3, this.w3);
+    this.b2 = new Uint8Array(nb).fill(128); for (let i = 0, k = 0; i < nb; i++) if (c3[i]) this.b2[i] = b3[k++];
+    /* Wörter als Baum: jeder Knoten ein Buchstabe, dazu die beste Wort-Wahrscheinlichkeit darunter (zum frühen Aussortieren) */
+    this.chars = chars; const col = this.col = new Map(chars.map((c, i) => [c, i])), cap = ch.length + 1, w = this.words = ['<s>', '</s>', '', '']; this.K = chars.length; this.spc = col.get(' '); this.apo = col.get("'") ?? -1; this.t = col.get('t'); this.g = col.get('g');
+    const nc = this.nc = new Uint8Array(cap), first = this.first = new Int32Array(cap), next = this.next = new Int32Array(cap), par = this.par = new Int32Array(cap), end = this.end = new Int32Array(cap).fill(-1), la = this.la = new Float32Array(cap).fill(-99);
+    const at = new Int32Array(64), cs = new Uint8Array(64); let N = 1, p = 0;
+    for (let i = 4; i < M; i++) {
+      const a = pre[i - 4], l = suf[i - 4]; for (let k = 0; k < l; k++) cs[a + k] = ch[p++]; const L = a + l, s = String.fromCharCode(...cs.subarray(0, L)); w.push(s);
+      let v = 0, good = true; for (let k = 0; k < L; k++) { const c = col.get(s[k]); if (c === undefined) { good = false; break; } if (k < a && at[k] >= 0) { v = at[k]; continue; } let x = first[v]; while (x && nc[x] !== c) x = next[x]; if (!x) { x = N++; nc[x] = c; par[x] = v; next[x] = first[v]; first[v] = x; } v = at[k] = x; }
+      if (!good) { at.fill(-1); continue; } for (let k = L; k < 64; k++) at[k] = -1; end[v] = i; if (-lu[i] / 16 > la[v]) la[v] = -lu[i] / 16;
+    }
+    for (let i = N - 1; i > 0; i--) if (la[i] > la[par[i]]) la[par[i]] = la[i]; la[0] = 0; this.N = N;
+  }
+  /* Idiom: Anteile je Wort; mix = bisher geschätzte Mischung (sursilvan, vallader, rumantsch grischun, surmiran, puter, sutsilvan) */
+  share(w, v) { const b = this.idi[(v >> 1) * this.M + w]; return v & 1 ? b & 15 : b >> 4; }
+  tune(words, pull = LEX.pull) {                                                              // aus den gefundenen Wörtern die Mischung schätzen und je Wort einen Zuschlag ableiten
+    const s = new Float64Array(6); for (const w of words) if (typeof w === 'number') { let z = 0; for (let v = 0; v < 6; v++) z += this.share(w, v) + 0.4; for (let v = 0; v < 6; v++) s[v] += Math.log((this.share(w, v) + 0.4) / z * 6); }
+    const m = Math.max(...s), p = s.map(x => Math.exp((x - m) * 0.5)), z = p.reduce((a, b) => a + b, 0); this.mix = p.map(x => x / z);
+    const a = this.adj || (this.adj = new Float32Array(this.M)); for (let w = 4; w < this.M; w++) { let q = 0; for (let v = 0; v < 6; v++) q += this.mix[v] * (this.share(w, v) + 0.25); a[w] = pull * Math.log(q / 16.5 * 6); } return this.mix;
+  }
+  find(arr, a, b, w) { while (a < b) { const m = (a + b) >> 1, v = arr[m]; if (v < w) a = m + 1; else if (v > w) b = m; else return m; } return -1; }
+  /* Zustand: Wortnummer, oder M + Nummer eines Wortpaars, wenn es dazu Dreierfolgen gibt. Gibt [Logarithmus, neuer Zustand] */
+  step(st, w) {
+    let back = 0, h = st; if (st >= this.M) { const b = st - this.M, j = this.find(this.w3, this.s3[b], this.s3[b + 1], w); h = this.w2h(b); if (j >= 0) { const k = this.find(this.w2, this.s2[h], this.s2[h + 1], w); return [-this.l3[j] / 16, this.state(k, w)]; } back = (this.b2[b] - 128) / 16; }
+    const k = this.find(this.w2, this.s2[h], this.s2[h + 1], w); return k >= 0 ? [back - this.l2[k] / 16, this.state(k, w)] : [back + (this.bo[h] - 128) / 16 - this.lu[w] / 16, w];
+  }
+  state(k, w) { return k >= 0 && this.s3[k + 1] > this.s3[k] ? this.M + k : w; }
+  w2h(b) { return this.w2[b]; }                                                    // zweites Wort des Paars = letztes gesprochenes Wort
+  spell(w) { const s = this.words[w], f = this.form[w]; return f === 0 ? s : f === 2 ? s.toUpperCase() : f === 3 ? s.replace(/(^|-)(.)/g, (m, a, b) => a + b.toUpperCase()) : s[0].toUpperCase() + s.slice(1); }
+}
+/* Gewichte, abgestimmt an einem Beitrag von RTR (Minisguard, 112 Sekunden) mit tests/asr-probe.html:
+   lm Sprachmodell, word je Wort, glue Wortgrenze ohne Leerzeichen, split Leerzeichen mitten im Wort, floor Untergrenze je Zeitschritt,
+   oov/oovc unbekanntes Wort und je Buchstabe davon, apo fehlender Apostroph, dbl fehlender Doppelbuchstabe, tg fehlendes t in «tg», skip anderer fehlender Buchstabe, pull Idiom */
+const LEX = { lm: 0.66, word: 0.9, glue: 5.6, split: 4, floor: -11.5, oov: -10.3, oovc: -3, apo: 3.5, dbl: 0.4, tg: 5, skip: 7.4, pull: 0.8, beam: 90, width: 13 };
+function ladd(a, b) { if (a < b) { const t = a; a = b; b = t; } const d = b - a; return d < -30 ? a : a + Math.log1p(Math.exp(d)); }
+/* em: Tabelle Zeit × Zeichen (Logarithmen), Spalte 0 = Pause. Gibt { words: [Nummer oder Text], state } */
+function lexSearch(em, T, K, LM, state = 0, o = LEX) {
+  const { nc, first, next, end, la, spc, apo } = LM, UNK = 3, A = o.lm, N0 = LM.N, fc = [], fp = [], fk = new Map();       // f*: freie Wörter, die nicht im Wortschatz stehen
+  const chr = n => n < N0 ? nc[n] : fc[n - N0], free = (p, c) => { const k = p * 64 + c; let n = fk.get(k); if (n === undefined) { n = N0 + fc.length; fk.set(k, n); fc.push(c); fp.push(p); } return n; };
+  let S = [{ n: 0, s: state, b: 0, a: -Infinity, h: null }]; const row = new Float64Array(K);
+  for (let t = 0; t < T; t++) {
+    let top = 0, tv = -Infinity; for (let k = 0; k < K; k++) { const v = em[t * K + k]; row[k] = Math.max(v, o.floor); if (k && k !== spc && v > tv) { tv = v; top = k; } }
+    const Q = new Map(), bl = row[0], sp = row[spc], gap = ladd(bl, sp - o.split); let best = -Infinity;
+    const put = (n, s, b, a, h) => { const k = n * 2097152 + s, q = Q.get(k), v = b > a ? b : a; if (v > best) best = v; else if (v < best - o.width) return; if (!q) Q.set(k, { n, s, b, a, h, v }); else { if (v > q.v) { q.v = v; q.h = h; } q.b = q.b === -Infinity ? b : b === -Infinity ? q.b : ladd(q.b, b); q.a = q.a === -Infinity ? a : a === -Infinity ? q.a : ladd(q.a, a); } };
+    for (const s of S) {
+      const n = s.n, tot = s.b === -Infinity ? s.a : s.a === -Infinity ? s.b : ladd(s.b, s.a), last = n ? chr(n) : spc;
+      put(n, s.s, tot + (n && n < N0 ? gap : bl), s.a === -Infinity ? s.a : s.a + row[last], s.h); if (tot < best - o.width) continue;
+      const base = n && n < N0 ? la[n] : 0;
+      if (n < N0) for (let c = first[n]; c; c = next[c]) { const k = nc[c]; put(c, s.s, -Infinity, (k === last && n ? s.b : tot) + row[k] + A * (la[c] - base), s.h); }
+      /* Buchstabe ohne eigenen Ausschlag im Modell: doppelte (valladas), das t in «tg», selten auch andere */
+      if (n < N0) for (let c = first[n]; c; c = next[c]) { const k = nc[c]; if (k === apo) continue; const pen = k === last && n ? o.dbl : k === LM.t ? o.tg : o.skip; if (tot - pen < best - o.width) continue; for (let g = first[c]; g; g = next[g]) { const kk = nc[g]; if (pen === o.tg && kk !== LM.g) continue; put(g, s.s, -Infinity, (kk === last && n ? s.b : tot) - pen + row[kk] + A * (la[g] - base), s.h); } }
+      if (n >= N0 && tv > -1.2) put(free(n, top), s.s, -Infinity, (top === last ? s.b : tot) + row[top] + o.oovc, s.h);
+      if (!n && tv > -1.2) put(free(0, top), s.s, -Infinity, tot + row[top] + o.oov + o.oovc, s.h);
+      /* Wortende */
+      const close = (w, x, pen, el) => {
+        const [l0, st] = LM.step(s.s, w), l = LM.adj ? l0 + LM.adj[w] : l0, v = tot + A * (l - base) + o.word - pen; if (v < best - o.width) return; const h = { w: x, p: s.h, t };
+        put(0, st, -Infinity, v + sp - (el ? 1 : 0), h); const g = v - (el ? 0 : o.glue), g2 = s.b + A * (l - base) + o.word - pen - (el ? 0 : o.glue);
+        for (let c = first[0]; c; c = next[c]) { const k = nc[c]; put(c, st, -Infinity, (k === last ? g2 : g) + row[k] + A * la[c], h); }
+        if (tv > -1.2) put(free(0, top), st, -Infinity, (top === last ? g2 : g) + row[top] + o.oov + o.oovc, h);
+      };
+      if (n >= N0) { let z = ''; for (let x = n; x; x = fp[x - N0]) z = LM.chars[fc[x - N0]] + z; if (z.length > 1) close(UNK, z, 0, last === apo); }
+      else if (n) { if (end[n] >= 0) close(end[n], end[n], 0, last === apo); for (let c = first[n]; c; c = next[c]) if (end[c] >= 0) { const k = nc[c]; if (k === apo) close(end[c], end[c], o.apo, true); else close(end[c], end[c], k === last ? o.dbl : o.skip, false); } }
+    }
+    S = [...Q.values()].filter(s => s.v > best - o.width).sort((a, b) => b.v - a.v); if (S.length > o.beam) S.length = o.beam;
+  }
+  let win = null, wv = -Infinity; for (const s of S) {
+    const tot = s.b === -Infinity ? s.a : s.a === -Infinity ? s.b : ladd(s.b, s.a); let v = tot, h = s.h, st = s.s;
+    if (s.n && s.n < N0) { if (end[s.n] < 0) v -= 12; else { const [l, x] = LM.step(s.s, end[s.n]); v += A * (l - la[s.n]) + o.word; h = { w: end[s.n], p: s.h }; st = x; } }
+    else if (s.n) { let z = ''; for (let x = s.n; x; x = fp[x - N0]) z = LM.chars[fc[x - N0]] + z; h = { w: z, p: s.h }; st = UNK; }
+    if (v > wv) { wv = v; win = { h, st }; }
+  }
+  const words = []; for (let h = win && win.h; h; h = h.p) words.unshift(h.w); return { words, state: win ? win.st : 0, score: wv };
+}
+/* Gefundene Wörter zeitlich ausrichten; l' und autra werden ein Wort. p: wie gut das Wort zu dem passt, was das Modell gehört hat
+   (Abstand je Buchstabe zwischen dem gewählten Weg und dem jeweils wahrscheinlichsten Zeichen) */
+function lexWords(em, T, K, LM, found, sec) {
+  const raw = found.map(w => typeof w === 'string' ? w : LM.words[w]), ids = [], own = []; raw.forEach((w, i) => { if (i && !raw[i - 1].endsWith("'")) { ids.push(LM.spc); own.push(-1); } for (const c of w) { const k = LM.col.get(c); if (k) { ids.push(k); own.push(i); } } });
+  const at = ctcAlign(em, T, K, ids); if (!at) return null; const way = new Uint8Array(T), whose = new Int32Array(T).fill(-1), out = found.map(w => ({ a: 0, b: 0, text: typeof w === 'string' ? w : LM.spell(w), l: 0, n: 0 }));
+  at.forEach(([a, b], j) => { for (let t = a; t <= b; t++) way[t] = ids[j]; const w = out[own[j]]; if (!w) return; if (!w.n) { w.a = Math.max(0, a * sec - sec); whose[a] = own[j]; } w.b = (b + 1) * sec + sec; w.n++; });
+  for (let t = 0, w = 0; t < T; t++) { if (whose[t] >= 0) w = whose[t]; let m = -Infinity; for (let k = 0; k < K; k++) if (em[t * K + k] > m) m = em[t * K + k]; if (out[w]) out[w].l += em[t * K + way[t]] - m; }
+  const res = []; for (const w of out) { const l = res[res.length - 1]; if (l && l.text.endsWith("'")) { l.text += w.text; l.b = w.b; l.l += w.l; l.n += w.n; } else res.push(w); } return res.map(w => ({ a: w.a, b: w.b, text: w.text, p: Math.exp(0.57 * w.l / (w.n || 1)) }));      // 0.57: so gilt dieselbe Schwelle (0.55) wie ohne Wortwissen
+}
 /* Ton in Stücke von höchstens max Sekunden teilen, immer in einer Pause; stumme Teile fallen weg. rms: Uint16 je PK Samples */
 function speechParts(rms, gate, from, to, max = 22) {
   const f = PK / SR, i0 = Math.floor(from / f), i1 = Math.min(rms.length, Math.ceil(to / f)), g = db2a(gate - 6) * 65535, out = [], win = Math.round(0.3 / f);
@@ -1054,7 +1147,8 @@ onmessage = async ({ data: { k, op, id, arg } }) => {
 /* ============================================================================
    SPRACHERKENNUNG in einem eigenen Worker. Der Ton verlässt den Computer nicht: geladen werden nur
    die Programme (jsdelivr) und die Sprachmodelle (Hugging Face), beim ersten Mal; danach liegen sie im Browser.
-   - Rumantsch: Omnilingual ASR 300M von Meta (Apache 2.0), auf Sursilvan trainiert, ohne Satzzeichen
+   - Rumantsch: Omnilingual ASR 300M von Meta (Apache 2.0), auf Sursilvan trainiert, ohne Satzzeichen;
+     das Wortwissen aus lab/tun-rm macht aus der lautnahen Ausgabe echte Wörter
    - Deutsch, Französisch, Italienisch, Englisch: Whisper (MIT) mit Zeiten je Wort
    Ablauf: start → ready, dann je Tonstück part → words, zum Schluss end → done
    ============================================================================ */
@@ -1076,6 +1170,10 @@ async function big(url, size) {                  // grosse Datei mit Fortschritt
   return u;
 }
 
+async function know(base, chars) {
+  const r = await fetch(base + '/lab/tun-rm/wortwissen.gz'); if (!r.ok) throw new Error('Wortwissen'); let b = await r.arrayBuffer();
+  if (new Uint8Array(b)[0] === 0x1f) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return new WordLM(b, chars);
+}
 async function omni(o) {
   const ort = await import(ORT + 'ort.wasm.min.mjs').catch(() => { throw new Error('MODEL'); });
   ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = threads;
@@ -1095,7 +1193,15 @@ async function omni(o) {
     return { e, T };
   };
   if (o.raw) return { async part(x) { return { ...await infer(x), chars }; } };                // nur für tests/asr-probe.html
-  if (!o.words) return { async part(x) { const { e, T } = await infer(x); return ctcWords(e, T, K, chars, chars.map((_, i) => i), 0.02); } };
+  if (!o.words) {
+    /* Wortwissen: aus der lautnahen Ausgabe echte Wörter machen. Fehlt die Datei, bleibt die lautnahe Schreibweise */
+    const lm = await know(o.base, chars).catch(() => null), late = []; let st = 0;
+    return { async part(x) {
+      const { e, T } = await infer(x); if (!lm) return ctcWords(e, T, K, chars, chars.map((_, i) => i), 0.02);
+      lm.adj = null; lm.tune([...late, ...lexSearch(e, T, K, lm, st).words]);                    // erster Durchgang: welches Idiom ist es?
+      const r = lexSearch(e, T, K, lm, st); st = r.state; late.push(...r.words); late.splice(0, late.length - 30); return lexWords(e, T, K, lm, r.words, 0.02) || ctcWords(e, T, K, chars, chars.map((_, i) => i), 0.02);
+    } };
+  }
   /* Text ist bekannt: Wahrscheinlichkeiten nur für seine Zeichen sammeln und am Schluss alles auf einmal ausrichten */
   const back = new Map(chars.map((t, i) => [t, i])), ids = [], owner = [], em = [], time = [];
   const add = (c, w) => { const id = back.get(c); if (!id) return; ids.push(id); owner.push(w); };
@@ -2104,7 +2210,7 @@ async function recognise(id, exact) {
   w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   let fail = '';
   try {
-    const r = await ask({ op: 'start', engine, lang, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null }); const t0 = performance.now(); let heard = 0;
+    const r = await ask({ op: 'start', engine, lang, base: location.origin, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null }); const t0 = performance.now(); let heard = 0;
     for (const [i, [a, b]] of parts.entries()) {
       const x = to16k(as, ch, a, b), z = heard && (performance.now() - t0) / 1000 / heard * (secs - heard); show(exact ? 'Wortzeiten werden bestimmt' : 'Text wird erkannt', heard / secs, `${clock(heard, 0)} von ${clock(secs, 0)}${z ? ', noch etwa ' + (z < 60 ? Math.ceil(z / 5) * 5 + ' Sekunden' : Math.ceil(z / 60) + (z <= 60 ? ' Minute' : ' Minuten')) : ''}${r.threads === 1 && !z ? ' · Dieser Browser rechnet nur mit einem Kern, das dauert länger.' : ''}`);
       const m = await ask({ op: 'part', i, t0: a, audio: x }, [x.buffer]); heard += b - a; done++;
