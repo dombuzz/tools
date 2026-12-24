@@ -1168,10 +1168,11 @@ function voiceFrames(x, lr) {
   return F;
 }
 /* Gewichte, abgestimmt an 41 kurzen Gesprächen (20 mit künstlichen, 21 mit echten Stimmen): Nach zwei zugeordneten Beiträgen je Person
-   stimmen vom Rest 92 bis 94 %, mit zwei Mikrofonen über 97 %. gain: Gewicht je Frame, change/calm: Kosten eines Wechsels ohne und mit Pause,
+   stimmen vom Rest 92 bis 94 %, mit Satzzeichen 95 bis 96 %, mit zwei Mikrofonen über 97 %. Ein echtes Radiogespräch (Deutsch, 686 Wörter): 98 %.
+   gain: Gewicht je Frame, change/calm: Kosten eines Wechsels ohne und mit Pause, stop/mid: günstiger nach einem Satzende, teurer mitten im Satz,
    pitch: Gewicht der Tonhöhe, low: so viele leise Frames zählen nicht, prior: so vorsichtig wird die Streuung je Person geschätzt */
-const WHOW = { gain: 0.05, change: 7, calm: 2.5, pitch: 1.5, low: 0.35, prior: 10, rounds: 5, sure: 8 };
-/* F: Merkmale, words: [[a, b], …] in Frames, lab: Person je Wort oder −1, K: Zahl der Personen. Gibt je Wort [Person, sicher?] */
+const WHOW = { gain: 0.05, change: 7, calm: 2.5, stop: 0.5, mid: 1.6, pitch: 1.5, low: 0.35, prior: 10, rounds: 5, sure: 10 };
+/* F: Merkmale, words: [[a, b, Satzende?], …] in Frames, lab: Person je Wort oder −1, K: Zahl der Personen. Gibt je Wort [Person, sicher?] */
 function whoSpeaks(F, words, lab, K, o = WHOW) {
   const n = F.length / NV, N = words.length, D = 15, col = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 15], lv = [], use = [], own = [];
   words.forEach(([a, b]) => { for (let t = Math.max(0, a); t < Math.min(n, b); t++) lv.push(F[t * NV]); }); if (!lv.length) return words.map((_, i) => [Math.max(0, lab[i]), false]);
@@ -1184,7 +1185,8 @@ function whoSpeaks(F, words, lab, K, o = WHOW) {
   use.forEach((t, j) => { const i = own[j]; for (let d = 0; d < D; d++) sx[i * D + d] += F[t * NV + col[d]] - mid[d]; cx[i]++; const h = pit(t); if (h === h) { sp[i] += h; cp[i]++; } });
   for (let a = 0; a + 50 <= use.length || a === 0; a += 25) { const e = Math.min(use.length, a + 50), m = new Float64Array(D), p = []; for (let j = a; j < e; j++) { for (let d = 0; d < D; d++) m[d] += (F[use[j] * NV + col[d]] - mid[d]) / (e - a); const h = pit(use[j]); if (h === h) p.push(h); } blocks.push({ m, p: p.length > 8 ? med(p) : NaN, own: own.slice(a, e) }); }
   const vary = (l, f) => { let s = 0, m = 0, c = 0; for (const x of l) { const v = f(x); if (v === v) { m += v; c++; } } m /= c || 1; for (const x of l) { const v = f(x); if (v === v) s += (v - m) ** 2; } return c ? s / c : 0; };
-  const vt = Float64Array.from({ length: D }, (_, d) => vary(blocks, b => b.m[d]) + 0.01), vpt = vary(blocks, b => b.p) + 1, cost = words.map((w, i) => { if (!i) return 0; const p = Math.exp(-Math.max(0, w[0] - words[i - 1][1]) / 25); return o.change * p + o.calm * (1 - p); });
+  const vt = Float64Array.from({ length: D }, (_, d) => vary(blocks, b => b.m[d]) + 0.01), vpt = vary(blocks, b => b.p) + 1, points = words.filter(w => w[2]).length > N / 80;      // Text mit Satzzeichen?
+  const cost = words.map((w, i) => { if (!i) return 0; const p = Math.exp(-Math.max(0, w[0] - words[i - 1][1]) / 25); return (o.change * p + o.calm * (1 - p)) * (!points ? 1 : words[i - 1][2] ? o.stop : o.mid); });
   let path = Array.from(lab), sure = null;
   for (let r = 0; r < o.rounds; r++) {
     /* Mittel je Person; von Hand Zugeordnetes zählt dreifach */
@@ -2218,7 +2220,7 @@ function layoutText(force) {
       for (; i < ws.length; i++) {
         const w = ws[i], m = (w.a + w.b) / 2; if (m < c.in) continue; if (m >= end) break;
         const g = Math.max(0, w.a - p); gap(p, w.a, had, true);
-        if (prevW && ((/[.!?…]["»)]*$/.test(prevW.t) && (g > 0.7 || n > 70)) || (g > 1.3 && n > 8) || n > 160 || (who && (w.s !== prevW.s || (w.s === undefined && (g > 0.45 || /\?["»)]*$/.test(prevW.t) || (g > 0.2 && /[.!…]["»)]*$/.test(prevW.t)))))))) { h += shut + open(); n = 0; }
+        if (prevW && ((/[.!?…]["»)]*$/.test(prevW.t) && (g > 0.7 || n > 70)) || (g > 1.3 && n > 8) || n > 160 || (who && (w.s !== prevW.s || (w.s === undefined && (g > 1 || (g > 0.45 && n > 2) || /\?["»)]*$/.test(prevW.t) || (g > 0.2 && n > 4 && ENDS.test(prevW.t)))))))) { h += shut + open(); n = 0; }
         const k = TK.push({ k: 'w', c, i, w, r: ri, t0: c.start + w.a - c.in, t1: c.start + w.b - c.in }) - 1; TW.push(k); if (who) { const p = PA[PA.length - 1]; if (p.a < 0) { p.a = k; p.s = w.s === undefined ? -1 : w.s; } p.b = k; p.n++; if (!w.g) p.sure++; if (w.g === 2) p.maybe++; } h += `<span class="w${w.p < 0.55 ? ' weak' : ''}" data-k="${k}">${esc(w.t)}</span> `; p = w.b; prevW = w; n++; had = true;
       }
       if (!ASR || ASR.asset !== r.asset) gap(p, end, had, false);       // während der Erkennung ist der Rest keine Pause, nur noch nicht dran
@@ -2334,6 +2336,7 @@ function runMenu(btn) {
 
 /* ---------- Wer spricht? ---------- */
 /* P.who = { on, names }. Zugeordnet wird je Absatz (Knopf davor oder Taste 1 bis 6) oder für markierte Wörter. */
+const ENDS = /[.!?…]["»)]*$/;                    // Satzende
 let hitWord = -1;                             // angetipptes Wort: ab hier gilt die nächste Zuordnung
 const whoOn = () => !!(P.who && P.who.on), whoCol = s => WHO[s % WHO.length];
 const whoChip = (s, attr, extra = '', cls = '') => `<button type="button" class="who${s < 0 ? ' none' : ''}${cls}"${s < 0 ? '' : ` style="--s:${whoCol(s)}"`} ${attr}><span>${s < 0 ? 'Wer spricht?' : esc(P.who.names[s])}</span>${extra}</button>`;
@@ -2354,7 +2357,8 @@ function assign(a, b, s) {
 /* Taste 1 bis 6: markierte Wörter, sonst der Absatz am Abspielkopf (nach dem Antippen eines Worts: ab dort). Steht die Wiedergabe, geht es zum nächsten Absatz */
 function whoKey(s) {
   if (s > P.who.names.length) return; if (pick && !pick.pause) return assign(pick.a, pick.b, s);
-  let a = 0, b = TW.length; while (a < b) { const m = (a + b) >> 1; if (TK[TW[m]].t0 <= pos + 0.03) a = m + 1; else b = m; } const k = TW[Math.max(0, a - 1)], i = PA.findIndex(p => p.n && k >= p.a && k <= p.b); if (i < 0) return;
+  let a = 0, b = TW.length; while (a < b) { const m = (a + b) >> 1; if (TK[TW[m]].t0 <= pos + 0.03) a = m + 1; else b = m; } const k = TW[Math.max(0, a - 1)]; let i = PA.findIndex(p => p.n && k >= p.a && k <= p.b); if (i < 0) return;
+  const j = PA.findIndex((p, m) => m > i && p.n); if (k === PA[i].b && j > 0 && TK[PA[j].a].t0 - pos < pos - TK[k].t1) i = j;      // in der Pause zwischen zwei Absätzen: der nähere
   const p = PA[i], from = hitWord > p.a && hitWord <= p.b && Math.abs(TK[hitWord].t0 - pos) < 0.05 ? hitWord : p.a, next = PA.slice(i + 1).find(p => p.n), t = next && TK[next.a].t0; assign(from, p.b, s); if (!live && t !== undefined) seek(t, { show: true });
 }
 const talkTime = s => TW.reduce((x, k) => x + (TK[k].w.s === s ? TK[k].w.b - TK[k].w.a : 0), 0);
@@ -2371,7 +2375,7 @@ async function guessWho() {
   try {
     for (const [id, T] of old) {
       const as = assets.get(id), ws = T.words, who = [...byHand(T)].sort((a, b) => a - b), t0 = Math.max(0, ws[0].a - 0.1), fr = t => Math.round((t - t0) * 100), frames = fr(ws[ws.length - 1].b) + 2, c = P.clips.find(c => c.asset === id), [L, R] = as.data, two = R && !as.peaks.twin;
-      const job = await W({ kind: 'who', frames, words: ws.map(w => [fr(w.a), Math.max(fr(w.a) + 1, fr(w.b))]), lab: ws.map(w => w.s === undefined || w.g ? -1 : who.indexOf(w.s)), K: who.length });
+      const job = await W({ kind: 'who', frames, words: ws.map(w => [fr(w.a), Math.max(fr(w.a) + 1, fr(w.b)), ENDS.test(w.t)]), lab: ws.map(w => w.s === undefined || w.g ? -1 : who.indexOf(w.s)), K: who.length });
       for (let f = 0; f < frames; f += 3000) {
         const a = t0 + f / 100, i = lowWord(ws, a); if (i < ws.length && ws[i].a < a + 30.1) {
           const x = to16k(as, c ? c.ch : 'st', a, a + 30.04), lr = new Float32Array(two ? 3000 : 0), o = Math.round(a * SR) + 720; for (let t = 0; t < lr.length; t++) { let p = 1e-9, q = 1e-9; for (let j = o + t * 480, e = Math.min(L.length, j + 480); j < e; j += 2) { p += L[j] * L[j]; q += R[j] * R[j]; } lr[t] = clamp(10 * Math.log10(p / q), -20, 20); }
