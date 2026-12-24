@@ -143,6 +143,26 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .mrow{display:flex;gap:6px;align-items:center;margin:0 0 6px}
 .mrow input{flex:1;min-width:0;padding:5px 8px}
 .mrow button.t{font-family:var(--font-code,monospace);font-weight:600;font-size:.8rem;min-width:9ch}
+/* Clip-Ablage */
+#rBar{position:absolute;left:0;top:40px;z-index:3;display:flex;gap:4px;padding:4px;border-radius:var(--r-m,12px);background:rgba(24,24,31,.92);border:1px solid #4a4a57;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#editor #rBar button{padding:5px 10px;border-color:transparent}#editor #rBar button:hover{border-color:var(--accent)}
+#editor #rBar #rKeep{background:var(--accent)!important;color:#fff!important;padding:5px 12px}
+#segIO{display:inline-flex}#segIO button{padding-inline:10px;border-radius:0;margin-left:-1px}#segIO button:first-child{border-radius:8px 0 0 8px;margin:0}#segIO button:last-child{border-radius:0 8px 8px 0}#segIO button:hover{position:relative;z-index:1}
+#kpFind{width:100%;margin:0 0 10px}
+#kpList{max-height:min(56vh,560px);overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.kp{border:1px solid var(--line);border-radius:var(--r-m,12px);padding:9px 10px;margin:0 0 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px}
+.kp.new{border-color:var(--accent)}
+.kp .ear{width:38px;height:38px;border-radius:50%;padding:0;margin-top:2px}
+.kp .nm{width:100%;font-weight:600;padding:3px 8px;margin:0 0 5px;border-color:transparent}
+.kp .nm:hover{border-color:var(--line)}.kp .nm:focus{border-color:var(--accent)}
+.kp canvas{display:block;width:100%;height:32px;cursor:pointer}
+.kp canvas[draggable=true]{cursor:grab}
+.kp .hint{margin:3px 0 0}
+.kp .tx{font-size:.86rem;margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.kp .tx.all{display:block;max-height:240px;overflow:auto}
+.kp .bar{grid-column:1/-1;gap:6px}
+#kpN{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}#kpN:empty{display:none}
+#kpMany{margin:0 0 12px;padding-left:22px;font-size:.88rem;max-height:180px;overflow:auto}
 /* Text */
 #txt{max-height:min(46vh,430px);overflow:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;line-height:1.85;font-size:1rem;position:relative}
 .run{border-left:3px solid var(--c);padding:0 0 4px 12px;margin:0 0 14px}
@@ -162,6 +182,7 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 #whoBar{padding:8px 0 0}
 .w{border-radius:4px;padding:1px 0;cursor:pointer;transition:background .1s}
 .w:hover{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.w.in{background:color-mix(in srgb,var(--text) 26%,var(--card));box-shadow:.3em 0 0 color-mix(in srgb,var(--text) 26%,var(--card));border-radius:0}      /* deckend, damit zwischen den Wörtern keine Nähte entstehen */
 .w.now{background:var(--c);color:#fff;box-shadow:0 0 0 2px var(--c)}
 .w.weak{text-decoration:underline dotted color-mix(in srgb,var(--text) 45%,transparent);text-underline-offset:4px}
 .pz{display:inline-block;font-size:.72rem;line-height:1.5;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin:0 3px;color:var(--muted);cursor:pointer;vertical-align:1px;user-select:none;-webkit-user-select:none}
@@ -246,7 +267,10 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .tabs button{padding:8px 14px}
   .sl{grid-template-columns:96px 1fr 64px}
   .sl input,.th input[type=range]{height:26px}
-  .fields button.sm,.hd button.sm,.run button.sm{padding:8px 12px}
+  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
+  #kpList{max-height:none;overflow:visible}
+  #editor #rBar button{padding:9px 11px}#editor #rBar #rKeep{padding:9px 12px}#rBar button>span{display:none}
+  .tools #segIO button{padding:9px 14px}
   #toast{bottom:calc(82px + env(safe-area-inset-bottom));width:max-content}
   #dbz-testbadge{bottom:calc(78px + env(safe-area-inset-bottom))!important}
   #dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:6px;align-items:stretch;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(18,18,22,.93);border-top:1px solid #2b2b33;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -280,6 +304,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 <symbol id="i-opt" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
 <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 4h16M4 20h16M4 12h16M8.500 8l0 0M12 6v4M10.500 8.500L12 10l1.500-1.500M12 18v-4M10.500 15.500L12 14l1.500 1.500"/></symbol>
 <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.500" width="4.500" height="7" rx="2"/><rect x="16.500" y="13.500" width="4.500" height="7" rx="2"/></symbol>
+<symbol id="i-crop" viewBox="0 0 24 24"><path d="M6.500 2.500v15h15M2.500 6.500h15v15"/></symbol>
+<symbol id="i-keep" viewBox="0 0 24 24"><path d="M3 4.500h18V9H3zM4.500 9v10.500h15V9M9.500 13h5"/></symbol>
 </defs></svg>
 
 <div class="wrap">
@@ -297,6 +323,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
       <button id="bStart" title="An den Anfang (Pos1)" aria-label="An den Anfang"><svg class="i"><use href="#i-start"/></svg></button>
       <button id="bPlay" class="play" title="Abspielen / Pause (Leertaste)" aria-label="Abspielen"><svg class="i"><use href="#i-play"/></svg></button>
       <button id="bLoop" aria-pressed="false" title="Auswahl in Schleife spielen" aria-label="Schleife"><svg class="i l"><use href="#i-loop"/></svg></button>
+      <span id="segIO" role="group" aria-label="Bereich markieren"><button id="ioIn" title="In am Abspielkopf setzen (I)">In</button><button id="ioOut" title="Out am Abspielkopf setzen (O)">Out</button><button id="ioX" title="In und Out aufheben (Alt+X)" aria-label="In und Out aufheben">✕</button></span>
     </span>
     <span class="tcw"><input type="text" id="tc" value="00:00.000" aria-label="Position. Zeit eintippen und Enter springt hin." title="Zeit eintippen und Enter: springt hin" autocomplete="off" spellcheck="false"><button id="tcMode" title="Anzeige wechseln: Millisekunden oder Frames (25 pro Sekunde)">ms</button></span>
     <button id="bLevel" title="Pegel und Lautheit. Antippen für Details."><canvas id="mm"></canvas><span id="lk">–</span></button>
@@ -337,7 +364,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div class="card" id="editor">
     <div id="heads"><div class="rh"><button id="bTrack">+ Spur</button></div></div>
     <div id="lanes"><canvas id="tl" tabindex="0" aria-label="Zeitleiste"></canvas><canvas id="ov"></canvas>
-      <div id="empty"><div><b>Audiodateien hierher ziehen</b>WAV, MP3, M4A, AIFF, MXF oder der Ton eines Videos</div></div></div>
+      <div id="rBar" class="hidden" role="toolbar" aria-label="Markierter Bereich"><button id="rKeep" title="Den Bereich zwischen In und Out in der Ablage speichern (C)"><svg class="i l"><use href="#i-keep"/></svg>Als Clip speichern</button><button id="rCrop" aria-label="Zuschneiden" title="Zuschneiden: alles ausserhalb von In und Out entfernen"><svg class="i l"><use href="#i-crop"/></svg><span>Zuschneiden</span></button><button id="rReg" aria-label="Region" title="Region aus dem Bereich (M)"><svg class="i l"><use href="#i-mark"/></svg><span>Region</span></button></div>
+      <div id="empty"><div><b>Audiodateien hierher ziehen</b>WAV, MP3, M4A, AIFF, MXF oder der Ton eines Videos<span id="emKeep" class="hidden"><br>Gespeicherte Clips liegen unten in der Ablage.</span></div></div></div>
   </div>
 
   <div id="panels">
@@ -354,7 +382,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     </section>
     <section class="card" id="pSide">
       <div class="tabs" role="tablist" id="tabs">
-        <button role="tab" data-p="text" class="on-n">Text</button><button role="tab" data-p="clip">Clip</button><button role="tab" data-p="duck">Ducking</button><button role="tab" data-p="level">Pegel</button><button role="tab" data-p="mark">Marker</button>
+        <button role="tab" data-p="text" class="on-n">Text</button><button role="tab" data-p="clip">Clip</button><button role="tab" data-p="duck">Ducking</button><button role="tab" data-p="level">Pegel</button><button role="tab" data-p="mark">Marker</button><button role="tab" data-p="keep">Ablage<span id="kpN"></span></button>
       </div>
       <div class="pane" id="pane-clip">
         <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern.</p>
@@ -365,6 +393,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
             <button class="sm" id="cPeak" title="Lauteste Stelle des Clips auf −3 dBFS">Spitze −3 dB</button>
             <button class="sm" id="cLoud" title="Durchschnittliche Lautheit des Clips auf −23 LUFS. So klingen O-Ton und Sprecher gleich laut.">Lautheit −23 LUFS</button>
             <button class="sm" id="cPoint" title="Setzt am Abspielkopf einen Punkt auf der Pegellinie. Mit der Maus: Doppelklick auf die Linie.">+ Pegelpunkt</button>
+            <button class="sm" id="cKeep" title="Diesen Clip in der Ablage speichern, auch für andere Beiträge (C)">Als Clip speichern</button>
           </div>
           <div class="fields" style="margin-top:10px">
             <label class="f">Einblenden (s)<span class="two"><input type="number" id="cIn" step="0.1" min="0"><select id="cInK" aria-label="Kurve Einblenden"></select></span></label>
@@ -391,8 +420,13 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <p class="hint"><b>LUFS</b> misst, wie laut etwas im Schnitt klingt. −23 ist die Norm für Radio und TV (EBU R 128), −16 die Empfehlung für Podcasts. True Peak ist die höchste Spitze, auch zwischen den Samples. Sie sollte unter −1 bleiben.</p>
       </div>
       <div class="pane hidden" id="pane-mark">
-        <div class="bar" style="margin-bottom:10px"><button class="sm" id="kAdd">Marker setzen</button><button class="sm" id="kReg">Region aus Auswahl</button></div>
+        <div class="bar" style="margin-bottom:10px"><button class="sm" id="kAdd">Marker setzen</button><button class="sm" id="kReg">Region aus Auswahl</button><button class="sm hidden" id="kKeep" title="Jede Region wird ein eigener Clip in der Ablage">Alle Regionen als Clips speichern</button></div>
         <div id="kList"></div>
+      </div>
+      <div class="pane hidden" id="pane-keep">
+        <div class="hd" style="margin-bottom:10px"><button class="sm" id="kpAdd" title="Markierte Wörter, markierter Bereich oder gewählter Clip (C)">Auswahl speichern</button><span class="grow"></span><span class="hint" id="kpSum" style="margin:0"></span></div>
+        <input type="text" id="kpFind" class="hidden" placeholder="Suchen: Name, Person oder Wort im Text" aria-label="Clips suchen" autocomplete="off" spellcheck="false">
+        <div id="kpList"></div>
       </div>
     </section>
   </div>
@@ -436,6 +470,18 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <p class="hint">«An Tagl» setzt Ton, Text und Marker ohne Umweg über eine Datei im Videoschnitt ein, immer mit −23 LUFS.</p>
 </form></dialog>
 
+<dialog id="kpDlg" aria-labelledby="kpTitle"><form method="dialog" class="in" id="kpForm">
+  <div class="hd"><h2 id="kpTitle">Als Clip speichern</h2><button type="button" class="x" id="kpClose" aria-label="Schliessen">✕</button></div>
+  <div class="row" id="kpNameR"><span class="l">Name</span><span class="fn"><input type="text" id="kpName" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Name des Clips"></span></div>
+  <ol id="kpMany"></ol>
+  <div class="row" id="kpTrR"><span class="l">Ton</span><select id="kpTr" aria-label="Welche Spuren"></select></div>
+  <p id="kpInfo" style="margin:0 0 4px;font-size:.88rem"></p>
+  <p class="hint" style="margin:0">Der Ton wird fertig geschnitten abgelegt, mit 8 Millisekunden Blende an beiden Rändern. Die Ablage bleibt, auch wenn du ein neues Projekt beginnst.</p>
+  <div id="kpProg" class="hidden"><div class="barw"><i></i></div></div>
+  <p class="note hidden" id="kpErr"></p>
+  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="kpHear">Anhören</button><button class="pri" id="kpGo">Speichern</button></div>
+</form></dialog>
+
 <dialog id="hDlg" aria-labelledby="hTitle"><div class="in">
   <div class="hd"><h2 id="hTitle">Bedienung</h2><button class="x" id="hClose" aria-label="Schliessen">✕</button></div>
   <h3>Tasten</h3>
@@ -446,7 +492,10 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>S</kbd></dt><dd>Teilen am Abspielkopf</dd>
     <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Anfang oder Ende des Clips bis zum Abspielkopf wegschneiden, Lücke schliesst sich</dd>
     <dt><kbd>Entf</kbd></dt><dd>Löschen. Mit <kbd>Umschalt</kbd> oder markiertem Bereich schliesst sich die Lücke</dd>
-    <dt><kbd>M</kbd></dt><dd>Marker setzen. Mit <kbd>Umschalt</kbd>: zum nächsten Marker</dd>
+    <dt><kbd>M</kbd></dt><dd>Marker setzen. Ist ein Bereich markiert und steht die Wiedergabe: eine Region daraus. Mit <kbd>Umschalt</kbd>: zum nächsten Marker</dd>
+    <dt><kbd>I</kbd> <kbd>O</kbd></dt><dd>In und Out am Abspielkopf setzen, bei markierten Wörtern an deren Rand. Mit <kbd>Umschalt</kbd>: dorthin springen</dd>
+    <dt><kbd>Alt</kbd> <kbd>X</kbd></dt><dd>In und Out aufheben</dd>
+    <dt><kbd>C</kbd></dt><dd>Als Clip speichern: markierte Wörter, sonst der Bereich, sonst der gewählte Clip</dd>
     <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Rückgängig. Mit <kbd>Umschalt</kbd> oder <kbd>Ctrl</kbd> <kbd>Y</kbd>: wiederholen (Mac: <kbd>Cmd</kbd>)</dd>
     <dt><kbd>Z</kbd></dt><dd>Auf Clip oder Bereich zoomen, nochmals: zurück</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom, alles zeigen</dd>
@@ -457,10 +506,12 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>1</kbd> bis <kbd>6</kbd></dt><dd>Mit «Personen»: Absatz oder markierte Wörter zuordnen. Nach dem Klick auf ein Wort gilt es ab dort</dd>
     <dt><kbd>Esc</kbd></dt><dd>Auswahl aufheben</dd>
   </dl>
+  <h3>Clip-Ablage</h3>
+  <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt.</p>
   <h3>Mit der Maus</h3>
-  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Clips übereinander schieben. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
+  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Clips übereinander schieben. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
   <h3>Am Handy</h3>
-  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
+  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. In und Out setzen einen Bereich am Abspielkopf, die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
   <p class="hint" id="hTech"></p>
 </div></dialog>
 
@@ -850,6 +901,10 @@ function openGap(P, ids, t, d) {
   for (const c of P.clips) if (ids.includes(c.track) && c.start >= t - EPS) c.start = q(c.start + d);
   for (const m of P.markers) { if (m.end && m.end > t) m.end = q(m.end + d); if (m.t >= t - EPS) m.t = q(m.t + d); }
 }
+/* Bereich r = [In, Out] nach einem Schnitt: Ab a fallen d Sekunden weg. null, wenn nichts davon übrig ist */
+const spanCut = (r, a, d) => { if (!r || r[1] <= a) return r; const n = r.map(t => t >= a + d ? q(t - d) : t > a ? a : t); return n[1] - n[0] < 0.02 ? null : n; };
+/* … und wenn bei t Platz für d Sekunden entsteht */
+const spanGap = (r, t, d) => r && r[1] > t + EPS ? r.map(x => x > t + EPS ? q(x + d) : x) : r;
 /* Welche Spuren sind betroffen, wenn auf «id» eine Lücke geschlossen wird? mode: voice (Atmo bleibt liegen) | all | track */
 function rippleScope(P, id, mode) {
   const me = P.tracks.find(t => t.id === id), others = P.tracks.filter(t => t.id !== id);
@@ -861,6 +916,30 @@ function rippleScope(P, id, mode) {
 function freeStart(P, track, t, dur, skip) {
   for (const c of P.clips.filter(c => c.track === track && c.id !== skip).sort((a, b) => a.start - b.start)) if (t < endOf(c) - EPS && t + dur > c.start + EPS) t = endOf(c);
   return q(t);
+}
+
+/* ---------- Ausschnitte: Bereich, Region, gespeicherter Clip ---------- */
+/* Wer mitten im Ton beginnt oder aufhört, bekommt dieselbe Blende wie ein Schnitt (XF, 8 ms).
+   ch: Stück ab Sample «at» eines Ausschnitts von «all» Samples, wird an Ort und Stelle geblendet */
+function softEnds(ch, at, all) {
+  const n = Math.min(Math.round(XF * SR), all >> 1), len = ch[0].length, g = k => CURVES.eq(k / n);      // k: Samples ab dem Rand
+  for (const d of ch) { for (let i = 0; i < len && at + i < n; i++) d[i] *= g(at + i); for (let i = Math.max(0, all - n - at); i < len; i++) d[i] *= g(all - 1 - at - i); }
+  return ch;
+}
+/* Namensvorschlag: Name des Originals und dazu die Region, sonst die ersten Wörter. «Region 3» sagt wenig, da sind die Wörter besser */
+const clipName = (orig, label, words = []) => {
+  const w = words.slice(0, 5).join(' ').replace(/[\s.,;:!?…«»"–-]+$/, ''), l = (label || '').trim(); return [orig, l && !(w && /^(Region|Marker) \d+$/.test(l)) ? l : w].filter(Boolean).join(', ').slice(0, 100);
+};
+/* Personen eines gespeicherten Clips ins Projekt holen. have: Namen im Projekt, used: dort schon vergebene Nummern, add: Namen im Clip.
+   Gleicher Name heisst gleiche Person. «Person 1» ist kein Name, sie bekommt einen freien Platz, ausser der Clip kommt aus demselben Projekt (same). Gibt [Namen, neue Nummer je Person im Clip (−1: kein Platz mehr)] */
+function joinWho(have, used, add, max, same) {
+  const names = have.slice(), taken = new Set(used), plain = n => !n || (!same && /^Person \d+$/.test(n));
+  const to = add.map(n => {
+    let i = plain(n) ? -1 : names.findIndex(x => x.trim().toLowerCase() === n.trim().toLowerCase()); const known = i >= 0;
+    if (i < 0) i = names.findIndex((x, k) => plain(x) && !taken.has(k)); if (i < 0) { if (names.length >= max) return -1; i = names.push(`Person ${names.length + 1}`) - 1; }
+    if (!known && !plain(n)) names[i] = n.trim(); taken.add(i); return i;
+  });
+  return [names, to];
 }
 
 /* ---------- Texte lesen: SRT, VTT, TTML, SBV, ASS, Wortlisten aus JSON, reiner Text ---------- */
@@ -1408,6 +1487,9 @@ let P = fresh(), texts = new Map();          // texts: Quelle → {words: [{a, b
 /* s: Nummer der Person in P.who.names, g: vorgeschlagen (1) oder unsicher vorgeschlagen (2) */
 const assets = new Map();                    // Quelle → {id, name, blob, dur, buf, data, peaks, ready}
 let sel = null, selTrack = P.tracks[0].id, range = null, pos = 0, rev = 0, outName = '';
+/* range: Bereich zwischen In und Out. away: Der Abspielkopf wurde danach bewusst ausserhalb gesetzt, dann läuft es von dort und nicht im Bereich.
+   newest: was zuletzt gewählt wurde ('io', 'clip' oder 'pick' für Wörter), entscheidet, worauf Löschen und «Als Clip speichern» wirken */
+let away = false, newest = '';
 const trackOf = id => P.tracks.find(t => t.id === id), clip = () => P.clips.find(c => c.id === sel) || null;
 const total = () => derive().len;
 const hue = t => COLORS[Math.max(0, P.tracks.indexOf(t)) % COLORS.length];
@@ -1447,17 +1529,23 @@ function say(text, o = {}) {
 }
 
 /* ---------- Speicher im Browser (IndexedDB «dbz-tun») ---------- */
+/* state: das Projekt, assets/peaks/texts: Ton, Wellenform und Text seiner Quellen, rec: laufende Aufnahme.
+   clips/tones: die Clip-Ablage (Angaben und Ton getrennt), gehört zu keinem Projekt. Neue Speicher kommen nur dazu, bestehende bleiben, wie sie sind. */
 let dbp = null;
 const idb = () => dbp || (dbp = new Promise((ok, no) => {
-  const r = indexedDB.open('dbz-tun', 2);
-  r.onupgradeneeded = () => { const d = r.result, n = d.objectStoreNames; if (!n.contains('assets')) d.createObjectStore('assets', { keyPath: 'id' }); for (const s of ['state', 'peaks', 'texts']) if (!n.contains(s)) d.createObjectStore(s); if (!n.contains('rec')) d.createObjectStore('rec', { autoIncrement: true }); };
-  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); }; r.onerror = () => { dbp = null; no(r.error); };
-  r.onblocked = () => say('Tun ist noch in einem anderen Tab offen, in einer älteren Fassung. Schliess jenen Tab, dann geht es hier weiter.', { stay: true });
+  const go = v => {
+    const r = indexedDB.open('dbz-tun', v);
+    r.onupgradeneeded = () => { const d = r.result, n = d.objectStoreNames; for (const s of ['assets', 'clips']) if (!n.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); for (const s of ['state', 'peaks', 'texts', 'tones']) if (!n.contains(s)) d.createObjectStore(s); if (!n.contains('rec')) d.createObjectStore('rec', { autoIncrement: true }); };
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
+    r.onerror = () => { if (v && r.error.name === 'VersionError') return go(); dbp = null; no(r.error); };      // eine neuere Fassung von Tun war schon da: mit ihrem Stand weiterarbeiten
+    r.onblocked = () => say('Tun ist noch in einem anderen Tab offen, in einer älteren Fassung. Schliess jenen Tab, dann geht es hier weiter.', { stay: true });
+  };
+  go(3);
 }));
-/* iOS kappt die Verbindung, wenn die Seite im Hintergrund war, ohne es zu melden: dann einmal neu öffnen */
+/* store: ein Speicher oder mehrere zusammen (dann gilt alles oder nichts). iOS kappt die Verbindung, wenn die Seite im Hintergrund war, ohne es zu melden: dann einmal neu öffnen */
 async function tx(store, mode, fn, again) {
   const d = await idb();
-  try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(t.objectStore(store)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
+  try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(...[store].flat().map(s => t.objectStore(s))); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
   catch (e) { if (again || !e || !/InvalidState|Unknown/.test(e.name)) throw e; dbp = null; try { d.close(); } catch (x) {} return tx(store, mode, fn, true); }
 }
 /* Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
@@ -1470,9 +1558,9 @@ const persistOnce = () => { if (persistOnce.done) return; persistOnce.done = tru
 /* Safari löscht trotzdem alles, wenn man die Seite sieben Tage nicht öffnet, ausser sie liegt auf dem Home-Bildschirm: einmal sagen */
 function tellApple() {
   if (!apple || asApp || S.told) return; S.told = true; saveS();
-  say(`Dieser Browser löscht dein Projekt, wenn du Tun sieben Tage nicht öffnest. Exportiere rechtzeitig, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
+  say(`Dieser Browser löscht dein Projekt und die Clip-Ablage, wenn du Tun sieben Tage nicht öffnest. Exportiere rechtzeitig, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über das Browser-Menü «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
 }
-function save() { clearTimeout(saveT); saveT = setTimeout(() => put('state', { P, name: outName }, 'project'), 300); }
+function save() { clearTimeout(saveT); saveT = setTimeout(() => put('state', { P, name: outName, io: range }, 'project'), 300); }
 
 /* ---------- Hintergrund-Worker ---------- */
 const W = (() => {
@@ -1573,7 +1661,7 @@ async function restore() {
         else { const b = await decode(r.blob); a.peaks = await analyse(b); attach(a, b); a.ready = Promise.resolve(); put('peaks', { peaks: a.peaks, dur: a.dur }, a.id); }
         assets.set(a.id, a); const t = await tx('texts', 'readonly', s => s.get(r.id)).catch(() => null); if (t) texts.set(r.id, t);
       }
-      P = migrate(st.P); P.clips = P.clips.filter(c => assets.has(c.asset)); outName = st.name && st.name !== 'Beitrag' ? st.name : ''; selTrack = P.tracks[0].id; rev++; fit(); refresh(); say('');
+      P = migrate(st.P); P.clips = P.clips.filter(c => assets.has(c.asset)); outName = st.name && st.name !== 'Beitrag' ? st.name : ''; selTrack = P.tracks[0].id; rev++; fit(); range = Array.isArray(st.io) && st.io[0] < st.io[1] && st.io[1] <= total() + 0.01 ? st.io : null; away = isAway(pos); refresh(); say('');
       for (const a of later) { let b = await decode(a.blob); if (a.peaks.twin) b = toBuffer([b.getChannelData(0)]); attach(a, b); a.done(); draw(); }
       if (later.length) queueMeasure();
     }
@@ -1590,17 +1678,17 @@ function record(label, b, key, soft) {
   if (key && l && l.key === key && now - l.t < 1200) l.t = now; else { undoS.push({ ...b, label, key, t: now }); if (undoS.length > 200) undoS.shift(); }
   redoS = []; if (soft) { layoutText(); buttons(); save(); draw(); } else changed();
 }
-function commit(label, fn, key, soft) { const b = snap(); if (fn() === false) return false; record(label, b, key, soft); return true; }      // soft: ändert nur Text, die Wiedergabe läuft ungestört weiter
+function commit(label, fn, key, soft) { const b = snap(), r = range; if (fn() === false) return false; if (range !== r) b.io = r; record(label, b, key, soft); return true; }      // soft: ändert nur Text, die Wiedergabe läuft ungestört weiter
 function travel(from, to, word) {
   if (drag && drag.cancel) { drag.cancel(); drag = null; }
   const e = from.pop(); if (!e) return;
-  to.push({ ...snap(), label: e.label, t: 0 }); const who = P.who; P = JSON.parse(e.p); if (who) P.who = { names: who.names, ...P.who, on: who.on }; const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
-  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; if (!clip()) sel = null; changed(); say(word + ': ' + e.label);
+  to.push({ ...snap(), label: e.label, t: 0, ...('io' in e ? { io: range } : {}), ...(e.view ? { view: [pps, scroll] } : {}) }); if ('io' in e) range = e.io; if (e.view) [pps, scroll] = e.view; const who = P.who; P = JSON.parse(e.p); if (who) P.who = { names: who.names, ...P.who, on: who.on }; const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
+  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; if (!clip()) sel = null; changed(); if ('io' in e) { refreshRange(); newest = ''; } say(word + ': ' + e.label);
 }
 const undo = () => travel(undoS, redoS, 'Rückgängig'), redo = () => travel(redoS, undoS, 'Wiederholt');
 function setText(id, t) { const old = texts; texts = new Map(texts); t ? texts.set(id, t) : texts.delete(id); saveTexts(old); }
 function saveTexts(old) { for (const id of new Set([...old.keys(), ...texts.keys()])) if (old.get(id) !== texts.get(id)) tx('texts', 'readwrite', s => texts.has(id) ? s.put(texts.get(id), id) : s.delete(id)).catch(warnSave); }
-function changed() { rev++; refresh(); save(); relaunch(); queueMeasure(); }
+function changed() { rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
 
 /* ---------- Tonausgabe ---------- */
 const E = { ac: null };
@@ -1626,15 +1714,15 @@ function audio() {
   if (E.ac.state !== 'running') E.ac.resume();
   return E.ac;
 }
-/* Baut die Mischung von «from» bis «to» in einen Kontext. Derselbe Weg für Wiedergabe, Messung und Export. */
-function mix(a, out, from, to, when, rate = 1) {
+/* Baut die Mischung von «from» bis «to» in einen Kontext. Derselbe Weg für Wiedergabe, Messung und Export. only: nur diese Spur, ohne Ducking */
+function mix(a, out, from, to, when, rate = 1, only) {
   const d = derive(), T = t => when + (t - from) / rate, g = { buses: new Map(), src: [], queue: [], at: 0 };
   /* par.value zuerst: sonst spielt durch Rundung manchmal ein einzelnes Sample mit vollem Pegel, das hört man als Knacks */
   const line = (par, pts, x0, x1) => { par.value = lineAt(pts, x0); par.setValueAtTime(par.value, T(x0)); for (const [t, v] of pts) if (t > x0 && t < x1) par.linearRampToValueAtTime(v, T(t)); par.linearRampToValueAtTime(lineAt(pts, x1), T(x1)); };
   for (const t of P.tracks) {
-    if (!d.on.get(t.id)) continue;
+    if (only ? t.id !== only : !d.on.get(t.id)) continue;
     const bus = new GainNode(a, { gain: db2a(t.vol), channelCount: 2, channelCountMode: 'explicit' }), pan = new StereoPannerNode(a, { pan: t.pan });
-    if (t.role === 'bed' && P.duck.on && d.duck.length) { const k = new GainNode(a); line(k.gain, d.duck, from, to); bus.connect(k).connect(pan).connect(out); } else bus.connect(pan).connect(out);
+    if (t.role === 'bed' && P.duck.on && d.duck.length && !only) { const k = new GainNode(a); line(k.gain, d.duck, from, to); bus.connect(k).connect(pan).connect(out); } else bus.connect(pan).connect(out);
     g.buses.set(t.id, { bus, pan });
     for (const s of d.segs.get(t.id)) if (s.e > from + EPS && s.s < to - EPS) g.queue.push([s, bus]);
   }
@@ -1652,21 +1740,23 @@ function mix(a, out, from, to, when, rate = 1) {
   return g;
 }
 const waiting = (a = 0, b = Infinity) => P.clips.filter(c => c.start < b && endOf(c) > a).map(c => assets.get(c.asset)).filter(a => a && !a.buf);
-const nowPos = () => live ? clamp(live.from + (E.ac.currentTime - (E.ac.outputLatency || 0) - live.when) * live.rate * live.dir, 0, Math.max(live.to, live.from)) : pos;
+/* Was gerade zu hören ist. Vor dem Beginn eines Stücks (d < 0): beim ersten dessen Anfang, in der Schleife noch der Schluss der letzten Runde */
+function nowPos() { if (!live) return pos; const d = (E.ac.currentTime - (E.ac.outputLatency || 0) - live.when) * live.rate * live.dir; return clamp(d < 0 && live.first ? live.from : d < 0 && live.wrap ? live.wrap + d : live.from + d, 0, Math.max(live.to, live.from)); }
 function launch(from, when, o) {
   const a = E.ac, sum = new GainNode(a, { gain: 0 }); sum.connect(E.in); sum.gain.setValueAtTime(0, when); sum.gain.linearRampToValueAtTime(1, when + 0.008);
-  const l = { from, when, sum, rate: o.rate || 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, l.rate); l.g.pump(from + 8 * l.rate); return l;
+  const l = { from, when, sum, rate: o.rate || 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, l.rate, o.only); l.g.pump(from + 8 * l.rate); return l;
 }
 function quiet(l, when) { const s = l.sum; s.gain.cancelScheduledValues(when); s.gain.setValueAtTime(1, when); s.gain.linearRampToValueAtTime(0, when + 0.008); clearTimeout(l.t); setTimeout(() => { if (l.g) l.g.src.forEach(n => { try { n.stop(); } catch (e) {} }); s.disconnect(); }, (when - E.ac.currentTime) * 1000 + 60); }
-/* o: {to, back (danach an diese Stelle), loop: [a, b], rate} */
+/* o: {to, back (danach an diese Stelle), loop: [a, b], inR (hält am Out), rate, only (nur diese Spur)} */
 async function play(from = pos, o = {}) {
   const a = audio(), end = total(); if (!MIC.on && end <= 0) return;
-  stop(); const w = waiting(from); if (w.length) { say('Der Ton wird noch geladen …', { stay: true }); await Promise.all(w.map(x => x.ready)); say(''); }
+  stop(); clipHush(); const w = waiting(from); if (w.length) { say('Der Ton wird noch geladen …', { stay: true }); await Promise.all(w.map(x => x.ready)); say(''); }
   if (o.to === undefined) {
-    if (range && !MIC.on) { if (from < range[0] || from >= range[1] - 0.05) from = range[0]; o.to = range[1]; if (S.loop) o.loop = range.slice(); }
+    /* im Bereich. Steht der Abspielkopf ausserhalb, von dort weiter: mit Schleife bis in sie hinein, sonst bis zum Schluss */
+    if (range && !MIC.on && (!away || (S.loop && from < range[1] - 0.05))) { if (!away && (from < range[0] || from >= range[1] - 0.05)) from = range[0]; o.to = range[1]; o.inR = true; if (S.loop) o.loop = range.slice(); }
     else { if (!MIC.on && from >= end - 0.05) from = 0; o.to = Math.max(end, from) + (MIC.on ? 7200 : 0); }
   }
-  live = launch(from, Math.ceil((a.currentTime + 0.05) * SR) / SR, o); hold = [-90, -90]; playIcon(); requestAnimationFrame(tick);
+  live = launch(from, Math.ceil((a.currentTime + 0.05) * SR) / SR, o); live.first = true; hold = [-90, -90]; playIcon(); requestAnimationFrame(tick);
 }
 function stop(back) {
   if (!live) return; pos = back === undefined ? nowPos() : back; const l = live; live = null; quiet(l, E.ac.currentTime + 0.002); if (l.rev) l.rev = false; playIcon(); showPos(); meters(); draw(2);
@@ -1676,16 +1766,21 @@ let relT = 0;
 function relaunch() {
   if (!live || live.dir < 0) return; const wait = 90 - (performance.now() - relT); clearTimeout(relaunch.t);
   if (wait > 0) { relaunch.t = setTimeout(relaunch, wait); return; }
-  relT = performance.now(); const l = live, when = Math.ceil((E.ac.currentTime + 0.06) * SR) / SR, p = l.from + (when - l.when) * l.rate + (l.jump || 0), o = { ...l.opt };
-  if (!o.loop && !MIC.on && o.back === undefined) o.to = range ? o.to : Math.max(total(), p + 0.01);
+  relT = performance.now(); const l = live, when = Math.ceil((E.ac.currentTime + 0.06) * SR) / SR, o = { ...l.opt }; let p = l.from + (when - l.when) * l.rate + (l.jump || 0);
+  if (!MIC.on && o.back === undefined) {                                   // In und Out können sich geändert haben. Liegt Out jetzt dahinter: Schleife von vorn, sonst weiter bis zum Schluss
+    if (o.inR && !range) o.inR = false; if (o.inR && p > range[1] - 0.05) { if (S.loop) p = range[0]; else o.inR = false; }
+    o.loop = o.inR && S.loop ? range.slice() : undefined; o.to = o.inR ? range[1] : Math.max(total(), p + 0.01);
+  }
   live = launch(Math.max(0, p), when, o); quiet(l, when);
 }
+/* In oder Out geändert, während etwas läuft: Schleife und Ende ziehen mit */
+function rangeLive() { if (live && live.dir > 0 && !MIC.on && live.opt.back === undefined && (live.opt.inR || (range && S.loop))) { live.opt = { ...live.opt, inR: true }; relaunch(); } }
 function tick() {
   if (!live) return; const l = live;
   if (l.dir > 0) {
     l.g.pump(l.from + (E.ac.currentTime - l.when) * l.rate + 8 * l.rate);
     const raw = l.from + (E.ac.currentTime - l.when) * l.rate;
-    if (l.opt.loop && raw > l.to - 0.12 * l.rate) { const when = Math.ceil((l.when + (l.to - l.from) / l.rate) * SR) / SR; live = launch(l.opt.loop[0], when, { ...l.opt, to: l.opt.loop[1] }); quiet(l, when); }
+    if (l.opt.loop && raw > l.to - 0.12 * l.rate) { const when = Math.ceil((l.when + (l.to - l.from) / l.rate) * SR) / SR; live = launch(l.opt.loop[0], when, { ...l.opt, to: l.opt.loop[1] }); live.wrap = l.to; quiet(l, when); }
     else if (nowPos() >= l.to - 0.001) { stop(l.opt.back === undefined ? l.to : l.opt.back); follow(pos); return; }
   }
   pos = nowPos(); follow(pos); showPos(); meters(); hotWord(); draw(2); requestAnimationFrame(tick);
@@ -1704,7 +1799,8 @@ async function reverse(rate) {
   while (l.rev && nowPos() > 0.001) await new Promise(r => setTimeout(r, 30)); if (live === l) stop(0);
 }
 function playIcon() { for (const id of ['bPlay', 'kPlay']) { $(id).innerHTML = icon(live ? 'pause' : 'play', 0); $(id).setAttribute('aria-label', live ? 'Pause' : 'Abspielen'); } }
-function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); if (live && !o.still) { const r = live.rate; play(t, { rate: r }); } pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
+const isAway = t => !!range && (t < range[0] - 0.001 || t > range[1] + 0.001);
+function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); away = isAway(t); if (live && !o.still) { const r = live.rate; play(t, { rate: r }); } pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
 function reveal(t) { const w = tl.clientWidth, x = X(t); if (x < 30 || x > w - 30) { scroll = Math.max(0, t - w * 0.35 / pps); draw(); } }
 const around = (t = pos) => play(Math.max(0, t - 1.6), { to: Math.min(total(), t + 1.8), back: t });      // Schnitt anhören
 /* Hörbares Ziehen am Abspielkopf: kurze Stücke an der aktuellen Stelle */
@@ -1745,11 +1841,12 @@ function levelText() {
   const cell = (n, v, bad, tip) => `<div class="${bad ? 'bad' : ''}" title="${tip}"><small>${n}</small><b>${v}</b></div>`;
   $('lu').innerHTML = cell('Moment', num(lv.M), 0, 'Lautheit der letzten 0,4 Sekunden') + cell('Kurzzeit', num(lv.S), 0, 'Lautheit der letzten 3 Sekunden') + cell('Gesamt', i ? num(i.I) : '…', 0, 'Lautheit des ganzen Beitrags, in LUFS') + cell('True Peak', i ? num(i.tp) : '…', i && i.tp > -1, 'Höchste Spitze des ganzen Beitrags, in dBTP') + cell('Umfang', i ? num(i.lra) : '…', 0, 'Unterschied zwischen leisen und lauten Stellen, in LU');
 }
-/* Ton in Stücken von 20 Sekunden rechnen: braucht auch bei langen Beiträgen wenig Speicher */
-async function* chunks(from, to, nch) {
+/* Ton in Stücken von 20 Sekunden rechnen: braucht auch bei langen Beiträgen wenig Speicher. o: {only: nur diese Spur, soft: Ausschnitt mit Blende an beiden Rändern} */
+async function* chunks(from, to, nch, o = {}) {
   for (let a = from; a < to - EPS;) {
-    const n = Math.min(20 * SR, Math.round((to - a) * SR)), off = new OfflineAudioContext(nch, n, SR); mix(off, off.destination, a, a + n / SR, 0).pump(Infinity);
-    const b = await off.startRendering(); a = q(a + n / SR); yield [Array.from({ length: nch }, (_, i) => b.getChannelData(i).slice()), (a - from) / (to - from)];
+    const n = Math.min(20 * SR, Math.round((to - a) * SR)), off = new OfflineAudioContext(nch, n, SR); mix(off, off.destination, a, a + n / SR, 0, 1, o.only).pump(Infinity);
+    const b = await off.startRendering(), ch = Array.from({ length: nch }, (_, i) => b.getChannelData(i).slice()); if (o.soft) softEnds(ch, Math.round((a - from) * SR), Math.round((to - from) * SR));
+    a = q(a + n / SR); yield [ch, (a - from) / (to - from)];
   }
 }
 let mTok = 0, mT = 0;
@@ -1898,9 +1995,16 @@ function grips(c, touch) {
   if (vis1 - vis0 > (touch ? 130 : 70)) { const x = (vis0 + vis1) / 2; o.push({ k: 'gain', x, y: gainY(b, levelAt(c, c.in + timeAt(x) - c.start)), r: touch ? 11 : 7 }); }
   return o;
 }
+/* «Als Clip speichern», Zuschneiden und Region schweben unten im markierten Bereich, bei vielen Spuren am unteren Rand des sichtbaren Teils. Liegt dort der gewählte Clip, eine Spur höher, damit seine Griffe frei bleiben */
+function rangeBar(w) {
+  const b = $('rBar'), x0 = range ? Math.max(0, X(range[0])) : 0, x1 = range ? Math.min(w, X(range[1])) : 0, on = range && !drag && !MIC.on && range[1] - range[0] > 0.05 && x1 > x0;
+  if (on) $('rReg').classList.toggle('hidden', !!sameRegion()); const sig = on ? $('rReg').className : 'aus'; if (rangeBar.sig !== sig) { rangeBar.sig = sig; b.classList.toggle('hidden', !on); rangeBar.w = b.offsetWidth; rangeBar.h = b.offsetHeight; } if (!on) return;
+  const r = tl.getBoundingClientRect(), low = Math.min(r.height, innerHeight - (narrow.matches ? 80 : 4) - r.top); b.style.left = Math.round(clamp((x0 + x1 - rangeBar.w) / 2, 6, Math.max(6, w - rangeBar.w - 6))) + 'px'; const c = clip(), y0 = c ? rowY(P.tracks.findIndex(t => t.id === c.track)) : 0; let y = low - rangeBar.h - 10; if (c && y + rangeBar.h > y0 && y < y0 + TH() && y0 - rangeBar.h - 6 > RUL) y = y0 - rangeBar.h - 6; b.style.top = Math.round(Math.max(RUL + 6, y)) + 'px';
+}
+addEventListener('scroll', () => { if (range) draw(2); }, { passive: true });
 function drawOver() {
-  const [g, w, h] = prep(ov); if (!w) return; const C = colors($('editor')), touch = coarse.matches; derive();
-  if (range) { const a = X(range[0]), b = X(range[1]); g.fillStyle = '#ff4d64'; g.globalAlpha = 0.16; g.fillRect(a, 0, b - a, h); g.globalAlpha = 1; g.fillRect(a, RUL - 5, b - a, 4); for (const x of [a, b]) { g.fillRect(x - 0.75, 0, 1.5, h); if (touch) { g.beginPath(); g.roundRect(x - 6, RUL - 14, 12, 18, 5); g.fill(); } } if (b - a > 54) { g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.textBaseline = 'middle'; g.fillText(num(range[1] - range[0], 2) + ' s', a + 6, 9); } }
+  const [g, w, h] = prep(ov); if (!w) return; rangeBar(w); const C = colors($('editor')), touch = coarse.matches; derive();
+  if (range) drawRange(g, w, h, touch);
   for (const m of marked) { const n = P.tracks.findIndex(t => t.id === m.track); if (n < 0) continue; const y = rowY(n); g.fillStyle = '#ffffff'; g.globalAlpha = 0.17; g.fillRect(X(m.a), y + 3, X(m.b) - X(m.a), TH() - 7); g.globalAlpha = 0.9; g.fillRect(X(m.a) - 0.5, y + 3, 1, TH() - 7); g.fillRect(X(m.b) - 0.5, y + 3, 1, TH() - 7); g.globalAlpha = 1; }
   if (MIC.on) drawRec(g, w);
   const show = [clip(), touch ? null : P.clips.find(c => c.id === hover)].filter((c, i, a) => c && a.indexOf(c) === i);
@@ -1916,6 +2020,21 @@ function drawOver() {
   const px = X(pos); if (px > -20 && px < w + 20) { g.fillStyle = MIC.on ? '#ff2d48' : '#ff4d64'; g.shadowColor = '#ff4d64'; g.shadowBlur = 6; g.fillRect(px - 0.75, 12, 1.5, h); g.shadowBlur = 0; const r = touch ? 11 : 7; g.beginPath(); g.roundRect(px - r, RUL - 12 - r, r * 2, r * 1.5, 4); g.moveTo(px - r, RUL - 12 + r * 0.3); g.lineTo(px + r, RUL - 12 + r * 0.3); g.lineTo(px, RUL - 12 + r * 1.35); g.fill(); }
   if (tip) { g.font = '600 12px system-ui'; const tw = g.measureText(tip.s).width + 16, x = clamp(tip.x - tw / 2, 4, w - tw - 4), y = clamp(tip.y - (touch ? 58 : 34), 2, h - 26); g.fillStyle = '#000000d8'; g.beginPath(); g.roundRect(x, y, tw, 24, 7); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(tip.s, x + 8, y + 12.5); }
 }
+/* Bereich zwischen In und Out: Rest abgedunkelt, helle Ränder über alle Spuren, Marken I und O zum Ziehen, Dauer im Lineal */
+function drawRange(g, w, h, touch) {
+  const a = X(range[0]), b = X(range[1]), sel = k => drag && drag.k === 'edge' && drag.i === k; g.fillStyle = 'rgba(9,9,13,.56)'; if (a > 0) g.fillRect(0, RUL, Math.min(a, w), h); if (b < w) g.fillRect(Math.max(0, b), RUL, w, h);
+  g.fillStyle = '#ffffff'; g.globalAlpha = 0.13; g.fillRect(a, 0, b - a, RUL - 1); g.globalAlpha = 1; g.fillRect(a, RUL - 2, b - a, 2);
+  g.textBaseline = 'middle'; g.textAlign = 'center';
+  for (const i of [0, 1]) {
+    const x = i ? b : a, f = ioFlag(i, touch), fh = touch ? 22 : 15; if (x < -30 || x > w + 30) continue; g.fillStyle = sel(i) ? '#ff4d64' : '#ffffff'; g.fillRect(x - 0.75, 0, 1.5, h);
+    g.beginPath(); g.roundRect(f[0], 0, f[1] - f[0], fh, f[0] < x - 1 ? [5, 0, 0, 5] : [0, 5, 5, 0]); g.fill(); g.fillStyle = '#17171d'; g.font = `800 ${touch ? 13 : 11}px system-ui`; g.fillText(i ? 'O' : 'I', (f[0] + f[1]) / 2, fh / 2 + 0.5);
+  }
+  const s = num(range[1] - range[0], 2) + ' s'; g.font = '700 11px system-ui'; const tw = g.measureText(s).width + 14, mid = x => clamp(x, tw / 2 + 2, Math.max(tw / 2 + 2, w - tw / 2 - 2)), px = X(pos), gap = tw / 2 + (touch ? 13 : 9); let m = mid((Math.max(a, 0) + Math.min(b, w)) / 2); if (!live && Math.abs(px - m) < gap) m = mid(px + (px > m ? -gap : gap)); if (b > 0 && a < w) {      // Dauer, neben dem Abspielkopf statt darunter
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(m - tw / 2, RUL - 17, tw, 15, 7.5); g.fill(); g.fillStyle = '#17171d'; g.fillText(s, m, RUL - 9); }
+  g.textAlign = 'left';
+}
+/* Platz der Marken: ausserhalb des Bereichs, damit der Abspielkopf daneben greifbar bleibt. Am Bildrand nach innen geklappt. [x0, x1] */
+function ioFlag(i, touch) { const x = X(range[i]), n = touch ? 26 : 17; return (i ? x + n <= tl.clientWidth : x < n) ? [x, x + n] : [x - n, x]; }
 let miniImg = null;
 const miniLen = () => Math.max(total() * 1.02 + 0.5, tl.clientWidth / pps * 0.98, 1);
 function drawMini() {
@@ -1926,16 +2045,16 @@ function drawMini() {
 }
 function miniHead() {
   const cv = $('mini'); if (!miniImg || miniImg.width !== cv.width) return; const [g, w, h] = prep(cv), L = miniLen(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(miniImg, 0, 0); g.restore();
-  const a = scroll / L * w, b = Math.min(w, (scroll + tl.clientWidth / pps) / L * w); g.fillStyle = 'rgba(12,12,16,.55)'; g.fillRect(0, 0, a, h); g.fillRect(b, 0, w - b, h); g.strokeStyle = '#ffffffaa'; g.lineWidth = 1; g.beginPath(); g.roundRect(a + 0.5, 0.5, Math.max(6, b - a) - 1, h - 1, 5); g.stroke(); g.fillStyle = '#ff4d64'; g.fillRect(pos / L * w - 0.75, 0, 1.5, h);
+  const a = scroll / L * w, b = Math.min(w, (scroll + tl.clientWidth / pps) / L * w); g.fillStyle = 'rgba(12,12,16,.55)'; g.fillRect(0, 0, a, h); g.fillRect(b, 0, w - b, h); g.strokeStyle = '#ffffffaa'; g.lineWidth = 1; g.beginPath(); g.roundRect(a + 0.5, 0.5, Math.max(6, b - a) - 1, h - 1, 5); g.stroke(); if (range) { g.fillStyle = '#ffffff'; g.fillRect(range[0] / L * w, h - 3, Math.max(2, (range[1] - range[0]) / L * w), 3); } g.fillStyle = '#ff4d64'; g.fillRect(pos / L * w - 0.75, 0, 1.5, h);
 }
 
 /* ---------- Gesten auf der Zeitleiste ---------- */
 let drag = null, hover = null, tip = null, snapX = null, glide = 0; const fingers = new Map();
 const xy = e => { const r = tl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const zc = (as, x) => S.zero && as.data ? zeroCross(as.data, x * SR) / SR : x;              // Quellzeit auf den nächsten Nulldurchgang
-function snapT(t, skip) {
+function snapT(t, skip, noRange) {
   if (!S.snap) return { t, hit: false }; let best = null, d = (coarse.matches ? 14 : 9) / pps; const a = p => { const e = Math.abs(p - t); if (e < d) { d = e; best = p; } };
-  a(0); a(pos); for (const c of P.clips) if (c.id !== skip) { a(c.start); a(endOf(c)); } for (const m of P.markers) { a(m.t); if (m.end) a(m.end); } if (range) range.forEach(a); if (S.grid) { const s = gridStep() / 2; a(Math.round(t / s) * s); }
+  a(0); a(pos); for (const c of P.clips) if (c.id !== skip) { a(c.start); a(endOf(c)); } for (const m of P.markers) { a(m.t); if (m.end) a(m.end); } if (range && !noRange) range.forEach(a); if (S.grid) { const s = gridStep() / 2; a(Math.round(t / s) * s); }
   return best === null ? { t, hit: false } : { t: best, hit: true };
 }
 const clipAt = (x, y) => { const n = Math.floor((y - RUL) / TH()), t = P.tracks[n]; if (!t) return null; const T = scroll + x / pps; return P.clips.filter(c => c.track === t.id && T >= c.start && T <= endOf(c)).sort((a, b) => (b.id === sel) - (a.id === sel) || b.start - a.start)[0] || null; };
@@ -1950,19 +2069,23 @@ function hitGrip(c, x, y, touch) {
 }
 function hit(x, y, touch) {
   if (y < RUL) {
-    if (range) for (const i of [0, 1]) if (Math.abs(x - X(range[i])) < (touch ? 18 : 6)) return { k: 'edge', i };
+    if (range) for (const i of [0, 1]) {                              // Marke I oder O. Steht der Abspielkopf genau dort, bleibt seine Spitze frei
+      const e = X(range[i]), f = ioFlag(i, touch), m = touch ? 12 : 3, near = Math.abs(X(pos) - e) < (touch ? 26 : 9), tip = Math.abs(x - X(pos)) < (touch ? 11 : 7) && (touch || y > 14);
+      if (!(near && tip) && ((x > f[0] - m && x < f[1] + m) || (!near && Math.abs(x - e) < (touch ? 18 : 6)))) return { k: 'edge', i };
+    }
     if (Math.abs(x - X(pos)) < (touch ? 24 : 9) && (touch || y > 12)) return { k: 'head' };
     for (const m of P.markers) if (y < (touch ? 22 : 16) && x > X(m.t) - 6 && x < X(m.t) + (touch ? 46 : 40)) return { k: 'mark', m };
     return { k: 'ruler' };
   }
   const c = clip(), s = c && hitGrip(c, x, y, touch); if (s) return s;
+  if (range && !touch) for (const i of [0, 1]) if (Math.abs(x - X(range[i])) < 4) return { k: 'edge', i };
   const u = clipAt(x, y); if (u) { const k = !touch && u !== c && hitGrip(u, x, y, false); return k || { k: 'clip', c: u }; }
   return { k: 'empty', track: P.tracks[Math.floor((y - RUL) / TH())] };
 }
 const live2 = () => { rev++; draw(); panelClip(); };                                            // während des Ziehens: neu rechnen und zeichnen, noch nicht speichern
 /* Rahmen für Züge, die das Projekt ändern: Abbrechen stellt den Stand davor her */
 function edit(k, label, c, move, done) {
-  const b = snap(); let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); record(label, b); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); rev++; draw(); } };
+  const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; draw(); } };
 }
 function trimDrag(c, side) {
   const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c);
@@ -2007,11 +2130,14 @@ function pinch() {
 }
 function begin(x, y, touch, e) {
   const h = hit(x, y, touch);
-  if (h.k === 'head') { const was = !!live; if (was && !MIC.on) stop(); return { k: 'head', claim: true, move(x) { if (MIC.on) return; pos = Math.max(0, edgeT(x)); showPos(); scrub(pos); hotWord(); draw(2); tip = { x, y: RUL + 40, s: timecode(pos) }; }, up() { tip = null; draw(2); return true; }, cancel() { tip = null; draw(2); } }; }
-  if (h.k === 'mark') { const m = h.m, off = timeAt(x) - m.t, len = m.end ? m.end - m.t : 0, d = edit('mark', 'Marker verschieben', null, x => { const s = snapT(Math.max(0, edgeT(x) - off)); m.t = q(s.t); if (len) m.end = q(m.t + len); tip = { x, y: RUL + 40, s: timecode(m.t) }; }), up = d.up; d.up = () => { if (!up.call(d)) { seek(m.t); if (m.end) { range = [m.t, m.end]; refreshRange(); } } }; return d; }
-  if (h.k === 'edge') { const o = range[1 - h.i]; return { k: 'edge', claim: true, move(x) { const s = snapT(edgeT(x)); snapX = s.hit ? s.t : null; range = [Math.min(o, s.t), Math.max(o, s.t)]; refreshRange(); }, up() { snapX = null; draw(2); return true; }, cancel() { snapX = null; } }; }
-  if (h.k === 'ruler') { const t0 = timeAt(x); let mv = false; return { k: 'ruler', claim: !touch, move(X1) { if (!mv && Math.abs(X1 - x) < 5) return; mv = true; this.claim = true; const a = snapT(t0).t, s = snapT(edgeT(X1)); snapX = s.hit ? s.t : null; range = [Math.min(a, s.t), Math.max(a, s.t)]; refreshRange(); }, up() { snapX = null; if (!mv) { range = null; refreshRange(); seek(t0); } else if (range[1] - range[0] < 0.01) { range = null; refreshRange(); } draw(2); }, cancel() { snapX = null; } }; }
-  if (h.c) { if (sel !== h.c.id) { sel = h.c.id; panelClip(); } selTrack = h.c.track; headSel(); buttons(); draw(); }
+  if (h.k === 'head') { const was = !!live; if (was && !MIC.on) stop(); return { k: 'head', claim: true, move(x) { if (MIC.on) return; pos = Math.max(0, edgeT(x)); showPos(); scrub(pos); hotWord(); draw(2); tip = { x, y: RUL + 40, s: timecode(pos) }; }, up() { tip = null; away = isAway(pos); draw(2); return true; }, cancel() { tip = null; draw(2); } }; }
+  if (h.k === 'mark') { const m = h.m, off = timeAt(x) - m.t, len = m.end ? m.end - m.t : 0, same = len > 0 && sameRegion() === m, d = edit('mark', 'Marker verschieben', null, x => { const s = snapT(Math.max(0, edgeT(x) - off)); m.t = q(s.t); if (len) m.end = q(m.t + len); if (same) range = [m.t, m.end]; tip = { x, y: RUL + 40, s: timecode(m.t) }; }), up = d.up; d.up = () => { if (!up.call(d)) { seek(m.t); if (m.end) { range = [m.t, m.end]; refreshRange(); } } else if (same) refreshRange(); }; return d; }
+  if (h.k === 'edge') {                          // In oder Out verschieben, hörbar wie der Abspielkopf. Über den anderen Rand hinweg tauschen die beiden die Rolle
+    const was = range, o = range[1 - h.i], off = timeAt(x) - range[h.i], end = () => { tip = snapX = null; };
+    return { k: 'edge', i: h.i, claim: true, move(x) { edgeT(x); const s = snapT(scroll + x / pps - off, null, true), t = zeroAt(clamp(s.t, 0, total())); snapX = s.hit ? s.t : null; this.i = t > o ? 1 : 0; range = [Math.min(o, t), Math.max(o, t)]; tip = { x, y: RUL + 40, s: `${this.i ? 'Out' : 'In'} ${timecode(t)}` }; if (!live) scrub(t); refreshRange(); }, up() { end(); if (range[1] - range[0] < 0.01) range = was; refreshRange(this.i); rangeLive(); return true; }, cancel() { end(); range = was; refreshRange(); } };
+  }
+  if (h.k === 'ruler') { const t0 = timeAt(x); let mv = false; return { k: 'ruler', claim: !touch, move(X1) { if (!mv && Math.abs(X1 - x) < 5) return; mv = true; this.claim = true; const a = zeroAt(Math.min(snapT(t0).t, total())), s = snapT(edgeT(X1)), t = zeroAt(Math.min(s.t, total())); snapX = s.hit ? s.t : null; range = [Math.min(a, t), Math.max(a, t)]; refreshRange(); }, up() { snapX = null; if (!mv) seek(t0); else { if (range[1] - range[0] < 0.01) range = null; refreshRange(); rangeLive(); } draw(2); }, cancel() { snapX = null; } }; }
+  if (h.c) { newest = 'clip'; if (sel !== h.c.id) { sel = h.c.id; panelClip(); } selTrack = h.c.track; headSel(); buttons(); draw(); }
   if (h.k === 'trimL' || h.k === 'trimR') return trimDrag(h.c, h.k);
   if (h.k === 'fadeIn' || h.k === 'fadeOut') return fadeDrag(h.c, h.k);
   if (h.k === 'gain') return gainDrag(h.c, y);
@@ -2059,25 +2185,49 @@ tl.addEventListener('wheel', e => {
 const zMin = () => Math.min(0.4, (tl.clientWidth || 800) / (total() * 1.06 + 1));      // auch sehr lange Dateien passen ganz ins Bild
 function zoom(f, x = clamp(X(pos), 0, tl.clientWidth)) { const t = scroll + x / pps; pps = clamp(pps * f, zMin(), 24000); scroll = Math.max(0, t - x / pps); draw(); }
 function fit(a = 0, b = total()) { const w = tl.clientWidth || 800; pps = clamp(w / Math.max(0.05, (b - a) * (a ? 1.12 : 1.06), a ? 0 : 4), zMin(), 24000); scroll = Math.max(0, a - (a ? (b - a) * 0.06 : 0)); draw(); }
-let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const c = clip(), r = range || (c && [c.start, endOf(c)]); if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
+let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const c = clip(), r = useRange() ? range : c && [c.start, endOf(c)]; if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
 const setAmp = v => { S.amp = clamp(v, 0.5, 24); if (Math.abs(S.amp - 1) < 0.06) S.amp = 1; saveS(); draw(); };
 { const m = $('mini'); let g = 0; const go = e => { const r = m.getBoundingClientRect(); scroll = Math.max(0, (e.clientX - r.left) / r.width * miniLen() - g); draw(); }; m.onpointerdown = e => { m.setPointerCapture(e.pointerId); const r = m.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * miniLen(), v = tl.clientWidth / pps; g = t > scroll && t < scroll + v ? t - scroll : v / 2; go(e); }; m.onpointermove = e => { if (e.buttons) go(e); }; }
 
 /* ---------- Schneiden ---------- */
 /* Schnittzeit so legen, dass sie in der Quelle auf einen Nulldurchgang fällt */
 function cutAt(t, track) { const c = P.clips.find(c => c.track === track && c.start < t && endOf(c) > t), as = c && assets.get(c.asset); return as ? q(clamp(c.start + zc(as, c.in + t - c.start) - c.in, c.start, endOf(c))) : q(t); }
+/* dasselbe ohne bestimmte Spur: O-Ton zuerst (die gewählte Spur vor den andern), sonst was dort zu hören ist. Clipkanten bleiben, wo sie sind */
+function zeroAt(t) {
+  const on = derive().on; if (P.clips.some(c => on.get(c.track) && (Math.abs(c.start - t) < 3e-4 || Math.abs(endOf(c) - t) < 3e-4))) return q(t);
+  const rank = x => (x.role === 'voice' ? 0 : 2) + (x.id === selTrack ? 0 : 1), x = P.tracks.filter(x => on.get(x.id) && P.clips.some(c => c.track === x.id && c.start < t && endOf(c) > t)).sort((a, b) => rank(a) - rank(b))[0]; return x ? cutAt(t, x.id) : q(t);
+}
+/* In (0) oder Out (1): am Abspielkopf, bei markierten Wörtern an deren Rand. Fehlt die andere Seite oder läge sie falsch herum, gilt Anfang oder Ende des Beitrags */
+function setIO(i) {
+  const words = pick && !pick.pause; if (MIC.on || !total() || (words && !loaded())) return; const t = words ? pickJob()[i ? 'b' : 'a'] : zeroAt(clamp(live ? nowPos() : pos, 0, total())); let [a, b] = range || [0, total()];
+  if (i) { b = t; if (a > b - 0.02) a = 0; } else { a = t; if (b < a + 0.02) b = total(); }
+  if (b - a < 0.02) return say(i ? 'Out braucht eine Stelle nach dem Anfang. Setz den Abspielkopf weiter nach rechts.' : 'In braucht eine Stelle vor dem Ende. Setz den Abspielkopf weiter nach links.');
+  range = [a, b]; refreshRange(i); rangeLive();
+}
+function clearIO() { if (range) { range = null; refreshRange(); rangeLive(); } }
+/* Bereich und Clip gewählt: Der Bereich gilt, ausser der Clip wurde danach gewählt und liegt ganz ausserhalb */
+function useRange() { const c = clip(); return !!range && !(c && newest === 'clip' && (endOf(c) <= range[0] + EPS || c.start >= range[1] - EPS)); }
+/* Zuschneiden: Was ausserhalb von In und Out liegt, kommt auf allen Spuren weg. Der Bereich beginnt danach bei null */
+function doCrop() {
+  if (!range || MIC.on) return; const all = P.tracks.map(t => t.id), end = total(), a = zeroAt(range[0]), b = Math.min(zeroAt(range[1]), end);
+  if (!P.clips.some(c => c.start < b - EPS && endOf(c) > a + EPS)) return say('In diesem Bereich ist kein Ton.'); if (a < EPS && b > end - EPS) return say('Der Bereich umfasst schon alles.');
+  if (live && (nowPos() < a || nowPos() > b - 0.05)) stop(); pos = clamp(pos - a, 0, b - a); if (live) live.jump = (live.jump || 0) - a;
+  commit('Zuschneiden', () => { P.markers = P.markers.filter(m => (m.end || m.t) > a - EPS && m.t < b + EPS); if (end > b) cutOut(P, all, b, end); cutOut(P, all, 0, a); range = null; if (!clip()) sel = null; });
+  undoS[undoS.length - 1].view = [pps, scroll]; refreshRange(); fit(); say(`Auf ${num(b - a, 2)} s zugeschnitten`, { act: [['Rückgängig', undo]] });
+}
 function doSplit() {
   const c = clip(), at = x => pos > x.start + MINLEN && pos < endOf(x) - MINLEN, list = c && at(c) ? [c] : P.clips.filter(x => at(x) && x.track === selTrack); if (!list.length) list.push(...P.clips.filter(at));
   if (!list.length) return say('Zum Teilen den Abspielkopf in einen Clip setzen.');
   commit('Clip teilen', () => { for (const x of list) { const r = splitClip(P, x, cutAt(pos, x.track)); if (r && x.id === sel) sel = r.id; } });
 }
-const moveHead = (a, d) => { if (live) { if (nowPos() > a + d) live.jump = (live.jump || 0) - d; } else if (pos > a) pos = Math.max(a, pos - d); };
-function doDelete() { if (range) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
+/* Nach einem Schnitt wandern Abspielkopf und Bereich mit dem Ton */
+const moveHead = (a, d) => { range = spanCut(range, a, d); if (live) { if (nowPos() > a + d) live.jump = (live.jump || 0) - d; } else if (pos > a) pos = Math.max(a, pos - d); };
+function doDelete() { if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function doRipple() {
-  if (range) {
+  if (useRange()) {
     const t = trackOf(selTrack) || P.tracks[0], [a, b] = [cutAt(range[0], t.id), cutAt(range[1], t.id)];
     commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? x.id === t.id : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; if (!clip()) sel = null; });
-    if (!live) seek(a, { still: true }); cutSay(`${num(b - a, 2)} s entfernt`, a); return;
+    refreshRange(); if (!live) seek(a, { still: true }); cutSay(`${num(b - a, 2)} s entfernt`, a); return;
   }
   const c = clip(); if (!c) return; const a = c.start, b = endOf(c), next = P.clips.filter(x => x.track === c.track && x !== c && x.start >= b - EPS).sort((x, y) => x.start - y.start)[0], z = rippleScope(P, c.track, S.ripple);
   commit('Clip entfernen', () => { P.clips.splice(P.clips.indexOf(c), 1); cutOut(P, z.take, a, b, z.shift); moveHead(a, b - a); sel = next ? next.id : null; });
@@ -2087,14 +2237,16 @@ function cutSay(s, t) { say(s, { act: [['Rückgängig', undo], ['Anhören', () =
 function trimTo(side) {
   const c = clip() && pos > clip().start && pos < endOf(clip()) ? clip() : P.clips.find(x => x.track === selTrack && x.start < pos && endOf(x) > pos); if (!c) return say('Den Abspielkopf in den Clip setzen.');
   const t = cutAt(pos, c.track), a = side === 'q' ? c.start : t, b = side === 'q' ? t : endOf(c), z = rippleScope(P, c.track, S.ripple);
-  commit(side === 'q' ? 'Anfang wegschneiden' : 'Ende wegschneiden', () => { const n = cutOut(P, z.take, a, b, z.shift); if (!n) return false; if (side === 'q') pos = a; if (!clip()) { const x = P.clips.find(x => x.track === c.track && Math.abs(x.start - a) < 0.003); sel = x ? x.id : null; } }); cutSay(`${num(b - a, 2)} s entfernt`, a);
+  commit(side === 'q' ? 'Anfang wegschneiden' : 'Ende wegschneiden', () => { const n = cutOut(P, z.take, a, b, z.shift); if (!n) return false; range = spanCut(range, a, b - a); if (side === 'q') pos = a; if (!clip()) { const x = P.clips.find(x => x.track === c.track && Math.abs(x.start - a) < 0.003); sel = x ? x.id : null; } }); cutSay(`${num(b - a, 2)} s entfernt`, a);
 }
-function addMark() {
-  if (range) return addRegion();
+const sameRegion = () => range && P.markers.find(m => m.end && Math.abs(m.t - range[0]) < 0.002 && Math.abs(m.end - range[1]) < 0.002);
+/* Taste M: im Stillstand macht sie aus dem Bereich eine Region, sonst und während der Wiedergabe setzt sie einen Marker */
+function addMark() { if (range && !live && !away && !sameRegion()) addRegion(); else setMark(); }
+function setMark() {
   const n = P.markers.filter(m => !m.end).length + 1; commit('Marker setzen', () => { P.markers.push({ id: uid(), t: q(live ? nowPos() : pos), name: 'Marker ' + n }); });
 }
-function addRegion() { if (!range) return say('Zuerst im Zeitlineal einen Bereich ziehen.'); const n = P.markers.filter(m => m.end).length + 1; commit('Region setzen', () => { P.markers.push({ id: uid(), t: q(range[0]), end: q(range[1]), name: 'Region ' + n }); }); }
-function stops() { const s = new Set([0, total()]); for (const c of P.clips) { s.add(c.start); s.add(endOf(c)); } for (const m of P.markers) s.add(m.t); return [...s].sort((a, b) => a - b); }
+function addRegion() { if (!range) return say('Zuerst In und Out setzen (Tasten I und O) oder im Zeitlineal einen Bereich ziehen.'); const n = P.markers.filter(m => m.end).length + 1; commit('Region setzen', () => { P.markers.push({ id: uid(), t: q(range[0]), end: q(range[1]), name: 'Region ' + n }); }); }
+function stops() { const s = new Set([0, total()]); for (const c of P.clips) { s.add(c.start); s.add(endOf(c)); } for (const m of P.markers) s.add(m.t); if (range) range.forEach(t => s.add(t)); return [...s].sort((a, b) => a - b); }
 const jump = d => { const s = stops(), t = d > 0 ? s.find(x => x > pos + 0.002) : s.reverse().find(x => x < pos - 0.002); if (t !== undefined) seek(t, { show: true }); };
 function addPoint(c, x) { if (!c) return; const n = q(clamp(x, c.in, c.in + c.dur)), v = +(levelAt(c, n) - c.gain).toFixed(1); commit('Pegelpunkt', () => { c.env = [...c.env.filter(p => Math.abs(p[0] - n) > 0.003), [n, v]].sort((a, b) => a[0] - b[0]); }); }
 let board = null;
@@ -2127,8 +2279,8 @@ function heads() {
 function headSel() { for (const [id, el] of headEls) el.classList.toggle('sel', id === selTrack); }
 
 /* ---------- Felder unter der Zeitleiste ---------- */
-function tab(k) { S.tab = k; saveS(); if (!narrow.matches && k === 'text') k = S.tab = 'clip'; document.body.dataset.tab = k; $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === k)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + k)); if (k === 'level') { levelText(); meters(); } }
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.p); };
+function tab(k) { S.tab = k; saveS(); if (!narrow.matches && k === 'text') k = S.tab = 'clip'; document.body.dataset.tab = k; $('tabs').querySelectorAll('button').forEach(b => { b.setAttribute('aria-selected', b.dataset.p === k); if (b.dataset.p === k && narrow.matches) $('tabs').scrollLeft = b.offsetLeft - $('tabs').offsetLeft - ($('tabs').clientWidth - b.offsetWidth) / 2; }); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + k)); if (k === 'level') { levelText(); meters(); } if (k === 'keep') for (const r of KEEP) keepWave(r); }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab(b.dataset.p); if (S.tab === 'keep' && !$('toast').classList.contains('err')) say(''); } };
 const setVal = (el, v) => { if (document.activeElement !== el) el.value = v; };
 function panelClip() {
   const c = clip(); $('clipBox').classList.toggle('hidden', !c); $('noClip').classList.toggle('hidden', !!c); if (!c) return; const as = assets.get(c.asset);
@@ -2157,19 +2309,20 @@ $('dOn').onchange = () => commit($('dOn').checked ? 'Ducking ein' : 'Ducking aus
 for (const [id, k, f] of [['dDb', 'db', v => v], ['dAtt', 'attack', v => +tim(v, 0.01, 3).toFixed(3)], ['dRel', 'release', v => +tim(v, 0.05, 6).toFixed(3)], ['dHold', 'hold', v => v]]) $(id).oninput = () => commit('Ducking einstellen', () => { P.duck[k] = f(+$(id).value); }, 'duck' + k);
 /* Marker */
 function panelMarks() {
-  const l = $('kList'); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; l.textContent = ''; $('kReg').disabled = !range;
-  if (!P.markers.length) { l.innerHTML = '<p class="hint" style="margin:0">Taste M setzt einen Marker, auch während der Wiedergabe. Regionen lassen sich einzeln exportieren, zum Beispiel mehrere O-Töne aus einem Interview. Marker und Regionen stehen als Kapitel in der exportierten Datei.</p>'; return; }
+  const l = $('kList'); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; l.textContent = ''; $('kReg').disabled = !range; $('kKeep').classList.toggle('hidden', regions().length < 2);
+  if (!P.markers.length) { l.innerHTML = '<p class="hint" style="margin:0">Taste M setzt einen Marker, auch während der Wiedergabe. Regionen lassen sich einzeln exportieren oder als Clip in der Ablage speichern, zum Beispiel mehrere O-Töne aus einem Interview. Marker und Regionen stehen als Kapitel in der exportierten Datei.</p>'; return; }
   for (const m of [...P.markers].sort((a, b) => a.t - b.t)) {
-    const r = document.createElement('div'); r.className = 'mrow'; r.dataset.m = m.id; r.innerHTML = `<button class="t" title="Hierhin springen">${clock(m.t, 1)}${m.end ? '–' + clock(m.end, 1) : ''}</button><input type="text" aria-label="Name"><button title="Löschen" aria-label="Marker löschen">×</button>`;
-    const [go, x] = r.querySelectorAll('button'), i = r.querySelector('input'); i.value = m.name; go.onclick = () => { if (m.end) { range = [m.t, m.end]; refreshRange(); } seek(m.t, { show: true }); };
+    const r = document.createElement('div'); r.className = 'mrow'; r.dataset.m = m.id; r.innerHTML = `<button class="t" title="Hierhin springen">${clock(m.t, 1)}${m.end ? '–' + clock(m.end, 1) : ''}</button><input type="text" aria-label="Name"><button title="${m.end ? 'Region als Clip speichern' : 'Von hier bis zum nächsten Marker als Clip speichern'}" aria-label="Als Clip speichern">${icon('keep')}</button><button title="Löschen" aria-label="Marker löschen">×</button>`;
+    const [go, k, x] = r.querySelectorAll('button'), i = r.querySelector('input'); k.onclick = () => keepAsk([markJob(m)]); i.value = m.name; go.onclick = () => { if (m.end) { range = [m.t, m.end]; refreshRange(); } seek(m.t, { show: true }); };
     i.onchange = () => { commit('Marker umbenennen', () => { P.markers.find(y => y.id === m.id).name = i.value.trim(); }); }; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; i.onblur = () => setTimeout(panelMarks); x.onclick = () => commit('Marker löschen', () => { P.markers = P.markers.filter(y => y.id !== m.id); }); l.append(r);
   }
 }
-$('kAdd').onclick = () => { const r = range; range = null; addMark(); range = r; }; $('kReg').onclick = addRegion;
-function refreshRange() { $('kReg').disabled = !range; buttons(); draw(2); }
+$('kAdd').onclick = setMark; $('kReg').onclick = addRegion; $('kKeep').onclick = () => keepAsk(regions().map(markJob));
+/* side: welcher Rand sich geändert hat (0 In, 1 Out), dorthin scrollt der Text */
+function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(); }
 function buttons() {
   document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
-  $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on);
+  $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !any && !pick; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = !P.clips.length || MIC.on;
 }
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
 
@@ -2229,8 +2382,16 @@ function layoutText(force) {
   });
   if (who) { el.style.setProperty('--wn', clamp(Math.max(...P.who.names.map(n => n.length), PA.some(p => p.s < 0) ? 12 : 0, PA.some(p => p.maybe) ? 11 : 0) * 7.4 + 38, 96, 190) + 'px'); h = h.replace(/\u0001(\d+)\u0001/g, (_, i) => paraHead(+i)); }
   if (!RN.length) h = '<p class="hint">Lade einen O-Ton. Danach kannst du ihn hier in Text umwandeln, Wörter markieren und mit Entf herausschneiden. Der Ton wird mitgeschnitten, die Lücke schliesst sich.</p>';
-  el.innerHTML = h; el.scrollTop = keep; tkEl = []; el.querySelectorAll('[data-k]').forEach(e => { tkEl[+e.dataset.k] = e; }); TW.sort((a, b) => TK[a].t0 - TK[b].t0);
+  el.innerHTML = h; el.scrollTop = keep; tkEl = []; el.querySelectorAll('[data-k]').forEach(e => { tkEl[+e.dataset.k] = e; }); TW.sort((a, b) => TK[a].t0 - TK[b].t0); inA = inB = 0; textRange();
   $('tHint').textContent = !TW.length ? '' : coarse.matches ? 'Wort gedrückt halten und Auswahl aufziehen' : 'Wörter markieren und Entf drücken'; $('tCopy').disabled = !TW.length; whoBar(); $('tTight').disabled = !TK.some(t => t.k === 'p' && t.mid && t.len > 0.8);
+}
+/* Wörter zwischen In und Out im Text zeigen. inA…inB: Stellen in TW, geändert wird nur, was dazukommt oder wegfällt. side: dieses Ende ins Bild holen (0 erstes, 1 letztes Wort) */
+let inA = 0, inB = 0;
+function textRange(side) {
+  let a = 0, b = 0; if (range && TW.length) { const mid = k => (TK[k].t0 + TK[k].t1) / 2, at = t => { let l = 0, h = TW.length; while (l < h) { const m = (l + h) >> 1; if (mid(TW[m]) < t) l = m + 1; else h = m; } return l; }; a = at(range[0]); b = Math.max(a, at(range[1])); }
+  const set = (i, j, on) => { for (; i < j; i++) { const e = tkEl[TW[i]]; if (e) e.classList.toggle('in', on); } }; if (a === inA && b === inB) return;
+  if (b <= inA || a >= inB) { set(inA, inB, false); set(a, b, true); } else { set(inA, Math.min(a, inB), false); set(Math.max(b, inA), inB, false); set(a, Math.min(inA, b), true); set(Math.max(inB, a), b, true); } inA = a; inB = b;
+  if (side !== undefined && b > a && !drag && !live && !narrow.matches && !pick) { const x = $('txt'), o = x.getBoundingClientRect(), r = tkEl[TW[side ? b - 1 : a]].getBoundingClientRect(); if (r.top < o.top || r.bottom > o.bottom) x.scrollTo({ top: x.scrollTop + r.top - o.top - o.height * 0.25, behavior: 'smooth' }); }
 }
 /* gerade gesprochenes Wort hervorheben */
 function hotWord() {
@@ -2275,7 +2436,7 @@ $('tTight').onclick = () => { if (!loaded()) return; const l = TK.filter(t => t.
 function bringBack(t) {
   const A = P.clips.find(c => c.id === t.A), B = P.clips.find(c => c.id === t.B); if (!A || !B) return; const d = q(B.in - A.in - A.dur);
   commit('Stelle zurückholen', () => {
-    const z = rippleScope(P, A.track, S.ripple === 'track' ? 'track' : 'voice'); openGap(P, [...z.take, ...z.shift], B.start, d); if (pos > endOf(A)) pos = q(pos + d);
+    const z = rippleScope(P, A.track, S.ripple === 'track' ? 'track' : 'voice'); range = spanGap(range, B.start, d); openGap(P, [...z.take, ...z.shift], B.start, d); if (pos > endOf(A)) pos = q(pos + d);
     if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; P.clips.splice(P.clips.indexOf(B), 1); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
   }); say(`${num(d, 2)} s zurückgeholt`);
 }
@@ -2293,17 +2454,17 @@ function readSel() {
 }
 let selT = 0; document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(readSel, 40); });
 function showPick(p) {
-  if (pick && pick.pause && tkEl[pick.a]) tkEl[pick.a].classList.remove('on'); pick = p; const bar = $('selBar'); bar.classList.toggle('hidden', !p); marked = [];
+  if (pick && pick.pause && tkEl[pick.a]) tkEl[pick.a].classList.remove('on'); pick = p; if (p) newest = 'pick'; buttons(); const bar = $('selBar'); bar.classList.toggle('hidden', !p); marked = [];
   if (!p) { draw(2); return; }
   if (!$('toast').classList.contains('err')) say('');
   if (p.pause) { const t = TK[p.a]; tkEl[p.a].classList.add('on'); marked = [{ track: t.c.track, a: t.c.start + t.a - t.c.in, b: t.c.start + t.b - t.c.in }]; bar.innerHTML = `<span>Pause ${num(t.len, 1)} s</span><button class="pri sm" data-a="cut">Kürzen auf ${num(t.len - (t.b - t.a), 1)} s</button><button class="sm" data-a="hear">Anhören</button>`; reveal(t.t0); draw(2); return; }
   if (!waiting().length) marked = wordCuts(p.a, p.b); const n = TK.slice(p.a, p.b + 1).filter(t => t.k === 'w').length, s = marked.reduce((x, m) => x + m.b - m.a, 0);
-  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button><button class="sm" data-a="tagl" title="Diese Stelle mit Ton und Text direkt in Tagl, dem Videoschnitt, einsetzen">An Tagl</button>${whoOn() ? P.who.names.map((x, i) => whoChip(i, `data-a="s${i}" title="Diese Wörter spricht ${esc(x)} (Taste ${i + 1})"`)).join('') : ''}`; draw(2);
+  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button><button class="sm" data-a="io" title="In und Out an den Rand dieser Wörter setzen, zum Nachziehen auf der Zeitleiste (I, O)">In/Out</button><button class="sm" data-a="clip" title="Diese Stelle mit Ton und Text in der Ablage speichern, auch für andere Beiträge (C)">Als Clip speichern</button><button class="sm" data-a="tagl" title="Diese Stelle mit Ton und Text direkt in Tagl, dem Videoschnitt, einsetzen">An Tagl</button>${whoOn() ? P.who.names.map((x, i) => whoChip(i, `data-a="s${i}" title="Diese Wörter spricht ${esc(x)} (Taste ${i + 1})"`)).join('') : ''}`; draw(2);
 }
 $('selBar').addEventListener('pointerdown', e => { barAt = performance.now(); if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 $('selBar').onclick = e => {
   const b = e.target.closest('button'); if (!b || !pick) return; barAt = performance.now(); const a = b.dataset.a;
-  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords(); else if (a === 'tagl') pickTagl(); else if (/^s\d$/.test(a)) assign(pick.a, pick.b, +a[1]);
+  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords(); else if (a === 'clip') { if (loaded()) keepAsk([pickJob()]); } else if (a === 'io') { if (loaded()) { const j = pickJob(); range = [j.a, j.b]; getSelection().removeAllRanges(); showPick(null); refreshRange(); reveal(j.a); } } else if (a === 'tagl') pickTagl(); else if (/^s\d$/.test(a)) assign(pick.a, pick.b, +a[1]);
 };
 function fixWords() {
   const x = TK[pick.a], y = TK[pick.b]; if (x.c.asset !== y.c.asset) return say('Bitte nur Wörter aus einem Abschnitt markieren.'); const T = texts.get(x.c.asset), i0 = x.i, i1 = y.i, old = T.words.slice(i0, i1 + 1), bar = $('selBar');
@@ -2323,7 +2484,7 @@ $('txt').onclick = e => {
   const b = e.target.closest('[data-a]'), r = e.target.closest('.run'), c = e.target.closest('.who'); if (c) return whoMenu(c, PA[+c.dataset.p]);
   if (b && b.tagName === 'BUTTON') { runNow = RN[+r.dataset.r]; const a = b.dataset.a; if (a === 'asr') recognise(runNow.asset); else if (a === 'exact') recognise(runNow.asset, true); else if (a === 'file') $('tfile').click(); else if (a === 'paste') pasteBox(); else if (a === 'more') runMenu(b); return; }
   const k = e.target.closest('[data-k]'); if (!k || !getSelection().isCollapsed) return; const t = TK[+k.dataset.k];
-  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); hitWord = +k.dataset.k; sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
+  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); hitWord = +k.dataset.k; newest = 'clip'; sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
 };
 $('txt').onchange = e => { const a = e.target.dataset.a; if (a === 'names') { S.names = e.target.value.trim(); saveS(); } if (a === 'lang' || a === 'size') { S[a] = e.target.value; saveS(); layoutText(); } };
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.a === 'names') { e.preventDefault(); e.target.blur(); recognise(RN[+e.target.closest('.run').dataset.r].asset); } });
@@ -2548,7 +2709,8 @@ const EXT = { wav: 'wav', mp3: 'mp3', m4a: 'm4a', ogg: 'ogg' };
 function autoName() { const cs = [...P.clips].sort((a, b) => a.start - b.start), c = cs.find(c => trackOf(c.track).role === 'voice') || cs[0], n = c ? assets.get(c.asset).name : 'Beitrag', m = n.match(/^(.*)_cut(\d*)$/); return m ? `${m[1]}_cut${(+m[2] || 1) + 1}` : n + '_cut'; }
 const safe = n => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim() || 'Beitrag_cut';
 const regions = () => P.markers.filter(m => m.end).sort((a, b) => a.t - b.t);
-function xOpen() { if (!P.clips.length) return; stop(); $('xName').value = outName || autoName(); const r = regions(), s = $('xRange'); s.innerHTML = `<option value="all">Alles (${clock(total(), 0)})</option>${range ? `<option value="sel">Markierter Bereich (${num(range[1] - range[0], 1)} s)</option>` : ''}${r.length ? `<option value="reg">Jede Region einzeln (${r.length} ${r.length === 1 ? 'Datei' : 'Dateien'})</option>` : ''}`; s.value = range ? 'sel' : 'all'; $('xRangeR').classList.toggle('hidden', s.options.length < 2); $('xDone').textContent = ''; xShow(); $('xDlg').showModal(); if (!mixInfo) queueMeasure(0); }
+function xOpen() { if (!P.clips.length) return; stop(); $('xName').value = outName || autoName(); const r = regions(), s = $('xRange'); s.innerHTML = `<option value="all">Alles (${clock(total(), 0)})</option>${range ? `<option value="sel">Markierter Bereich (${num(range[1] - range[0], 1)} s)</option>` : ''}${r.length ? `<option value="reg">Jede Region einzeln (${r.length} ${r.length === 1 ? 'Datei' : 'Dateien'})</option>` : ''}`; s.value = range && newest === 'io' && !away ? 'sel' : 'all';      // den Bereich nur vorschlagen, wenn er gerade erst gesetzt wurde: Sonst ginge leicht ein Bruchstück statt des Beitrags hinaus
+  $('xRangeR').classList.toggle('hidden', s.options.length < 2); $('xDone').textContent = ''; xShow(); $('xDlg').showModal(); if (!mixInfo) queueMeasure(0); }
 const span = () => $('xRange').value === 'sel' && range ? range : [0, total()];
 function xShow() {
   const pressed = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v))); pressed('xFmt', S.fmt); pressed('xBits', S.bits); pressed('xKbps', S.kbps); pressed('xLoud', S.lufs); pressed('xCh', S.nch); $('xBitsR').classList.toggle('hidden', S.fmt !== 'wav'); $('xKbpsR').classList.toggle('hidden', S.fmt === 'wav'); $('xExt').textContent = '.' + EXT[S.fmt];
@@ -2556,10 +2718,13 @@ function xShow() {
   const reg = $('xRange').value === 'reg', [a, b] = span(), d = reg ? regions().reduce((s, m) => s + m.end - m.t, 0) : b - a, mb = d * (S.fmt === 'wav' ? SR * S.nch * S.bits / 8 : S.kbps * 125) / 1e6, i = mixInfo && $('xRange').value === 'all' ? mixInfo : null, g = i && S.lufs ? S.lufs - i.I : 0, lim = S.fmt === 'wav' ? -1 : -2;
   $('xInfo').innerHTML = `<b>${clock(d, 1)}</b> · rund <b>${mb < 10 ? num(mb) : Math.round(mb)} MB</b>${i ? ` · jetzt <b>${num(i.I)} LUFS</b>${S.lufs ? Math.abs(g) < 0.1 ? ', passt schon' : `, wird <b>${num(Math.abs(g))} dB ${g > 0 ? 'lauter' : 'leiser'}</b>` : ''}` : ''}${i && i.tp + g > lim ? `<p class="note">${S.lufs || i.tp > 0 ? `Spitzen über ${num(lim, 0)} dBTP werden sanft begrenzt, damit nichts übersteuert.` : ''}${!S.lufs && i.tp <= 0 ? `Die höchste Spitze liegt bei ${num(i.tp)} dBTP.` : ''}</p>` : ''}${S.nch === 1 && P.clips.some(c => c.ch === 'st' && assets.get(c.asset).peaks.mono < -4.5) ? '<p class="note">In Mono löschen sich bei einem Clip links und rechts teilweise aus. Wähle beim Clip «nur links» oder «nur rechts».</p>' : ''}`;
 }
-/* Ein Abschnitt als Datei: messen, Verstärkung bestimmen, begrenzen, schreiben. Bei MP3, AAC und OGG wird die fertige Datei nachgemessen. F: Format, sonst wie im Dialog gewählt */
-async function render(from, to, title, tell, F = S) {
-  const me = exporting, nch = F.nch, target = F.lufs, lossy = F.fmt !== 'wav', lim = lossy ? -2 : -1, marks = P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
-  const pass = async (o, a, b) => { const j = await W({ kind: 'mix', nch, base: location.origin, title, marks, bits: F.fmt === 'm4a' ? 24 : F.bits, kbps: F.kbps, ...o }); for await (const [ch, f] of chunks(from, to, nch)) { if (me.off) { j.drop(); throw new Error('STOP'); } await j.push(ch); tell(a + (b - a) * f); } return j.end(); };
+/* Marker und Regionen in einem Ausschnitt, Zeiten ab dessen Anfang. Eine Region, die genau den Ausschnitt umfasst, zählt nicht */
+const marksIn = (from, to) => P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
+/* Ein Abschnitt als Datei: messen, Verstärkung bestimmen, begrenzen, schreiben. Bei MP3, AAC und OGG wird die fertige Datei nachgemessen. F: Format, sonst wie im Dialog gewählt.
+   Ausschnitte bekommen an beiden Rändern 8 ms Blende, der ganze Beitrag nicht (seine Clips haben schon welche). src: andere Quelle als das Projekt, {chunks(nch), marks} */
+async function render(from, to, title, tell, F = S, src) {
+  const me = exporting, nch = F.nch, target = F.lufs, lossy = F.fmt !== 'wav', lim = lossy ? -2 : -1, marks = src ? src.marks : marksIn(from, to), soft = from > EPS || to < total() - EPS;
+  const pass = async (o, a, b) => { const j = await W({ kind: 'mix', nch, base: location.origin, title, marks, bits: F.fmt === 'm4a' ? 24 : F.bits, kbps: F.kbps, ...o }); for await (const [ch, f] of src ? src.chunks(nch) : chunks(from, to, nch, { soft })) { if (me.off) { j.drop(); throw new Error('STOP'); } await j.push(ch); tell(a + (b - a) * f); } return j.end(); };
   tell(0); const raw = await pass({}, 0, 0.25); if (!isFinite(raw.I) && target) throw new Error('Der Abschnitt ist stumm oder kürzer als eine halbe Sekunde.');
   let gain = target ? target - raw.I : 0, ceil = null, slope = 1;
   if (target ? raw.tp + gain > lim : raw.tp > 0) {
@@ -2608,24 +2773,30 @@ $('xRange').onchange = xShow; $('xName').oninput = () => { const v = $('xName').
 /* ---------- An Tagl übergeben ---------- */
 /* Tagl ist der Videoschnitt unter /lab/tagl. Ton, Text und Marker liegen kurz in IndexedDB «dbz-handoff» unter «clip», ein BroadcastChannel
    gleichen Namens sagt dem offenen Tagl Bescheid. Gegenstück mit Format und Ablauf: lab-src/tagl/src/store/handoff.ts */
-/* Hörbare Wörter zwischen from und to, Zeiten ab from. Schnitte, Korrekturen und Verschiebungen sind schon drin. */
-function spokenWords(from, to) {
-  const out = [], on = derive().on; let lang = '';
+/* Hörbare Wörter zwischen from und to (only: nur diese Spur), Zeiten ab from. Schnitte, Korrekturen und Verschiebungen sind schon drin.
+   who: Namen der Personen, die darin sprechen, s zählt in dieser Liste */
+function spokenWords(from, to, only) {
+  const out = [], on = derive().on; let lang = '', est = false;
   for (const r of textRuns()) {
-    const T = texts.get(r.asset); if (!T || !on.get(r.track.id)) continue; lang = lang || T.lang || '';
+    const T = texts.get(r.asset); if (!T || (only ? r.track.id !== only : !on.get(r.track.id))) continue; lang = lang || T.lang || '';
     for (const c of r.clips) for (let i = lowWord(T.words, c.in); i < T.words.length; i++) {
       const w = T.words[i], m = (w.a + w.b) / 2; if (m < c.in) continue; if (m >= c.in + c.dur) break;
       const d = c.start - c.in - from; if (m + d < 0 || m + d >= to - from) continue;
-      out.push({ ...w, a: +Math.max(0, w.a + d).toFixed(3), b: +Math.min(to - from, w.b + d).toFixed(3) });
+      out.push({ ...w, a: +Math.max(0, w.a + d).toFixed(3), b: +Math.min(to - from, w.b + d).toFixed(3) }); est = est || !!T.est;
     }
   }
-  return { lang, words: out.sort((x, y) => x.a - y.a) };
+  const who = P.who ? [...new Set(out.map(w => w.s).filter(s => s !== undefined))].sort((a, b) => a - b) : [];
+  return { lang, est, words: out.sort((x, y) => x.a - y.a).map(w => w.s === undefined ? w : { ...w, s: who.indexOf(w.s) }), ...(who.length ? { who: who.map(s => P.who.names[s]) } : {}) };
 }
 const handPut = rec => new Promise((ok, no) => { const rq = indexedDB.open('dbz-handoff', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('h'); rq.onerror = () => no(rq.error); rq.onsuccess = () => { const d = rq.result, t = d.transaction('h', 'readwrite'); t.objectStore('h').put(rec, 'clip'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
-/* jobs: [[von, bis, Name], …]. Antwort: {n, name} vom offenen Tagl-Tab oder null, wenn keiner offen ist. Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen. */
+/* Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen */
+const TAGL = { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }, handClip = (name, dur, r, text, marks) => ({ id: uid(), name, audio: r.blob, dur, lufs: r.I, ...(text && text.words.length ? { text } : {}), markers: marks.filter(m => m.t > EPS && m.t < dur - EPS).map(m => ({ t: m.t, name: m.name })) });
+/* jobs: [[von, bis, Name], …] aus dem Projekt */
 async function toTagl(jobs, tell) {
-  const clips = [];
-  for (const [i, [a, b, name]] of jobs.entries()) { const r = await render(a, b, name, f => tell((i + f) / jobs.length), { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }), T = spokenWords(a, b); clips.push({ id: uid(), name, audio: r.blob, dur: b - a, lufs: r.I, ...(T.words.length ? { text: T.words.some(w => w.s !== undefined) && P.who ? { ...T, who: P.who.names } : T } : {}), markers: P.markers.filter(m => m.t > a + EPS && m.t < b - EPS).map(m => ({ t: m.t - a, name: m.name })) }); }
+  const clips = []; for (const [i, [a, b, name]] of jobs.entries()) clips.push(handClip(name, b - a, await render(a, b, name, f => tell((i + f) / jobs.length), TAGL), spokenWords(a, b), marksIn(a, b))); return giveTagl(clips);
+}
+/* Antwort: {n, name} vom offenen Tagl-Tab oder null, wenn keiner offen ist */
+async function giveTagl(clips) {
   await handPut({ v: 1, from: 'tun', at: Date.now(), clips }); const id = uid(), ch = new BroadcastChannel('dbz-handoff'), here = [];
   return new Promise(ok => {
     const end = v => { ch.close(); ok(v); };
@@ -2644,29 +2815,160 @@ $('xTagl').onclick = () => {
   const n = $('xName').value.trim() || autoName(), base = n === autoName() ? n.replace(/_cut\d*$/, '') : n, jobs = $('xRange').value === 'reg' ? regions().map((m, i) => [m.t, m.end, m.name || `${base} ${i + 1}`]) : [[...span(), base]];
   busy(() => toTagl(jobs, f => xBar(f, 'Der O-Ton wird für Tagl vorbereitet'))).then(r => { gaveTagl(r, (t, act) => { const p = xNote(t, ''); if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.style.marginLeft = '10px'; b.textContent = act[0]; b.onclick = act[1]; p.append(b); } }); dispatchEvent(new Event('dbz-success')); }, x => { if (x.message !== 'STOP') xNote('Übergabe fehlgeschlagen: ' + x.message); });
 };
-/* Markierte Wörter als O-Ton: vom ersten bis zum letzten, was dazwischen liegt, kommt mit */
-function pickTagl() {
-  if (!pick || pick.pause || !loaded() || exporting) return; const ws = TK.slice(pick.a, pick.b + 1).filter(t => t.k === 'w'), a = Math.min(before(pick.a), before(pick.b)), b = Math.max(after(pick.a), after(pick.b)), name = `${assets.get(ws[0].c.asset).name}, ${ws.slice(0, 4).map(t => t.w.t).join(' ')}`;
-  stop(); say('Der O-Ton wird für Tagl vorbereitet …', { stay: true });
-  busy(() => toTagl([[a, b, name]], () => {})).then(r => { gaveTagl(r, (t, act) => say(t, act ? { act: [act], stay: true } : {})); dispatchEvent(new Event('dbz-success')); }, x => say('Übergabe fehlgeschlagen: ' + x.message, { err: true }));
+/* Markierte Wörter als Ausschnitt: vom ersten bis zum letzten, was dazwischen liegt, kommt mit */
+function pickJob() {
+  const ws = TK.slice(pick.a, pick.b + 1).filter(t => t.k === 'w'), one = ws.every(t => t.c.track === ws[0].c.track);
+  return { a: Math.min(before(pick.a), before(pick.b)), b: Math.max(after(pick.a), after(pick.b)), only: one ? ws[0].c.track : undefined, name: clipName(assets.get(ws[0].c.asset).name, '', ws.map(t => t.w.t)) };
 }
+/* Rechnen, übergeben, Ergebnis melden */
+function sendTagl(fn) {
+  stop(); clipHush(); say('Der O-Ton wird für Tagl vorbereitet …', { stay: true });
+  busy(fn).then(r => { gaveTagl(r, (t, act) => say(t, act ? { act: [act], stay: true } : {})); dispatchEvent(new Event('dbz-success')); }, x => say('Übergabe fehlgeschlagen: ' + x.message, { err: true }));
+}
+function pickTagl() { if (!pick || pick.pause || !loaded() || exporting) return; const { a, b, name } = pickJob(); sendTagl(() => toTagl([[a, b, name]], () => {})); }
+
+/* ---------- Clip-Ablage ---------- */
+/* Gespeicherte Ausschnitte (Keeper) für später und für andere Beiträge. Sie gehören zu keinem Projekt, «Neu» lässt sie stehen.
+   clips: {id, v, at, name, dur, nch, size, I, tp, wave, marks, text?, from}, tones: der Ton dazu als WAV, 24 Bit, im Pegel des Projekts, mit 8 ms Blende an beiden Rändern.
+   text wie bei spokenWords, Zeiten ab Beginn des Clips. from: Quelle und Stelle darin */
+let KEEP = [], ask = null, KP = null, fresh1 = '';
+const bus = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dbz-tun'), keepTell = () => { keepShow(); if (bus) bus.postMessage('clips'); }; if (bus) bus.onmessage = e => { if (e.data === 'clips') keepLoad(); };
+async function keepLoad(first) {
+  try {
+    const keys = first ? await tx('tones', 'readonly', s => s.getAllKeys()) : []; KEEP = (await tx('clips', 'readonly', s => s.getAll())).sort((a, b) => b.at - a.at);      // Schlüssel zuerst: Was ein anderer Tab gerade speichert, ist so nie verwaist
+    const ids = new Set(KEEP.map(r => r.id)); for (const k of keys) if (!ids.has(k)) tx('tones', 'readwrite', s => s.delete(k)).catch(() => {});
+  } catch (e) {} keepShow();
+}
+/* Angaben und Ton zusammen: alles oder nichts. Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
+const keepWrite = (rec, blob) => { const w = tone => tx(['clips', 'tones'], 'readwrite', (c, t) => { t.put(tone, rec.id); return c.put(rec); }); return w({ blob }).catch(async e => { if (e && e.name === 'QuotaExceededError') throw e; return w({ raw: await blob.arrayBuffer(), type: blob.type }); }); };
+async function toneOf(rec) { const r = await tx('tones', 'readonly', s => s.get(rec.id)); if (!r) throw new Error('Der Ton dieses Clips ist nicht mehr da.'); return r.blob || new Blob([r.raw], { type: r.type }); }
+
+/* Was wird gespeichert? Ein Auftrag: {a, b, only (nur diese Spur), label (Name der Region), name} */
+const clipJob = c => ({ a: c.start, b: endOf(c), only: c.track });
+const rangeJob = () => { const m = regions().find(m => Math.abs(m.t - range[0]) < 0.02 && Math.abs(m.end - range[1]) < 0.02); return { a: range[0], b: range[1], label: m && m.name }; };
+const markJob = m => ({ a: m.t, b: m.end || Math.min(total(), ...P.markers.map(x => x.t).filter(t => t > m.t + 0.05)), label: m.name });      // Marker ohne Ende: bis zum nächsten
+const clipsIn = (j, id) => P.clips.filter(c => c.track === id && c.start < j.b - EPS && endOf(c) > j.a + EPS), overlap = (j, c) => Math.min(j.b, endOf(c)) - Math.max(j.a, c.start);
+/* Clip, von dem am meisten drin ist: Er gibt den Namen und die Herkunft. Atmo zählt kaum */
+const mainClip = j => P.tracks.filter(t => j.only ? t.id === j.only : derive().on.get(t.id)).flatMap(t => clipsIn(j, t.id).map(c => [overlap(j, c) * (t.role === 'bed' ? 0.01 : 1), c])).sort((x, y) => y[0] - x[0]).map(x => x[1])[0];
+function keepNow() {
+  if (!loaded()) return; if (pick && !pick.pause && (newest === 'pick' || !range)) return keepAsk([pickJob()]); if (useRange()) return keepAsk([rangeJob()]); if (clip()) return keepAsk([clipJob(clip())]);
+  say('Markiere zuerst Wörter im Text oder mit I und O einen Bereich, oder tippe einen Clip an.');
+}
+function keepAsk(jobs) {
+  if (MIC.on) return; if (exporting) return say('Einen Moment, es wird noch gerechnet.'); const names = new Set(KEEP.map(r => r.name));
+  jobs = jobs.map(j => ({ ...j, a: q(Math.max(0, j.a)), b: q(Math.min(total(), j.b)) })).map(j => ({ ...j, tracks: P.tracks.filter(t => (derive().on.get(t.id) || t.id === j.only) && clipsIn(j, t.id).length) })).filter(j => j.b - j.a > 0.02 && j.tracks.length);
+  if (!jobs.length) return say('In diesem Abschnitt ist kein Ton.');
+  for (const j of jobs) { const n = j.name || clipName(assets.get(mainClip(j).asset).name, j.label, spokenWords(j.a, j.b, j.only).words.map(w => w.t)); j.name = n; for (let i = 2; names.has(j.name); i++) j.name = `${n} (${i})`; names.add(j.name); }
+  stop(); ask = jobs; const one = jobs.length === 1, tr = P.tracks.filter(t => jobs.some(j => j.tracks.includes(t)));
+  $('kpTitle').textContent = one ? 'Als Clip speichern' : `${jobs.length} Regionen als Clips speichern`; $('kpNameR').classList.toggle('hidden', !one); $('kpMany').classList.toggle('hidden', one); $('kpHear').classList.toggle('hidden', !one); $('kpName').value = jobs[0].name; $('kpMany').innerHTML = one ? '' : jobs.map(j => `<li>${esc(j.name)} <span class="hint">${num(j.b - j.a, 1)} s</span></li>`).join('');
+  $('kpTr').innerHTML = (tr.length > 1 ? '<option value="">Alle Spuren zusammen</option>' : '') + tr.map(t => `<option value="${t.id}">Nur «${esc(t.name)}»</option>`).join(''); $('kpTr').value = tr.length > 1 ? (one && jobs[0].only) || '' : tr[0].id; $('kpTrR').classList.toggle('hidden', tr.length < 2);
+  $('kpErr').classList.add('hidden'); $('kpProg').classList.add('hidden'); $('kpGo').disabled = false; keepInfo(); $('kpDlg').showModal(); if (one && !coarse.matches) { $('kpName').focus(); $('kpName').select(); } else $('kpGo').focus();
+}
+/* Auftrag mit der gewählten Spur. Liegt auf ihr nichts (bei mehreren Regionen möglich), bleibt es beim ganzen Ton */
+const chosen = j => { const id = $('kpTr').value; return { ...j, only: j.tracks.length > 1 && j.tracks.some(t => t.id === id) ? id : undefined }; }, some = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function keepInfo() {
+  let d = 0, w = 0, m = 0; const who = new Set(); for (const j of ask.map(chosen)) { const T = spokenWords(j.a, j.b, j.only); d += j.b - j.a; w += T.words.length; m += marksOf(j).length; (T.who || []).forEach(n => who.add(n)); }
+  $('kpInfo').innerHTML = [`<b>${d < 60 ? num(d, 1) + ' s' : clock(d, 0)}</b>`, w ? some(w, 'Wort', 'Wörter') : 'ohne Text', ...[...who].map(esc), ...(m ? [some(m, 'Marker', 'Marker')] : [])].join(' · ');
+}
+const marksOf = j => marksIn(j.a, j.b).filter(m => m.t > EPS || m.end);      // der Marker am Anfang gibt nur den Namen
+$('kpTr').onchange = keepInfo; $('kpHear').onclick = () => { if (live) return stop(); const j = chosen(ask[0]); play(j.a, { to: j.b, back: pos, only: j.only }); };
+$('kpForm').onsubmit = async e => {
+  e.preventDefault(); if (exporting || !ask) return; const jobs = ask.map(chosen), bar = $('kpProg').querySelector('i'), got = []; if (jobs.length === 1) jobs[0].name = $('kpName').value.trim() || jobs[0].name;
+  stop(); $('kpGo').disabled = true; $('kpErr').classList.add('hidden'); bar.style.width = '0'; $('kpProg').classList.remove('hidden');
+  try { await busy(async () => { for (const [i, j] of jobs.entries()) got.push(await keepSave(j, f => { bar.style.width = ((i + f) / jobs.length * 100).toFixed(1) + '%'; })); }); }
+  catch (x) { if (x.message !== 'STOP') { $('kpErr').textContent = x.name === 'QuotaExceededError' ? 'Der Speicher des Browsers ist voll. Lösche Clips aus der Ablage oder lade sie herunter.' : 'Speichern fehlgeschlagen: ' + (x.message || x.name); $('kpErr').classList.remove('hidden'); } }
+  $('kpGo').disabled = false; $('kpProg').classList.add('hidden'); if (got.length) { fresh1 = got[got.length - 1].id; persistOnce(); keepTell(); } if (got.length < jobs.length) return;
+  $('kpDlg').close(); getSelection().removeAllRanges(); showPick(null); if (range) away = true; say(got.length === 1 ? `«${got[0].name}» liegt in der Ablage.` : `${got.length} Clips liegen in der Ablage.`, S.tab === 'keep' ? {} : { act: [['Zeigen', () => { tab('keep'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }]] }); tellApple();
+};
+const keepShut = () => { if (exporting) exporting.off = true; if (live && live.opt.back !== undefined) stop(live.opt.back); $('kpDlg').close(); }; $('kpClose').onclick = keepShut; $('kpDlg').addEventListener('cancel', e => { e.preventDefault(); keepShut(); }); $('kpDlg').onclick = e => { if (e.target === $('kpDlg')) keepShut(); };
+/* Rechnen und ablegen. Mono, wenn nichts Stereo ist. Nebenbei entsteht die kleine Wellenform */
+async function keepSave(j, tell) {
+  const wide = P.tracks.some(t => (j.only ? t.id === j.only : derive().on.get(t.id)) && clipsIn(j, t.id).some(c => t.pan || (c.ch === 'st' && assets.get(c.asset).peaks.nch > 1 && !assets.get(c.asset).peaks.twin))), nch = wide ? 2 : 1, dur = q(j.b - j.a), all = Math.round(dur * SR), wave = new Uint8Array(240), c = mainClip(j), T = spokenWords(j.a, j.b, j.only);
+  const r = await render(j.a, j.b, j.name, tell, { fmt: 'wav', bits: 24, lufs: 0, nch }, { marks: [], async *chunks() { let at = 0; for await (const x of chunks(j.a, j.b, nch, { only: j.only, soft: true })) { for (const d of x[0]) for (let i = 0; i < d.length; i += 2) { const k = Math.min(239, Math.floor((at + i) / all * 240)), v = Math.min(255, Math.abs(d[i]) * 255); if (v > wave[k]) wave[k] = v; } at += x[0][0].length; yield x; } } });
+  const rec = { id: uid(), v: 1, at: Date.now(), name: j.name, dur, nch, size: r.blob.size, I: r.I, tp: r.tp, wave, marks: marksOf(j), ...(T.words.length ? { text: T } : {}), from: { asset: c.asset, name: assets.get(c.asset).name, t: q(Math.max(c.in, c.in + j.a - c.start)) } };
+  await keepWrite(rec, r.blob); KEEP.unshift(rec); return rec;
+}
+
+/* Liste */
+const when = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'heute ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric', ...(d.getFullYear() === n.getFullYear() ? {} : { year: 'numeric' }) }); }, wordsIn = r => r.text ? r.text.words.map(w => w.t).join(' ') : '';
+function keepShow() {
+  const l = $('kpList'), f = $('kpFind'); $('kpN').textContent = KEEP.length || ''; $('emKeep').classList.toggle('hidden', !KEEP.length); $('kpSum').textContent = KEEP.length ? `${some(KEEP.length, 'Clip', 'Clips')} · ${(x => x < 10 ? num(x, 1) : Math.round(x))(KEEP.reduce((s, r) => s + r.size, 0) / 1e6)} MB` : '';
+  f.classList.toggle('hidden', KEEP.length < 6 && !f.value); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; l.textContent = '';
+  if (!KEEP.length) { l.innerHTML = '<p class="hint" style="margin:0">Hier sammelst du gute Stellen für später (Keeper). Markiere Wörter im Text oder mit In und Out einen Bereich und wähle «Als Clip speichern». Bei Regionen und Markern geht es im Reiter «Marker».</p><p class="hint">Gespeicherte Clips bleiben in diesem Browser, auch wenn du ein neues Projekt beginnst. Text, Personen und Marker kommen beim Einfügen mit.</p>'; return; }
+  const s = f.value.trim().toLowerCase(), hits = KEEP.filter(r => !s || [r.name, r.from.name, ...((r.text && r.text.who) || []), wordsIn(r)].join(' ').toLowerCase().includes(s)); if (!hits.length) l.innerHTML = '<p class="hint" style="margin:0">Kein Clip passt zu dieser Suche.</p>';
+  for (const r of hits) {
+    const el = document.createElement('div'), tx1 = wordsIn(r); el.className = 'kp' + (r.id === fresh1 ? ' new' : ''); el.dataset.id = r.id;
+    el.innerHTML = `<button class="ear" title="Anhören" aria-label="Anhören">${icon('play', 0)}</button><div style="min-width:0"><input type="text" class="nm" aria-label="Name" maxlength="120" title="Antippen zum Umbenennen"><canvas${coarse.matches ? '' : ' draggable="true" title="Klick spielt ab hier. Ziehen legt den Clip auf die Zeitleiste."'}></canvas><p class="hint">${[r.dur < 60 ? num(r.dur, 1) + ' s' : clock(r.dur, 0), ...((r.text && r.text.who) || []).map(esc), ...(r.marks.length ? [some(r.marks.length, 'Marker', 'Marker')] : []), when(r.at), ...(r.name.startsWith(r.from.name) ? [] : [`aus «${esc(r.from.name)}»`])].join(' · ')}</p>${tx1 ? `<p class="tx" title="Antippen zeigt den ganzen Text">${esc(tx1.slice(0, 4000))}</p>` : ''}</div>
+      <div class="bar"><button class="pri sm" data-a="put" title="Am Abspielkopf auf der gewählten Spur einfügen">Einfügen</button><button class="sm" data-a="wav" title="Als WAV laden, Lautheit wie im Export-Dialog">WAV</button><button class="sm" data-a="mp3" title="Als MP3 laden, Lautheit und Bitrate wie im Export-Dialog">MP3</button><button class="sm" data-a="tagl" title="Ton, Text und Marker direkt im Videoschnitt einsetzen">An Tagl</button><span class="grow"></span><button class="sm" data-a="del" title="Aus der Ablage löschen" aria-label="Clip löschen">×</button></div>`;
+    const n = el.querySelector('.nm'); n.value = r.name; n.onkeydown = e => { if (e.key === 'Enter') n.blur(); }; n.onchange = () => { const v = n.value.trim(); if (!v || v === r.name) { n.value = r.name; return; } r.name = v; put('clips', r).then(keepTell); }; l.append(el); keepWave(r);
+  }
+}
+/* kleine Wellenform, mit Fortschritt beim Anhören */
+function keepWave(r, p = 0) {
+  const cv = $('kpList').querySelector(`[data-id="${r.id}"] canvas`); if (!cv) return; const [g, w, h] = prep(cv), c = colors(cv); if (!w) return; const n = Math.floor(w / 4);
+  for (let i = 0; i < n; i++) { let v = 0; for (let k = Math.floor(i / n * 240); k < Math.max(Math.floor(i / n * 240) + 1, Math.floor((i + 1) / n * 240)); k++) v = Math.max(v, r.wave[k] || 0); const z = Math.max(1, Math.sqrt(v / 255) * (h / 2 - 1)); g.fillStyle = i / n < p ? c.accent : c.muted; g.beginPath(); g.roundRect(i * 4, h / 2 - z, 2.7, z * 2, 1.3); g.fill(); }
+}
+$('kpFind').oninput = keepShow; const recOf = e => { const el = e.target.closest('.kp'); return el && KEEP.find(r => r.id === el.dataset.id); };
+$('kpList').onclick = e => {
+  const r = recOf(e), b = e.target.closest('button'); if (!r) return; if (e.target.classList.contains('tx')) return e.target.classList.toggle('all'); if (e.target.tagName === 'CANVAS') { const o = e.target.getBoundingClientRect(); return keepHear(r, clamp((e.clientX - o.left) / o.width, 0, 0.98) * r.dur); } if (!b) return;
+  const a = b.dataset.a; if (b.className === 'ear') keepHear(r); else if (a === 'put') keepPut(r); else if (a === 'wav' || a === 'mp3') keepFile(r, a); else if (a === 'tagl') { if (!exporting) sendTagl(async () => giveTagl([handClip(r.name, r.dur, await render(0, r.dur, r.name, () => {}, loudOk(r, TAGL), await keepSrc(r)), r.text, r.marks)])); } else if (a === 'del') keepDrop(r);
+};
+$('kpList').addEventListener('dragstart', e => { const r = recOf(e); if (r && e.target.tagName === 'CANVAS') { e.dataTransfer.setData('application/x-tun-clip', r.id); e.dataTransfer.effectAllowed = 'copy'; } });
+/* Anhören. at: ab dieser Sekunde. Nochmals drücken hält an */
+async function keepHear(r, at) {
+  const a = audio(), again = KP && KP.id === r.id && at === undefined; clipHush(); if (again || MIC.on) return; stop(); const me = KP = { id: r.id, r }, ear = on => { const b = $('kpList').querySelector(`[data-id="${r.id}"] .ear`); if (b) { b.innerHTML = icon(on ? 'pause' : 'play', 0); b.setAttribute('aria-label', on ? 'Anhalten' : 'Anhören'); } }; me.ear = ear; ear(true);
+  try {
+    const b = await decode(await toneOf(r)); if (KP !== me) return; const s = me.s = new AudioBufferSourceNode(a, { buffer: b }), t = a.currentTime + 0.03; me.g = new GainNode(a); s.connect(me.g).connect(E.in); s.start(t, at || 0); s.onended = () => { if (KP === me) clipHush(); };
+    const go = () => { if (KP !== me) return; keepWave(r, clamp((a.currentTime - t + (at || 0)) / r.dur, 0, 1)); requestAnimationFrame(go); }; go();
+  } catch (e) { if (KP === me) clipHush(); say(e.message, { err: true }); }
+}
+function clipHush() { const k = KP; if (!k) return; KP = null; if (k.s) { const t = E.ac.currentTime; k.g.gain.setValueAtTime(1, t); k.g.gain.linearRampToValueAtTime(0, t + 0.01); k.s.stop(t + 0.02); } k.ear(false); keepWave(k.r); }
+/* Ton eines gespeicherten Clips als Quelle für render() */
+async function keepSrc(r) {
+  const b = await decode(await toneOf(r)), k = b.numberOfChannels;
+  return { marks: r.marks, async *chunks(nch) { for (let o = 0; o < b.length; o += 20 * SR) { const e = Math.min(b.length, o + 20 * SR); let ch = Array.from({ length: k }, (_, i) => b.getChannelData(i).slice(o, e)); if (k < nch) ch.push(ch[0].slice()); else if (k > nch) ch = [ch[0].map((v, i) => (v + ch[1][i]) / 2)]; yield [ch, e / b.length]; } } };
+}
+const loudOk = (r, F) => isFinite(r.I) ? F : { ...F, lufs: 0 };      // unter einer halben Sekunde lässt sich keine Lautheit messen
+async function keepFile(r, fmt) {
+  if (exporting) return say('Einen Moment, es wird noch gerechnet.'); clipHush(); const name = `${safe(r.name)}.${EXT[fmt]}`; say(`«${name}» wird geschrieben …`, { stay: true });
+  try {
+    const x = await busy(async () => render(0, r.dur, r.name, () => {}, loudOk(r, { ...S, fmt }), await keepSrc(r))), f = new File([x.blob], name, { type: x.blob.type }); download(x.blob, name); dispatchEvent(new Event('dbz-success'));
+    say(`«${name}» geladen: ${num(x.I)} LUFS, ${num(x.blob.size / 1e6)} MB`, coarse.matches && navigator.canShare && navigator.canShare({ files: [f] }) ? { act: [['Teilen', () => navigator.share({ files: [f] }).catch(() => {})]] } : {});
+  } catch (e) { say('Laden fehlgeschlagen: ' + e.message, { err: true }); }
+}
+/* Ins Projekt einfügen: als eigene Quelle mit Text, Personen und Markern. Ist die Stelle besetzt, kommt der Clip dahinter */
+async function keepPut(r, at, track) {
+  if (MIC.on || keepPut.on) return; keepPut.on = true; clipHush(); say(`«${r.name}» wird eingefügt …`, { stay: true });
+  try {
+    const a = await makeAsset(await toneOf(r), r.name), b = snap(), none = !P.clips.length, t = trackOf(track) ? track : trackOf(selTrack) ? selTrack : P.tracks[0].id, c = newClip(a, t, freeStart(P, t, at === undefined ? live ? nowPos() : pos : at, a.dur));
+    if (r.text) { const { who, words, lang, est } = r.text; let ws = words; if (who) { const had = P.who || { on: true, names: [] }, used = new Set(); for (const x of new Set(P.clips.map(c => c.asset))) if (texts.has(x)) for (const w of texts.get(x).words) if (w.s !== undefined) used.add(w.s); const [names, to] = joinWho(had.names, used, who, WHO.length, assets.has(r.from.asset)); P.who = { ...had, names }; ws = words.map(w => w.s === undefined ? w : to[w.s] < 0 ? mark(w, -1) : { ...w, s: to[w.s] }); } setText(a.id, { words: ws, est, lang }); }
+    P.clips.push(c); for (const m of r.marks) P.markers.push({ id: uid(), t: q(c.start + m.t), name: m.name, ...(m.end ? { end: q(c.start + m.end) } : {}) });
+    sel = c.id; selTrack = t; rev++; if (none) fit(); record('Clip einfügen', b); if (!none) reveal(c.start); say(`«${r.name}» eingefügt bei ${clock(c.start, 1)}`, { act: [['Rückgängig', undo]] });
+  } catch (e) { say('Einfügen fehlgeschlagen: ' + e.message, { err: true }); } keepPut.on = false;
+}
+/* Löschen: Der Ton geht erst weg, wenn «Rückgängig» nicht mehr da steht */
+async function keepDrop(r) {
+  if (KP && KP.id === r.id) clipHush(); KEEP = KEEP.filter(x => x.id !== r.id); await tx('clips', 'readwrite', s => s.delete(r.id)).catch(() => {}); keepTell(); const t = setTimeout(() => tx('tones', 'readwrite', s => s.delete(r.id)).catch(() => {}), 9000);
+  say(`«${r.name}» gelöscht`, { act: [['Rückgängig', () => { clearTimeout(t); put('clips', r).then(() => { KEEP.push(r); KEEP.sort((a, b) => b.at - a.at); keepTell(); }); }]] });
+}
+for (const id of ['rBar', 'kpAdd', 'segIO']) $(id).addEventListener('pointerdown', e => { barAt = performance.now(); e.preventDefault(); }); $('kpAdd').onclick = keepNow; $('rKeep').onclick = () => { if (range && loaded()) keepAsk([rangeJob()]); }; $('rCrop').onclick = doCrop; $('rReg').onclick = addRegion; $('ioIn').onclick = () => setIO(0); $('ioOut').onclick = () => setIO(1); $('ioX').onclick = clearIO; $('cKeep').onclick = () => { if (clip() && loaded()) keepAsk([clipJob(clip())]); };
 
 /* ---------- Bedienung ---------- */
 $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
-addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
-addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files]; if (!f.length) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
+addEventListener('dragover', e => { e.preventDefault(); if (/Files|x-tun-clip/.test([...e.dataTransfer.types].join())) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('dragend', () => document.body.classList.remove('drop'));
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
 const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => { scroll = 0; seek(0); draw(); };
 $('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
 $('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 3; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
-$('bNew').onclick = () => { if (P.clips.length && !confirm('Projekt leeren? Clips, Texte und Marker werden aus Tun entfernt. Deine Dateien bleiben, wo sie sind.')) return; stop(); P = fresh(); undoS = []; redoS = []; texts = new Map(); assets.clear(); sel = null; range = null; pos = 0; outName = ''; selTrack = P.tracks[0].id; for (const s of ['assets', 'peaks', 'texts']) tx(s, 'readwrite', o => o.clear()).catch(warnSave); fit(); changed(); };
-$('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (live) play(pos); };
+$('bNew').onclick = () => { if (P.clips.length && !confirm('Projekt leeren? Clips, Texte und Marker werden aus Tun entfernt. Deine Dateien bleiben, wo sie sind.' + (KEEP.length ? ' Die Clip-Ablage bleibt.' : ''))) return; stop(); P = fresh(); undoS = []; redoS = []; texts = new Map(); assets.clear(); sel = null; range = null; pos = 0; outName = ''; selTrack = P.tracks[0].id; for (const s of ['assets', 'peaks', 'texts']) tx(s, 'readwrite', o => o.clear()).catch(warnSave); fit(); changed(); };
+$('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos); };
 $('bLevel').onclick = () => { tab('level'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('big').onclick = () => { over = false; meters(); }; $('ear').onchange = () => { S.ear = $('ear').checked; saveS(); if (E.ear) E.ear.channelCount = S.ear ? 1 : 2; warnMix(); };
 $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute('aria-pressed', S.snap); }; $('oGrid').onchange = () => { S.grid = $('oGrid').checked; saveS(); }; $('oZero').onchange = () => { S.zero = $('oZero').checked; saveS(); }; document.querySelectorAll('[name=oRip]').forEach(r => r.onchange = () => { S.ripple = r.value; saveS(); });
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
-const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten.'; $('hDlg').showModal(); };
+const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage.'; $('hDlg').showModal(); };
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
@@ -2676,23 +2978,23 @@ addEventListener('keydown', e => {
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(xOpen); return; }
-  if (e.altKey) { const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l') go(() => { const r = live && live.dir > 0 ? RATES[Math.min(RATES.length - 1, RATES.indexOf(live.rate) + 1)] : 1; play(pos, { rate: r }); if (r > 1) say(`Tempo ${num(r)}×`); });
   else if (k === 'j') go(() => reverse(live && live.dir < 0 ? Math.min(3, live.rate + 1) : 1));
   else if (k === 'k') go(() => e.shiftKey ? around() : MIC.on ? 0 : stop());
-  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel);
+  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
   else if (k === '+' || k === '=') go(() => zoom(1.5)); else if (k === '-') go(() => zoom(1 / 1.5)); else if (k === '0') go(() => fit()); else if (k === 'home') go(home); else if (k === 'end') go(() => seek(total(), { show: true }));
   else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!inText && t.tagName !== 'BUTTON') go(() => jump(k === 'arrowup' ? -1 : 1)); }
-  else if (k === 'escape') go(() => { if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); panelClip(); draw(); }); else if (k === '?') go(helpOpen);
+  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
-const relayout = () => { if (narrow.matches) $('tools').append($('bHelp'), $('bNew')); else $('bExport').before($('bHelp'), $('bNew')); theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
+const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp'), $('bNew')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp'), $('bNew')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 addEventListener('resize', relayout); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
 addEventListener('beforeunload', e => { if (MIC.on || ASR) { e.preventDefault(); e.returnValue = ''; } });
 $('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true;
-relayout(); playIcon(); fit(); refresh(); meters();
+relayout(); playIcon(); fit(); refresh(); meters(); keepLoad(true);
 /* Mehrere Rechenkerne (schnellere Texterkennung) gibt es nur mit Kopfzeilen, die sw.js setzt. Beim allerersten Besuch ist der
    Service Worker noch nicht da: sobald er übernimmt, einmal neu laden, aber nur, wenn noch niemand etwas berührt hat. */
 if (!window.crossOriginIsolated && navigator.serviceWorker) {

@@ -2,7 +2,7 @@
 // Lauf: node tests/tun.mjs
 import fs from 'fs'; import vm from 'vm'; import zlib from 'zlib';
 const page = fs.readFileSync(new URL('../lab/tun.html', import.meta.url), 'utf8'), src = page.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const K = vm.runInThisContext(`(()=>{${src};return {SR,Peaks,Loudness,Limiter,planTrack,lineAt,voiceSpans,duckCurve,zeroCross,splitClip,cutOut,rippleScope,SUBS,alignWords,ctcWords,ctcAlign,speechParts,sniff,WordLM,lexSearch,lexWords,voiceFrames,whoSpeaks,NV,db2a,a2db,endOf}})()`);
+const K = vm.runInThisContext(`(()=>{${src};return {SR,Peaks,Loudness,Limiter,planTrack,lineAt,voiceSpans,duckCurve,zeroCross,splitClip,cutOut,rippleScope,SUBS,alignWords,ctcWords,ctcAlign,speechParts,sniff,WordLM,lexSearch,lexWords,voiceFrames,whoSpeaks,NV,db2a,a2db,endOf,XF,CURVES,softEnds,clipName,joinWho,spanCut,spanGap,openGap}})()`);
 const { SR } = K; let fails = 0;
 const ok = (name, good, info = '') => { console.log((good ? 'ok    ' : 'FEHLER') + ' ' + name, info); if (!good) fails++; };
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -82,4 +82,23 @@ function talk(A, B, gap = 0.15) { const parts = [], words = [], who = []; let t 
   const same = [140, [500, 1500, 2500]]; test('… gleiche Stimme, zwei Mikrofone', talk(same, same), T => { const l = new Float32Array(Math.ceil(T.y.length / 160)); T.words.forEach(([a, b], i) => { for (let t = a - 2; t < b + 2; t++) l[t] = (T.who[i] ? 5 : -5) + (rnd() - 0.5) * 6; }); return l; }, 0.97);
   ok('… drei Personen', (() => { const a = talk([110, [480, 1400, 2400]], [210, [620, 1800, 2900]]), b = talk([150, [560, 1150, 2650]], [210, [620, 1800, 2900]]), o = Math.ceil(a.y.length / 160) + 20, y = new Float32Array(o * 160 + b.y.length); y.set(a.y); y.set(b.y, o * 160); const w = [...a.words, ...b.words.map(([p, q]) => [p + o, q + o])], who = [...a.who, ...b.who.map(v => v ? 1 : 2)]; let n = [0, 0, 0]; const lab = who.map(v => n[v]++ < 8 ? v : -1), g = K.whoSpeaks(K.voiceFrames(y, null), w, lab, 3); return g.filter((v, i) => v[0] === who[i]).length / g.length > 0.93; })());
 }
+
+/* ---------- Ausschnitte und Clip-Ablage ---------- */
+{ const n = Math.round(K.XF * SR), one = () => [new Float32Array(SR).fill(1), new Float32Array(SR).fill(-1)], whole = K.softEnds(one(), 0, SR);
+  ok('Ausschnitt: 8 ms Blende an beiden Rändern, dazwischen unverändert', n === 384 && whole[0][0] === 0 && whole[0][SR - 1] === 0 && near(whole[0][n >> 1], Math.SQRT1_2, 1e-3) && whole[0][n] === 1 && whole[0][SR - 1 - n] === 1 && whole[1][100] === -whole[0][100]);
+  const parts = one(), cut = [0, 100, 300, 20000, SR - 250, SR - 90, SR], got = parts.map(() => new Float32Array(SR)); cut.slice(1).forEach((e, i) => K.softEnds(parts.map(d => d.slice(cut[i], e)), cut[i], SR).forEach((d, c) => got[c].set(d, cut[i])));
+  ok('… in Stücken gerechnet dasselbe, auch wenn die Grenze in der Blende liegt', got.every((d, c) => d.every((v, i) => v === whole[c][i])));
+  const tiny = K.softEnds([new Float32Array(300).fill(1)], 0, 300)[0]; ok('… sehr kurz: Blenden teilen sich die Länge', tiny[0] === 0 && tiny[299] === 0 && near(tiny[150], 1, 1e-3) && tiny.every(v => v >= 0 && v <= 1)); }
+{ const w = ['Die', 'Bahn', 'sagt,', 'sie', 'habe', 'das', 'Problem'];
+  ok('Name: Original und erste Wörter', K.clipName('Interview Caduff', '', w) === 'Interview Caduff, Die Bahn sagt, sie habe' && K.clipName('Interview', undefined, ['Ja.']) === 'Interview, Ja');
+  ok('… eigener Name der Region geht vor, «Region 3» nicht', K.clipName('Interview', 'Schluss', w) === 'Interview, Schluss' && K.clipName('Interview', 'Region 3', w) === 'Interview, Die Bahn sagt, sie habe' && K.clipName('Atmo', 'Region 3') === 'Atmo, Region 3' && K.clipName('Atmo', '') === 'Atmo'); }
+{ const j = (...a) => JSON.stringify(K.joinWho(...a));
+  ok('Personen: gleicher Name (Schreibweise des Projekts bleibt), neuer Name', j(['Anna', 'Beat'], [0, 1], [' beat', 'Cla '], 6) === '[["Anna","Beat","Cla"],[1,2]]');
+  ok('… «Person 1» ist niemand Bestimmtes: eigener Platz', j(['Person 1', 'Person 2'], [0, 1], ['Person 1'], 6) === '[["Person 1","Person 2","Person 3"],[2]]' && j(['Person 1', 'Person 2'], [0], ['Beat'], 6) === '[["Person 1","Beat"],[1]]');
+  ok('… aus demselben Projekt: dieselbe Person', j(['Person 1', 'Person 2'], [0, 1], ['Person 2'], 6, true) === '[["Person 1","Person 2"],[1]]');
+  ok('… kein Platz mehr', j(['A', 'B', 'C'], [0, 1, 2], ['B', 'D'], 3) === '[["A","B","C"],[1,-1]]'); }
+{ const c = (r, a, d) => JSON.stringify(K.spanCut(r, a, d)), g = (r, t, d) => JSON.stringify(K.spanGap(r, t, d));
+  ok('In und Out wandern beim Schneiden mit', c([9, 11], 2, 3) === '[6,8]' && c([9, 11], 10, 0.5) === '[9,10.5]' && c([9, 11], 8, 2) === '[8,9]' && c([9, 11], 10, 5) === '[9,10]' && c([9, 11], 12, 1) === '[9,11]' && c([9, 11], 8, 4) === 'null' && c(null, 1, 1) === 'null');
+  ok('… und beim Zurückholen', g([6, 8], 2, 3) === '[9,11]' && g([6, 8], 7, 1) === '[6,9]' && g([6, 8], 8, 1) === '[6,8]' && g(null, 1, 1) === 'null');
+  const P = project(); P.markers = [{ id: 'm', t: 9, end: 11, name: '' }]; let r = [9, 11]; for (const [a, b] of [[10.2, 10.4], [4, 5.5]]) { K.cutOut(P, ['t'], a, b); r = K.spanCut(r, a, b - a); } ok('… gleich wie eine Region an derselben Stelle', near(P.markers[0].t, r[0], 1e-6) && near(P.markers[0].end, r[1], 1e-6), r.join('–')); }
 console.log(fails ? `${fails} Fehler` : 'alles gut'); process.exitCode = fails ? 1 : 0;
