@@ -4,6 +4,7 @@ import App from './App';
 import { initCrashJournal } from './store/crashJournal';
 import { initPersistence } from './store/persistence';
 import { initProgramWindow } from './store/programWindow';
+import { initHandoff } from './store/handoff';
 import './styles.css';
 
 import { applyFont, applyTheme } from './ui/theme';
@@ -12,6 +13,7 @@ applyTheme();
 applyFont();
 initCrashJournal(initPersistence());
 initProgramWindow();
+initHandoff();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

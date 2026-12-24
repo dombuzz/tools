@@ -1,5 +1,5 @@
 import { CaptionIO } from './CaptionIO';
-import { addCaptionAtPlayhead } from '../store/actions';
+import { addCaptionAtPlayhead, downloadBlob } from '../store/actions';
 import { useEffect, useRef, useState } from 'react';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
@@ -77,6 +77,7 @@ function AssetItem({ asset }: { asset: Asset }) {
       useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: [
         { label: 'Im Quellmonitor öffnen', keys: 'Doppelklick', disabled: !online, run: () => openInSource(asset.id) },
         { label: 'Am Playhead an freier Stelle einfügen', disabled: !online, run: () => void appendAtPlayhead(payload) },
+        ...(asset.kept ? [{ label: 'Als Datei sichern', disabled: !online, run: () => downloadBlob(getRuntime(asset.id)!.file, asset.name) }] : []),
         { sep: true },
         { label: 'Aus Projekt entfernen', run: () => removeAsset(asset.id) },
       ] } });

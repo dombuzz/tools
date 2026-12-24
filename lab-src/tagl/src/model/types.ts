@@ -210,7 +210,8 @@ export interface LowerThirdClip extends ClipCommon {
 /** Ein Untertitel-Cue als Clip auf einer Untertitel-Spur. Der Stil sitzt an der Spur (`Track.caption`); `style` überschreibt einzelne Werte nur für diesen Cue */
 export interface CaptionClip extends ClipCommon {
   kind: 'caption';
-  caption: { text: string; speaker?: string; style?: CaptionOverride };
+  /** `src`: aus dem Text dieses Mediums entstanden (Asset-ID); beim Neubilden werden genau diese ersetzt */
+  caption: { text: string; speaker?: string; style?: CaptionOverride; src?: string };
 }
 /**
  * Einstellungsebene: kein eigenes Bild, wendet `fx` (und Mischmodus/Deckkraft) auf alles darunter an –
@@ -236,6 +237,7 @@ export interface TrackGroup {
 }
 
 import type { CaptionOverride, CaptionStyle } from './captions';
+import type { Transcript } from './transcript';
 
 export interface Track {
   id: string;
@@ -357,6 +359,10 @@ export interface Asset {
   height?: number;
   /** gemessene Bildrate (nur Video, falls lesbar) */
   fps?: number;
+  /** Text zum Ton (aus Tun): Wörter mit Zeiten in Sekunden der Quelle */
+  transcript?: Transcript;
+  /** Kam ohne Datei aus Tun: Der Inhalt liegt im Browser (IndexedDB), nicht auf der Platte */
+  kept?: boolean;
 }
 
 /** 'srgb' = auf den kodierten Werten wie bisher, 'linear' = mit Licht (Linear-Light); Näheres in model/color.ts */

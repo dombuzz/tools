@@ -15,6 +15,7 @@ import { compactCompressor } from './compressor';
 import { cleanGainKeyframes } from './automation';
 import { compactDucking } from './ducking';
 import { cleanRole } from './sound';
+import { cleanTranscript } from './transcript';
 
 const cleanTransition = (t: any) =>
   t && TRANSITION_KINDS.includes(t.kind) && Number.isFinite(t.duration) && t.duration >= 1
@@ -49,6 +50,12 @@ export function parseFile(text: string): { project: Project; savedAt: number } {
   p.assets ??= {};
   p.name ??= 'Projekt';
   if (typeof p.id !== 'string' || !p.id) p.id = newId('prj');
+  for (const a of Object.values(p.assets)) {
+    const text = cleanTranscript(a.transcript);
+    if (text) a.transcript = text;
+    else delete a.transcript;
+    if (a.kept !== true) delete a.kept;
+  }
   normalizeLuts(p);
   normalizeSequences(p);
   inEachSequence(p, normalizeContent);
@@ -108,9 +115,9 @@ function normalizeContent(p: Project) {
     c.fadeOut ??= 0;
     c.gain ??= 1;
     if (c.kind === 'caption') {
-      const { text, speaker, style } = (c.caption ?? {}) as Partial<typeof c.caption>;
+      const { text, speaker, style, src } = (c.caption ?? {}) as Partial<typeof c.caption>;
       const own = cleanCaptionOverride(style);
-      c.caption = { text: typeof text === 'string' ? text : '', ...(typeof speaker === 'string' && speaker ? { speaker } : {}), ...(own ? { style: own } : {}) };
+      c.caption = { text: typeof text === 'string' ? text : '', ...(typeof speaker === 'string' && speaker ? { speaker } : {}), ...(own ? { style: own } : {}), ...(typeof src === 'string' && p.assets[src] ? { src } : {}) };
     }
     if (c.kind === 'lowerThird') c.lowerThird = normalizeLowerThird(c.lowerThird);
     // ältere Dateien kennen keine Übergänge; ungültige Einträge verwerfen

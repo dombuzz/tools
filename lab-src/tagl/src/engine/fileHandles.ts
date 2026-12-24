@@ -59,7 +59,8 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
 export const idbHandleStore: HandleStore = {
   async get(id) {
     try {
-      return (await tx<FileHandleLike | undefined>('readonly', (s) => s.get(id))) ?? undefined;
+      const x = await tx<FileHandleLike | File | undefined>('readonly', (s) => s.get(id));
+      return x instanceof File ? { kind: 'file', name: x.name, getFile: async () => x } : x ?? undefined;
     } catch {
       return undefined;
     }
@@ -79,6 +80,26 @@ export const idbHandleStore: HandleStore = {
     }
   },
 };
+
+/** Ton aus einer Übergabe hat keine Datei auf der Platte: den Inhalt selbst ablegen, `get` liefert ihn wie ein Handle. */
+export const keepFile = (assetId: string, file: File): Promise<void> => idbHandleStore.put(assetId, file as unknown as FileHandleLike);
+
+/** Abgelegte Inhalte (keine Handles) löschen, die älter sind und in `keep` nicht vorkommen. */
+export async function dropOldFiles(keep: ReadonlySet<string>, maxAge: number): Promise<void> {
+  try {
+    const db = await openDb();
+    const rq = db.transaction(STORE, 'readwrite').objectStore(STORE).openCursor();
+    rq.onsuccess = () => {
+      const c = rq.result;
+      if (!c) return db.close();
+      if (c.value instanceof File && !keep.has(String(c.key)) && Date.now() - c.value.lastModified > maxAge) c.delete();
+      c.continue();
+    };
+    rq.onerror = () => db.close();
+  } catch {
+    /* optional */
+  }
+}
 
 /* ---------------------------------------------------------- Feature-Erkennung */
 

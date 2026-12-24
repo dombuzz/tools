@@ -24,6 +24,7 @@ import * as E from './editing';
 import * as Q from './sequences';
 import * as S from './sound';
 import { CommandRegistry } from './commandCore';
+import { captionsFromText, hasTranscript } from './handoff';
 import { toggleProgramFullscreen, toggleProgramWindow } from './programWindow';
 import { useProject } from './projectStore';
 import { useSourceViewer } from './sourceViewerStore';
@@ -109,6 +110,7 @@ reg({ id: 'track.addAudio', label: 'Audiospur hinzufügen', group: 'Sequenz', ru
 reg({ id: 'track.addGraphic', label: 'Grafikspur hinzufügen', group: 'Sequenz', run: () => A.addTrack('graphic') });
 reg({ id: 'track.removeEmpty', label: 'Leere Spuren löschen', group: 'Sequenz', run: () => A.removeEmptyTracks() });
 reg({ id: 'caption.exportSrt', label: 'Untertitel als SRT exportieren', group: 'Sequenz', run: () => A.exportCaptionsFile('srt') });
+reg({ id: 'caption.fromText', label: 'Untertitel aus dem O-Ton-Text', group: 'Sequenz', enabled: () => UI().selection.some((id) => hasTranscript(P().clips[id])), run: () => captionsFromText(UI().selection) });
 reg({ id: 'caption.exportVtt', label: 'Untertitel als WebVTT exportieren', group: 'Sequenz', run: () => A.exportCaptionsFile('vtt') });
 
 /* ---- Trimmen ---- */

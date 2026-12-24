@@ -93,7 +93,7 @@ export function removeAsset(assetId: string) {
   const used = allClips(p).filter((c) => ops.usesAsset(c, assetId)).length;
   if (used > 0 && !window.confirm(`Dieses Medium wird von ${used} Clip(s) verwendet${sequencesOf(p).length > 1 ? ' (alle Sequenzen)' : ''}. Medium und Clips entfernen?`)) return;
   commit('Medium entfernen', (d) => void ops.removeAsset(d, assetId));
-  void idbHandleStore.delete(assetId);
+  if (!p.assets[assetId]?.kept) void idbHandleStore.delete(assetId);   // Ton ohne Datei bleibt vorerst: Strg+Z muss ihn zurückholen können (räumt `dropOldFiles` weg)
 }
 
 /**
@@ -119,7 +119,7 @@ async function separateOldAudio(assetIds: readonly string[]): Promise<void> {
  * (nur nach Nutzeraktion). Gibt die Zahl der wiederverknüpften Medien zurück; der Rest bleibt für den Relink-Dialog.
  */
 export async function autoRelink(interactive = false, store: HandleStore = idbHandleStore): Promise<number> {
-  if (!supportsFileSystemAccess()) return 0;
+  if (typeof indexedDB === 'undefined') return 0;
   const missing = Object.values(project().assets).filter((a) => !isOnlineAsset(a.id));
   if (!missing.length) return 0;
   const r = await restoreFromHandles(missing, store, { requestPermission: interactive });
