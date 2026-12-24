@@ -6,7 +6,8 @@
  * etwa 0,3–2 KB gross, der Cache hält höchstens einige hundert Einträge.
  *
  * Er enthält alles, was die Pixel bestimmt: Ebenen (Art, Medium, Quellzeit, Transform, Mischmodus, Effekte, Text,
- * Gruppe), Gruppeneinstellungen, den Farbraum, die Ausgabegrösse und – falls angegeben – eine Medienversion (z. B. nach Relink).
+ * Gruppe, Art und Fortschritt eines GPU-Übergangs), Gruppeneinstellungen, den Farbraum, die Ausgabegrösse und – falls
+ * angegeben – eine Medienversion (z. B. nach Relink).
  * Er enthält NICHT: Audio, Clip-IDs, den Frame-Index, die Lokalzeit (`localFrame`, nur Anzeige).
  */
 import type { FrameState, VisualLayer } from './evaluate';
