@@ -5,6 +5,7 @@
 import { captionLayer, mergeCaptionStyle } from '../model/captions';
 import { lowerThirdProgress } from '../model/lowerThird';
 import { normalizeBlend, resolveFx, type ResolvedFx } from '../model/color';
+import { groupPath } from '../model/groups';
 import type { BlendMode, Clip, LutAsset, LowerThirdContent, Project, TextContent, Transform } from '../model/types';
 import { evalKeyframes } from '../model/keyframes';
 import { audioStartFrame, clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
@@ -34,7 +35,7 @@ export interface VisualLayer {
   hold?: boolean;
   /** Mischmodus gegen die darunterliegenden Ebenen */
   blend: BlendMode;
-  /** isolierte Gruppe, in die die Ebene zuerst gerendert wird (nur gesetzt, wenn die Gruppe isoliert ist) */
+  /** innerste isolierte Gruppe, in die die Ebene zuerst gerendert wird (Schlüssel in `FrameState.groups`) */
   group?: string;
   /** Farbkorrektur & Effekte (geklemmt, vollständig) */
   fx: ResolvedFx;
@@ -78,8 +79,8 @@ export interface FrameState {
   luts?: Record<string, LutAsset>;
   /** mit Licht statt mit kodierten Werten mischen (Linear-Light) */
   linear?: boolean;
-  /** isolierte Gruppen, die in `visual` vorkommen */
-  groups?: Record<string, { blend: BlendMode; opacity: number }>;
+  /** isolierte Gruppen, die in `visual` vorkommen; `parentGroupId` = die nächste isolierte Gruppe darum, falls es eine gibt */
+  groups?: Record<string, { blend: BlendMode; opacity: number; parentGroupId?: string }>;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -212,8 +213,11 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         tf.x += cl.x;
         tf.y += cl.y;
       }
-      const grp = t.groupId && p.groups?.[t.groupId]?.isolated ? p.groups[t.groupId] : undefined;
-      if (grp && t.groupId) groups[t.groupId] = { blend: normalizeBlend(grp.blend), opacity: grp.opacity ?? 1 };
+      const around = groupPath(p.groups, t.groupId).filter((g) => p.groups![g].isolated);
+      around.forEach((g, i) => {
+        const { blend, opacity } = p.groups![g];
+        groups[g] = { blend: normalizeBlend(blend), opacity: opacity ?? 1, ...(i ? { parentGroupId: around[i - 1] } : {}) };
+      });
       visual.push({
         clipId: c.id,
         kind: c.kind === 'caption' ? 'text' : c.kind,
@@ -228,7 +232,7 @@ function evaluateWith(p: Project, frame: number, idx: ReturnType<typeof buildAdj
         pout,
         hold: hold || undefined,
         blend: normalizeBlend(c.blend),
-        group: grp ? t.groupId : undefined,
+        group: around.at(-1),
         fx: resolveFx(c.fx),
         transition,
         gpu: isGpu(kind) || isGpu(c.transitionOut?.kind) || undefined,

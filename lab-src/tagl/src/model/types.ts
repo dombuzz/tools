@@ -223,7 +223,7 @@ export interface AdjustmentClip extends ClipCommon {
 export type Clip = MediaClip | TextClip | LowerThirdClip | CaptionClip | AdjustmentClip;
 
 /**
- * Spurgruppe. Die Spuren einer Gruppe liegen nebeneinander in `Project.tracks`. Ist sie `isolated`, wird ihr
+ * Spurgruppe. Die Spuren einer Gruppe liegen (samt Untergruppen) nebeneinander in `Project.tracks`. Ist sie `isolated`, wird ihr
  * Inhalt zuerst in einen eigenen transparenten Puffer gerendert (Mischmodi/Einstellungsebenen darin wirken nur
  * auf die Gruppe) und danach mit `blend`/`opacity` über das Bild darunter gelegt.
  */
@@ -234,6 +234,8 @@ export interface TrackGroup {
   blend?: BlendMode;
   /** 0…1; fehlt = 1 */
   opacity?: number;
+  /** Gruppe, in der diese liegt (model/groups.ts); fehlt = in keiner */
+  parentGroupId?: string;
 }
 
 import type { CaptionOverride, CaptionStyle } from './captions';
@@ -267,7 +269,7 @@ export interface Track {
   sends?: Partial<Record<BusId, number>>;
   /** nur Untertitel-Spuren: Darstellung; fehlt = Standardstil */
   caption?: CaptionStyle;
-  /** Verweis auf Project.groups */
+  /** innerste Gruppe der Spur (Verweis auf Project.groups) */
   groupId?: string;
   /** Zielspur für Einfügen, Schnitt am Playhead, Heben/Extrahieren …; fehlt = Vorgabe (unterste Bildspur, alle Tonspuren) */
   target?: boolean;

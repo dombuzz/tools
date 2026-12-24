@@ -523,7 +523,7 @@ html[data-theme='light'] :is(.track-header .icon-btn.auto.has, .track-header .db
 
 .clip.kind-adjustment { background: repeating-linear-gradient(135deg, #8d8f9a, #8d8f9a 6px, #7a7c87 6px, #7a7c87 12px); color: #11131a; }
 .track-header .grp-select { max-width: 90px; font-size: 10px; }
-.track-header.in-group { box-shadow: inset 3px 0 0 #e0b84a; }
+.track-header.in-group { padding-left: calc(var(--groups) * 5px - 1px); background: repeating-linear-gradient(90deg, #e0b84a 0 3px, transparent 3px 5px) no-repeat 0 0 / calc(var(--groups) * 5px) 100%; } /* ein Strich je Gruppe */
 .group-box { border: 1px solid #e0b84a55; border-radius: 4px; padding: 6px; margin: 6px 0; }
 
 .track-menu-back { position: fixed; inset: 0; z-index: 90; }

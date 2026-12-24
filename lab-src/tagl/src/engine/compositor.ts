@@ -16,7 +16,8 @@ import { drawLowerThird, layoutLowerThird } from '../graphics/lowerThirds';
 import { blendIndex } from '../model/color';
 import { chooseBackend, stateNeedsGl, type CompositorMode } from './backend';
 import { isGpu, transitionLook } from '../model/transitions';
-import { getGlCompositor, type GlCompositor, type GlLayer, type GlSource } from './gl/glCompositor';
+import { getGlCompositor, type GlCompositor, type GlGroup, type GlLayer, type GlSource } from './gl/glCompositor';
+import { walkGroups } from './nesting';
 
 export interface LayerBounds {
   clipId: string;
@@ -96,7 +97,8 @@ interface Plan {
   oy: number;
   w: number;
   h: number;
-  draw: (() => void) | null;
+  /** auf Canvas 2D zeichnen: aufs Bild oder auf die Leinwand einer Gruppe */
+  draw: ((c: Ctx2D) => void) | null;
   /** WebGL-Quelle (Skalierung des Bildes steckt in w/h) */
   gl: ((scale: number) => { source: GlSource; w: number; h: number; snap: boolean }) | null;
   /** Einstellungsebene (kein eigenes Bild) */
@@ -134,7 +136,7 @@ export function renderFrame(
     let oy = H / 2;
     let w = 0;
     let h = 0;
-    let draw: (() => void) | null = null;
+    let draw: Plan['draw'] = null;
     let gl: Plan['gl'] = null;
 
     switch (L.kind) {
@@ -145,7 +147,7 @@ export function renderFrame(
         w = v.w * s;
         h = v.h * s;
         if (v.ready) {
-          draw = () => v.draw(ctx, -w / 2, -h / 2, w, h);
+          draw = (c) => v.draw(c, -w / 2, -h / 2, w, h);
           gl = () => ({
             source: { type: 'video', id: L.clipId, w: v.w, h: v.h, image: v.image, version: v.version, exact, draw: (c, dw, dh) => v.draw(c as Ctx2D, 0, 0, dw, dh) },
             w, h, snap: false,
@@ -159,10 +161,9 @@ export function renderFrame(
         const s = Math.min(1, W / im.w, H / im.h);
         w = im.w * s;
         h = im.h * s;
-        const paint = (c: Ctx2D) => c.drawImage(im.src, -w / 2, -h / 2, w, h);
-        draw = () => paint(ctx);
+        draw = (c) => c.drawImage(im.src, -w / 2, -h / 2, w, h);
         gl = im.vector && exact
-          ? (scale) => raster(`i|${(im.src as HTMLImageElement).src}`, w, h, scale, (c) => paint(c as Ctx2D), 0)
+          ? (scale) => raster(`i|${(im.src as HTMLImageElement).src}`, w, h, scale, draw!, 0)
           : () => ({ source: { type: 'image', id: L.assetId!, src: im.src, w: im.w, h: im.h }, w, h, snap: false });
         break;
       }
@@ -183,8 +184,8 @@ export function renderFrame(
           oy += d * Math.sin(a);
         }
         const t = L.text!;
-        draw = () => drawTextBlock(ctx, t, m);
-        gl = (scale) => raster(`t|${JSON.stringify(t)}`, w, h, scale, (c) => drawTextBlock(c, t, m));
+        draw = (c) => drawTextBlock(c, t, m);
+        gl = (scale) => raster(`t|${JSON.stringify(t)}`, w, h, scale, draw!);
         break;
       }
       case 'lowerThird': {
@@ -194,9 +195,8 @@ export function renderFrame(
         oy = m.cy;
         w = m.w;
         h = m.h;
-        draw = () => drawLowerThird(ctx, lt, m, L.pin, L.pout);
-        gl = (scale) =>
-          raster(`l|${JSON.stringify(lt)}|${L.pin.toFixed(3)}|${L.pout.toFixed(3)}|${W}x${H}`, w, h, scale, (c) => drawLowerThird(c as Ctx2D, lt, m, L.pin, L.pout));
+        draw = (c) => drawLowerThird(c, lt, m, L.pin, L.pout);
+        gl = (scale) => raster(`l|${JSON.stringify(lt)}|${L.pin.toFixed(3)}|${L.pout.toFixed(3)}|${W}x${H}`, w, h, scale, draw!);
         break;
       }
     }
@@ -263,8 +263,8 @@ function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[]
         run: p.L.run, transition: p.L.transition && transitionLook(p.L.transition.kind, p.L.transition.t),
       });
     }
-    const groups: Record<string, { blend: number; opacity: number }> = {};
-    for (const [id, d] of Object.entries(state.groups ?? {})) groups[id] = { blend: blendIndex(d.blend), opacity: d.opacity };
+    const groups: Record<string, GlGroup> = {};
+    for (const [id, d] of Object.entries(state.groups ?? {})) groups[id] = { ...d, blend: blendIndex(d.blend) };
     gc.render(layers, groups);
     ctx.setTransform(q, 0, 0, q, 0, 0);
     ctx.globalAlpha = 1;
@@ -285,12 +285,20 @@ function tryGl(gc: GlCompositor, ctx: Ctx2D, W: number, H: number, plans: Plan[]
   }
 }
 
-/** Neues Zeichenziel gleicher Grösse (für isolierte Gruppen im 2D-Pfad). */
-function makeLayerCanvas(ctx: Ctx2D): { c: HTMLCanvasElement | OffscreenCanvas; g: Ctx2D } {
-  const W = ctx.canvas.width;
-  const H = ctx.canvas.height;
-  const c: HTMLCanvasElement | OffscreenCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-  return { c, g: (c as any).getContext('2d') as Ctx2D };
+/** Zeichenziele der offenen Gruppen im 2D-Pfad, äusserste zuerst. Sie bleiben für die nächsten Bilder liegen, solange es Gruppen gibt. */
+const stack: Ctx2D[] = [];
+/** Leeres, durchsichtiges Ziel der Ebene `depth` in der Grösse von `ctx` */
+function groupCanvas(ctx: Ctx2D, depth: number): Ctx2D {
+  const { width, height } = ctx.canvas;
+  let g = stack[depth];
+  if (g?.canvas.width !== width || g.canvas.height !== height) {
+    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
+    g = stack[depth] = (c as any).getContext('2d') as Ctx2D;
+  } else {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, width, height);
+  }
+  return g;
 }
 
 function filterString(fx: VisualLayer['fx'], H: number): string {
@@ -304,31 +312,64 @@ function filterString(fx: VisualLayer['fx'], H: number): string {
 
 /**
  * Canvas-2D-Pfad: Näherung für Mischmodi und Farbe (ctx.filter, falls vorhanden). Einstellungsebenen zeichnen das
- * bisherige Bild gefiltert über sich selbst; isolierte Gruppen laufen über ein eigenes transparentes Canvas.
+ * bisherige Bild gefiltert über sich selbst; isolierte Gruppen laufen je über ein eigenes transparentes Canvas, innere vor äusseren.
  */
 function draw2D(ctx: Ctx2D, plans: Plan[], groups: FrameState['groups'], q: number) {
-  let i = 0;
-  while (i < plans.length) {
-    const g = plans[i].L.group;
-    const def = g ? groups?.[g] : undefined;
-    if (!g || !def) {
-      drawPlan2D(ctx, plans[i]);
-      i++;
-      continue;
-    }
-    let j = i;
-    while (j < plans.length && plans[j].L.group === g) j++;
-    const { c, g: gctx } = makeLayerCanvas(ctx);
-    gctx.setTransform(q, 0, 0, q, 0, 0);
-    for (let k = i; k < j; k++) drawPlan2D(gctx, plans[k]);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = def.opacity;
-    ctx.globalCompositeOperation = CANVAS_BLEND[def.blend] ?? 'source-over';
-    ctx.drawImage(c as CanvasImageSource, 0, 0);
-    ctx.restore();
-    i = j;
-  }
+  const targets = [ctx];
+  let deepest = 0;
+  walkGroups(plans.map((p) => p.L.group), groups, {
+    open: () => {
+      const g = groupCanvas(ctx, targets.length - 1);
+      g.setTransform(q, 0, 0, q, 0, 0);
+      deepest = Math.max(deepest, targets.push(g) - 1);
+    },
+    draw: (i, j) => {
+      const depth = targets.length - 1;
+      for (const plan of plans.slice(i, j)) {
+        if (depth && plan.adjust && plan.L.blend === 'normal') {
+          adjustGroup2D(targets[depth], () => groupCanvas(ctx, depth), plan.L);
+          deepest = Math.max(deepest, depth + 1);
+        } else drawPlan2D(targets[depth], plan);
+      }
+    },
+    close: ({ blend, opacity }) => {
+      const { canvas } = targets.pop()!;
+      const out = targets.at(-1)!;
+      out.save();
+      out.setTransform(1, 0, 0, 1, 0, 0);
+      out.globalAlpha = opacity;
+      out.globalCompositeOperation = CANVAS_BLEND[blend] ?? 'source-over';
+      out.drawImage(canvas as CanvasImageSource, 0, 0);
+      out.restore();
+    },
+  });
+  stack.length = deepest;
+}
+
+/**
+ * Einstellungsebene in einer Gruppe: Sie tauscht das Bild darunter anteilig aus. Einfach darübergezeichnet (wie auf dem deckenden
+ * Hauptbild) würde sie alles Halbtransparente deckender machen.
+ */
+function adjustGroup2D(ctx: Ctx2D, spare: () => Ctx2D, L: VisualLayer) {
+  const filter = 'filter' in ctx ? filterString(L.fx, ctx.canvas.height) : '';
+  if (!filter) return;
+  const { width, height } = ctx.canvas;
+  const { opacity } = L.transform;
+  const changed = spare();
+  changed.save();
+  changed.globalAlpha = opacity;
+  changed.filter = filter;
+  changed.drawImage(ctx.canvas as CanvasImageSource, 0, 0);
+  changed.restore();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = opacity;
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(changed.canvas as CanvasImageSource, 0, 0);
+  ctx.restore();
 }
 
 function drawPlan2D(ctx: Ctx2D, { L, ox, oy, draw, adjust }: Plan) {
@@ -352,7 +393,7 @@ function drawPlan2D(ctx: Ctx2D, { L, ox, oy, draw, adjust }: Plan) {
   ctx.translate(ox + tf.x, oy + tf.y);
   ctx.rotate((tf.rotation * Math.PI) / 180);
   ctx.scale(tf.scale, tf.scale);
-  draw!();
+  draw!(ctx);
   ctx.restore();
 }
 

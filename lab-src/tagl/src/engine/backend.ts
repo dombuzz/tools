@@ -10,6 +10,7 @@
  * zurückgefallen; `BackendHealth` merkt sich das, damit nicht jeder Frame neu scheitert.
  */
 import { fxIsNeutral } from '../model/color';
+import { groupPath } from '../model/groups';
 import type { FrameState } from './evaluate';
 
 export type CompositorMode = 'auto' | 'gl' | '2d';
@@ -24,15 +25,14 @@ export function layerNeedsGl(L: FrameState['visual'][number], luts: FrameState['
 }
 
 /**
- * Isolierte Gruppen sind nur dann ein Fall für WebGL, wenn sie etwas bewirken: Gruppen-Mischmodus/-Deckkraft
- * oder Inhalt, der selbst WebGL braucht (Mischmodus im Inneren würde sonst gegen das ganze Bild rechnen).
+ * Isolierte Gruppen sind nur dann ein Fall für WebGL, wenn sie etwas bewirken: Mischmodus/Deckkraft der Gruppe oder einer Gruppe
+ * darum oder Inhalt, der selbst WebGL braucht (Mischmodus im Inneren würde sonst gegen das ganze Bild rechnen).
  */
 export function stateNeedsGl(state: FrameState): boolean {
   return state.visual.some((L) => {
     if (L.transform.opacity <= 0.001) return false;
     if (state.linear || L.gpu || layerNeedsGl(L, state.luts)) return true;
-    const g = L.group ? state.groups?.[L.group] : undefined;
-    return !!g && (g.blend !== 'normal' || g.opacity < 1);
+    return groupPath(state.groups, L.group).some((g) => state.groups![g].blend !== 'normal' || state.groups![g].opacity < 1);
   });
 }
 

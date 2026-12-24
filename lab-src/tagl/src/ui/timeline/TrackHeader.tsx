@@ -1,9 +1,10 @@
-import { memo, useState } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
+import { groupLabel, groupList, groupPath, MAX_GROUP_DEPTH } from '../../model/groups';
 import { fmtDb } from '../../model/level';
 import { isSyncLocked, isTargeted, resolvePatch, trackLabel } from '../../model/tracks';
 import type { Track } from '../../model/types';
 import { isAutomated } from '../../model/audioMix';
-import { assignTrackGroupAction, clearTrackAutomation, exportEdlFile, groupTracksAction, moveTrack, removeTrack, setTrackGain, updateTrack } from '../../store/actions';
+import { assignTrackGroupAction, clearTrackAutomation, exportEdlFile, groupTracksAction, leaveGroupAction, moveTrack, removeTrack, setTrackGain, updateTrack } from '../../store/actions';
 import { toggleTarget, togglePatch, toggleSync, toggleTrackFlag } from '../../store/editing';
 import { useProject } from '../../store/projectStore';
 import { useSourceViewer } from '../../store/sourceViewerStore';
@@ -17,7 +18,8 @@ const DRAG_TYPE = 'application/x-nle-track';
 function headerMenu(track: Track, shown: boolean, rename: () => void): MenuItem[] {
   const p = useProject.getState().project;
   const i = p.tracks.findIndex((t) => t.id === track.id);
-  const groups = Object.values(p.groups ?? {});
+  const own = track.groupId;
+  const named = (id: string) => `«${groupLabel(p.groups, id)}»`;
   const visual = track.kind !== 'audio';
   return [
     { label: 'Umbenennen …', keys: 'Doppelklick', run: rename },
@@ -35,8 +37,11 @@ function headerMenu(track: Track, shown: boolean, rename: () => void): MenuItem[
       : []),
     ...(visual
       ? [
-          { label: 'Eigene Spurgruppe (isoliert rendern)', checked: !!track.groupId, run: () => (track.groupId ? assignTrackGroupAction(track.id, null) : void groupTracksAction([track.id])) },
-          ...groups.filter((g) => g.id !== track.groupId).map((g) => ({ label: `Zu Gruppe «${g.name}» hinzufügen`, run: () => assignTrackGroupAction(track.id, g.id) })),
+          own
+            ? { label: `Untergruppe in ${named(own)} anlegen`, disabled: groupPath(p.groups, own).length >= MAX_GROUP_DEPTH, run: () => groupTracksAction([track.id]) }
+            : { label: 'Eigene Spurgruppe (isoliert rendern)', run: () => groupTracksAction([track.id]) },
+          ...(own ? [{ label: `Aus Gruppe ${named(own)} lösen`, run: () => leaveGroupAction(track.id) }] : []),
+          ...groupList(p).filter((g) => g !== own).map((g) => ({ label: `Zu Gruppe ${named(g)} hinzufügen`, run: () => assignTrackGroupAction(track.id, g) })),
           SEP,
         ]
       : []),
@@ -73,6 +78,8 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
   const [over, setOver] = useState<'above' | 'below' | null>(null);
   const label = useProject((s) => trackLabel(s.project, track.id));
   const target = useProject((s) => isTargeted(s.project, track));
+  const groups = useProject((s) => s.project.groups);
+  const depth = groupPath(groups, track.groupId).length;
   const patchV = useUI((s) => s.patchV);
   const patchA = useUI((s) => s.patchA);
   const patched = useProject((s) => {
@@ -120,7 +127,7 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
   ) : (
     <span
       className="tname"
-      title={`${track.name} – Doppelklick zum Umbenennen, Ziehen ändert die Reihenfolge`}
+      title={`${track.name}${depth ? `, in Gruppe «${groupLabel(groups, track.groupId!)}»` : ''} – Doppelklick zum Umbenennen, Ziehen ändert die Reihenfolge`}
       draggable
       onDoubleClick={() => setEditing(true)}
       onDragStart={(e) => {
@@ -134,8 +141,8 @@ export const TrackHeader = memo(function TrackHeader({ track, height, last }: { 
 
   return (
     <div
-      className={`track-header kind-${track.kind}${track.groupId ? ' in-group' : ''}${track.locked ? ' locked' : ''}${over ? ` drop-${over}` : ''}`}
-      style={{ height }}
+      className={`track-header kind-${track.kind}${depth ? ' in-group' : ''}${track.locked ? ' locked' : ''}${over ? ` drop-${over}` : ''}`}
+      style={{ height, ...(depth ? { '--groups': depth } : {}) } as CSSProperties}
       onContextMenu={(e) => {
         e.preventDefault();
         useUI.setState({ menu: { x: e.clientX, y: e.clientY, items: headerMenu(track, autoLine, () => setEditing(true)) } });

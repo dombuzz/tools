@@ -54,7 +54,7 @@ describe('Bus-Effekte: Projektdatei', () => {
   it('alte Dateien laden unverändert: ohne Busse und mit Bussen ohne Effekte', () => {
     const p = parseProject(file(createProject()));
     expect('buses' in p).toBe(false);
-    expect(serializeProject(parseProject(serializeProject(p)))).toBe(serializeProject(p));
+    expect(JSON.stringify(parseProject(serializeProject(p)))).toBe(JSON.stringify(p));
     setBus(p, 'A', { gain: 0.5 });
     setBus(p, 'B', { muted: true });
     const q = parseProject(file(p));

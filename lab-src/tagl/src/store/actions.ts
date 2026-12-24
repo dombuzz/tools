@@ -676,17 +676,29 @@ export function resetCueStyle(id: string) {
 import * as groupOps from '../model/groups';
 import type { TrackGroup } from '../model/types';
 
+/** Neue Gruppe; Spuren, die schon in einer liegen, bilden darin eine Untergruppe */
 export function groupTracksAction(trackIds: string[], name?: string) {
-  commit('Spuren gruppieren', (d) => void groupOps.groupTracks(d, trackIds, name ?? `Gruppe ${Object.keys(d.groups ?? {}).length + 1}`));
+  commit('Spuren gruppieren', (d) => {
+    const used = Object.values(d.groups ?? {}).map((g) => g.name);
+    let n = 1;
+    while (used.includes(`Gruppe ${n}`)) n++;
+    groupOps.groupTracks(d, trackIds, name ?? `Gruppe ${n}`);
+  });
 }
 export function ungroupAction(groupId: string) {
   commit('Gruppe auflösen', (d) => void groupOps.ungroup(d, groupId));
 }
-export function setGroupAction(groupId: string, patch: Partial<Omit<TrackGroup, 'id'>>, coalesce?: string) {
+export function nestGroupAction(groupId: string, parent: string | null) {
+  commit('Gruppe verschieben', (d) => void groupOps.nestGroup(d, groupId, parent));
+}
+export function setGroupAction(groupId: string, patch: Partial<Omit<TrackGroup, 'id' | 'parentGroupId'>>, coalesce?: string) {
   commit('Gruppe ändern', (d) => void groupOps.setGroup(d, groupId, patch), coalesce ?? `grp:${groupId}`);
 }
-export function assignTrackGroupAction(trackId: string, groupId: string | null) {
+export function assignTrackGroupAction(trackId: string, groupId: string) {
   commit('Spur der Gruppe zuweisen', (d) => void groupOps.assignTrackGroup(d, trackId, groupId));
+}
+export function leaveGroupAction(trackId: string) {
+  commit('Spur aus der Gruppe lösen', (d) => void groupOps.leaveGroup(d, trackId));
 }
 
 

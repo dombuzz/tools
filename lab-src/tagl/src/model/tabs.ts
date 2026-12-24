@@ -146,7 +146,7 @@ function withNewIds(content: SequenceContent): SequenceContent {
     const n = { ...x, id: fresh(x.id), trackId: fresh(x.trackId), ...(x.link ? { link: fresh(x.link) } : {}), ...(x.group ? { group: fresh(x.group) } : {}) };
     return [n.id, n];
   }));
-  if (c.groups) c.groups = Object.fromEntries(Object.values(c.groups).map((g) => [fresh(g.id), { ...g, id: fresh(g.id) }]));
+  if (c.groups) c.groups = Object.fromEntries(Object.values(c.groups).map((g) => [fresh(g.id), { ...g, id: fresh(g.id), ...(g.parentGroupId ? { parentGroupId: fresh(g.parentGroupId) } : {}) }]));
   if (c.markers) c.markers = c.markers.map((m) => ({ ...m, id: fresh(m.id) }));
   return c;
 }

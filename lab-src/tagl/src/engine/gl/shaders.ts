@@ -85,6 +85,9 @@ void main() {
   vec2 px = vUv * uSrcPx;
   float edge = min(min(px.x, uSrcPx.x - px.x), min(px.y, uSrcPx.y - px.y));
   float cover = uFull == 1 ? 1.0 : clamp(edge + 0.5, 0.0, 1.0);
+#ifdef LINEAR
+  if (uExact == 1) cover = step(0.0, edge);  // gerundet fehlte am Bildrand ein Tausendstel, und das Licht darunter schiene durch
+#endif
   if (cover <= 0.0) discard;
 #ifdef LINEAR
   // Punkt auf Punkt wird direkt gelesen: Beim Filtern bliebe vom hellen Nachbarn ein Hauch Licht übrig, im Schatten sieht man ihn
@@ -137,6 +140,12 @@ void main() {
   vec3 cb = unpremul(b);
   float ao = a + ba - a * ba;
   vec3 B = blendFn(uBlend, cb, cs);
+  if (uForce == 1 && min(ba, s.a) < 0.999) {
+    // Einstellungsebene über Halbtransparentem (in einer Gruppe): Sie tauscht das Bild darunter aus. Als zweite Schicht darüber würde
+    // sie es deckender machen
+    outColor = mix(b, vec4(B, 1.0) * s.a, uOpacity);
+    return;
+  }
   // vormultipliziertes Ergebnis: (1-ba)·a·cs + a·ba·B + (1-a)·ba·cb
   vec3 pm = (1.0 - ba) * a * cs + a * ba * B + (1.0 - a) * ba * cb;
   outColor = vec4(pm, ao);

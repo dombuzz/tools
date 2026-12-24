@@ -8,8 +8,14 @@
  *   sonst:     Hintergrund (Bounding-Box) per copyTexSubImage2D in `back` kopieren, Shader rechnet die Mischung.
  * Alpha: Texturen werden vormultipliziert hochgeladen; der Shader entpackt für Farbrechnung und packt wieder.
  *
+ * Isolierte Gruppen: Beginnt eine, wird in einen eigenen Puffer gezeichnet; endet sie, liegt dieser mit Mischmodus und Deckkraft der
+ * Gruppe auf dem Ziel darum herum. Das kann wieder der Puffer einer Gruppe sein, die Ziele bilden also einen Stapel.
+ *
  * GPU-Übergänge (`run`, `transition`): Beide Seiten werden je für sich in einen Puffer gezeichnet, der Übergangs-Shader macht daraus
  * ein Bild, und dieses liegt danach wie eine Ebene auf dem Rest.
+ *
+ * Alle diese Puffer kommen aus einem Vorrat (`take`, `give`): Er ist so gross, wie Puffer gleichzeitig gebraucht wurden, und gibt
+ * nach einer Weile wieder her, was niemand mehr braucht.
  *
  * Linear-Light (`linear`): Jedes hochgeladene Bild wird einmal in Lichtmengen umgerechnet, alles Weitere (Abtasten, Weichzeichnen,
  * Mischen, Gruppen) rechnet damit, und erst der letzte Schritt aufs Canvas kodiert wieder nach sRGB. Die Puffer sind dann
@@ -17,6 +23,7 @@
  * mischt. Gewöhnliche 8 Bit (RGBA8) hätten für die Schatten nur eine Handvoll Stufen.
  */
 import { BackendHealth } from '../backend';
+import { walkGroups } from '../nesting';
 import { decodeLut } from '../../model/cube';
 import { transitionLook, type TransitionLook } from '../../model/transitions';
 import type { LutAsset } from '../../model/types';
@@ -37,7 +44,7 @@ export interface GlLayer {
   fx: { exposure: number; contrast: number; saturation: number; temperature: number; tint: number; lutIntensity: number; blur: number; vignette: number; sharpen: number };
   lut: LutAsset | null;
   source: GlSource;
-  /** isolierte Gruppe (Schlüssel in `groups` von render) */
+  /** innerste isolierte Gruppe (Schlüssel in `groups` von render) */
   group?: string;
   /** Text/Grafik: auf Pixelraster einrasten (Drehung 0) → scharf */
   snap: boolean;
@@ -55,9 +62,20 @@ export type GlSource =
   /** nichts zu zeichnen (kommende Seite eines Übergangs ohne Bild) */
   | { type: 'none' };
 
+/** isolierte Gruppe; `parentGroupId` = die Gruppe darum */
+export interface GlGroup {
+  blend: number;
+  opacity: number;
+  parentGroupId?: string;
+}
+
 interface Target {
   fbo: WebGLFramebuffer;
   tex: WebGLTexture;
+  /** letzter Frame, in dem der Puffer gebraucht wurde */
+  used: number;
+  /** gerade vergeben */
+  busy: boolean;
 }
 interface Program {
   p: WebGLProgram;
@@ -109,12 +127,10 @@ export class GlCompositor {
   private vbo: WebGLBuffer | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private back: WebGLTexture | null = null;
-  /** Hauptziel und Gruppenpuffer (Zeile 0 = unten) */
+  /** Hauptziel (Zeile 0 = unten) */
   private main: Target | null = null;
-  private groupBuf: Target | null = null;
-  /** GPU-Übergang: abgehende Seite, kommende Seite und (nur bei Bedarf) ihr Ergebnis */
-  private sides: Target[] = [];
-  private sidesUsed = 0;
+  /** Vorrat an Zwischenpuffern: offene Gruppen, Seiten der GPU-Übergänge */
+  private pool: Target[] = [];
   /** Ziel, in das gerade gezeichnet wird */
   private target: Target | null = null;
   /** Format der Puffer: innere Darstellung und Datentyp */
@@ -223,7 +239,18 @@ export class GlCompositor {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Framebuffer unvollständig');
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { fbo, tex };
+    return { fbo, tex, used: this.frameNo, busy: true };
+  }
+  /** Zwischenpuffer holen. Der Inhalt ist beliebig; wer ihn nicht ganz überschreibt, nimmt zuerst `blank`. */
+  private take(): Target {
+    let t = this.pool.find((x) => !x.busy);
+    if (!t) this.pool.push((t = this.makeTarget()));
+    t.busy = true;
+    t.used = this.frameNo;
+    return t;
+  }
+  private give(t: Target) {
+    t.busy = false;
   }
 
   private freeTarget(t: Target | null) {
@@ -245,10 +272,8 @@ export class GlCompositor {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.freeTarget(this.main);
-    this.freeTarget(this.groupBuf);
-    this.freeSides();
+    this.freePool();
     this.main = this.makeTarget();
-    this.groupBuf = null; // erst bei Bedarf (Gruppen sind selten)
   }
 
   /** Grösse und Farbraum der nächsten Bilder */
@@ -456,22 +481,25 @@ export class GlCompositor {
         this.drop(k);
       }
     }
-    if (this.sides.length && this.frameNo - this.sidesUsed > STALE_FRAMES) this.freeSides();
+    this.freePool((t) => this.frameNo - t.used > STALE_FRAMES);
   }
 
-  private freeSides() {
-    for (const t of this.sides) this.freeTarget(t);
-    this.sides = [];
+  private freePool(which: (t: Target) => boolean = () => true) {
+    this.pool = this.pool.filter((t) => {
+      if (!which(t)) return true;
+      this.freeTarget(t);
+      return false;
+    });
   }
 
   /* ------------------------------------------------------------ Zeichnen */
 
   /**
    * Zeichnet alle Ebenen. Ebenen mit `group` (aufeinanderfolgend, gleiche Gruppe) laufen zuerst in einen eigenen
-   * transparenten Puffer und werden danach als Ganzes mit Gruppen-Mischmodus und -Deckkraft aufgelegt.
+   * transparenten Puffer und werden danach als Ganzes mit Gruppen-Mischmodus und -Deckkraft aufgelegt, innere Gruppen vor äusseren.
    * Wirft bei GL-Fehlern; der Aufrufer fällt dann auf Canvas 2D zurück.
    */
-  render(layers: GlLayer[], groups: Record<string, { blend: number; opacity: number }> = {}) {
+  render(layers: GlLayer[], groups: Record<string, GlGroup> = {}) {
     const gl = this.gl;
     if (!gl || gl.isContextLost() || !this.main) throw new Error('WebGL-Kontext nicht verfügbar');
     this.frameNo++;
@@ -494,24 +522,25 @@ export class GlCompositor {
     };
     chk('Setup');
 
+    for (const t of this.pool) t.busy = false; // ein abgebrochenes Bild kann welche behalten haben
     this.into(this.main);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    let i = 0;
-    while (i < layers.length) {
-      const g = layers[i].group;
-      const def = g ? groups[g] : undefined;
-      let j = i + 1;
-      while (j < layers.length && layers[j].group === g) j++;
-      if (def) this.blank((this.groupBuf ??= this.makeTarget()));
-      this.drawSpan(layers, i, j, chk);
-      if (def) {
-        this.into(this.main);
-        this.drawGroup(this.groupBuf!.tex, def, chk);
-      }
-      i = j;
-    }
+    const stack = [this.main];
+    walkGroups(layers.map((L) => L.group), groups, {
+      open: () => {
+        stack.push(this.take());
+        this.blank(stack.at(-1)!);
+      },
+      draw: (i, j) => this.drawSpan(layers, i, j, chk),
+      close: (group) => {
+        const done = stack.pop()!;
+        this.into(stack.at(-1)!);
+        this.drawGroup(done.tex, group, chk);
+        this.give(done);
+      },
+    });
 
     // Ergebnis in den Canvas-Framebuffer übernehmen (kein Alpha, ohne MSAA → blitFramebuffer ist zulässig)
     gl.disable(gl.BLEND);
@@ -579,33 +608,40 @@ export class GlCompositor {
   private drawRun(run: GlLayer[], chk: (s: string) => void) {
     const target = this.target!;
     const { blend } = run[0];
-    this.sidesUsed = this.frameNo;
-    const side = (n: number) => (this.sides[n] ??= this.makeTarget());
-    this.blank(side(0));
+    let from = this.take();
+    this.blank(from);
     for (const [i, L] of run.entries()) {
       if (!L.transition) {
-        this.into(side(0));
+        this.into(from);
         this.drawLayer({ ...L, blend: 0 }, chk);
         continue;
       }
-      this.blank(side(1));
+      const to = this.take();
+      this.blank(to);
       this.drawLayer({ ...L, blend: 0 }, chk);
-      const swap = () => void (this.sides = [this.sides[2], this.sides[1], this.sides[0]]);
+      /** beide Seiten zu einem Bild machen, das die abgehende ersetzt */
+      const mix = (look: TransitionLook) => {
+        const out = this.take();
+        this.mixSides(from, to, look, out, false);
+        this.give(from);
+        from = out;
+      };
       let look = L.transition;
       if (look.blur > 0) {
         // Beide Seiten werden gleich weichgezeichnet. Zuerst mischen und dann ein Bild weichzeichnen gibt dasselbe für die halbe Arbeit
-        this.mixSides(side(0), side(1), { ...look, blur: 0 }, side(2), false);
-        swap();
+        mix({ ...look, blur: 0 });
         look = { ...look, mix: 0 };
       }
       const direct = blend === 0 && i === run.length - 1; // üblicher Fall: gleich aufs Ziel, ohne Umweg
-      this.mixSides(side(0), side(1), look, direct ? target : side(2), direct);
+      if (direct) this.mixSides(from, to, look, target, true);
+      else mix(look);
       chk('Übergang');
-      if (direct) return;
-      swap();
+      this.give(to);
+      if (direct) return this.give(from);
     }
     this.into(target);
-    this.drawGroup(this.sides[0].tex, { blend, opacity: 1 }, chk);
+    this.drawGroup(from.tex, { blend, opacity: 1 }, chk);
+    this.give(from);
   }
 
   /** Beide Seiten zu einem Bild in `out`; `over` = über dessen Inhalt legen statt ihn zu ersetzen */
@@ -687,7 +723,7 @@ export class GlCompositor {
   }
 
   /** Gruppenpuffer als Ganzes auflegen (vormultipliziert, Gruppen-Mischmodus und -Deckkraft). */
-  private drawGroup(tex: WebGLTexture, def: { blend: number; opacity: number }, chk: (s: string) => void) {
+  private drawGroup(tex: WebGLTexture, def: GlGroup, chk: (s: string) => void) {
     const gl = this.gl!;
     const { W, H } = this;
     gl.activeTexture(gl.TEXTURE0);
@@ -802,8 +838,7 @@ export class GlCompositor {
       for (const t of this.luts.values()) gl.deleteTexture(t);
       if (this.back) gl.deleteTexture(this.back);
       this.freeTarget(this.main);
-      this.freeTarget(this.groupBuf);
-      this.freeSides();
+      this.freePool();
       this.freeRaw();
       if (this.vbo) gl.deleteBuffer(this.vbo);
       if (this.vao) gl.deleteVertexArray(this.vao);
@@ -814,8 +849,7 @@ export class GlCompositor {
     this.bytes = 0;
     this.back = null;
     this.main = null;
-    this.groupBuf = null;
-    this.sides = [];
+    this.pool = [];
     this.raw = null;
     this.rawFbo = null;
     this.programs.clear();
@@ -823,6 +857,10 @@ export class GlCompositor {
 
   textureCount() {
     return this.tex.size;
+  }
+  /** Zwischenpuffer im Vorrat (ohne das Hauptziel) */
+  poolSize() {
+    return this.pool.length;
   }
   bufferFormat(): 'RGBA8' | 'RGBA16F' | 'SRGB8_ALPHA8' | null {
     return this.gl && (['RGBA8', 'RGBA16F', 'SRGB8_ALPHA8'] as const).find((k) => this.gl![k] === this.format.internal) || null;
@@ -910,5 +948,5 @@ export function debugLoseContext(scope = 'preview', restoreAfterMs?: number): bo
 }
 export const debugGlStats = (scope = 'preview') => {
   const c = registry.get(scope);
-  return c ? { usable: c.usable, buffers: c.bufferFormat(), textures: c.textureCount(), failures: c.health.failures, lost: c.health.lost, disabled: c.health.disabled } : null;
+  return c ? { usable: c.usable, buffers: c.bufferFormat(), pool: c.poolSize(), textures: c.textureCount(), failures: c.health.failures, lost: c.health.lost, disabled: c.health.disabled } : null;
 };

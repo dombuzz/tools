@@ -3,6 +3,7 @@ import { audioPlayer } from '../engine/audioPlayer';
 import { engine } from '../engine/playback';
 import { framesToTimecode } from '../model/timecode';
 import { BLEND_MODES, FX_RANGES, fxIsNeutral, normalizeBlend, resolveFx } from '../model/color';
+import { canNest, groupLabel, groupList, groupPath } from '../model/groups';
 import { detectGl } from '../engine/gl/glCompositor';
 import { useProject } from '../store/projectStore';
 import { useUI } from '../store/uiStore';
@@ -12,7 +13,7 @@ import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
 import { CUT_TRANSITIONS, TRANSITION_LABELS, defaultTransitionFrames, isGpu, maxTransitionFrames, neighbors } from '../model/transitions';
-import { assignTrackGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { nestGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
 import { hasEmbeddedAudio } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
@@ -262,15 +263,24 @@ function LinearLight() {
 
 /** Spurgruppen: isoliert = Mischmodi/Einstellungsebenen innen wirken nur auf die Gruppe. */
 function GroupsSection() {
-  const groups = useProject((s) => s.project.groups);
+  const groups = useProject((s) => s.project.groups) ?? {};
   const tracks = useProject((s) => s.project.tracks);
-  const list = Object.values(groups ?? {});
+  const list = groupList({ tracks, groups });
   if (!list.length) return <Section title="Spurgruppen"><p className="hint">Im Spurmenü (⋯) eine Gruppe anlegen, um Spuren isoliert zu rendern.</p></Section>;
   return (
     <Section title="Spurgruppen">
-      {list.map((g) => (
-        <div key={g.id} className="group-box">
+      {list.map((id) => groups[id]).map((g) => (
+        <div key={g.id} className="group-box" style={{ marginLeft: (groupPath(groups, g.id).length - 1) * 10 }}>
           <TextRow label="Name" value={g.name} onChange={(v) => setGroupAction(g.id, { name: v })} />
+          {list.length > 1 && (
+            <SelectRow
+              label="Liegt in"
+              value={g.parentGroupId ?? ''}
+              options={[{ label: 'keiner Gruppe', value: '' }, ...list.filter((id) => canNest({ groups }, g.id, id)).map((id) => ({ label: groupLabel(groups, id), value: id }))]}
+              onChange={(v) => nestGroupAction(g.id, v || null)}
+              reset=""
+            />
+          )}
           <CheckRow label="Isoliert" checked={g.isolated} onChange={(v) => setGroupAction(g.id, { isolated: v })} />
           {g.isolated && (
             <>
@@ -278,7 +288,7 @@ function GroupsSection() {
               <PropRow label="Deckkraft" value={(g.opacity ?? 1) * 100} min={0} max={100} unit="%" reset={100} onChange={(v) => setGroupAction(g.id, { opacity: v / 100 }, `grpo:${g.id}`)} />
             </>
           )}
-          <p className="hint">{tracks.filter((t) => t.groupId === g.id).map((t) => t.name).join(', ')}</p>
+          <p className="hint">{[...tracks.filter((t) => t.groupId === g.id).map((t) => t.name), ...list.filter((id) => groups[id].parentGroupId === g.id).map((id) => `«${groups[id].name}»`)].join(', ')}</p>
           <button className="btn small" onClick={() => ungroupAction(g.id)}>Gruppe auflösen</button>
         </div>
       ))}

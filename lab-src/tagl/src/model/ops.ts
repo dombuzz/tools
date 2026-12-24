@@ -36,6 +36,7 @@ import {
 } from './defaults';
 import { newId } from './ids';
 import { clipReverse, clipSpeed, normalizeSpeed, sourceHandles, sourceOut } from './clipTime';
+import { settleTrack } from './groups';
 import { applyStyle } from './lowerThird';
 import { inEachSequence } from './tabs';
 import { shiftKeyframes, splitKeyframes } from './keyframes';
@@ -451,6 +452,7 @@ export function addTrack(p: Project, kind: TrackKind): string {
     idx = firstVideo >= 0 ? firstVideo : firstAudio >= 0 ? firstAudio : p.tracks.length;
   } else idx = p.tracks.length;
   p.tracks.splice(idx, 0, t);
+  settleTrack(p, idx);
   return t.id;
 }
 
@@ -706,11 +708,6 @@ export function moveTrack(p: Project, trackId: string, targetIndex: number): boo
   if (to === from) return false;
   const [t] = p.tracks.splice(from, 1);
   p.tracks.splice(to, 0, t);
-  // Gruppenzugehörigkeit folgt der Lage: zwischen zwei Spuren derselben Gruppe → Mitglied; sonst nur behalten,
-  // wenn ein Nachbar zur selben Gruppe gehört (so bleibt die Gruppe zusammenhängend)
-  const above = p.tracks[to - 1]?.groupId;
-  const below = p.tracks[to + 1]?.groupId;
-  if (above && above === below) t.groupId = above;
-  else if (t.groupId && t.groupId !== above && t.groupId !== below) delete t.groupId;
+  settleTrack(p, to); // die Gruppenzugehörigkeit folgt der Lage, so bleibt jede Gruppe zusammenhängend
   return true;
 }
