@@ -1156,7 +1156,7 @@ onmessage = async ({ data: { k, op, id, arg } }) => {
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 const OMNI = 'https://huggingface.co/OpenVoiceOS/omnilingual-asr-ctc-300m-onnx/resolve/98c94f141593f68cbd5f180d267ca9b8e92f2a3f/';
-const cores = navigator.hardwareConcurrency || 2, threads = self.crossOriginIsolated ? clamp(cores > 4 ? cores >> 1 : cores - 1, 1, 6) : 1;
+const cores = navigator.hardwareConcurrency || 2, threads = self.crossOriginIsolated ? clamp(cores > 4 ? cores >> 1 : cores > 2 ? cores - 1 : cores, 1, 6) : 1;
 const say = (type, o) => postMessage({ type, ...o });
 let run = null;
 
@@ -2362,7 +2362,7 @@ $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute(
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
-const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = Math.max(1, Math.min(6, c > 4 ? c >> 1 : c - 1)); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; $('hDlg').showModal(); };
+const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; $('hDlg').showModal(); };
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
