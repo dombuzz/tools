@@ -78,7 +78,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;hei
 #miniwrap{padding:5px 6px}
 #mini{display:block;width:100%;height:40px;cursor:pointer;touch-action:none}
 #editor{display:grid;grid-template-columns:212px minmax(0,1fr);overflow:hidden;position:relative;user-select:none;-webkit-user-select:none}
-body.rec :is(#bImport,#bNew,#bExport,#bUndo,#kUndo,#bRedo,#bSplit,#kSplit,#bDel,#bRipple,#kRip,#kStart,#bStart,#bMic){pointer-events:none;opacity:.35}
+body.rec :is(#bImport,#bProj,#bExport,#bUndo,#kUndo,#bRedo,#bSplit,#kSplit,#bDel,#bRipple,#kRip,#kStart,#bStart,#bMic){pointer-events:none;opacity:.35}
 body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
 #heads{border-right:1px solid var(--line);min-width:0}
 #editor button,#editor select{background:#202028!important;border-color:#2b2b33;color:#ececef!important}
@@ -165,6 +165,24 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .kp .tx.all{display:block;max-height:240px;overflow:auto}
 .kp .bar{grid-column:1/-1;gap:6px}
 #kpN{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}#kpN:empty{display:none}
+/* Projekte */
+#bProj{order:2;align-self:center;max-width:min(320px,46vw);padding:5px 9px 5px 11px;margin:0 0 3px}
+#bProjN{overflow:hidden;text-overflow:ellipsis}
+#bProj.old #bProjN::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:7px;vertical-align:1px}
+#prPop{min-width:232px}.menu .key{margin-left:auto;font-weight:500;color:var(--muted)}.menu button>span{padding-right:14px}
+.ways{display:grid;gap:8px;margin:0 0 12px}
+.way{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r-m,12px);padding:11px 13px;cursor:pointer;font-size:.86rem}
+.way:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}.way:has(:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.way>input{margin-top:2px}.way>span{flex:1;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}.way b{font-size:.95rem}.way small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}.way span span{grid-column:1/-1;color:var(--muted)}
+#oFind{width:100%;margin:0 0 10px}#oList{max-height:min(46vh,440px);overflow:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.pj{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:var(--r-m,12px);padding:8px 10px;margin:0 0 8px}
+.pj.me{border-color:var(--accent)}.pj.off{display:flex;justify-content:space-between;border-style:dashed}
+.pj svg{width:92px;height:34px;border-radius:6px;background:var(--field)}.pj .hint{margin:1px 0 0 8px}
+.pj .nm{width:100%;font-weight:600;padding:3px 8px;border-color:transparent;background:none;text-overflow:ellipsis}.pj .nm:hover{border-color:var(--line)}.pj .nm:focus{border-color:var(--accent)}
+.pj .bar{flex-wrap:nowrap;gap:6px}
+#oMissL{margin:10px 0 0;padding-left:20px;max-height:200px;overflow:auto}#oMissL li{margin:0 0 3px;overflow-wrap:anywhere}
+#offBar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border:1px solid var(--warn);border-radius:var(--r-m,12px);background:var(--card);padding:8px 12px;font-size:.88rem}
+#emProj{margin-top:22px;display:grid;gap:8px;justify-items:center}#emProj small{font-size:.76rem}#emList{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#emProj button{pointer-events:auto;max-width:260px}#emList b{display:inline;margin:0;font-size:.86rem;overflow:hidden;text-overflow:ellipsis}#emList small{color:var(--muted);font-weight:500}
 #kpMany{margin:0 0 12px;padding-left:22px;font-size:.88rem;max-height:180px;overflow:auto}
 /* Text */
 #txt{max-height:min(46vh,430px);overflow:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;line-height:1.85;font-size:1rem;position:relative}
@@ -235,6 +253,11 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   body{padding:12px 8px calc(84px + env(safe-area-inset-bottom))}
   header{margin:0 44px 0 4px}
   .homelink{margin:0 0 2px}
+  #bProj{padding:7px 10px 7px 12px;margin:0 0 6px;max-width:calc(100vw - 196px)}
+  .menu button{padding:11px 12px}.menu .key{display:none}
+  .pj{grid-template-columns:minmax(0,1fr) auto}.pj svg{grid-column:1/-1;width:100%;height:22px}.pj .bar button{padding:8px 12px}
+  #oList{max-height:none;overflow:visible}
+  .way{padding:12px}.way>span{grid-template-columns:1fr}
   .lead{display:none}
   #top{padding-right:0;gap:6px}
   #top .tp,#top .sep,#top .grow,#top #bUndo,#top #bRedo{display:none}
@@ -309,6 +332,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.500" width="4.500" height="7" rx="2"/><rect x="16.500" y="13.500" width="4.500" height="7" rx="2"/></symbol>
 <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6.500 2.500v15h15M2.500 6.500h15v15"/></symbol>
 <symbol id="i-mclip" viewBox="0 0 24 24"><path d="M7 3.500H3.500v17H7M17 3.500h3.500v17H17M8.500 9h7v6h-7z"/></symbol>
+<symbol id="i-proj" viewBox="0 0 24 24"><path d="M3 6.500a2 2 0 0 1 2-2h4l2.500 3H19a2 2 0 0 1 2 2V17a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
 <symbol id="i-keep" viewBox="0 0 24 24"><path d="M3 4.500h18V9H3zM4.500 9v10.500h15V9M9.500 13h5"/></symbol>
 </defs></svg>
 
@@ -316,6 +341,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <header>
     <a class="homelink" href="/lab/">← Lab</a>
     <h1><span class="acc">Tu</span>n<span class="labbadge">Labor</span></h1>
+    <button id="bProj" popovertarget="prPop" aria-label="Projekt" title="Projekt speichern, öffnen oder neu beginnen"><svg class="i l"><use href="#i-proj"/></svg><span id="bProjN">Projekt</span><svg class="i l"><use href="#i-down"/></svg></button>
     <p class="lead">Audioschnitt für Radio: an der Wellenform oder direkt im Text. Dein Ton bleibt in deinem Browser.</p>
   </header>
 
@@ -335,10 +361,11 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <button id="bUndo" aria-label="Rückgängig"><svg class="i l"><use href="#i-undo"/></svg></button>
     <button id="bRedo" aria-label="Wiederholen"><svg class="i l"><use href="#i-redo"/></svg></button>
     <button id="bHelp" title="Tastenkürzel und Bedienung (?)" aria-label="Hilfe">?</button>
-    <button id="bNew" title="Projekt leeren und neu beginnen">Neu</button>
     <button class="pri" id="bExport"><svg class="i l"><use href="#i-out"/></svg>Exportieren</button>
     <input type="file" id="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff,.wma,.amr,.caf,.mp2,.mxf,.mov,.mp4,.dss,.ds2" multiple hidden>
     <input type="file" id="tfile" accept=".srt,.vtt,.ttml,.xml,.dfxp,.sbv,.ass,.json,.txt" hidden>
+    <input type="file" id="pfile" accept=".tun,.zip,audio/*,video/*" multiple hidden>
+    <input type="file" id="afile" accept="audio/*,video/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff,.wma,.amr,.caf,.mp2,.mxf,.mov,.mp4,.dss,.ds2,.zip" multiple hidden>
   </div>
 
   <section class="card hidden" id="mic" aria-label="Aufnahme">
@@ -363,13 +390,16 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <span class="seg" role="group" aria-label="Höhe"><button id="bAmpD" title="Wellenform kleiner (Alt + Mausrad)" aria-label="Wellenform kleiner">↕ −</button><button id="bAmpU" title="Wellenform grösser (Alt + Mausrad)" aria-label="Wellenform grösser">↕ +</button><button id="bTh" title="Spurhöhe wechseln" aria-label="Spurhöhe wechseln"><svg class="i l"><use href="#i-rows"/></svg></button></span>
   </div>
 
+  <div id="offBar" class="hidden" role="status"><span></span><button class="sm" id="offPick">Dateien wählen</button></div>
+
   <div class="card" id="miniwrap"><canvas id="mini" title="Übersicht: ziehen verschiebt den Ausschnitt"></canvas></div>
 
   <div class="card" id="editor">
     <div id="heads"><div class="rh"><button id="bTrack">+ Spur</button></div></div>
     <div id="lanes"><canvas id="tl" tabindex="0" aria-label="Zeitleiste"></canvas><canvas id="ov"></canvas>
       <div id="rBar" class="hidden" role="toolbar" aria-label="Markierter Bereich"><button id="rKeep" title="Den Bereich zwischen In und Out in der Ablage speichern (C)"><svg class="i l"><use href="#i-keep"/></svg>Als Clip speichern</button><button id="rCrop" aria-label="Zuschneiden" title="Zuschneiden: alles ausserhalb von In und Out entfernen"><svg class="i l"><use href="#i-crop"/></svg><span>Zuschneiden</span></button><button id="rReg" aria-label="Region" title="Region aus dem Bereich (M)"><svg class="i l"><use href="#i-mark"/></svg><span>Region</span></button></div>
-      <div id="empty"><div><b>Audiodateien hierher ziehen</b>WAV, MP3, M4A, AIFF, MXF oder der Ton eines Videos<span id="emKeep" class="hidden"><br>Gespeicherte Clips liegen unten in der Ablage.</span></div></div></div>
+      <div id="empty"><div><b>Audiodateien hierher ziehen</b>WAV, MP3, M4A, AIFF, MXF oder der Ton eines Videos<span id="emKeep" class="hidden"><br>Gespeicherte Clips liegen unten in der Ablage.</span>
+        <div id="emProj" class="hidden"><small>Zuletzt bearbeitet</small><div id="emList"></div><button class="link" id="emOpen">Alle Projekte und Projektdateien</button></div></div></div></div>
   </div>
 
   <div id="panels">
@@ -448,6 +478,13 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <p class="hint">Jeder Schnitt bekommt von selbst eine Blende von 8 Millisekunden, damit nichts knackt.</p>
 </div>
 <div id="runPop" class="menu" popover></div>
+<div id="prPop" class="menu" popover>
+  <button id="mSave"><span id="mSaveT">Speichern …</span><kbd class="key">Ctrl S</kbd></button>
+  <button id="mSaveAs" class="hidden">Speichern unter …</button>
+  <button id="mOpen"><span>Öffnen …</span><kbd class="key">Ctrl O</kbd></button>
+  <hr>
+  <button id="bNew">Neues Projekt</button>
+</div>
 
 <nav id="dock" aria-label="Schnellzugriff">
   <button id="kStart" aria-label="An den Anfang"><svg class="i"><use href="#i-start"/></svg>Anfang</button>
@@ -487,6 +524,45 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="kpHear">Anhören</button><button class="pri" id="kpGo">Speichern</button></div>
 </form></dialog>
 
+<dialog id="sDlg" aria-labelledby="sTitle"><form method="dialog" class="in" id="sForm">
+  <div class="hd"><h2 id="sTitle">Projekt speichern</h2><button type="button" class="x" id="sClose" aria-label="Schliessen">✕</button></div>
+  <div class="row"><label class="l" for="sName">Name</label><span class="fn"><input type="text" id="sName" maxlength="100" autocomplete="off" spellcheck="false"></span></div>
+  <div class="ways" role="radiogroup" aria-label="Was wird gespeichert?">
+    <label class="way"><input type="radio" name="sWay" value="tun" checked><span><b>Nur Projektdatei</b><small id="sTun"></small><span>Clips, Schnitte, Blenden, Pegel, Texte und Marker, aber kein Ton. Klein und schnell, wenn du selbst weiterarbeitest.</span></span></label>
+    <label class="way"><input type="radio" name="sWay" value="all"><span><b>Mit allen Audiodateien</b><small id="sAll"></small><span>Projektdatei und alle Originaltöne als einzelne Dateien daneben. Zum Weitergeben an jemanden, der die Töne noch nicht hat.</span></span></label>
+  </div>
+  <p class="hint" id="sHow"></p>
+  <p class="note hidden" id="sNote"></p>
+  <p class="note hidden" id="sErr" role="alert"></p>
+  <div id="sProg" class="hidden"><div class="barw"><i></i></div></div>
+  <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="sStop" class="hidden">Abbrechen</button><button type="button" id="sZip">Als ZIP speichern</button><button class="pri" id="sGo">Speichern</button></div>
+</form></dialog>
+
+<dialog id="oDlg" aria-labelledby="oTitle"><div class="in">
+  <div class="hd"><h2 id="oTitle">Projekt öffnen</h2><button type="button" class="x" id="oClose" aria-label="Schliessen">✕</button></div>
+  <div id="o-list">
+    <div class="bar"><button type="button" class="pri" id="oFile">Projektdatei wählen</button><button type="button" id="oDir">Ordner wählen</button></div>
+    <p class="hint" id="oTip">Eine .tun-Datei, eine ZIP-Datei oder einen ganzen Ordner kannst du auch einfach auf die Seite ziehen.</p>
+    <p class="note hidden" id="oErr" role="alert"></p>
+    <h3>In diesem Browser gesichert</h3>
+    <input type="text" id="oFind" class="hidden" placeholder="Suchen: Projekt oder Ton" aria-label="Projekte suchen" autocomplete="off" spellcheck="false">
+    <div id="oList"></div>
+    <p class="hint" id="oSum"></p>
+  </div>
+  <div id="o-work" class="hidden"><p id="oWhat" role="status" style="margin:0"></p><div class="barw"><i></i></div><div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="oStop">Abbrechen</button></div></div>
+  <div id="o-miss" class="hidden">
+    <p id="oMiss" style="margin:0"></p><ul id="oMissL"></ul>
+    <p class="hint" id="oMissT">Wähle die Dateien aus oder zieh sie hierher, auch einen ganzen Ordner. Tun erkennt sie am Inhalt, sie dürfen umbenannt sein.</p>
+    <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="oSkip">Ohne diese Töne öffnen</button><button type="button" id="oPickD">Ordner wählen</button><button type="button" class="pri" id="oPick">Dateien wählen</button></div>
+  </div>
+</div></dialog>
+
+<dialog id="gDlg" aria-labelledby="gTitle"><div class="in">
+  <div class="hd"><h2 id="gTitle">In einem anderen Tab offen</h2></div>
+  <p id="gText" style="margin:0"></p>
+  <div class="row" style="justify-content:flex-end;margin:16px 0 0"><button type="button" id="gNew">Neues Projekt</button><button type="button" class="pri" id="gHere">Hier weiterarbeiten</button></div>
+</div></dialog>
+
 <dialog id="hDlg" aria-labelledby="hTitle"><div class="in">
   <div class="hd"><h2 id="hTitle">Bedienung</h2><button class="x" id="hClose" aria-label="Schliessen">✕</button></div>
   <h3>Tasten</h3>
@@ -502,6 +578,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>X</kbd></dt><dd>In und Out auf Anfang und Ende des gewählten Clips setzen. Mit <kbd>Alt</kbd>: aufheben</dd>
     <dt><kbd>C</kbd></dt><dd>Als Clip speichern: markierte Wörter, sonst der Bereich, sonst der gewählte Clip</dd>
     <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Rückgängig. Mit <kbd>Umschalt</kbd> oder <kbd>Ctrl</kbd> <kbd>Y</kbd>: wiederholen (Mac: <kbd>Cmd</kbd>)</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>E</kbd></dt><dd>Projekt speichern (mit <kbd>Umschalt</kbd>: unter …), Projekt öffnen, Exportieren</dd>
     <dt><kbd>Z</kbd></dt><dd>Auf Clip oder Bereich zoomen, nochmals: zurück</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom, alles zeigen</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum vorigen oder nächsten Schnitt oder Marker</dd>
@@ -511,6 +588,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>1</kbd> bis <kbd>6</kbd></dt><dd>Mit «Personen»: Absatz oder markierte Wörter zuordnen. Nach dem Klick auf ein Wort gilt es ab dort</dd>
     <dt><kbd>Esc</kbd></dt><dd>Auswahl aufheben</dd>
   </dl>
+  <h3>Projekte</h3>
+  <p class="hint" style="margin-top:0">Tun sichert laufend in diesem Browser. Unter «Projekt» oben links öffnest du frühere Projekte wieder, mit allen Clips, Blenden, Pegeln, Texten und Markern. Als Datei speicherst du ein Projekt auf zwei Arten: «Nur Projektdatei» (.tun) ist klein und enthält keinen Ton. «Mit allen Audiodateien» legt die Originaltöne einzeln daneben, dann kann auch jemand anderes damit weiterarbeiten. Fehlt beim Öffnen ein Ton, fragt Tun danach. Die Clip-Ablage gehört nicht dazu.</p>
   <h3>Clip-Ablage</h3>
   <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt.</p>
   <h3>Mit der Maus</h3>
@@ -1306,6 +1385,69 @@ function sniff(u) {
   if (u[0] === 0xff && (u[1] & 0xe0) === 0xe0) return (u[1] & 6) === 4 ? 'MPEG Layer II' : (u[1] & 6) === 0 ? 'AAC' : 'MP3';
   return '';
 }
+
+/* ---------- Projektdateien ---------- */
+/* Dateiname, der auf jedem System gilt */
+const fileSafe = (n, none = 'Projekt') => String(n).normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '-').replace(/\s+/g, ' ').slice(0, 110).replace(/^[\s.]+|[\s.]+$/g, '') || none;
+/* Gleiche Namen bekommen eine Nummer vor der Endung. Gross und klein zählt nicht, weil Windows und Mac sie nicht unterscheiden */
+function distinct(list) {
+  const had = new Set(); return list.map(n => { const m = n.match(/^(.*?)(\.\w{1,5})?$/s); let x = n; for (let i = 2; had.has(x.toLowerCase()); i++) x = `${m[1]} (${i})${m[2] || ''}`; had.add(x.toLowerCase()); return x; });
+}
+const CRC = (() => { const t = Array.from({ length: 4 }, () => new Uint32Array(256)); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xedb88320 : c >>> 1; t[0][i] = c; } for (let i = 0; i < 256; i++) for (let k = 1; k < 4; k++) t[k][i] = t[k - 1][i] >>> 8 ^ t[0][t[k - 1][i] & 255]; return t; })();
+/* Prüfsumme, in Stücken fortsetzbar: c ist der Stand bisher */
+function crc32(u, c = 0) {
+  const [a, b, d, e] = CRC, n = u.length, m = n - n % 4; let x = ~c, i = 0;
+  for (; i < m; i += 4) { x ^= u[i] | u[i + 1] << 8 | u[i + 2] << 16 | u[i + 3] << 24; x = e[x & 255] ^ d[x >>> 8 & 255] ^ b[x >>> 16 & 255] ^ a[x >>> 24]; }
+  for (; i < n; i++) x = x >>> 8 ^ a[(x ^ u[i]) & 255];
+  return ~x >>> 0;
+}
+/* ZIP ohne Kompression, Ton lässt sich ja kaum verkleinern. f: {name, size, crc}, at: Zeitpunkt. Gibt den Kopf vor der Datei und den Eintrag im Verzeichnis */
+function zipHead(f, at = new Date()) {
+  const name = utf8(f.name), two = (...v) => { const u = new Uint8Array(v.length * 2); v.forEach((x, i) => { u[i * 2] = x & 255; u[i * 2 + 1] = x >>> 8 & 255; }); return u; };
+  const time = at.getHours() << 11 | at.getMinutes() << 5 | at.getSeconds() >> 1, date = Math.max(0, at.getFullYear() - 1980) << 9 | at.getMonth() + 1 << 5 | at.getDate(), body = bytesOf(two(0x0800, 0, time, date), le(f.crc, f.size, f.size), two(name.length, 0));      // 0x0800: Name in UTF-8
+  return { local: bytesOf(le(0x04034b50), two(20), body, name), entry: off => bytesOf(le(0x02014b50), two(20, 20), body, two(0, 0, 0), le(0, off), name) };
+}
+const zipEnd = (n, size, off) => bytesOf(le(0x06054b50, 0), new Uint8Array([n & 255, n >>> 8, n & 255, n >>> 8]), le(size, off), new Uint8Array(2));
+/* Inhalt eines ZIP, auch eines neu gepackten (Windows, Mac): [{name, size, open() → Blob}] */
+async function zipList(blob) {
+  const bad = () => { throw new Error('Diese ZIP-Datei ist beschädigt oder unvollständig.'); }, read = async (a, b) => new DataView(await blob.slice(a, b).arrayBuffer());
+  const from = Math.max(0, blob.size - 65557), t = await read(from, blob.size); let e = t.byteLength - 22; while (e >= 0 && t.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) bad();
+  const n = t.getUint16(e + 10, true), size = t.getUint32(e + 12, true), at = t.getUint32(e + 16, true); if (at === 0xffffffff || at + size > blob.size) bad();
+  const d = await read(at, at + size), out = []; let o = 0;
+  for (let i = 0; i < n; i++) {
+    if (o + 46 > d.byteLength || d.getUint32(o, true) !== 0x02014b50) bad();
+    const [flag, how] = [d.getUint16(o + 8, true), d.getUint16(o + 10, true)], [packed, full] = [d.getUint32(o + 20, true), d.getUint32(o + 24, true)], [a, b, c] = [28, 30, 32].map(k => d.getUint16(o + k, true)), off = d.getUint32(o + 42, true), raw = new Uint8Array(d.buffer, d.byteOffset + o + 46, a);
+    let name; try { name = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch (x) { name = new TextDecoder(flag & 0x800 ? 'utf-8' : 'windows-1252').decode(raw); }
+    o += 46 + a + b + c; name = name.replace(/\\/g, '/').normalize('NFC'); if (name.endsWith('/') || /(^|\/)(__MACOSX\/|\._|\.DS_Store$)/.test(name)) continue;
+    out.push({ name, size: full, async open(type = '') {
+      const h = await read(off, off + 30); if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) bad(); const s = off + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = blob.slice(s, s + packed, type); if (part.size !== packed) bad();
+      if (how === 0) return part; if (how !== 8) throw new Error('Diese ZIP-Datei ist auf eine Art gepackt, die der Browser nicht kennt. Entpacke sie zuerst.');
+      const x = await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); if (x.size !== full) bad(); return x.slice(0, x.size, type);
+    } });
+  }
+  return out;
+}
+/* Projektdatei lesen. Sie kann von jemand anderem kommen oder beschädigt sein: Übernommen werden nur bekannte Felder mit gültigen Werten */
+function readProject(j) {
+  if (!j || j.format !== 'tun-projekt' || !j.P) throw new Error('Das ist keine Projektdatei von Tun.');
+  if (j.v > 1) throw new Error('Diese Projektdatei stammt aus einer neueren Fassung von Tun. Lade die Seite neu und versuch es nochmals.');
+  const num = (v, lo, hi, d) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '', arr = v => Array.isArray(v) ? v : [], one = (v, l) => l.includes(v) ? v : l[0], ok = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v), DAY = 864e2 * 7;
+  const p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
+  const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true })); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
+  const on = new Set(tracks.map(t => t.id)), src = new Map(arr(j.files).filter(f => f && ok(f.id)).map(f => [f.id, { id: f.id, name: str(f.name) || 'Ton', file: str(f.file, 260), type: str(f.type, 80), size: num(f.size, 0, 1e13, 0), fp: /^[0-9a-f]{8,64}$/.test(f.fp) ? f.fp : '', dur: num(f.dur, 0, DAY, 0), nch: f.nch > 1 ? 2 : 1, own: f.own === true, ...(typeof f.as === 'string' && f.as ? { as: str(f.as, 260), asSize: num(f.asSize, 0, 1e13, 0), asFp: /^[0-9a-f]{8,64}$/.test(f.asFp) ? f.asFp : '' } : {}) }]));
+  const clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: fresh(c.id), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -60, 24)]) }));
+  for (const c of clips) if (!src.has(c.asset)) src.set(c.asset, { id: c.asset, name: 'Ton', file: '', type: '', size: 0, fp: '', dur: 0, nch: 1, own: false });
+  for (const c of clips) { const s = src.get(c.asset); s.dur = Math.max(s.dur, q(c.in + c.dur)); }
+  const markers = arr(p.markers).slice(0, 5000).filter(m => m && Number.isFinite(m.t)).map(m => ({ id: fresh(m.id), t: q(clamp(m.t, 0, DAY)), name: str(m.name), ...(m.end > m.t ? { end: q(clamp(m.end, 0, DAY)) } : {}) }));
+  const d = p.duck || {}, who = p.who && Array.isArray(p.who.names) ? { on: p.who.on === true, names: p.who.names.slice(0, 6).map((n, i) => str(n, 60) || `Person ${i + 1}`) } : null, used = new Set(clips.map(c => c.asset)), texts = new Map();
+  for (const [id, T] of Object.entries(j.texts || {})) if (used.has(id) && T && Array.isArray(T.words)) texts.set(id, { words: T.words.filter(w => w && Number.isFinite(w.a) && Number.isFinite(w.b) && w.b > w.a && typeof w.t === 'string').map(w => ({ a: w.a, b: w.b, t: w.t.slice(0, 200), ...(Number.isFinite(w.p) ? { p: w.p } : {}), ...(who && Number.isInteger(w.s) && w.s >= 0 && w.s < who.names.length ? { s: w.s, ...(w.g === 1 || w.g === 2 ? { g: w.g } : {}) } : {}) })), est: T.est === true, ...(ok(T.lang) ? { lang: T.lang } : {}) });
+  const s = j.set || {}, set = {}; for (const [k, l] of Object.entries({ fmt: ['wav', 'mp3', 'm4a', 'ogg'], bits: [24, 16], kbps: [128, 192, 320], lufs: [-23, -16, 0], nch: [2, 1] })) if (l.includes(s[k])) set[k] = s[k];
+  const io = arr(j.io).map(x => num(x, 0, DAY, 0));
+  return { id: ok(j.id) ? j.id : '', name: str(j.name, 100).trim(), made: num(j.made, 0, 1e14, 0), saved: num(j.saved, 0, 1e14, 0), out: str(j.out, 200), io: io.length === 2 && io[1] > io[0] ? io : null, set, texts, src: [...src.values()].filter(x => used.has(x.id)),
+    P: { v: 2, tracks, clips, markers, duck: { on: d.on !== false, db: num(d.db, 0, 36, 12), attack: num(d.attack, 0.01, 3, 0.3), release: num(d.release, 0.05, 6, 0.8), hold: num(d.hold, 0, 4, 1.2) }, ...(who ? { who } : {}) } };
+}
+/* Wellenform für einen Ton, der fehlt: überall still */
+function noPeaks(dur, nch) { const levels = []; for (let size = PK, n = Math.ceil(dur * SR / PK) || 1; ; size *= 4, n = Math.ceil(n / 4)) { levels.push({ size, ch: Array.from({ length: nch > 1 ? 3 : 1 }, () => ({ mn: new Int16Array(n), mx: new Int16Array(n), rms: new Uint16Array(n) })), hue: new Uint8Array(n) }); if (n <= 256) break; } return { len: Math.round(dur * SR), nch, twin: false, levels, peak: 0, clips: [], nclip: 0, gate: -30, mono: 0, corr: 1 }; }
 </script>
 <script id="job" type="text/plain">
 /* ============================================================================
@@ -1534,7 +1676,7 @@ function say(text, o = {}) {
 }
 
 /* ---------- Speicher im Browser (IndexedDB «dbz-tun») ---------- */
-/* state: das Projekt, assets/peaks/texts: Ton, Wellenform und Text seiner Quellen, rec: laufende Aufnahme.
+/* state: die Projekte, assets/peaks/texts: Ton, Wellenform und Text ihrer Quellen (siehe «Projekte»), rec: laufende Aufnahme.
    clips/tones: die Clip-Ablage (Angaben und Ton getrennt), gehört zu keinem Projekt. Neue Speicher kommen nur dazu, bestehende bleiben, wie sie sind. */
 let dbp = null;
 const idb = () => dbp || (dbp = new Promise((ok, no) => {
@@ -1553,19 +1695,22 @@ async function tx(store, mode, fn, again) {
   try { return await new Promise((ok, no) => { const t = d.transaction(store, mode), r = fn(...[store].flat().map(s => t.objectStore(s))); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
   catch (e) { if (again || !e || !/InvalidState|Unknown/.test(e.name)) throw e; dbp = null; try { d.close(); } catch (x) {} return tx(store, mode, fn, true); }
 }
-/* Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
-const keepBlob = (id, name, blob) => tx('assets', 'readwrite', o => o.put({ id, name, blob })).catch(async () => put('assets', { id, name, raw: await blob.arrayBuffer(), type: blob.type }));
+/* Ton und Wellenform ablegen. file, size, fp: die Datei, aus der er kommt. own: Aufnahme oder Clip aus der Ablage, also nirgends sonst als Datei. slim: Video, davon nur der Ton.
+   Safari speichert im privaten Fenster keine Blobs, die blossen Daten aber schon */
+function keepSound(a) {
+  const r = { id: a.id, name: a.name, file: a.file || '', size: a.size, fp: a.fp || '', own: !!a.own, slim: !!a.slim }; put('peaks', { peaks: a.peaks, dur: a.dur }, a.id);
+  return tx('assets', 'readwrite', o => o.put({ ...r, blob: a.blob })).catch(async e => e && e.name === 'QuotaExceededError' ? warnSave() : put('assets', { ...r, raw: await a.blob.arrayBuffer(), type: a.blob.type }));
+}
 const put = (s, v, k) => tx(s, 'readwrite', o => k === undefined ? o.put(v) : o.put(v, k)).catch(warnSave);
 let saveT = 0, warned = false;
-function warnSave() { if (!warned) { warned = true; say('Automatisches Speichern geht nicht (Speicher voll oder privates Fenster). Exportiere, bevor du die Seite schliesst.', { err: true }); } }
+function warnSave() { if (!warned) { warned = true; say('Automatisches Sichern geht nicht (Speicher voll oder privates Fenster). Speichere das Projekt mit allen Audiodateien, bevor du die Seite schliesst, oder lösche unter «Projekt», «Öffnen», was du nicht mehr brauchst.', { err: true }); } }
 /* Den Browser bitten, die Projekte nicht wegzuräumen (Firefox würde dafür fragen, darum dort nicht) */
 const persistOnce = () => { if (persistOnce.done) return; persistOnce.done = true; if (!/Firefox/.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
 /* Safari löscht trotzdem alles, wenn man die Seite sieben Tage nicht öffnet, ausser sie liegt auf dem Home-Bildschirm: einmal sagen */
 function tellApple() {
   if (!apple || asApp || S.told) return; S.told = true; saveS();
-  say(`Dieser Browser löscht dein Projekt und die Clip-Ablage, wenn du Tun sieben Tage nicht öffnest. Exportiere rechtzeitig, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über das Browser-Menü «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
+  say(`Dieser Browser löscht Projekte und Clip-Ablage, wenn du Tun sieben Tage nicht öffnest. Speichere wichtige Projekte als Datei, oder leg die Seite ${coarse.matches ? 'über «Teilen» auf den Home-Bildschirm' : 'über das Browser-Menü «Ablage» ins Dock'} und arbeite dort.`, { stay: true });
 }
-function save() { clearTimeout(saveT); saveT = setTimeout(() => put('state', { P, name: outName, io: range }, 'project'), 300); }
 
 /* ---------- Hintergrund-Worker ---------- */
 const W = (() => {
@@ -1623,15 +1768,21 @@ async function tooLong(file) {
   const gb = dur * SR * 8 / 1e9, lim = coarse.matches ? apple ? 0.35 : 0.6 : 2.2;
   return isFinite(gb) && gb > lim && !confirm(`«${file.name}» ist ${clock(dur, 0)} lang und braucht rund ${gb.toFixed(1)} GB Arbeitsspeicher. ${coarse.matches ? 'Am Handy kann der Browser dabei abstürzen.' : 'Der Browser kann dabei abstürzen.'} Trotzdem laden?`);
 }
-async function makeAsset(blob, name, buf) {
-  buf = buf || await decode(blob);
-  if (!buf.length) throw new Error('leer');
-  const a = { id: uid(), name, blob }; a.peaks = await analyse(buf);
+/* Eine Datei einlesen, noch ohne sie ins Projekt zu nehmen */
+async function readSound(blob, name, id = uid()) {
+  let buf = await decode(blob); if (!buf.length) throw new Error('leer');
+  const a = { id, name, blob, file: blob.name || '', size: blob.size, own: !blob.name }; a.peaks = await analyse(buf);
   if (a.peaks.twin) { const m = new AudioBuffer({ length: buf.length, numberOfChannels: 1, sampleRate: SR }), t = new Float32Array(1 << 20); for (let o = 0; o < buf.length; o += t.length) { const p = t.subarray(0, Math.min(t.length, buf.length - o)); buf.copyFromChannel(p, 0, o); m.copyToChannel(p, 0, o); } buf = m; a.peaks.levels.forEach(l => l.ch = [l.ch[0]]); }   // zweimal derselbe Kanal: als Mono führen
-  attach(a, buf); a.ready = Promise.resolve(); assets.set(a.id, a);
-  persistOnce(); keepBlob(a.id, name, blob); put('peaks', { peaks: a.peaks, dur: a.dur }, a.id);
+  attach(a, buf); a.ready = Promise.resolve(); a.fp = await printOf(blob).catch(() => '');
+  if ((/^video\//.test(blob.type) || /\.(mov|mp4|m4v|mkv|webm|avi|mts|m2ts|wmv|3gp|mxf)$/i.test(a.file)) && blob.size > a.data.length * a.data[0].length * 3.6) { a.blob = await soundOnly(a); a.slim = true; }
   return a;
 }
+/* Von einem Video nur den Ton behalten (WAV, 24 Bit): Sonst füllt das Bild den Speicher und jedes gespeicherte Projekt */
+async function soundOnly(a) {
+  const parts = [], step = SR * 10; let size = 0; for (let o = 0; o < a.data[0].length; o += step) { const u = pcm(a.data.map(d => d.subarray(o, o + step)), 24); size += u.length; parts.push(new Blob([u])); if (parts.length % 6 === 0) await new Promise(r => setTimeout(r)); }
+  return new File(wavFile(parts, size, a.data.length, 24), a.file.replace(/\.\w+$/, '') + '.wav', { type: 'audio/wav' });
+}
+async function makeAsset(blob, name) { const a = await readSound(blob, name); assets.set(a.id, a); persistOnce(); keepSound(a); return a; }
 /* Eine Seite stumm (ein Mikrofon auf zwei Kanälen, Safari nimmt so auf): gleich nur die andere verwenden */
 function oneSide(a) {
   if (!a.data || a.data.length < 2) return 'st'; const [l, r] = a.data.map(d => { let m = 0; for (let k = 0; k < d.length; k += 7) { const v = Math.abs(d[k]); if (v > m) m = v; } return m; });
@@ -1639,6 +1790,11 @@ function oneSide(a) {
 }
 const newClip = (a, track, start, o = {}) => ({ id: uid(), asset: a.id, track, start: q(start), in: 0, dur: q(a.dur), gain: 0, fadeIn: 0, fadeOut: 0, curveIn: 'lin', curveOut: 'lin', ch: oneSide(a), env: [], ...o });
 async function addFiles(files, at = pos, track = selTrack) {
+  if (SV) return say('Einen Moment, das Projekt wird gerade gespeichert.'); if (files.some(f => isTun(f) || isZip(f))) return openFiles(files);
+  if (lost().length) { files = (await relink(files.map(candidate))).map(c => c.f); if (!files.length) return; }      // Datei zu einem Ton, der fehlt: verknüpfen statt nochmals einfügen
+  loadingN++; try { await loadFiles(files, at, track); } finally { loadingN--; }
+}
+async function loadFiles(files, at, track) {
   const bad = [], b = snap(); let n = 0, t = at; const all = !P.clips.length || (scroll < 0.01 && total() * pps < tl.clientWidth * 1.08);      // war alles zu sehen, soll danach auch alles zu sehen sein
   if (!trackOf(track)) track = P.tracks[0].id;
   for (const f of files) {
@@ -1652,28 +1808,6 @@ async function addFiles(files, at = pos, track = selTrack) {
   if (n) { selTrack = track; rev++; if (all) fit(); record('Audio laden', b); }
   bad.length ? say(bad.join(' '), { err: true }) : n && (say(''), tellApple());
 }
-async function restore() {
-  try {
-    const st = await tx('state', 'readonly', s => s.get('project'));
-    if (st && st.P.clips.length) {
-      say('Letztes Projekt wird geladen …', { stay: true });
-      const all = await tx('assets', 'readonly', s => s.getAll()), used = new Set(st.P.clips.map(c => c.asset)), later = [];
-      for (const r of all) {
-        if (!r.blob) r.blob = new Blob([r.raw], { type: r.type });
-        if (!used.has(r.id)) { for (const s of ['assets', 'peaks', 'texts']) tx(s, 'readwrite', o => o.delete(r.id)).catch(() => {}); continue; }
-        const k = await tx('peaks', 'readonly', s => s.get(r.id)).catch(() => null), a = { id: r.id, name: r.name, blob: r.blob };
-        if (k) { a.peaks = k.peaks; a.dur = k.dur; later.push(a); a.ready = new Promise(ok => a.done = ok); }       // Wellenform sofort zeigen, Ton im Hintergrund auspacken
-        else { const b = await decode(r.blob); a.peaks = await analyse(b); attach(a, b); a.ready = Promise.resolve(); put('peaks', { peaks: a.peaks, dur: a.dur }, a.id); }
-        assets.set(a.id, a); const t = await tx('texts', 'readonly', s => s.get(r.id)).catch(() => null); if (t) texts.set(r.id, t);
-      }
-      P = migrate(st.P); P.clips = P.clips.filter(c => assets.has(c.asset)); outName = st.name && st.name !== 'Beitrag' ? st.name : ''; selTrack = P.tracks[0].id; rev++; fit(); range = Array.isArray(st.io) && st.io[0] < st.io[1] && st.io[1] <= total() + 0.01 ? st.io : null; away = isAway(pos); refresh(); say('');
-      for (const a of later) { let b = await decode(a.blob); if (a.peaks.twin) b = toBuffer([b.getChannelData(0)]); attach(a, b); a.done(); draw(); }
-      if (later.length) queueMeasure();
-    }
-  } catch (e) { say('Das letzte Projekt liess sich nicht laden.', { err: true }); }
-  rescue();
-}
-
 /* ---------- Rückgängig ---------- */
 let undoS = [], redoS = [];
 const snap = () => ({ p: JSON.stringify(P), texts, sel, selTrack });
@@ -1692,7 +1826,7 @@ function travel(from, to, word) {
 }
 const undo = () => travel(undoS, redoS, 'Rückgängig'), redo = () => travel(redoS, undoS, 'Wiederholt');
 function setText(id, t) { const old = texts; texts = new Map(texts); t ? texts.set(id, t) : texts.delete(id); saveTexts(old); }
-function saveTexts(old) { for (const id of new Set([...old.keys(), ...texts.keys()])) if (old.get(id) !== texts.get(id)) tx('texts', 'readwrite', s => texts.has(id) ? s.put(texts.get(id), id) : s.delete(id)).catch(warnSave); }
+function saveTexts(old) { if (PR.off) return; for (const id of new Set([...old.keys(), ...texts.keys()])) if (old.get(id) !== texts.get(id)) { const k = tkey(id), t = texts.get(id); tx('texts', 'readwrite', s => t ? s.put(t, k) : s.delete(k)).catch(warnSave); } }
 function changed() { rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
 
 /* ---------- Tonausgabe ---------- */
@@ -1734,7 +1868,7 @@ function mix(a, out, from, to, when, rate = 1, only) {
   g.queue.sort((x, y) => x[0].s - y[0].s);
   g.pump = until => {
     for (; g.at < g.queue.length && g.queue[g.at][0].s < until; g.at++) {
-      const [s, bus] = g.queue[g.at], as = assets.get(s.asset), x0 = Math.max(s.s, from), x1 = Math.min(s.e, to); if (x1 - x0 < 1 / SR || !as || !as.buf) continue;
+      const [s, bus] = g.queue[g.at], as = assets.get(s.asset), x0 = Math.max(s.s, from), x1 = Math.min(s.e, to); if (x1 - x0 < 1 / SR || !as || !as.buf || as.off) continue;
       const src = new AudioBufferSourceNode(a, { buffer: as.buf, playbackRate: rate }), amp = new GainNode(a, s.ch === 'm' ? { channelCount: 1, channelCountMode: 'explicit' } : {});
       line(amp.gain, s.pts, x0, x1);
       if ((s.ch === 'l' || s.ch === 'r') && as.buf.numberOfChannels > 1) { const sp = new ChannelSplitterNode(a, { numberOfOutputs: 2 }); src.connect(sp); sp.connect(amp, s.ch === 'l' ? 0 : 1); } else src.connect(amp);
@@ -1965,13 +2099,14 @@ function drawClip(g, c, col, w, C) {
   const two = as.peaks.nch > 1 && !as.peaks.twin, T = texts.get(c.asset), words = T && pps > 75 && b.h > 80, lanes = !two || c.ch === 'm' || (S.view === 'mono' && c.ch === 'st') ? [2] : c.ch === 'l' ? [0] : c.ch === 'r' ? [1] : S.view === 'over' ? ['o'] : [0, 1];
   const talk = T && whoOn() && b.h > 60 ? talkSpans(T) : null, top = b.y + (talk ? 21 : 17), ih = b.h - (talk ? 24 : 20) - (words ? 15 : 0), lh = ih / lanes.length;
   if (talk) for (const [a, e, s] of talk) { const p = X(c.start + a - c.in), z = X(c.start + e - c.in); if (z < x0 || p > x1) continue; g.fillStyle = WHO[s % WHO.length]; g.fillRect(Math.max(p, x0), b.y + 17, Math.max(1.5, Math.min(z, x1) - Math.max(p, x0)), 3); }      // wer spricht wann
-  lanes.forEach((k, i) => {
+  if (as.off) { g.strokeStyle = col + '66'; g.lineWidth = 5; g.beginPath(); for (let x = x0 - (x0 - b.x0) % 18 - b.h; x < x1; x += 18) { g.moveTo(x, b.y + b.h); g.lineTo(x + b.h, b.y); } g.stroke(); }      // Ton fehlt
+  else lanes.forEach((k, i) => {
     const y = top + i * lh; g.fillStyle = col + '30'; g.fillRect(x0, Math.round(y + lh / 2), x1 - x0, 1);
     if (k === 'o') { wave(g, c, as, 1, x0, x1, y, lh, '#ffffff', true); g.globalCompositeOperation = 'lighter'; wave(g, c, as, 0, x0, x1, y, lh, col, false); g.globalCompositeOperation = 'source-over'; }
     else wave(g, c, as, k, x0, x1, y, lh, col, false);
     if (lanes.length > 1 && cw > 40) { g.fillStyle = C.muted; g.font = '700 9px system-ui'; g.fillText(i ? 'R' : 'L', x0 + 5, y + 7); }
   });
-  if (lanes.length > 1) { g.fillStyle = col + '44'; g.fillRect(x0, Math.round(top + lh), x1 - x0, 1); }
+  if (lanes.length > 1 && !as.off) { g.fillStyle = col + '44'; g.fillRect(x0, Math.round(top + lh), x1 - x0, 1); }
   // Blenden: abgedunkelte Fläche über der Kurve
   for (const [f, up] of [[F.i, 1], [F.o, 0]]) if (f && f[1] > f[0]) {
     const a = X(f[0]), e = X(f[1]), n = clamp(Math.round((e - a) / 5), 4, 60), yb = b.y + b.h, pt = i => { const u = i / n, v = CURVES[f[2]](up ? u : 1 - u); return [a + (e - a) * u, yb - v * b.h]; };
@@ -1982,7 +2117,7 @@ function drawClip(g, c, col, w, C) {
     g.font = '11px system-ui'; const ws = T.words, s0 = c.in + timeAt(x0) - c.start - 1; let i = lowWord(ws, s0), last = -9; g.fillStyle = '#ffffffc0';
     for (; i < ws.length; i++) { const u = ws[i], x = X(c.start + u.a - c.in); if (x > x1) break; if (u.a < c.in - 0.02 || u.a > c.in + c.dur || x < last + 5) continue; const tw = g.measureText(u.t).width; g.fillText(u.t, x, b.y + b.h - 9); last = x + tw; }
   }
-  const tag = !two ? 'MONO' : { st: S.view === 'mono' ? 'MONO-SUMME' : 'STEREO', m: 'MONO (L+R)', l: 'NUR L', r: 'NUR R' }[c.ch], bad = as.peaks.nclip > 2 || (two && as.peaks.mono < -4.5 && (S.view === 'mono' || c.ch === 'm'));
+  const tag = as.off ? 'TON FEHLT' : !two ? 'MONO' : { st: S.view === 'mono' ? 'MONO-SUMME' : 'STEREO', m: 'MONO (L+R)', l: 'NUR L', r: 'NUR R' }[c.ch], bad = as.peaks.nclip > 2 || (two && as.peaks.mono < -4.5 && (S.view === 'mono' || c.ch === 'm'));
   g.font = '600 11px system-ui'; g.fillStyle = '#ffffff'; const label = `${bad ? '⚠ ' : ''}${tag} · ${as.name}${c.gain ? ' · ' + signed(c.gain) + ' dB' : ''}`; if (cw > 30) g.fillText(label, x0 + 7 + (act && x0 === b.x0 ? coarse.matches ? 24 : 16 : 0), b.y + 9);
   if (c.gain || c.env.length || act) gainLine(g, c, b, x0, x1, act ? '#ffffffb0' : '#ffffff60');
   g.restore();
@@ -2303,7 +2438,7 @@ $('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').valu
 $('cInK').onchange = onClip('Blendenkurve', c => { c.curveIn = $('cInK').value; }); $('cOutK').onchange = onClip('Blendenkurve', c => { c.curveOut = $('cOutK').value; }); $('cCh').onchange = onClip('Kanäle', c => { c.ch = $('cCh').value; }); $('cPoint').onclick = () => { const c = clip(); if (!c) return; if (pos < c.start || pos > endOf(c)) return say('Den Abspielkopf zuerst in den Clip setzen.'); addPoint(c, c.in + pos - c.start); };
 $('cPeak').onclick = onClip('Spitze auf −3 dB', c => { const as = assets.get(c.asset); let p = 0; for (const k of c.ch === 'st' ? [0, 1] : [{ l: 0, r: 1, m: 2 }[c.ch]]) { readPk(as, k, c.in * SR, (c.in + c.dur) * SR); p = Math.max(p, -rMn, rMx); } if (!p) return false; c.gain = clamp(+(-3 - a2db(p)).toFixed(1), -48, 24); });
 $('cLoud').onclick = async () => {
-  const c = clip(), as = c && assets.get(c.asset); if (!c || !as.data) return; const job = await W({ kind: 'mix', nch: as.data.length }), a = Math.round(c.in * SR), n = Math.round(c.dur * SR);
+  const c = clip(), as = c && assets.get(c.asset); if (c && as.off) return say(offMsg(as)); if (!c || !as.data) return; const job = await W({ kind: 'mix', nch: as.data.length }), a = Math.round(c.in * SR), n = Math.round(c.dur * SR);
   for (let o = 0; o < n; o += 960000) { let ch = as.data.map(d => d.slice(a + o, Math.min(a + n, a + o + 960000))); if (ch.length > 1 && c.ch !== 'st') { const [l, r] = ch; ch = [c.ch === 'l' ? l : c.ch === 'r' ? r : l.map((v, i) => (v + r[i]) / 2)]; ch.push(ch[0].slice()); } await job.push(ch); }
   const r = await job.end(); if (!isFinite(r.I)) return say('Der Clip ist zu kurz oder zu leise zum Messen.'); const one = as.data.length < 2 ? 3 : 0;      // Mono kommt auf beiden Lautsprechern: +3 LU
   if (P.clips.includes(c)) commit('Lautheit −23 LUFS', () => { c.gain = clamp(+(-23 - r.I - one).toFixed(1), -48, 24); }); say(`Clip war ${num(r.I + one)} LUFS, jetzt −23 LUFS.`);
@@ -2329,12 +2464,365 @@ function panelMarks() {
 }
 $('kAdd').onclick = setMark; $('kReg').onclick = addRegion; $('kKeep').onclick = () => keepAsk(regions().map(markJob));
 /* side: welcher Rand sich geändert hat (0 In, 1 Out), dorthin scrollt der Text */
-function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(); }
+function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(true); }
 function buttons() {
   document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
   $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !any && !pick; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = $('ioClip').disabled = !P.clips.length || MIC.on;
 }
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
+
+/* ---------- Projekte ---------- */
+/* Jedes Projekt sichert sich laufend selbst: in «state» unter «p:<Nummer>» als {v, id, name, made, at, P, out (Name für den Export), io, set (Wahl beim Export),
+   src (Angaben zu den Tönen), to und last (Datei oder Ordner, in den zuletzt gespeichert wurde), dirty}. Töne können zu mehreren Projekten gehören («assets»),
+   Texte gehören zu genau einem («texts» unter «<Projekt> <Ton>»).
+   Als Datei: «Name.tun», JSON ohne Ton. Auf Wunsch liegen die Originaltöne als einzelne Dateien daneben, in einem Ordner oder als ZIP verpackt.
+   Fehlt ein Ton, bleibt der Clip stehen (a.off) und lässt sich später wieder verknüpfen. */
+const SET = ['fmt', 'bits', 'kbps', 'lufs', 'nch'], pkey = id => 'p:' + id, tkey = (a, p = PR.id) => p + ' ' + a, newPR = () => ({ id: uid(), name: '', made: Date.now() });
+let PR = newPR(), LOCK = null, showTok = 0, loadingN = 0;
+const soundsIn = p => [...new Set(p.clips.map(c => c.asset))], myAssets = () => soundsIn(P).map(id => assets.get(id)).filter(Boolean), lost = () => myAssets().filter(a => a.off);
+const metaOf = a => ({ id: a.id, name: a.name, file: a.file || '', type: a.blob ? a.blob.type : a.type || '', size: a.size || 0, fp: a.fp || '', dur: a.dur, nch: a.peaks.nch > 1 && !a.peaks.twin ? 2 : 1, own: !!a.own, bytes: a.blob ? a.blob.size : a.bytes || 0 });
+const recNow = () => ({ v: 1, id: PR.id, name: PR.name, made: PR.made, at: PR.at || PR.made, P, out: outName, io: range, set: Object.fromEntries(SET.map(k => [k, S[k]])), src: myAssets().map(metaOf), to: PR.to, last: PR.last, dirty: !!PR.dirty });
+/* Ohne eigenen Namen heisst ein Projekt wie sein erster O-Ton */
+const leadName = (p, nameOf) => { const cs = [...p.clips].sort((a, b) => a.start - b.start), role = new Map(p.tracks.map(t => [t.id, t.role])), c = cs.find(c => role.get(c.track) === 'voice') || cs[0]; return (c && nameOf(c.asset)) || ''; };
+const myTitle = () => PR.name || leadName(P, id => (assets.get(id) || {}).name), titleOf = r => r.name || leadName(r.P, id => ((r.src || []).find(s => s.id === id) || {}).name) || 'Ohne Namen';
+const records = async () => (await tx('state', 'readonly', s => s.getAll(IDBKeyRange.bound('p:', 'p:\uffff')))).filter(r => r && r.P);
+
+/* Sichern: kurz nach jeder Änderung, vor dem Wechsel und wenn die Seite in den Hintergrund geht. Leere Projekte ohne Namen bleiben nicht liegen */
+/* quiet: nur In und Out haben sich geändert */
+function save(quiet) { if (PR.off) return; if (!quiet) { PR.at = Date.now(); PR.dirty = true; } clearTimeout(saveT); saveT = setTimeout(flush, 300); projShow(); }
+async function flush() { if (saveT) { clearTimeout(saveT); saveT = 0; await store(); } return !PR.fail; }
+async function store() {
+  if (PR.off) return; const me = PR, r = recNow(), ids = soundsIn(P).join();
+  try {
+    if (!P.clips.length && !P.markers.length && !r.name) await tx('state', 'readwrite', s => s.delete(pkey(r.id))); else await tx('state', 'readwrite', s => s.put(r, pkey(r.id)));
+    /* Ein Ton kann inzwischen weggeräumt sein, zum Beispiel wenn «Rückgängig» ihn zurückholt: dann nochmals ablegen */
+    if (me.ids !== ids) { me.ids = ids; for (const a of myAssets()) if (!a.off && a.blob && !await tx('assets', 'readonly', s => s.getKey(a.id))) await keepSound(a); }
+    me.fail = false;
+  } catch (e) { me.fail = true; warnSave(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); addEventListener('pagehide', flush);
+const lastSet = () => { try { sessionStorage.setItem('dbz-tun-p', PR.id); localStorage.setItem('dbz-tun-last', PR.id); } catch (e) {} };
+function projShow() {
+  const n = myTitle(), t = n || 'Projekt', b = $('bProj'), off = lost(); if ($('bProjN').textContent !== t) $('bProjN').textContent = t; document.title = n ? n + ' · Tun' : 'Tun';
+  const old = !!PR.last && !!PR.dirty; b.classList.toggle('old', old); b.title = 'Projekt speichern, öffnen oder neu beginnen' + (old ? `. Seit dem Speichern als «${PR.last.name}» geändert` : ''); b.setAttribute('aria-label', n ? `Projekt «${n}»` : 'Projekt');
+  const o = $('offBar'), sig = off.map(a => a.id).join(); if (o.dataset.sig !== sig) { o.dataset.sig = sig; o.classList.toggle('hidden', !off.length); o.querySelector('span').textContent = off.length === 1 ? `Eine Audiodatei fehlt: ${off[0].file || off[0].name}. Ihre Clips bleiben stumm.` : off.length ? `${off.length} Audiodateien fehlen: ${off.map(a => a.file || a.name).join(', ')}. Ihre Clips bleiben stumm.` : ''; }
+}
+
+/* ---------- Ein Projekt gehört zu höchstens einem Tab ---------- */
+/* Der Browser hält die Sperre und gibt sie frei, sobald der Tab zu ist. how: 'steal' übernimmt sie, der andere Tab erfährt es und hält an (taken).
+   'wait' wartet kurz: Beim Neuladen ist die eigene alte Seite manchmal noch nicht ganz weg */
+const late = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+function claim(id, how) {
+  if (!navigator.locks || (LOCK && LOCK.id === id)) return Promise.resolve(true);
+  return new Promise(ok => {
+    navigator.locks.request('dbz-tun ' + id, how === 'steal' ? { steal: true } : how === 'wait' ? { signal: late(1200) } : { ifAvailable: true }, l => l ? new Promise(free => { const old = LOCK; LOCK = { id, free }; if (old) old.free(); ok(true); }) : ok(false))
+      .catch(() => { if (LOCK && LOCK.id === id) { LOCK = null; if (PR.id === id) taken(); } ok(false); });
+  });
+}
+const openElsewhere = async () => { try { const q = await navigator.locks.query(); return new Set(q.held.map(l => l.name.replace('dbz-tun ', '')).filter(id => !LOCK || id !== LOCK.id)); } catch (e) { return new Set(); } };
+function taken() { clearTimeout(saveT); saveT = 0; PR.off = true; if (live) stop(); const b = ASR && $('asr').querySelector('button'); if (b) b.click(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('gText').textContent = `«${myTitle() || 'Dieses Projekt'}» ist jetzt in einem anderen Tab offen. Damit sich die beiden nicht überschreiben, geht es hier nicht weiter.`; $('gDlg').showModal(); }
+/* Den anderen Tab bitten, seine letzten Änderungen zu sichern. Schläft er, geht es nach kurzer Zeit ohne Antwort weiter */
+const beg = id => new Promise(ok => { if (!bus) return ok(); const t = setTimeout(end, 700), on = e => { if (e.data && e.data.t === 'left' && e.data.id === id) end(); }; function end() { clearTimeout(t); bus.removeEventListener('message', on); ok(); } bus.addEventListener('message', on); bus.postMessage({ t: 'leave', id }); });
+
+/* ---------- Zeigen, wechseln, neu ---------- */
+const stopper = () => MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird noch erkannt. Warte, bis er fertig ist, oder brich die Erkennung ab.' : exporting || SV ? 'Einen Moment, es wird noch gerechnet.' : loadingN || keepPut.on ? 'Der Ton wird noch geladen. Gleich nochmals versuchen.' : '';
+const mute1 = () => new AudioBuffer({ length: 1, numberOfChannels: 1, sampleRate: SR });
+/* Platzhalter für einen Ton, der fehlt. m: was das Projekt über ihn weiss */
+function gone(id, m, p) { const dur = Math.max(m ? m.dur : 0, ...p.clips.filter(c => c.asset === id).map(c => q(c.in + c.dur))); return { name: 'Unbekannter Ton', nch: 1, ...m, id, off: true, dur, blob: null, buf: mute1(), data: null, peaks: noPeaks(dur, m ? m.nch : 1), ready: Promise.resolve() }; }
+async function soundFrom(id, m, p) {
+  const r = await tx('assets', 'readonly', s => s.get(id)).catch(() => null); if (!r) return gone(id, m, p);
+  let b = r.blob || new Blob([r.raw], { type: r.type }); const file = r.file === undefined ? b.name || '' : r.file; if (!b.name && file) b = new File([b], r.slim ? file.replace(/\.\w+$/, '.wav') : file, { type: b.type });
+  const a = { id, name: r.name, blob: b, file, size: r.size || b.size, fp: r.fp || '', own: r.own === undefined ? !file : r.own, slim: !!r.slim }, k = await tx('peaks', 'readonly', s => s.get(id)).catch(() => null);
+  if (k) { a.peaks = k.peaks; a.dur = k.dur; a.ready = new Promise(ok => a.done = ok); return a; }                                                          // Wellenform sofort zeigen, Ton im Hintergrund auspacken
+  try { const x = await decode(b); a.peaks = await analyse(x); attach(a, a.peaks.twin ? toBuffer([x.getChannelData(0)]) : x); a.ready = Promise.resolve(); put('peaks', { peaks: a.peaks, dur: a.dur }, id); return a; } catch (e) { return gone(id, m || metaOf({ ...a, dur: 0, peaks: noPeaks(0, 1) }), p); }
+}
+function clearDesk() { showTok++; stop(); clipHush(); if (drag && drag.cancel) drag.cancel(); drag = null; getSelection().removeAllRanges(); showPick(null); document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch (e) {} }); if (!ASR) { $('asr').classList.add('hidden'); $('asr').textContent = ''; } undoS = []; redoS = []; sel = null; range = null; pos = 0; away = false; newest = ''; scroll = 0; }
+/* rec: Projekt wie gesichert. o.A und o.T: Töne und Texte, die schon im Arbeitsspeicher sind */
+async function showProject(rec, o = {}) {
+  const p = migrate(rec.P), src = new Map((rec.src || []).map(s => [s.id, s])), A = new Map(), T = new Map(o.T || []);
+  for (const id of soundsIn(p)) { A.set(id, (o.A && o.A.get(id)) || await soundFrom(id, src.get(id), p)); if (!o.T) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, rec.id))).catch(() => null); if (t) T.set(id, t); } }
+  clearDesk(); const me = showTok; PR = { id: rec.id, name: rec.name || '', made: rec.made, at: rec.at, to: rec.to, last: rec.last, dirty: rec.dirty }; P = p; texts = T; assets.clear(); for (const [id, a] of A) assets.set(id, a);
+  for (const k of SET) if (rec.set && rec.set[k] !== undefined) S[k] = rec.set[k]; saveS(); outName = rec.out || ''; selTrack = P.tracks[0].id; rev++; fit(); range = Array.isArray(rec.io) && rec.io[0] < rec.io[1] && rec.io[1] <= total() + 0.01 ? rec.io : null; away = isAway(pos);
+  lastSet(); refresh(); projShow(); queueMeasure(); say('');
+  (async () => {
+    for (const a of A.values()) if (a.done) {
+      try { let b = await decode(a.blob); if (me !== showTok) return; if (a.peaks.twin) b = toBuffer([b.getChannelData(0)]); attach(a, b); } catch (e) { if (me !== showTok) return; a.off = true; a.buf = mute1(); a.data = null; projShow(); layoutText(true); }
+      a.done(); a.done = null; draw();
+    }
+    queueMeasure();
+  })();
+}
+/* Gibt true zurück, wenn das Projekt jetzt offen ist, sonst 'taken', wenn es ein anderer Tab hat */
+async function openProject(id, o = {}) {
+  if (id === PR.id && !PR.off) return true; if (!await leaveOk()) return false;
+  if (o.steal) await beg(id); if (!await claim(id, o.steal && 'steal')) return 'taken';
+  const rec = await tx('state', 'readonly', s => s.get(pkey(id))); if (!rec) throw new Error('Dieses Projekt ist nicht mehr da.');
+  await showProject(rec); return true;
+}
+const leaveOk = async () => PR.off || await flush() || confirm('Das offene Projekt liess sich nicht sichern (Speicher voll oder privates Fenster). Trotzdem wechseln? Die letzten Änderungen gehen dann verloren.');
+/* drop: das bisherige Projekt wird gleich gelöscht und braucht keine Sicherung mehr */
+async function newProject(o = {}) {
+  const no = stopper(), t = myTitle(), had = P.clips.length || PR.name; if (no) return say(no); if (!had && !PR.off) return say('Das Projekt ist noch leer. Lade einen Ton oder öffne ein bestehendes Projekt.');
+  if (o.drop) { clearTimeout(saveT); saveT = 0; } else if (!await leaveOk()) return; const was = PR.off;
+  PR = newPR(); await claim(PR.id); clearDesk(); P = fresh(); texts = new Map(); assets.clear(); outName = ''; selTrack = P.tracks[0].id; rev++; fit(); lastSet(); refresh(); projShow(); queueMeasure(); await recent(); if (!o.drop && !was) say(`Neues Projekt. «${t}» bleibt gesichert und steht unter «Öffnen».`);
+}
+/* Unter neuem Namen weiter: Das bisherige Projekt bleibt, wie es ist */
+async function fork(name) {
+  await flush(); const T = [...texts], old = myTitle(); PR = { ...newPR(), name }; await claim(PR.id); await tx('texts', 'readwrite', s => { for (const [id, t] of T) s.put(t, tkey(id)); }).catch(warnSave); lastSet(); save(); return old;
+}
+
+/* ---------- Start ---------- */
+/* Bis zum 24.12.2026 kannte Tun nur ein Projekt («state» unter «project», Texte nur unter der Nummer des Tons): einmal übernehmen */
+async function adopt() {
+  const st = await tx('state', 'readonly', s => s.get('project')); if (!st) return; if (!st.P || !st.P.clips.length) { await tx('state', 'readwrite', s => s.delete('project')); return; }
+  const id = uid(), ids = soundsIn(st.P), T = []; for (const a of ids) { const t = await tx('texts', 'readonly', s => s.get(a)); if (t) T.push([a, t]); }
+  const src = []; for (const a of ids) { const r = await tx('assets', 'readonly', s => s.get(a)), k = await tx('peaks', 'readonly', s => s.get(a)); if (r) src.push({ id: a, name: r.name, file: (r.blob && r.blob.name) || '', type: r.blob ? r.blob.type : r.type, size: r.blob ? r.blob.size : r.raw.byteLength, fp: '', dur: k ? k.dur : 0, nch: k && k.peaks.nch > 1 && !k.peaks.twin ? 2 : 1, own: !(r.blob && r.blob.name), bytes: r.blob ? r.blob.size : r.raw.byteLength }); }
+  await tx(['state', 'texts'], 'readwrite', (s, t) => { for (const [a, x] of T) { t.put(x, tkey(a, id)); t.delete(a); } s.put({ v: 1, id, name: '', made: Date.now(), at: Date.now(), P: st.P, out: st.name && st.name !== 'Beitrag' ? st.name : '', io: st.io || null, src }, pkey(id)); return s.delete('project'); }); return id;
+}
+/* Wegräumen, was zu keinem Projekt mehr gehört, ausser ganz Neues */
+async function tidy() {
+  const keys = s => tx(s, 'readonly', o => o.getAllKeys()), [A, K, T] = [await keys('assets'), await keys('peaks'), await keys('texts')], recs = await records(), old = await tx('state', 'readonly', s => s.get('project')), used = new Set(recs.concat(old || []).flatMap(r => soundsIn(r.P))), mine = new Set(recs.flatMap(r => soundsIn(r.P).map(a => tkey(a, r.id))));
+  const young = id => Date.now() - parseInt(String(id).slice(0, 8), 36) < 6e5, kill = (s, l) => l.length && tx(s, 'readwrite', o => { for (const k of l) o.delete(k); }); await kill('assets', A.filter(k => !used.has(k) && !young(k))); await kill('peaks', K.filter(k => !used.has(k) && !young(k))); await kill('texts', T.filter(k => !mine.has(k) && !(old && used.has(k))));
+}
+/* Aufräumen und nach einer abgebrochenen Aufnahme schauen: nur, wenn kein anderer Tab offen ist. Dort könnte ein gelöschter Clip noch zurückkommen oder gerade eine Aufnahme laufen */
+async function settle() {
+  const go = async () => { await tidy().catch(() => {}); await rescue(); }; if (!navigator.locks) return go();
+  await navigator.locks.request('dbz-tun-tabs', { signal: late(1500) }, go).catch(() => {}); navigator.locks.request('dbz-tun-tabs', { mode: 'shared' }, () => new Promise(() => {}));
+}
+async function restore() {
+  try {
+    let id = await adopt().catch(() => null); if (!id) try { id = sessionStorage.getItem('dbz-tun-p') || localStorage.getItem('dbz-tun-last'); } catch (e) {}
+    const rec = id && await tx('state', 'readonly', s => s.get(pkey(id)));
+    if (rec && rec.P.clips.length) say('Letztes Projekt wird geladen …', { stay: true });
+    if (rec && await claim(id, 'wait') && !P.clips.length && !loadingN) await showProject(rec);
+    else { const mine = LOCK && LOCK.id === id; await claim(PR.id); lastSet(); if (rec) mine ? say('') : say(`«${titleOf(rec)}» ist schon in einem anderen Tab offen.`, { stay: true, act: [['Hier öffnen', () => openProject(id, { steal: true })]] }); }
+  } catch (e) { say('Das letzte Projekt liess sich nicht laden. Es steht noch unter «Projekt», «Öffnen».', { err: true }); }
+  projShow(); recent(); settle();
+}
+/* Leere Zeitleiste: die letzten Projekte gleich anbieten */
+async function recent() {
+  const l = P.clips.length ? [] : (await records().catch(() => [])).filter(r => r.id !== PR.id).sort((a, b) => b.at - a.at), box = $('emProj'); box.classList.toggle('hidden', !l.length); if (!l.length) return;
+  const b = $('emList'); b.textContent = ''; for (const r of l.slice(0, 3)) { const x = document.createElement('button'); x.innerHTML = `<b></b><small>${when(r.at)}</small>`; x.firstChild.textContent = titleOf(r); x.onclick = () => pickProject(r.id); b.append(x); }
+}
+
+/* ---------- Als Datei speichern ---------- */
+let SV = null;                                 // laufendes Speichern: {off}
+const FS = !!(window.showSaveFilePicker && window.showDirectoryPicker) && !coarse.matches, KINDS = { 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/flac': 'flac', 'audio/webm': 'webm', 'audio/aiff': 'aif' };
+const size1 = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : n < 1e9 ? (n < 1e7 ? num(n / 1e6) : Math.round(n / 1e6)) + ' MB' : num(n / 1e9) + ' GB';
+/* Fingerabdruck einer Datei: Grösse und drei Stellen daraus. So findet Tun sie wieder, auch wenn sie umbenannt wurde */
+const printOf = async b => { const n = b.size, k = 65536, m = Math.floor(n / 2), h = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob([n + ' ', b.slice(0, k), b.slice(Math.max(0, m - k / 2), m + k / 2), b.slice(Math.max(0, n - k))]).arrayBuffer())); return [...h.subarray(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''); };
+/* Dateien, die neben die Projektdatei gehören: [{ids, as, blob, fp}]. Was zweimal geladen wurde, kommt nur einmal mit */
+async function sideFiles() {
+  const out = [], by = new Map();
+  for (const a of myAssets()) {
+    if (a.off) continue; const r = await tx('assets', 'readonly', s => s.get(a.id)).catch(() => null), blob = (r && (r.blob || new Blob([r.raw], { type: r.type }))) || a.blob, fp = await printOf(blob).catch(() => a.id); if (by.has(fp)) { by.get(fp).ids.push(a.id); continue; }
+    const ext = a.slim ? 'wav' : ((a.file || '').match(/\.(\w{1,5})$/) || [])[1] || KINDS[blob.type.split(';')[0]] || 'wav', f = { ids: [a.id], blob, fp, as: fileSafe(a.file ? a.file.replace(/\.\w{1,5}$/, '') : a.name, 'Ton') + '.' + ext }; by.set(fp, f); out.push(f);
+  }
+  distinct(out.map(f => f.as)).forEach((n, i) => { out[i].as = n; }); return out;
+}
+/* Inhalt der Projektdatei. r: gesichertes Projekt, T: seine Texte, side: Dateien daneben */
+function projText(r, T, name, side = []) {
+  const by = new Map(side.flatMap(f => f.ids.map(id => [id, f]))), ids = new Set(soundsIn(r.P));
+  return JSON.stringify({ format: 'tun-projekt', v: 1, app: 'tools.dombuzz.ch/lab/tun', id: r.id, name, made: r.made, saved: Date.now(), out: r.out, io: r.io, set: r.set, files: (r.src || []).map(({ bytes, ...s }) => { const f = by.get(s.id); return f ? { ...s, as: f.as, asSize: f.blob.size, asFp: f.fp } : s; }), P: r.P, texts: Object.fromEntries([...T].filter(([id]) => ids.has(id))) });
+}
+const tunBlob = t => new Blob([t], { type: 'application/octet-stream' });
+async function printAll() { let n = 0; for (const a of myAssets()) if (!a.fp && a.blob) { a.fp = await printOf(a.blob).catch(() => ''); n++; } if (n) save(); }
+/* In eine Datei auf der Platte schreiben, in Stücken, damit es sich abbrechen lässt */
+async function writeTo(h, blob, tell) {
+  const w = await h.createWritable(), step = 8 << 20; try { for (let o = 0; o < blob.size || !o; o += step) { if (SV && SV.off) throw new Error('STOP'); const p = blob.slice(o, o + step); await w.write(p); if (tell) tell(p.size); } } catch (e) { await w.abort().catch(() => {}); throw e; } await w.close();
+}
+const fileIn = (d, n) => d.getFileHandle(n).then(h => h.getFile()).catch(() => null);
+/* Projektdatei und Töne in den Ordner d. Was schon gleich dort liegt, bleibt. Die Projektdatei kommt zuletzt: Bricht es ab, verweist sie auf nichts, was fehlt */
+async function toFolder(d, name, side, tell = () => {}) {
+  for (const f of side) { const have = await fileIn(d, f.as); if (have && have.size === f.blob.size && await printOf(have) === f.fp) { tell(f.blob.size); continue; } await writeTo(await d.getFileHandle(f.as, { create: true }), f.blob, tell); }
+  await writeTo(await d.getFileHandle(name + '.tun', { create: true }), tunBlob(projText(recNow(), texts, PR.name || name, side)));
+}
+async function toZip(name, side, tell = () => {}) {
+  const parts = [], dir = [], at = new Date(); let off = 0; const add = async (n, blob, quiet) => { let c = 0; for (let o = 0; o < blob.size; o += 8 << 20) { if (SV && SV.off) throw new Error('STOP'); const u = new Uint8Array(await blob.slice(o, o + (8 << 20)).arrayBuffer()); c = crc32(u, c); if (!quiet) tell(u.length); } const z = zipHead({ name: `${name}/${n}`, size: blob.size, crc: c }, at); parts.push(z.local, blob); dir.push(z.entry(off)); off += z.local.length + blob.size; if (off > 0xfff00000) throw new Error('Das Projekt ist zu gross für eine ZIP-Datei (über 4 GB). Speichere es am Computer in einen Ordner, das geht in Chrome und Edge.'); };
+  await add(name + '.tun', tunBlob(projText(recNow(), texts, PR.name || name, side)), true); for (const f of side) await add(f.as, f.blob); return new Blob([...parts, ...dir, zipEnd(dir.length, dir.reduce((s, u) => s + u.length, 0), off)], { type: 'application/zip' });
+}
+function savedAs(name, to) { PR.last = { name, at: Date.now() }; PR.to = to; PR.dirty = false; clearTimeout(saveT); saveT = 0; store(); projShow(); }
+
+/* Dialog «Projekt speichern» */
+const sWay = () => $('sForm').elements.sWay.value;
+async function saveAsk() {
+  const no = stopper(); if (no) return say(no); if (!P.clips.length) return say('Noch ist nichts da, was sich speichern lässt. Lade zuerst einen Ton.'); stop(); await printAll();
+  $('sName').value = PR.name || myTitle(); $('sForm').elements.sWay.value = S.way === 'all' ? 'all' : 'tun'; $('sErr').classList.add('hidden'); $('sProg').classList.add('hidden');
+  const off = lost(), own = myAssets().filter(a => a.own && !a.off), seen = new Set(), files = myAssets().filter(a => !a.off && !(a.fp && seen.has(a.fp)) && seen.add(a.fp || a.id)), json = projText(recNow(), texts, 'x').length;
+  $('sTun').textContent = 'rund ' + size1(json); $('sAll').textContent = `${some(files.length, 'Datei', 'Dateien')}, ${size1(files.reduce((s, a) => s + a.blob.size, json))}`;
+  saveAsk.own = own.length === 1 ? `«${own[0].name}» gibt es nur hier in Tun, nicht als Datei. Zum Öffnen auf einem anderen Gerät nimm «Mit allen Audiodateien».` : own.length ? `${own.length} Töne gibt es nur hier in Tun, nicht als Datei (${own.map(a => a.name).join(', ')}). Zum Öffnen auf einem anderen Gerät nimm «Mit allen Audiodateien».` : '';
+  saveAsk.off = off.length ? `${off.length === 1 ? 'Eine Audiodatei fehlt' : off.length + ' Audiodateien fehlen'} in diesem Projekt und ${off.length === 1 ? 'kommt' : 'kommen'} nicht mit: ${off.map(a => a.file || a.name).join(', ')}.` : '';
+  saveShow(); $('sDlg').showModal(); if (!coarse.matches) { $('sName').focus(); $('sName').select(); } else $('sGo').focus();
+}
+function saveShow() {
+  const all = sWay() === 'all', n = all ? saveAsk.off : saveAsk.own, t = PR.name && $('sName').value.trim() && $('sName').value.trim() !== PR.name; $('sNote').textContent = [n, t ? `Neuer Name: Es geht mit einer Kopie weiter, «${PR.name}» bleibt unter «Öffnen» erhalten.` : ''].filter(Boolean).join(' '); $('sNote').classList.toggle('hidden', !n && !t);
+  $('sGo').textContent = all ? FS ? 'In Ordner speichern' : 'Als ZIP speichern' : 'Speichern'; $('sZip').classList.toggle('hidden', !all || !FS); $('sHow').textContent = all ? FS ? 'Tun legt am gewählten Ort einen Ordner mit dem Namen des Projekts an. Schreibtisch, Dokumente und Downloads selbst sperrt der Browser, einen Ordner darin nicht. Als ZIP ist dasselbe in einer einzigen Datei verpackt, gut zum Verschicken.' : 'Entpackt liegen Projektdatei und Töne nebeneinander im selben Ordner. Tun öffnet die ZIP-Datei auch direkt.' : 'Zum Öffnen sucht Tun die Originaltöne zuerst in diesem Browser. Findet es sie nicht, fragt es danach.';
+}
+/* how: 'tun', 'dir' oder 'zip'. Der Speicherort wird zuerst gewählt: Der Browser lässt das nur direkt nach dem Klick zu */
+async function saveTo(how) {
+  if (SV) return; const name = $('sName').value.trim() || myTitle() || 'Projekt', base = fileSafe(name), err = $('sErr'); let h = null; err.classList.add('hidden');
+  try {
+    if (FS && how === 'tun') h = await showSaveFilePicker({ id: 'tun', suggestedName: base + '.tun', types: [{ description: 'Projekt von Tun', accept: { 'application/x-tun': ['.tun'] } }] }); if (how === 'dir') h = await showDirectoryPicker({ id: 'tun', mode: 'readwrite' });
+  } catch (e) { if (e.name === 'AbortError') return; err.textContent = 'Der Speicherort liess sich nicht öffnen: ' + e.message; err.classList.remove('hidden'); return; }
+  const me = SV = { off: false }, bar = $('sProg').querySelector('i'), busyOn = on => { for (const id of ['sGo', 'sZip', 'sName']) $(id).disabled = on; $('sStop').classList.toggle('hidden', !on || how === 'tun'); $('sProg').classList.toggle('hidden', !on || how === 'tun'); $('sForm').elements.sWay.forEach(r => { r.disabled = on; }); }; let old = '', done = ''; bar.style.width = '0'; busyOn(true); awake(1);
+  try {
+    if (PR.name && PR.name !== name) old = await fork(name); else if (PR.name !== name) { PR.name = name; save(); }
+    if (how === 'tun') { const b = tunBlob(projText(recNow(), texts, name)); if (h) { await writeTo(h, b); savedAs(h.name, { kind: 'file', h }); } else { download(b, base + '.tun'); savedAs(base + '.tun'); } done = `«${PR.last.name}» gespeichert, ohne Ton.`; }
+    else {
+      const side = await sideFiles(), sum = side.reduce((s, f) => s + f.blob.size, 1); let n = 0; const tell = k => { n += k; bar.style.width = (n / sum * 100).toFixed(1) + '%'; };
+      if (how === 'dir') { const d = await freeFolder(h, base); await toFolder(d, base, side, tell); savedAs(d.name, { kind: 'dir', h: d, base }); done = `Projekt mit ${some(side.length, 'Audiodatei', 'Audiodateien')} im Ordner «${d.name}» gespeichert.`; }
+      else { const z = await toZip(base, side, tell); if (me.off) throw new Error('STOP'); download(z, base + '.zip'); savedAs(base + '.zip'); done = `«${base}.zip» gespeichert, ${size1(z.size)} mit ${some(side.length, 'Audiodatei', 'Audiodateien')}.`; saveTo.zip = z; }
+    }
+    S.way = how === 'tun' ? 'tun' : 'all'; saveS(); $('sDlg').close(); const f = how === 'zip' && coarse.matches ? new File([saveTo.zip], base + '.zip', { type: 'application/zip' }) : null; saveTo.zip = null; say(done + (old ? ` «${old}» bleibt unter «Öffnen» erhalten.` : ''), f && navigator.canShare && navigator.canShare({ files: [f] }) ? { act: [['Teilen', () => navigator.share({ files: [f] }).catch(() => {})]] } : {});
+  } catch (e) { if (e.message !== 'STOP' || !me.off) { err.textContent = e.name === 'NoModificationAllowedError' || e.name === 'NotAllowedError' ? 'Dort darf Tun nicht schreiben. Wähle einen anderen Ort.' : e.name === 'QuotaExceededError' ? 'Dort ist zu wenig Platz.' : 'Speichern fehlgeschlagen: ' + (e.message || e.name); err.classList.remove('hidden'); } }
+  finally { SV = null; busyOn(false); awake(-1); saveShow(); }
+}
+/* Unterordner mit dem Namen des Projekts. Liegt dort schon ein anderes Projekt, bekommt der neue eine Nummer */
+async function freeFolder(h, base) {
+  const mine = async d => { const f = await fileIn(d, base + '.tun'); return !!f && (await f.text().then(JSON.parse).catch(() => ({}))).id === PR.id; }, empty = async d => { for await (const k of d.keys()) return false; return true; };
+  if (await mine(h) || (h.name === base && await empty(h))) return h;                       // schon im Ordner dieses Projekts
+  for (let i = 1; ; i++) { const d = await h.getDirectoryHandle(i > 1 ? `${base} (${i})` : base, { create: true }); if (await mine(d) || await empty(d)) return d; }
+}
+/* Ctrl+S: ist der Ort bekannt, gleich dorthin, sonst fragen */
+async function saveNow() {
+  const to = PR.to, no = stopper(); if (no) return say(no); if (!to || !to.h) return saveAsk(); SV = { off: false };
+  try {
+    if (await to.h.queryPermission({ mode: 'readwrite' }) !== 'granted' && await to.h.requestPermission({ mode: 'readwrite' }) !== 'granted') { SV = null; return saveAsk(); }
+    await printAll(); if (to.kind === 'dir') { say('Projekt wird gespeichert …', { stay: true }); await toFolder(to.h, to.base, await sideFiles()); } else await writeTo(to.h, tunBlob(projText(recNow(), texts, PR.name || myTitle()))); savedAs(PR.last ? PR.last.name : to.h.name, to); say(to.kind === 'dir' ? `Im Ordner «${to.h.name}» gespeichert.` : `«${to.h.name}» gespeichert.`);
+  } catch (e) { SV = null; say(`«${to.h.name}» liess sich nicht überschreiben. Wähle den Ort neu.`, { err: true }); PR.to = undefined; } SV = null;
+}
+
+/* ---------- Öffnen ---------- */
+let OP = null, missOk = null;                  // OP: laufendes Öffnen {off: abgebrochen, last: wird gerade eingeordnet, end()}
+const oView = v => { for (const k of ['list', 'work', 'miss']) $('o-' + k).classList.toggle('hidden', k !== v); $('oTitle').textContent = v === 'miss' ? 'Audiodateien fehlen' : 'Projekt öffnen'; }, oWork = (t, f) => { $('oWhat').textContent = t; $('o-work').querySelector('i').style.width = (f * 100).toFixed(1) + '%'; }, oFail = t => { $('oErr').textContent = t; $('oErr').classList.toggle('hidden', !t); };
+const strip = p => { const L = Math.max(1, ...p.clips.map(endOf)), h = 30 / Math.max(3, p.tracks.length); return `<svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">${p.clips.slice(0, 500).map(c => { const i = Math.max(0, p.tracks.findIndex(t => t.id === c.track)); return `<rect x="${(c.start / L * 120).toFixed(1)}" y="${(i * h + 1).toFixed(1)}" width="${Math.max(1, c.dur / L * 120 - 0.6).toFixed(1)}" height="${(h - 2).toFixed(1)}" rx="1.5" fill="${COLORS[i % COLORS.length]}"/>`; }).join('')}</svg>`; };
+async function openAsk() { const no = stopper(); if (no) return say(no); if (live) stop(); oFail(''); oView('list'); $('oFind').value = ''; await flush(); await openList(); if (!$('oDlg').open) $('oDlg').showModal(); }
+async function openList() {
+  const l = $('oList'), f = $('oFind'), all = (await records().catch(() => [])).sort((a, b) => b.at - a.at), busyIds = await openElsewhere(); f.classList.toggle('hidden', all.length < 7 && !f.value); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const s = f.value.trim().toLowerCase(), hits = all.filter(r => !s || [titleOf(r), ...(r.src || []).map(x => x.name)].join(' ').toLowerCase().includes(s)), sum = new Map(all.flatMap(r => (r.src || []).map(x => [x.id, x.bytes || 0]))); l.textContent = '';
+  if (!hits.length) l.innerHTML = `<p class="hint" style="margin:0">${s ? 'Kein Projekt passt zu dieser Suche.' : 'Noch keines. Sobald du einen Ton lädst, sichert Tun das Projekt hier von selbst.'}</p>`;
+  for (const r of hits) {
+    const el = document.createElement('div'), me = r.id === PR.id, away1 = busyIds.has(r.id), n = Math.max(0, ...r.P.clips.map(endOf)); el.className = 'pj' + (me ? ' me' : ''); el.dataset.id = r.id;
+    el.innerHTML = `${strip(r.P)}<div class="mid"><input type="text" class="nm" aria-label="Name des Projekts" maxlength="100" title="Antippen zum Umbenennen"><p class="hint">${[me ? '<b>jetzt offen</b>' : away1 ? '<b>in einem anderen Tab offen</b>' : when(r.at), clock(n, 0), some(r.P.clips.length, 'Clip', 'Clips'), size1((r.src || []).reduce((s, x) => s + (x.bytes || 0), 0))].join(' · ')}</p></div><div class="bar">${me ? '' : `<button type="button" class="pri sm" data-a="${away1 ? 'steal' : 'open'}">${away1 ? 'Hier öffnen' : 'Öffnen'}</button>`}<button type="button" class="sm" data-a="del" title="Projekt aus diesem Browser löschen" aria-label="Projekt löschen">×</button></div>`;
+    const i = el.querySelector('.nm'); i.value = titleOf(r); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; i.onchange = () => renameProject(r, i.value.trim()).then(() => { i.value = titleOf(r); }); l.append(el);
+  }
+  $('oSum').textContent = all.length ? `${some(all.length, 'Projekt', 'Projekte')}, ${size1([...sum.values()].reduce((a, b) => a + b, 0))}. Sie liegen nur in diesem Browser auf diesem Gerät. Was du aufbewahren oder weitergeben willst, speichere als Datei.` : '';
+}
+async function renameProject(r, name) {
+  if (!name || name === titleOf(r)) return; r.name = name; if (r.id === PR.id) { PR.name = name; save(); return flush(); }
+  const now = await tx('state', 'readonly', s => s.get(pkey(r.id))); if (now) await put('state', { ...now, name }, pkey(r.id)); if (bus) bus.postMessage({ t: 'name', id: r.id, name });
+}
+async function pickProject(id, steal) {
+  const no = stopper(); if (no) return say(no); oFail('');
+  try { const ok = await openProject(id, { steal }); if (ok === true) { if ($('oDlg').open) $('oDlg').close(); } else if (ok === 'taken') { if (!$('oDlg').open) $('oDlg').showModal(); oView('list'); await openList(); oFail('Dieses Projekt ist in einem anderen Tab offen.'); } }
+  catch (e) { if (!$('oDlg').open) $('oDlg').showModal(); oView('list'); oFail('Das Projekt liess sich nicht öffnen: ' + (e.message || e.name)); openList(); }
+}
+/* Löschen: Der Ton geht erst weg, wenn «Rückgängig» nicht mehr da steht */
+async function dropProject(r, el) {
+  if ((await openElsewhere()).has(r.id)) return oFail('Dieses Projekt ist in einem anderen Tab offen. Schliess es zuerst dort.');
+  if (r.id === PR.id) { const no = stopper(); if (no) return oFail(no); await flush(); r = await tx('state', 'readonly', s => s.get(pkey(r.id))) || r; await newProject({ drop: true }); }
+  await tx('state', 'readwrite', s => s.delete(pkey(r.id))); const t = setTimeout(() => sweep(r).catch(() => {}), 12000); el.innerHTML = '<span class="hint" style="margin:0"></span><button type="button" class="sm">Rückgängig</button>'; el.className = 'pj off'; el.firstChild.textContent = `«${titleOf(r)}» gelöscht`;
+  el.lastChild.onclick = async () => { clearTimeout(t); await put('state', r, pkey(r.id)); openList(); }; recent();
+}
+async function sweep(r) {
+  const used = new Set((await records()).flatMap(x => soundsIn(x.P))), kill = soundsIn(r.P).filter(id => !used.has(id) && !assets.has(id)); await tx('texts', 'readwrite', s => s.delete(IDBKeyRange.bound(r.id + ' ', r.id + ' \uffff'))); for (const s of ['assets', 'peaks']) await tx(s, 'readwrite', o => { for (const id of kill) o.delete(id); });
+}
+
+/* Dateien, die jemand wählt oder hineinzieht, in einheitlicher Form: {name, size, get() → File} */
+const isTun = f => /\.tun$/i.test(f.name) && !/^\._/.test(f.name), isZip = f => /\.zip$/i.test(f.name), isSound = n => /\.(wav|wave|bwf|mp3|m4a|m4b|aac|ogg|oga|opus|flac|aiff?|aifc|wma|amr|caf|mp2|mxf|mov|mp4|m4v|mkv|webm|avi|mts|m2ts|wmv|3gp|dss|ds2)$/i.test(n), candidate = f => ({ name: f.name, size: f.size, f, get: async () => f });
+const zipped = x => { const n = x.name.split('/').pop(); return { name: n, size: x.size, get: async () => { const b = await x.open(); return new File([b], n, { type: b.type }); } }; };
+/* Alles, was als Ton in Frage kommt, auch aus einem ZIP */
+const candidates = async files => (await Promise.all(files.map(async f => isZip(f) ? (await zipList(f).catch(() => [])).map(zipped) : [candidate(f)]))).flat();
+/* Projektdatei und Dateien daneben finden, auch in einem ZIP */
+async function findProject(files) {
+  const f = files.find(isTun); if (f) return { text: await f.text(), name: f.name.replace(/\.tun$/i, ''), side: await candidates(files.filter(x => x !== f && !isTun(x))) };
+  for (const z of files.filter(isZip)) {
+    const l = await zipList(z), depth = x => x.name.split('/').length, t = l.filter(x => /\.tun$/i.test(x.name)).sort((a, b) => depth(a) - depth(b))[0]; if (t) return { text: await (await t.open()).text(), side: l.filter(x => x !== t).map(zipped) };
+  }
+  return null;
+}
+/* Welche Datei gehört zu welchem Ton? Zuerst nach Name und Grösse, dann nach dem Inhalt, zuletzt nur nach dem Namen (soft: Länge noch prüfen). other: Fehlt genau einer und ist genau eine Datei da, auch die anbieten */
+async function matchSounds(need, cand, other) {
+  const got = new Map(), used = new Set(), low = s => (s || '').normalize('NFC').toLowerCase().split(/[\\/]/).pop(), stem = s => low(s).replace(/\.\w{1,5}$/, ''), sizes = s => [s.size, s.asSize].filter(Boolean), take = async (s, c, soft) => { used.add(c); got.set(s.id, { file: await c.get(), soft }); };
+  for (const s of need) { const c = cand.find(c => sizes(s).includes(c.size) && [low(s.as), low(s.file)].includes(low(c.name))); if (c) await take(s, c); }
+  for (const s of need) if (!got.has(s.id) && (s.fp || s.asFp)) for (const c of cand) if (sizes(s).includes(c.size)) { const p = await printOf(await c.get()).catch(() => ''); if (p && (p === s.fp || p === s.asFp)) { await take(s, c); break; } }
+  for (const s of need) if (!got.has(s.id)) { const names = [s.as, s.file, s.name + '.x'].filter(Boolean).map(stem), c = cand.find(c => !used.has(c) && isSound(c.name) && names.includes(stem(c.name))); if (c) await take(s, c, true); }
+  const open = need.filter(s => !got.has(s.id)), rest = cand.filter(c => !used.has(c) && isSound(c.name)); if (other && open.length === 1 && rest.length === 1 && need.length === 1 && confirm(`«${rest[0].name}» heisst anders als «${open[0].file || open[0].name}». Trotzdem für diese Clips verwenden?`)) await take(open[0], rest[0], true);
+  return got;
+}
+/* Gefundene Datei einlesen. null, wenn sie doch nicht passt */
+async function takeSound(s, { file, soft }, id) {
+  let a; try { a = await readSound(file, s.name, id); } catch (e) { return null; }
+  if (soft && s.dur && Math.abs(a.dur - s.dur) > 0.1 && !confirm(`«${file.name}» ist ${clock(a.dur, 1)} lang, im Projekt war «${s.file || s.name}» ${clock(s.dur, 1)} lang. Trotzdem verwenden? Schnitte können dann an der falschen Stelle liegen.`)) return null; return a;
+}
+/* Töne, die schon in diesem Browser liegen: Fingerabdruck → Nummern */
+async function known() { const m = new Map(); for (const r of await tx('assets', 'readonly', s => s.getAll())) { const fp = r.fp || await printOf(r.blob || new Blob([r.raw])).catch(() => ''); if (fp) m.set(fp, [...(m.get(fp) || []), r.id]); } return m; }
+const sameWork = (a, b) => JSON.stringify([a.P, [...a.texts].sort((x, y) => x[0] < y[0] ? -1 : 1)]) === JSON.stringify([b.P, [...b.texts].sort((x, y) => x[0] < y[0] ? -1 : 1)]);
+/* beside: Die Töne liegen neben der Projektdatei, aber gewählt wurde nur diese. Mehr sieht der Browser nicht */
+const missing = (l, beside) => new Promise(ok => { oView('miss'); $('oMiss').textContent = beside ? `Zu diesem Projekt ${l.length === 1 ? 'gehört eine Audiodatei, die' : 'gehören Audiodateien, die'} neben der Projektdatei ${l.length === 1 ? 'liegt' : 'liegen'}. Der Browser sieht nur, was du ihm gibst:` : l.length === 1 ? 'Diesen Ton findet Tun hier nicht:' : `Diese ${l.length} Töne findet Tun hier nicht:`; $('oMissL').innerHTML = [...new Map(l.map(s => [(beside && s.as) || s.id, s])).values()].map(s => `<li><b>${esc((beside && s.as) || s.file || s.as || s.name)}</b> <span class="hint">${clock(s.dur, 0)}</span></li>`).join(''); missOk = f => { missOk = null; oView('work'); ok(f); }; });
+/* Öffnet das Projekt in diesen Dateien. to: Datei oder Ordner auf der Platte, in den Ctrl+S später zurückschreibt */
+async function openFiles(files, to) {
+  const no = stopper(); if (no) return say(no); if (live) stop(); oFail(''); oView('work'); oWork('Projekt wird gelesen …', 0.02); if (!$('oDlg').open) $('oDlg').showModal(); const me = OP = { off: false, last: false, end: () => { if (!me.gone) { me.gone = true; awake(-1); loadingN--; } } }, halt = () => { if (me.off) throw new Error('STOP'); }; awake(1); loadingN++;
+  try {
+    const f = await findProject(files); if (!f) throw new Error(files.some(isZip) ? 'In dieser ZIP-Datei ist kein Projekt von Tun.' : 'Hier ist kein Projekt von Tun dabei. Es hat die Endung .tun.');
+    let j; try { j = JSON.parse(f.text); } catch (e) { throw new Error('Diese Projektdatei ist beschädigt oder unvollständig.'); } const R = readProject(j), file = (f.name || '').replace(/ ?\(\d+\)$/, ''); let name = R.name; if (f.name && fileSafe(R.name) !== file && fileSafe(R.name) !== f.name) name = f.name;
+    halt(); const have = R.id && await tx('state', 'readonly', s => s.get(pkey(R.id)));
+    if (have) {                                // Liegt genau dieser Stand schon hier, dann diesen öffnen
+      const T = new Map(); for (const id of soundsIn(have.P)) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, R.id))); if (t) T.set(id, t); }
+      if (sameWork(readProject(JSON.parse(projText(have, T, ''))), R)) { halt(); me.last = true; const ok = await openProject(R.id); if (ok === 'taken') throw new Error('Dieses Projekt ist in einem anderen Tab offen.'); if (!ok) return oView('list'); if (to) savedAs(to.h.name, to); $('oDlg').close(); say(`«${myTitle()}» ist offen.`); if (lost().length && f.side.length) await relink(f.side); return; }
+    }
+    /* Töne zusammensuchen: zuerst in diesem Browser, dann in den Dateien, zuletzt fragen */
+    const here = await known(), hereIds = new Set(await tx('assets', 'readonly', s => s.getAllKeys())), gotA = new Map(), map = new Map(), usedIds = new Set(), local = s => { const l = [s.fp, s.asFp].flatMap(p => (p && here.get(p)) || []).filter(id => !usedIds.has(id)), id = l.includes(s.id) ? s.id : l[0]; if (id) { usedIds.add(id); map.set(s.id, id); } return !!id; };
+    let need = R.src.filter(s => !local(s)), cand = f.side, k = 0, asked = false; const total1 = R.src.length;
+    for (;;) {
+      const m = await matchSounds(need, cand, asked); halt(); const left = [];
+      for (const s of need) { const x = m.get(s.id); if (!x) { left.push(s); continue; } oWork(`Ton ${++k} von ${total1} wird gelesen: ${x.file.name}`, 0.05 + 0.9 * (k - 1) / total1); const a = await takeSound(s, x, hereIds.has(s.id) ? uid() : s.id); halt(); if (!a) { left.push(s); k--; continue; } map.set(s.id, a.id); gotA.set(a.id, a); }
+      need = left; if (!need.length) break; const more = await missing(need, !asked && !f.side.length && need.every(s => s.as)); halt(); if (!more) break; cand = await candidates(more); asked = true; oWork('Dateien werden verglichen …', 0.05);
+    }
+    if (!await leaveOk()) { oView('list'); return; } halt();
+    /* Einordnen und sichern */
+    oWork('Projekt wird gesichert …', 0.97); for (const s of need) if (hereIds.has(s.id)) map.set(s.id, uid()); const to1 = id => map.get(id) || id, P1 = R.P; for (const c of P1.clips) c.asset = to1(c.asset); const T = new Map([...R.texts].map(([id, t]) => [to1(id), t])), src = R.src.map(s => { const a = gotA.get(to1(s.id)), { as, asSize, asFp, ...m } = s; return a ? metaOf(a) : { ...m, id: to1(s.id) }; });
+    for (const a of gotA.values()) { await keepSound(a); halt(); } me.last = true; const all = await records(), id = !R.id || have ? uid() : R.id; let title = name || leadName(P1, id => (src.find(s => s.id === id) || {}).name) || 'Ohne Namen'; const base = title; for (let i = 2; all.some(r => titleOf(r) === title); i++) title = `${base} (${i})`;
+    const rec = { v: 1, id, name: title, made: R.made || Date.now(), at: Date.now(), P: P1, out: R.out, io: R.io, set: R.set, src, ...(to && title === base ? { to, last: { name: to.h.name, at: R.saved || Date.now() } } : {}) };
+    await tx(['state', 'texts'], 'readwrite', (s, t) => { for (const [a, x] of T) t.put(x, tkey(a, id)); return s.put(rec, pkey(id)); }).catch(warnSave); await claim(id); await showProject(rec, { A: gotA, T }); $('oDlg').close(); persistOnce();
+    say(title === base ? `«${title}» ist offen.` : `Als «${title}» geöffnet: «${base}» gibt es in diesem Browser schon${have ? ' in einer anderen Fassung' : ''}.`, title === base ? {} : { stay: true });
+  } catch (e) { if (!me.off) { oView('list'); oFail(e.message || e.name); openList(); } }
+  finally { me.end(); if (OP === me) OP = missOk = null; }
+}
+/* Nachgereichte Dateien den fehlenden Tönen des offenen Projekts zuordnen. Gibt zurück, was nicht dazugehört */
+async function relink(cand, other) {
+  const need = lost(); if (!need.length) return cand; loadingN++; const names = new Map(cand.map(c => [c, c.name])), took = new Set(), here = PR.id; let n = 0;
+  try {
+    const m = await matchSounds(need, cand, other);
+    for (const s of need) { const x = m.get(s.id); if (!x) continue; say(`«${x.file.name}» wird geladen …`, { stay: true }); const a = await takeSound(s, x, s.id); if (!a || PR.id !== here) continue; assets.set(s.id, a); keepSound(a); took.add(x.file.name); n++; }
+  } finally { loadingN--; }
+  if (n) { const l = lost().length; persistOnce(); rev++; layoutText(true); changed(); say(`${some(n, 'Ton', 'Töne')} wieder verknüpft.${l ? ` ${l === 1 ? 'Einer fehlt' : l + ' fehlen'} noch.` : ''}`); } return cand.filter(c => !took.has(names.get(c)));
+}
+const offMsg = a => `Der Ton «${a.file || a.name}» fehlt. Verknüpfe ihn zuerst wieder, über «Dateien wählen» oberhalb der Zeitleiste.`;
+const pickFiles = (id, on) => { const i = $(id); i.onchange = () => { const f = [...i.files]; i.value = ''; if (f.length) on(f); }; i.click(); }, relinkPick = () => pickFiles('afile', async f => { if ((await relink(f.map(candidate), true)).length === f.length) say('Keine dieser Dateien passt zu einem fehlenden Ton.', { err: true }); });
+/* Ganze Ordner: aus der Auswahl (Chrome, Edge) oder hineingezogen */
+async function filesOf(dir, deep = 0, out = []) { for await (const e of dir.values()) { if (out.length > 3000) break; if (e.kind === 'file') out.push(await e.getFile()); else if (deep < 3) await filesOf(e, deep + 1, out); } return out; }
+async function filesIn(entries, deep = 0, out = []) {
+  for (const e of entries) { if (out.length > 3000) break; if (e.isFile) out.push(await new Promise((ok, no) => e.file(ok, no))); else if (deep < 4) { const r = e.createReader(), l = []; for (;;) { const x = await new Promise((ok, no) => r.readEntries(ok, no)); if (!x.length) break; l.push(...x); } await filesIn(l, deep + 1, out); } } return out;
+}
+
+/* ---------- Knöpfe ---------- */
+$('bProj').onclick = () => { $('prPop').anchor = $('bProj'); const k = !!(PR.to && PR.to.h); $('mSaveAs').classList.toggle('hidden', !k); $('mSaveT').textContent = k ? `In «${PR.to.h.name}» speichern` : 'Speichern …'; };
+const popOff = f => () => { $('prPop').hidePopover(); f(); }; $('mSave').onclick = popOff(saveNow); $('mSaveAs').onclick = popOff(saveAsk); $('mOpen').onclick = popOff(openAsk); $('bNew').onclick = popOff(() => newProject()); $('emOpen').onclick = openAsk;
+$('sForm').onsubmit = e => { e.preventDefault(); saveTo(sWay() === 'tun' ? 'tun' : FS ? 'dir' : 'zip'); }; $('sZip').onclick = () => saveTo('zip'); $('sName').oninput = saveShow; $('sForm').elements.sWay.forEach(r => { r.onchange = saveShow; }); $('sStop').onclick = () => { if (SV) SV.off = true; };
+const sShut = () => { if (SV) SV.off = true; else $('sDlg').close(); }; $('sClose').onclick = sShut; $('sDlg').addEventListener('cancel', e => { e.preventDefault(); sShut(); }); $('sDlg').onclick = e => { if (e.target === $('sDlg')) sShut(); };
+/* Schliessen heisst abbrechen: was gerade gelesen wird, läuft noch zu Ende und verfällt dann. Wird schon eingeordnet, ist es zu spät dafür */
+const oShut = () => { const me = OP, m = missOk; if (me) { if (me.last) return; me.off = true; me.end(); OP = missOk = null; } $('oDlg').close(); if (m) m(null); };
+$('oClose').onclick = $('oStop').onclick = oShut; $('oDlg').addEventListener('cancel', e => { e.preventDefault(); oShut(); }); $('oDlg').onclick = e => { if (e.target === $('oDlg') && !OP) oShut(); };
+$('oDir').classList.toggle('hidden', !FS); if (coarse.matches) { $('pfile').removeAttribute('accept'); $('oTip').textContent = 'Eine .tun-Datei oder eine ZIP-Datei mit Projekt und Tönen.'; $('oMissT').textContent = 'Tun erkennt die Dateien am Inhalt, sie dürfen umbenannt sein.'; }
+$('oFile').onclick = async () => {
+  if (!FS) return pickFiles('pfile', f => openFiles(f)); let h; try { h = await showOpenFilePicker({ id: 'tun', multiple: true, types: [{ description: 'Projekt von Tun', accept: { 'application/x-tun': ['.tun'], 'application/zip': ['.zip'] } }] }); } catch (e) { return; }
+  const f = await Promise.all(h.map(x => x.getFile())), t = h[f.findIndex(isTun)]; openFiles(f, t ? { kind: 'file', h: t } : undefined);
+};
+$('oDir').onclick = async () => { let d; try { d = await showDirectoryPicker({ id: 'tun' }); } catch (e) { return; } const f = await filesOf(d), t = f.find(isTun); let top = false; if (t) for await (const k of d.keys()) if (k === t.name) top = true; openFiles(f, top ? { kind: 'dir', h: d, base: t.name.replace(/\.tun$/i, '') } : undefined); };
+$('oFind').oninput = openList; $('oList').onclick = async e => { const el = e.target.closest('.pj'), b = e.target.closest('[data-a]'); if (!el || !b) return; const a = b.dataset.a; if (a === 'open' || a === 'steal') return pickProject(el.dataset.id, a === 'steal'); const r = await tx('state', 'readonly', s => s.get(pkey(el.dataset.id))); if (r) dropProject(r, el); };
+$('oPick').onclick = () => pickFiles('afile', f => missOk && missOk(f)); $('oPickD').classList.toggle('hidden', !FS); $('oPickD').onclick = async () => { let d; try { d = await showDirectoryPicker({ id: 'tun' }); } catch (e) { return; } const f = await filesOf(d); if (missOk) missOk(f); }; $('oSkip').onclick = () => missOk && missOk(null); $('offPick').onclick = relinkPick;
+$('gDlg').addEventListener('cancel', e => e.preventDefault()); $('gHere').onclick = async () => { $('gHere').disabled = true; try { await openProject(PR.id, { steal: true }); $('gDlg').close(); } catch (e) { $('gText').textContent = 'Das Projekt liess sich nicht öffnen: ' + e.message; } $('gHere').disabled = false; }; $('gNew').onclick = async () => { $('gDlg').close(); await newProject(); };
 
 /* ---------- Text: Wörter und Ton gehören zusammen ---------- */
 /* Ein Abschnitt (run) ist eine Folge aneinanderstossender Clips derselben Quelle, also ein O-Ton mit seinen Schnitten.
@@ -2367,6 +2855,7 @@ function layoutText(force) {
   RN.forEach((r, ri) => {
     const as = assets.get(r.asset), T = texts.get(r.asset), last = r.clips[r.clips.length - 1];
     h += `<div class="run" data-r="${ri}" style="--c:${hue(r.track)}"><div class="top"><b>${esc(as.name)}</b><span>${clock(r.clips[0].start, 0)}–${clock(endOf(last), 0)}</span>`;
+    if (as.off) h += `<b style="color:var(--accent)">Ton fehlt</b>`; if (!T && as.off) { h += '</div></div>'; return; }
     if (!T) { h += ASR && ASR.asset === r.asset ? '</div></div>' : `<span class="grow"></span></div><div class="bar" style="margin:6px 0 4px">${langSel()}<button class="pri sm" data-a="asr">Text erkennen</button><button class="sm" data-a="file">Textdatei laden</button><button class="sm" data-a="paste">Text einfügen</button></div>${S.lang === 'rm' ? `<label class="f names">Namen und Fachwörter, die vorkommen<input type="text" data-a="names" value="${esc(S.names || '')}" placeholder="zum Beispiel Courchevel, Niederreiter, Minergie" autocomplete="off" spellcheck="false"></label><p class="hint" style="margin:4px 0 8px">Diese Wörter erkennt Tun besser. Die Liste bleibt gemerkt, Wörter aus dem Dateinamen kommen von selbst dazu.</p>` : ''}</div>`; return; }
     h += `${T.est ? '<button class="link" data-a="exact" title="Die Zeiten der Wörter sind bisher aus den Sprechpausen geschätzt. Das Sprachmodell bestimmt sie genau.">Zeiten genau bestimmen</button>' : ''}<span class="grow"></span><button class="sm" data-a="more" aria-label="Mehr zu diesem Text">⋯</button></div>`;
     /* Mit Personen steht vor jedem Absatz, wer spricht. Wer das ist, weiss man erst nach dem Absatz: \u0001 hält den Platz frei */
@@ -2414,7 +2903,7 @@ function hotWord() {
 for (const ev of ['wheel', 'touchmove']) $('txt').addEventListener(ev, () => { readAt = performance.now(); }, { passive: true });
 
 /* Schnittstellen zwischen Wörtern: der leiseste Moment kurz vor dem Einsatz bzw. kurz nach dem Ende, auf einem Nulldurchgang */
-function spot(tk, lo, hi, best) { const as = assets.get(tk.c.asset), c = tk.c, x = quietest(as.data, clamp(lo, c.in, c.in + c.dur) * SR, clamp(hi, c.in, c.in + c.dur) * SR, best * SR) / SR; return q(clamp(c.start + zc(as, x) - c.in, c.start, endOf(c))); }
+function spot(tk, lo, hi, best) { const as = assets.get(tk.c.asset), c = tk.c; if (!as.data) return q(clamp(c.start + best - c.in, c.start, endOf(c))); const x = quietest(as.data, clamp(lo, c.in, c.in + c.dur) * SR, clamp(hi, c.in, c.in + c.dur) * SR, best * SR) / SR; return q(clamp(c.start + zc(as, x) - c.in, c.start, endOf(c))); }
 const near = (k, d) => { for (let i = k + d; TK[i] && TK[i].r === TK[k].r; i += d) if (TK[i].k === 'w') return TK[i]; return null; };
 function before(k) { const t = TK[k], p = near(k, -1), est = texts.get(t.c.asset).est ? 0.1 : 0, w = t.w; if (p && p.c !== t.c) return t.c.start; return spot(t, Math.max(w.a - 0.2 - est, p ? Math.min(p.w.b - 0.03 - est, w.a) : 0), Math.min(w.a + 0.03 + est, (w.a + w.b) / 2), w.a - 0.04); }
 function after(k) { const t = TK[k], n = near(k, 1), est = texts.get(t.c.asset).est ? 0.1 : 0, w = t.w; if (n && n.c !== t.c) return endOf(t.c); return spot(t, Math.max(w.b - 0.03 - est, (w.a + w.b) / 2), Math.min(w.b + 0.2 + est, n ? Math.max(n.w.a + 0.01, w.b) : 1e9), w.b + 0.06); }
@@ -2541,7 +3030,7 @@ function whoBar() {
 /* Rest vorschlagen: in jedem O-Ton, in dem mindestens zwei Personen von Hand zugeordnet sind. Rechnet im Worker (whoSpeaks im Kern), ohne Download */
 const byHand = T => { const s = new Set(); for (const w of T.words) if (w.s !== undefined && !w.g) s.add(w.s); return s; }, guessable = id => { const T = texts.get(id); return !!T && T.words.some(w => w.s === undefined || w.g) && byHand(T).size > 1; }, canGuess = () => RN.some(r => guessable(r.asset));
 async function guessWho() {
-  if (guessWho.on || !loaded()) return; const ids = [...new Set(RN.map(r => r.asset))].filter(guessable), found = new Map(); let n = 0, all = 0, done = 0; if (!ids.length) return;
+  if (guessWho.on || !loaded()) return; const ids = [...new Set(RN.map(r => r.asset))].filter(id => guessable(id) && !assets.get(id).off), found = new Map(); let n = 0, all = 0, done = 0; if (!ids.length) return;
   const show = f => { guessWho.on = `Stimmen werden verglichen … ${Math.round(f * 100)} %`; const b = $('whoBar').querySelector('[data-a=guess]'); if (b) { b.textContent = guessWho.on; b.disabled = true; } }, old = new Map(ids.map(id => [id, texts.get(id)])); for (const T of old.values()) all += T.words[T.words.length - 1].b - T.words[0].a; show(0);
   try {
     for (const [id, T] of old) {
@@ -2598,7 +3087,7 @@ function levels10(as, a, b) { const n = Math.max(1, Math.floor((b - a) * 100)), 
 const wordsOf = s => s.split(/\s+/).filter(Boolean).reduce((o, w) => { if (/[\p{L}\p{N}]/u.test(w) || !o.length) o.push(w); else o[o.length - 1] += ' ' + w; return o; }, []).filter(w => /[\p{L}\p{N}]/u.test(w));
 async function importText(raw, id, name) {
   if (!id || !assets.has(id)) { const c = clip(), rs = textRuns(), r = (c && rs.find(r => r.clips.includes(c))) || rs.find(r => !texts.has(r.asset)) || rs[0]; if (!r) return say('Lade zuerst den Ton, zu dem dieser Text gehört.', { err: true }); id = r.asset; }
-  const as = assets.get(id), r = SUBS.parse(raw); if (!as.data) await as.ready; let out = [];
+  const as = assets.get(id), r = SUBS.parse(raw); if (as.off) return say(offMsg(as), { err: true }); if (!as.data) await as.ready; let out = [];
   if (r.cues) {
     let cs = r.cues; const h = cs[0].a >= as.dur ? Math.floor(cs[0].a / 3600) * 3600 : 0; if (h) cs = cs.map(c => ({ ...c, a: c.a - h, b: c.b - h }));      // Sendezeitcode, der bei 10:00:00 beginnt
     if (cs[0].a >= as.dur) return say(`Die Zeiten in ${name ? `«${name}»` : 'diesem Text'} passen nicht zu «${as.name}».`, { err: true });
@@ -2622,7 +3111,7 @@ function to16k(as, ch, a, b) {               // 48 → 16 kHz mono, mit Tiefpass
   for (let i = 0; i < n; i++) { let s = 0; const c = o + i * 3 - 31; for (let j = 0; j < 63; j++) { const k = c + j; if (k >= 0 && k < L.length) s += LP[j] * (L[k] + R[k]); } y[i] = s / 2; } return y;
 }
 async function recognise(id, exact) {
-  if (ASR) return say('Es läuft bereits eine Erkennung.'); const as = assets.get(id), T0 = texts.get(id), lang = exact ? 'rm' : S.lang, engine = LANG[lang][1], cs = P.clips.filter(c => c.asset === id).sort((a, b) => a.in - b.in);
+  if (ASR) return say('Es läuft bereits eine Erkennung.'); if (assets.get(id).off) return say(offMsg(assets.get(id)), { err: true }); const as = assets.get(id), T0 = texts.get(id), lang = exact ? 'rm' : S.lang, engine = LANG[lang][1], cs = P.clips.filter(c => c.asset === id).sort((a, b) => a.in - b.in);
   await as.ready; const rs = []; for (const c of cs) { const l = rs[rs.length - 1]; if (l && c.in <= l[1] + 0.05) l[1] = Math.max(l[1], c.in + c.dur); else rs.push([c.in, c.in + c.dur]); }
   if (exact && T0) { rs.length = 0; rs.push([Math.max(0, T0.words[0].a - 1), Math.min(as.dur, T0.words[T0.words.length - 1].b + 1)]); }
   const k = as.peaks, lv = k.levels[0].ch, ch = cs.length ? cs[0].ch : 'st', parts = rs.flatMap(([a, b]) => speechParts(lv[ch === 'l' ? 0 : ch === 'r' ? Math.min(1, lv.length - 1) : lv.length - 1].rms, k.gate, a, b, engine === 'omni' ? 18 : 26)); if (!parts.length) return say('In diesem Clip ist keine Sprache zu finden.', { err: true });
@@ -2698,7 +3187,7 @@ async function recStop(note) {
   pos = at; showPos(); const hot = MIC.clip > 2 ? ` Achtung: an ${MIC.clip} Stellen übersteuert.` : ''; say(note || `Aufnahme ${clock(MIC.n / SR, 1)} gespeichert.${hot}`, { act: [['Anhören', () => play(at, { to: at + MIC.n / SR, back: at })]], err: !!note || !!hot });
 }
 async function keepRec(blob, at, track) {
-  const d = new Date(), p = n => String(n).padStart(2, '0'), b = snap(), a = await makeAsset(blob, `Aufnahme ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`); let t = trackOf(track) ? track : P.tracks[0].id;
+  loadingN++; const d = new Date(), p = n => String(n).padStart(2, '0'), b = snap(), a = await makeAsset(blob, `Aufnahme ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`).finally(() => loadingN--); let t = trackOf(track) ? track : P.tracks[0].id;
   if (P.clips.some(c => c.track === t && c.start < at + a.dur - 0.01 && endOf(c) > at + 0.01)) { const n = newTrack('Aufnahme', 'voice'); P.tracks.splice(P.tracks.findIndex(x => x.id === t) + 1, 0, n); t = n.id; }      // Platz besetzt: eigene Spur
   const c = newClip(a, t, at); P.clips.push(c); sel = c.id; selTrack = t; rev++; if (P.clips.length === 1) fit(); record('Aufnahme', b); tx('rec', 'readwrite', s => s.clear()).catch(() => {});
 }
@@ -2716,7 +3205,8 @@ $('mRec').onclick = () => MIC.on ? recStop() : MIC.stream ? recStart() : micOpen
 /* ---------- Export ---------- */
 let exporting = null, xUrls = [];
 const EXT = { wav: 'wav', mp3: 'mp3', m4a: 'm4a', ogg: 'ogg' };
-function autoName() { const cs = [...P.clips].sort((a, b) => a.start - b.start), c = cs.find(c => trackOf(c.track).role === 'voice') || cs[0], n = c ? assets.get(c.asset).name : 'Beitrag', m = n.match(/^(.*)_cut(\d*)$/); return m ? `${m[1]}_cut${(+m[2] || 1) + 1}` : n + '_cut'; }
+/* Name des Projekts. Hat es keinen eigenen oder heisst es wie ein Original, dann Name des Originals und _cut */
+function autoName() { const same = [...assets.values()].some(a => a.name.toLowerCase() === PR.name.toLowerCase()); if (PR.name && !same) return PR.name; const n = myTitle() || 'Beitrag', m = n.match(/^(.*)_cut(\d*)$/); return m ? `${m[1]}_cut${(+m[2] || 1) + 1}` : n + '_cut'; }
 const safe = n => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim() || 'Beitrag_cut';
 const regions = () => P.markers.filter(m => m.end).sort((a, b) => a.t - b.t);
 function xOpen() { if (!P.clips.length) return; stop(); $('xName').value = outName || autoName(); const r = regions(), s = $('xRange'); s.innerHTML = `<option value="all">Alles (${clock(total(), 0)})</option>${range ? `<option value="sel">Markierter Bereich (${num(range[1] - range[0], 1)} s)</option>` : ''}${r.length ? `<option value="reg">Jede Region einzeln (${r.length} ${r.length === 1 ? 'Datei' : 'Dateien'})</option>` : ''}`; s.value = range && newest === 'io' && !away ? 'sel' : 'all';      // den Bereich nur vorschlagen, wenn er gerade erst gesetzt wurde: Sonst ginge leicht ein Bruchstück statt des Beitrags hinaus
@@ -2726,7 +3216,7 @@ function xShow() {
   const pressed = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v))); pressed('xFmt', S.fmt); pressed('xBits', S.bits); pressed('xKbps', S.kbps); pressed('xLoud', S.lufs); pressed('xCh', S.nch); $('xBitsR').classList.toggle('hidden', S.fmt !== 'wav'); $('xKbpsR').classList.toggle('hidden', S.fmt === 'wav'); $('xExt').textContent = '.' + EXT[S.fmt];
   $('xWhy').textContent = { '-23': 'Norm für Radio und TV (EBU R 128). So klingen Beiträge hintereinander gleich laut.', '-16': 'Empfehlung für Podcasts und Online. Am Handy und unterwegs ist −23 oft zu leise.', 0: 'Der Beitrag bleibt so laut, wie du ihn gemischt hast.' }[S.lufs];
   const reg = $('xRange').value === 'reg', [a, b] = span(), d = reg ? regions().reduce((s, m) => s + m.end - m.t, 0) : b - a, mb = d * (S.fmt === 'wav' ? SR * S.nch * S.bits / 8 : S.kbps * 125) / 1e6, i = mixInfo && $('xRange').value === 'all' ? mixInfo : null, g = i && S.lufs ? S.lufs - i.I : 0, lim = S.fmt === 'wav' ? -1 : -2;
-  $('xInfo').innerHTML = `<b>${clock(d, 1)}</b> · rund <b>${mb < 10 ? num(mb) : Math.round(mb)} MB</b>${i ? ` · jetzt <b>${num(i.I)} LUFS</b>${S.lufs ? Math.abs(g) < 0.1 ? ', passt schon' : `, wird <b>${num(Math.abs(g))} dB ${g > 0 ? 'lauter' : 'leiser'}</b>` : ''}` : ''}${i && i.tp + g > lim ? `<p class="note">${S.lufs || i.tp > 0 ? `Spitzen über ${num(lim, 0)} dBTP werden sanft begrenzt, damit nichts übersteuert.` : ''}${!S.lufs && i.tp <= 0 ? `Die höchste Spitze liegt bei ${num(i.tp)} dBTP.` : ''}</p>` : ''}${S.nch === 1 && P.clips.some(c => c.ch === 'st' && assets.get(c.asset).peaks.mono < -4.5) ? '<p class="note">In Mono löschen sich bei einem Clip links und rechts teilweise aus. Wähle beim Clip «nur links» oder «nur rechts».</p>' : ''}`;
+  $('xInfo').innerHTML = `<b>${clock(d, 1)}</b> · rund <b>${mb < 10 ? num(mb) : Math.round(mb)} MB</b>${i ? ` · jetzt <b>${num(i.I)} LUFS</b>${S.lufs ? Math.abs(g) < 0.1 ? ', passt schon' : `, wird <b>${num(Math.abs(g))} dB ${g > 0 ? 'lauter' : 'leiser'}</b>` : ''}` : ''}${i && i.tp + g > lim ? `<p class="note">${S.lufs || i.tp > 0 ? `Spitzen über ${num(lim, 0)} dBTP werden sanft begrenzt, damit nichts übersteuert.` : ''}${!S.lufs && i.tp <= 0 ? `Die höchste Spitze liegt bei ${num(i.tp)} dBTP.` : ''}</p>` : ''}${S.nch === 1 && P.clips.some(c => c.ch === 'st' && assets.get(c.asset).peaks.mono < -4.5) ? '<p class="note">In Mono löschen sich bei einem Clip links und rechts teilweise aus. Wähle beim Clip «nur links» oder «nur rechts».</p>' : ''}${lost().length ? `<p class="note">${lost().length === 1 ? 'Ein Ton fehlt' : lost().length + ' Töne fehlen'} in diesem Projekt und ${lost().length === 1 ? 'bleibt' : 'bleiben'} im Export stumm.</p>` : ''}`;
 }
 /* Marker und Regionen in einem Ausschnitt, Zeiten ab dessen Anfang. Eine Region, die genau den Ausschnitt umfasst, zählt nicht */
 const marksIn = (from, to) => P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
@@ -2842,7 +3332,7 @@ function pickTagl() { if (!pick || pick.pause || !loaded() || exporting) return;
    clips: {id, v, at, name, dur, nch, size, I, tp, wave, marks, text?, from}, tones: der Ton dazu als WAV, 24 Bit, im Pegel des Projekts, mit 8 ms Blende an beiden Rändern.
    text wie bei spokenWords, Zeiten ab Beginn des Clips. from: Quelle und Stelle darin */
 let KEEP = [], ask = null, KP = null, fresh1 = '';
-const bus = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dbz-tun'), keepTell = () => { keepShow(); if (bus) bus.postMessage('clips'); }; if (bus) bus.onmessage = e => { if (e.data === 'clips') keepLoad(); };
+const bus = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dbz-tun'), keepTell = () => { keepShow(); if (bus) bus.postMessage('clips'); }; if (bus) bus.onmessage = ({ data: m }) => { if (m === 'clips') keepLoad(); else if (m && m.id === PR.id && !PR.off) { if (m.t === 'leave') flush().then(() => bus.postMessage({ t: 'left', id: m.id })); else if (m.t === 'name') { PR.name = m.name; projShow(); } } };
 async function keepLoad(first) {
   try {
     const keys = first ? await tx('tones', 'readonly', s => s.getAllKeys()) : []; KEEP = (await tx('clips', 'readonly', s => s.getAll())).sort((a, b) => b.at - a.at);      // Schlüssel zuerst: Was ein anderer Tab gerade speichert, ist so nie verwaist
@@ -2867,7 +3357,7 @@ function keepNow() {
 function keepAsk(jobs) {
   if (MIC.on) return; if (exporting) return say('Einen Moment, es wird noch gerechnet.'); const names = new Set(KEEP.map(r => r.name));
   jobs = jobs.map(j => ({ ...j, a: q(Math.max(0, j.a)), b: q(Math.min(total(), j.b)) })).map(j => ({ ...j, tracks: P.tracks.filter(t => (derive().on.get(t.id) || t.id === j.only) && clipsIn(j, t.id).length) })).filter(j => j.b - j.a > 0.02 && j.tracks.length);
-  if (!jobs.length) return say('In diesem Abschnitt ist kein Ton.');
+  if (!jobs.length) return say('In diesem Abschnitt ist kein Ton.'); const none = lost().find(a => jobs.some(j => j.tracks.some(t => clipsIn(j, t.id).some(c => c.asset === a.id)))); if (none) return say(offMsg(none), { err: true });
   for (const j of jobs) { const n = j.name || clipName(assets.get(mainClip(j).asset).name, j.label, spokenWords(j.a, j.b, j.only).words.map(w => w.t)); j.name = n; for (let i = 2; names.has(j.name); i++) j.name = `${n} (${i})`; names.add(j.name); }
   stop(); ask = jobs; const one = jobs.length === 1, tr = P.tracks.filter(t => jobs.some(j => j.tracks.includes(t)));
   $('kpTitle').textContent = one ? 'Als Clip speichern' : `${jobs.length} Regionen als Clips speichern`; $('kpNameR').classList.toggle('hidden', !one); $('kpMany').classList.toggle('hidden', one); $('kpHear').classList.toggle('hidden', !one); $('kpName').value = jobs[0].name; $('kpMany').innerHTML = one ? '' : jobs.map(j => `<li>${esc(j.name)} <span class="hint">${num(j.b - j.a, 1)} s</span></li>`).join('');
@@ -2966,28 +3456,27 @@ for (const id of ['rBar', 'kpAdd', 'segIO']) $(id).addEventListener('pointerdown
 /* ---------- Bedienung ---------- */
 $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
 addEventListener('dragover', e => { e.preventDefault(); if (/Files|x-tun-clip/.test([...e.dataTransfer.types].join())) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('dragend', () => document.body.classList.remove('drop'));
-addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
+addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], dirs = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (missOk) return missOk(dirs.some(d => d.isDirectory) ? await filesIn(dirs) : f); if (dirs.some(d => d.isDirectory)) { const all = await filesIn(dirs); if (!lost().length || all.some(isTun)) return openFiles(all); if ((await relink(all.map(candidate), true)).length === all.length) say('In diesem Ordner liegt keiner der fehlenden Töne.', { err: true }); return; } if (f.length && $('oDlg').open && !OP) return openFiles(f); const k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
 const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => { scroll = 0; seek(0); draw(); };
 $('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
 $('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 3; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
-$('bNew').onclick = () => { if (P.clips.length && !confirm('Projekt leeren? Clips, Texte und Marker werden aus Tun entfernt. Deine Dateien bleiben, wo sie sind.' + (KEEP.length ? ' Die Clip-Ablage bleibt.' : ''))) return; stop(); P = fresh(); undoS = []; redoS = []; texts = new Map(); assets.clear(); sel = null; range = null; pos = 0; outName = ''; selTrack = P.tracks[0].id; for (const s of ['assets', 'peaks', 'texts']) tx(s, 'readwrite', o => o.clear()).catch(warnSave); fit(); changed(); };
 $('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos); };
 $('bLevel').onclick = () => { tab('level'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('big').onclick = () => { over = false; meters(); }; $('ear').onchange = () => { S.ear = $('ear').checked; saveS(); if (E.ear) E.ear.channelCount = S.ear ? 1 : 2; warnMix(); };
 $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute('aria-pressed', S.snap); }; $('oGrid').onchange = () => { S.grid = $('oGrid').checked; saveS(); }; $('oZero').onchange = () => { S.zero = $('oZero').checked; saveS(); }; document.querySelectorAll('[name=oRip]').forEach(r => r.onchange = () => { S.ripple = r.value; saveS(); });
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
-const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage.'; $('hDlg').showModal(); };
+const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage. Als Datei gespeicherte Projekte bleiben immer.'; $('hDlg').showModal(); };
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
 const RATES = [1, 1.5, 2, 3];
 addEventListener('keydown', e => {
-  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; if (document.querySelector('dialog[open]')) return; if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) return; if (t.type === 'range' && /^arrow|home|end/.test(k)) return;
+  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k); if (cmd) e.preventDefault(); if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) return; if (t.type === 'range' && /^arrow|home|end/.test(k)) return;
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
-  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(xOpen); return; }
+  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); return; }
   if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
@@ -3000,9 +3489,9 @@ addEventListener('keydown', e => {
   else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!inText && t.tagName !== 'BUTTON') go(() => jump(k === 'arrowup' ? -1 : 1)); }
   else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
-const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp'), $('bNew')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp'), $('bNew')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
+const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 addEventListener('resize', relayout); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
-addEventListener('beforeunload', e => { if (MIC.on || ASR) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (MIC.on || ASR || SV) { e.preventDefault(); e.returnValue = ''; } });
 $('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true;
 relayout(); playIcon(); fit(); refresh(); meters(); keepLoad(true);
 /* Mehrere Rechenkerne (schnellere Texterkennung) gibt es nur mit Kopfzeilen, die sw.js setzt. Beim allerersten Besuch ist der
