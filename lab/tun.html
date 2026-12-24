@@ -66,8 +66,9 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;hei
 .tcw{display:inline-flex;align-items:center}
 #tc{font:600 1.28rem/1 var(--font-code,ui-monospace,monospace);font-variant-numeric:tabular-nums;width:11.4ch;padding:7px 8px;border-radius:8px 0 0 8px;text-align:right}
 #tcMode{border-radius:0 8px 8px 0;margin-left:-1px;padding:0 9px;align-self:stretch;font-size:.76rem;color:var(--muted)}
-#bLevel{padding:4px 10px;gap:10px;font-weight:500}
-#mm{width:150px;height:24px;display:block}
+#bLevel{padding:4px 10px;gap:10px;font-weight:500;flex:99 1 160px;max-width:268px;min-width:0}      /* gibt als Erstes nach, damit die Leiste einzeilig bleibt */
+#mm{flex:1;width:0;min-width:36px;height:24px;display:block}
+@media(min-width:821px) and (max-width:1290px){#bMic .lb{display:none}}
 #lk{font:600 .8rem/1.2 var(--font-code,ui-monospace,monospace);font-variant-numeric:tabular-nums;min-width:11ch;text-align:left}
 /* Zeitleiste: immer dunkle Studiofläche, damit die Wellenformen leuchten */
 #editor,#miniwrap,#mic{--text:#ececef;--muted:#9a9aa2;--line:#2b2b33;--field:#202028;color:var(--text);color-scheme:dark}
@@ -237,7 +238,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   #top .tp,#top .sep,#top .grow,#top #bUndo,#top #bRedo{display:none}
   #top #bImport,#top #bMic,#top #bExport{order:1;flex:1 1 30%;padding:10px 6px}
   #top .tcw{order:2}
-  #top #bLevel{order:2;flex:1;min-width:0;padding:4px 8px;gap:8px}
+  #top #bLevel{order:2;flex:1;min-width:0;max-width:none;padding:4px 8px;gap:8px}
   #mm{flex:1;min-width:40px;width:auto}
   #lk{min-width:0}
   #tc{font-size:1.1rem}
@@ -317,7 +318,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 
   <div class="bar" id="top">
     <button class="pri" id="bImport" title="Audio- oder Videodateien laden"><svg class="i l"><use href="#i-plus"/></svg>Audio</button>
-    <button id="bMic" aria-expanded="false" title="Mit dem Mikrofon aufnehmen"><svg class="i l"><use href="#i-mic"/></svg>Mikrofon</button>
+    <button id="bMic" aria-expanded="false" aria-label="Mikrofon" title="Mit dem Mikrofon aufnehmen"><svg class="i l"><use href="#i-mic"/></svg><span class="lb">Mikrofon</span></button>
     <span class="sep"></span>
     <span class="bar tp">
       <button id="bStart" title="An den Anfang (Pos1)" aria-label="An den Anfang"><svg class="i"><use href="#i-start"/></svg></button>
