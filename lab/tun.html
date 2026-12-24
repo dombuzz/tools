@@ -76,8 +76,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;hei
 /* Zeitleiste: immer dunkle Studiofläche, damit die Wellenformen leuchten */
 #editor,#miniwrap,#mic{--text:#ececef;--muted:#9a9aa2;--line:#2b2b33;--field:#202028;color:var(--text);color-scheme:dark}
 #editor,#miniwrap{background:linear-gradient(180deg,#17171d,#101014);border-color:#2b2b33}
-#miniwrap{padding:5px 6px}
-#mini{display:block;width:100%;height:40px;cursor:pointer;touch-action:none}
+#miniwrap{padding:5px 6px;display:flex;gap:8px;align-items:center}
+#mini{display:block;flex:1;min-width:0;width:100%;height:40px;cursor:pointer;touch-action:none}
 #editor{display:grid;grid-template-columns:212px minmax(0,1fr);overflow:hidden;position:relative;user-select:none;-webkit-user-select:none}
 body.rec :is(#bImport,#bProj,#bExport,#bUndo,#kUndo,#bRedo,#bSplit,#kSplit,#bDel,#bRipple,#kRip,#kStart,#bStart,#bMic){pointer-events:none;opacity:.35}
 body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
@@ -150,6 +150,9 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .mrow button.t{font-family:var(--font-code,monospace);font-weight:600;font-size:.8rem;min-width:9ch}
 /* Clip-Ablage */
 #rBar{position:absolute;left:0;top:40px;z-index:3;display:flex;gap:4px;padding:4px;border-radius:var(--r-m,12px);background:rgba(24,24,31,.92);border:1px solid #4a4a57;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#kBar{position:absolute;left:0;top:40px;z-index:4;display:flex;gap:3px;align-items:center;padding:4px;border-radius:var(--r-m,12px);background:rgba(24,24,31,.95);border:1px solid #4a4a57;box-shadow:0 6px 22px rgba(0,0,0,.55);touch-action:manipulation}
+#editor #kBar button{padding:0;width:46px;height:42px;font-size:1.15rem;border-color:transparent}#kBarV{min-width:74px;text-align:center;font:600 .92rem var(--font-code,monospace);font-variant-numeric:tabular-nums}
+.kfs{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-top:12px}.kfs .hint{margin:0;align-self:center}.kfs #kfT{width:92px}.kd{width:8px;height:8px;background:currentColor;transform:rotate(45deg);border-radius:1px}
 #editor #rBar button{padding:5px 10px;border-color:transparent}#editor #rBar button:hover{border-color:var(--accent)}
 #editor #rBar #rKeep{background:var(--accent)!important;color:#fff!important;padding:5px 12px}
 #segIO{display:inline-flex}#segIO button{padding-inline:10px;border-radius:0;margin-left:-1px}#segIO button:first-child{border-radius:8px 0 0 8px;margin:0}#segIO button:last-child{border-radius:0 8px 8px 0}#segIO button:hover{position:relative;z-index:1}
@@ -310,7 +313,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .tabs button{padding:8px 14px}
   .sl{grid-template-columns:96px 1fr 64px}
   .sl input,.th input[type=range]{height:26px}
-  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,#xfBox button.sm,#cXs button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
+  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,.kfs button.sm,#xfBox button.sm,#cXs button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
   #kpList{max-height:none;overflow:visible}
   .ck{padding:11px 9px}.hit{padding:10px 9px}.hit select{padding-block:8px}.kph .seg{flex:1}.kph .seg button{flex:1}.kph #kpAdd{flex:1 0 auto}.kph .grow{display:none}
   #editor #rBar button{padding:9px 11px}#editor #rBar #rKeep{padding:9px 12px}#rBar button>span{display:none}
@@ -354,6 +357,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 <symbol id="i-proj" viewBox="0 0 24 24"><path d="M3 6.500a2 2 0 0 1 2-2h4l2.500 3H19a2 2 0 0 1 2 2V17a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
 <symbol id="i-xf" viewBox="0 0 24 24"><path d="M2 6h3.500c6 0 6.500 12 13 12M22 6h-3.500c-6 0-6.500 12-13 12"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M2.500 17.500L7 10.500M9.600 9.500l4.800 4M16.600 13l5-8"/><path d="M8 6.500L10.500 9 8 11.500 5.500 9zM15.500 11.500L18 14l-2.500 2.500L13 14z"/></symbol>
 <symbol id="i-keep" viewBox="0 0 24 24"><path d="M3 4.500h18V9H3zM4.500 9v10.500h15V9M9.500 13h5"/></symbol>
 </defs></svg>
 
@@ -402,14 +406,15 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <button id="bDel" aria-label="Löschen" title="Löschen, Lücke bleibt (Entf)"><svg class="i l"><use href="#i-del"/></svg><span class="lb">Löschen</span></button>
     <button id="bRipple" aria-label="Lücke schliessen" title="Entfernen und Lücke schliessen (Umschalt+Entf)"><svg class="i l"><use href="#i-close"/></svg><span>Lücke<span class="lb"> schliessen</span></span></button>
     <button id="bXf" title="Crossfade auf den Schnitt beim Abspielkopf oder am gewählten Clip legen (F)"><svg class="i l"><use href="#i-xf"/></svg>Crossfade</button>
+    <button id="bVol" aria-pressed="false" title="Lautstärkelinie in allen Clips zeigen und mit Keyframes verändern: Klick auf die Linie setzt einen, ziehen macht lauter oder leiser (V)"><svg class="i l"><use href="#i-vol"/></svg>Lautstärke</button>
     <button id="bMark" title="Marker setzen (M), mit Auswahl: Region"><svg class="i l"><use href="#i-mark"/></svg>Marker</button>
     <button id="bSnap" aria-pressed="true" aria-label="Einrasten" title="Einrasten an Clips, Markern und Abspielkopf (N)"><svg class="i l"><use href="#i-snap"/></svg><span class="wide">Einrasten</span></button>
     <button id="bOpt" aria-label="Schnitt-Optionen" popovertarget="optPop" title="Wie geschnitten wird"><svg class="i l"><use href="#i-opt"/></svg><span class="wide">Optionen</span></button>
     <span class="grow"></span>
     <span class="seg" id="segView" role="group" aria-label="Kanäle"><button data-v="lr" title="Links und rechts getrennt">L / R</button><button data-v="over" title="Links und rechts übereinander">Überlagert</button><button data-v="mono" title="So sieht der Ton aus, wenn er auf Mono zusammengefasst wird">Mono</button></span>
-    <span class="seg" id="segStyle" role="group" aria-label="Darstellung der Wellenform"><button data-v="flow">Verlauf</button><button data-v="bars">Balken</button><button data-v="spec" title="Farbe nach Tonhöhe: tief rot, mittel gelb und grün, hoch blau">Spektrum</button></span>
-    <span class="seg" role="group" aria-label="Zoom"><button id="bOut" title="Zeit herauszoomen (−)" aria-label="Herauszoomen">−</button><button id="bFit" title="Alles zeigen (0)">Alles</button><button id="bIn" title="Zeit hineinzoomen (+)" aria-label="Hineinzoomen">+</button></span>
-    <span class="seg" role="group" aria-label="Höhe"><button id="bAmpD" title="Wellenform kleiner (Alt + Mausrad)" aria-label="Wellenform kleiner">↕ −</button><button id="bAmpU" title="Wellenform grösser (Alt + Mausrad)" aria-label="Wellenform grösser">↕ +</button><button id="bTh" title="Spurhöhe wechseln" aria-label="Spurhöhe wechseln"><svg class="i l"><use href="#i-rows"/></svg></button></span>
+    <span class="seg" id="segStyle" role="group" aria-label="Darstellung des Tons"><button data-v="flow">Verlauf</button><button data-v="bars">Balken</button><button data-v="spec" title="Wellenform, gefärbt nach Tonhöhe: tief rot, mittel gelb und grün, hoch blau">Farbig</button><button data-v="gram" title="Spektrogramm: welche Tonhöhen klingen, tief unten, hoch oben, je lauter desto heller (G)">Spektrogramm</button><button data-v="both" title="Wellenform und Spektrogramm untereinander">Beides</button></span>
+    <span class="seg" id="segZoom" role="group" aria-label="Zoom"><button id="bOut" title="Zeit herauszoomen (−)" aria-label="Herauszoomen">−</button><button id="bFit" title="Alles zeigen (0)">Alles</button><button id="bIn" title="Zeit hineinzoomen (+)" aria-label="Hineinzoomen">+</button></span>
+    <span class="seg" id="segAmp" role="group" aria-label="Höhe"><button id="bAmpD" title="Wellenform kleiner, Spektrogramm dunkler (Alt + Mausrad)" aria-label="Wellenform kleiner">↕ −</button><button id="bAmpU" title="Wellenform grösser, Spektrogramm heller (Alt + Mausrad)" aria-label="Wellenform grösser">↕ +</button><button id="bTh" title="Spurhöhe wechseln" aria-label="Spurhöhe wechseln"><svg class="i l"><use href="#i-rows"/></svg></button></span>
   </div>
 
   <div id="offBar" class="hidden" role="status"><span></span><button class="sm" id="offPick">Dateien wählen</button></div>
@@ -419,6 +424,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div class="card" id="editor">
     <div id="heads"><div class="rh"><button id="bTrack">+ Spur</button></div></div>
     <div id="lanes"><canvas id="tl" tabindex="0" aria-label="Zeitleiste"></canvas><canvas id="ov"></canvas>
+      <div id="kBar" class="hidden" role="toolbar" aria-label="Keyframe"><button data-a="down" aria-label="Leiser">−</button><output id="kBarV"></output><button data-a="up" aria-label="Lauter">+</button><button data-a="del" aria-label="Keyframe löschen"><svg class="i l"><use href="#i-del"/></svg></button></div>
       <div id="rBar" class="hidden" role="toolbar" aria-label="Markierter Bereich"><button id="rKeep" title="Den Bereich zwischen In und Out in der Ablage speichern (C)"><svg class="i l"><use href="#i-keep"/></svg>Als Clip speichern</button><button id="rCrop" aria-label="Zuschneiden" title="Zuschneiden: alles ausserhalb von In und Out entfernen"><svg class="i l"><use href="#i-crop"/></svg><span>Zuschneiden</span></button><button id="rReg" aria-label="Region" title="Region aus dem Bereich (M)"><svg class="i l"><use href="#i-mark"/></svg><span>Region</span></button></div>
       <div id="empty"><div><b>Audiodateien hierher ziehen</b>WAV, MP3, M4A, AIFF, MXF oder der Ton eines Videos<span id="emKeep" class="hidden"><br>Gespeicherte Clips liegen unten in der Ablage.</span>
         <div id="emProj" class="hidden"><small>Zuletzt bearbeitet</small><div id="emList"></div><button class="link" id="emOpen">Alle Projekte und Projektdateien</button></div></div></div></div>
@@ -448,10 +454,11 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
             <label class="f">Pegel (dB)<input type="number" id="cGain" step="0.5" min="-48" max="24"></label>
             <button class="sm" id="cPeak" title="Lauteste Stelle des Clips auf −3 dBFS">Spitze −3 dB</button>
             <button class="sm" id="cLoud" title="Durchschnittliche Lautheit des Clips auf −23 LUFS. So klingen O-Ton und Sprecher gleich laut.">Lautheit −23 LUFS</button>
-            <button class="sm" id="cPoint" title="Setzt am Abspielkopf einen Punkt auf der Pegellinie. Mit der Maus: Doppelklick auf die Linie.">+ Pegelpunkt</button>
             <button class="sm" id="cIO" title="In und Out auf Anfang und Ende dieses Clips setzen (X)">In/Out</button>
             <button class="sm" id="cKeep" title="Diesen Clip in der Ablage speichern, auch für andere Beiträge (C)">Als Clip speichern</button>
           </div>
+          <div class="kfs"><span class="seg"><button class="sm" id="kfPrev" title="Zum vorigen Keyframe" aria-label="Voriger Keyframe">‹</button><button class="sm" id="cPoint" title="Keyframe auf der Lautstärkelinie setzen, dort wo der Abspielkopf steht (P). Mit der Maus: auf die Linie klicken"><i class="kd"></i>Keyframe</button><button class="sm" id="kfNext" title="Zum nächsten Keyframe (Umschalt+P)" aria-label="Nächster Keyframe">›</button></span><span class="hint" id="kfInfo"></span>
+            <span id="kfBox" class="bar hidden"><label class="f">Zeit<input type="text" id="kfT" autocomplete="off" spellcheck="false"></label><label class="f">Lautstärke (dB)<input type="number" id="kfV" step="0.5" min="-60" max="24"></label><button class="sm" id="kfDel" title="Diesen Keyframe löschen (Entf)">Löschen</button></span><button class="sm" id="kfAll" title="Alle Keyframes dieses Clips löschen">Alle löschen</button></div>
           <div class="fields" style="margin-top:10px">
             <label class="f">Einblenden (s)<span class="two"><input type="number" id="cIn" step="0.1" min="0"><select id="cInK" aria-label="Kurve Einblenden"></select></span></label>
             <label class="f">Ausblenden (s)<span class="two"><input type="number" id="cOut" step="0.1" min="0"><select id="cOutK" aria-label="Kurve Ausblenden"></select></span></label>
@@ -632,6 +639,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Anfang oder Ende des Clips bis zum Abspielkopf wegschneiden, Lücke schliesst sich</dd>
     <dt><kbd>Entf</kbd></dt><dd>Löschen. Mit <kbd>Umschalt</kbd> oder markiertem Bereich schliesst sich die Lücke</dd>
     <dt><kbd>F</kbd></dt><dd>Crossfade auf den Schnitt legen: am gewählten Clip, sonst beim Abspielkopf</dd>
+    <dt><kbd>V</kbd> <kbd>P</kbd></dt><dd>Lautstärkelinie zeigen oder ausblenden, Keyframe am Abspielkopf setzen. Mit <kbd>Umschalt</kbd> <kbd>P</kbd>: zum nächsten Keyframe</dd>
+    <dt><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Gewählten Keyframe oder Clip 0,5 dB lauter oder leiser</dd>
+    <dt><kbd>G</kbd></dt><dd>Zwischen Wellenform und Spektrogramm wechseln</dd>
     <dt><kbd>M</kbd></dt><dd>Marker setzen. Ist ein Bereich markiert und steht die Wiedergabe: eine Region daraus. Mit <kbd>Umschalt</kbd>: zum nächsten Marker</dd>
     <dt><kbd>I</kbd> <kbd>O</kbd></dt><dd>In und Out am Abspielkopf setzen, bei markierten Wörtern an deren Rand. Mit <kbd>Umschalt</kbd>: dorthin springen</dd>
     <dt><kbd>X</kbd></dt><dd>In und Out auf Anfang und Ende des gewählten Clips setzen. Mit <kbd>Alt</kbd>: aufheben</dd>
@@ -651,10 +661,12 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <p class="hint" style="margin-top:0">Tun sichert laufend in diesem Browser. Unter «Projekt» oben links öffnest du frühere Projekte wieder, mit allen Clips, Blenden, Pegeln, Texten und Markern. Als Datei speicherst du ein Projekt auf zwei Arten: «Nur Projektdatei» (.tun) ist klein und enthält keinen Ton. «Mit allen Audiodateien» legt die Originaltöne einzeln daneben, dann kann auch jemand anderes damit weiterarbeiten. Fehlt beim Öffnen ein Ton, fragt Tun danach. Die Clip-Ablage gehört nicht dazu, sie hat im Reiter «Ablage» einen eigenen Export.</p>
   <h3>Clip-Ablage</h3>
   <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt. Auf ein anderes Gerät nimmst du sie mit «Exportieren» mit, ganz oder einzelne Clips: Das gibt eine ZIP-Datei, die dort «Importieren» wieder einliest. Tun prüft dabei jeden Ton und fragt, wenn es einen Clip oder einen Namen schon gibt.</p>
+  <h3>Wellenform und Spektrogramm</h3>
+  <p class="hint" style="margin-top:0">Die Wellenform zeigt, wie laut es ist. Das Spektrogramm zeigt, welche Tonhöhen klingen: tief unten, hoch oben, je heller desto lauter. Darin fallen Dinge auf, die in der Wellenform untergehen, zum Beispiel ein Brummen (heller Strich ganz unten), ein Pfeifen (Strich weiter oben), Zischlaute oder ein Knacken (senkrechter Strich). «Beides» zeigt sie untereinander. Die Knöpfe ↕ − und ↕ + machen das Spektrogramm dunkler und heller, leise Geräusche werden so sichtbar. Unter der Maus steht die Tonhöhe.</p>
   <h3>Mit der Maus</h3>
-  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Liegen Clips übereinander, blendet Tun von selbst über die ganze Überlappung. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
+  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Lautstärke: der Knopf «Lautstärke» zeigt in allen Clips die Linie. Ein Klick darauf setzt einen Keyframe, ziehen verschiebt ihn, Entf oder Doppelklick löscht ihn. Ziehst du die Linie selbst, bewegt sich das Stück zwischen zwei Keyframes. Umschalt macht das Ziehen feiner. Keyframes gehören zum Clip und wandern mit ihm mit. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Liegen Clips übereinander, blendet Tun von selbst über die ganze Überlappung. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
   <h3>Am Handy</h3>
-  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
+  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Lautstärke: in der Leiste «Lautstärke» antippen, dann auf die Linie tippen. Den Keyframe ziehst du mit dem Finger, die kleine Leiste dazu ändert ihn in Schritten von 1 dB oder löscht ihn. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
   <p class="hint" id="hTech"></p>
 </div></dialog>
 
@@ -912,7 +924,7 @@ function lineAt(p, x, none = 1) {
   const [a, va] = p[lo], [b, vb] = p[hi];
   return b > a ? va + (vb - va) * (x - a) / (b - a) : vb;
 }
-/* Pegel des Clips in dB an der Stelle x der Quelle: fester Wert plus Pegelpunkte (Quellzeit, bleiben beim Teilen an ihrem Platz) */
+/* Lautstärke des Clips in dB an der Stelle x der Quelle: fester Wert plus Keyframes (env: [Quellzeit, dB dazu], bleiben beim Teilen und Verschieben an ihrem Platz im Ton) */
 const levelAt = (c, x) => c.gain + lineAt(c.env, x, 0);
 const seam = (p, c) => p.asset === c.asset && p.ch === c.ch && Math.abs(endOf(p) - c.start) < EPS && Math.abs(p.in + p.dur - c.in) < EPS;   // Fortsetzung derselben Quelle
 const inOrder = (a, b) => a.start - b.start || a.in - b.in;
@@ -1477,6 +1489,44 @@ function whoSpeaks(F, words, lab, K, o = WHOW) {
 /* Auftrag für den Worker: Ton in Stücken (16 kHz, je 640 Werte Überhang), am Schluss der Vorschlag. push: [Ton, Unterschied L/R je 10 ms, [erster Frame]] */
 function whoJob(o) { const F = new Float32Array(o.frames * NV).fill(NaN); for (let t = 0; t < o.frames; t++) F[t * NV] = -100; return { push([x, lr, at]) { const f = voiceFrames(x, lr.length ? lr : null); F.set(f.subarray(0, Math.min(f.length, F.length - at[0] * NV)), at[0] * NV); }, finish: () => whoSpeaks(F, o.words, o.lab, o.K) }; }
 
+/* ---------- Spektrogramm ---------- */
+/* Welche Tonhöhen klingen wann: die Zeit nach rechts, tief unten, hoch oben, je lauter desto heller. Die Höhe ist nach dem Gehör verteilt (Mel), so bekommt die Stimme am meisten Platz.
+   Gerechnet wird in Kacheln von SPEC.cols Spalten, eine Spalte alle hop Samples. Je weiter herausgezoomt, desto länger das Fenster: nah stimmt der Zeitpunkt genau, von weitem die Tonhöhe */
+const SPEC = { rows: 128, cols: 256, n: 2048, lo: 40, hi: 20000, bot: -110 }, melOf = f => 1127 * Math.log(1 + f / 700), MEL0 = melOf(SPEC.lo), MEL1 = melOf(SPEC.hi);
+const specPos = f => (melOf(f) - MEL0) / (MEL1 - MEL0), specHz = p => 700 * (Math.exp((MEL0 + p * (MEL1 - MEL0)) / 1127) - 1);      // Höhe 0 (unten) bis 1 und zurück in Hertz
+const specHop = spp => clamp(2 ** Math.round(Math.log2(spp)), 16, 1 << 20), specWin = hop => hop >= 256 ? 2048 : hop >= 64 ? 1024 : 512, specMany = hop => hop >= 4096 ? 2 : 1;      // Samples je Bildpunkt → Schritt, Fenster, Messungen je Spalte
+/* Die Samples für Kachel t zusammensuchen: Fenster an Fenster, specMany(hop) je Spalte. ch: Kanäle, k: 0 links, 1 rechts, 2 Summe */
+function specCut(ch, k, hop, t) {
+  const win = specWin(hop), m = specMany(hop), len = ch[0].length, cols = Math.min(SPEC.cols, Math.ceil(len / hop) - t * SPEC.cols); if (cols < 1) return null;
+  const f = new Float32Array(cols * m * win), sum = k === 2 && ch.length > 1, L = ch[sum ? 0 : Math.min(k, ch.length - 1)], R = sum ? ch[1] : null;
+  for (let i = 0, o = 0; i < cols; i++) for (let j = 0; j < m; j++, o += win) {
+    const a = Math.round((t * SPEC.cols + i + (j + 0.5) / m) * hop) - win / 2, x = Math.max(0, a), e = Math.min(len, a + win); if (e <= x) continue;
+    if (R) for (let q = x, z = o + x - a; q < e; q++) f[z++] = (L[q] + R[q]) / 2; else f.set(L.subarray(x, e), o + x - a);
+  }
+  return { f, win, m };
+}
+const SPT = new Map();
+function specTools(win) {
+  let T = SPT.get(win); if (T) return T; const w = hann(win), hz = SR / SPEC.n, map = []; let s = 0; for (const v of w) s += v;
+  for (let r = 0; r < SPEC.rows; r++) { const a = specHz(r / SPEC.rows) / hz, b = specHz((r + 1) / SPEC.rows) / hz, c = (a + b) / 2; map.push(b - a < 1.5 ? [Math.floor(c), c - Math.floor(c)] : [Math.round(a), -Math.round(b)]); }      // schmale Zeilen: Zwischenwert, breite: der lauteste Ton darin
+  SPT.set(win, T = { w, map, norm: 4 / (s * s), ft: fft(SPEC.n), re: new Float64Array(SPEC.n), im: new Float64Array(SPEC.n), p: [0, 1].map(() => new Float64Array(SPEC.n / 2 + 1)) }); return T;
+}
+/* Kachel rechnen: Spalte um Spalte je SPEC.rows Bytes von unten nach oben. 0 heisst −110 dB oder leiser, 255 heisst 0 dB, so laut wie ein voll ausgesteuerter Sinuston */
+function specTile({ f, win, m }) {
+  const { w, map, norm, ft, re, im, p } = specTools(win), n = SPEC.n, h = n / 2, all = f.length / win, cols = all / m, R = SPEC.rows, out = new Uint8Array(cols * R), k = 2550 / -SPEC.bot;
+  const col = (P, c) => { for (let r = 0, o = c * R; r < R; r++) { const [a, b] = map[r]; let v; if (b >= 0) v = P[a] + (P[a + 1] - P[a]) * b; else { v = 0; for (let i = a; i <= -b; i++) if (P[i] > v) v = P[i]; } if (v > 0) out[o + r] = clamp(Math.round((Math.log10(v * norm / m) - SPEC.bot / 10) * k), 0, 255); } };
+  for (const P of p) P.fill(0);
+  for (let i = 0; i < all; i += 2) {                                      // zwei Fenster in einem Durchgang: Real- und Imaginärteil
+    const a = i * win, b = a + win, two = i + 1 < all; re.fill(0); im.fill(0); for (let j = 0; j < win; j++) { re[j] = f[a + j] * w[j]; if (two) im[j] = f[b + j] * w[j]; } ft(re, im); const A = p[0], B = m > 1 ? A : p[1];
+    for (let j = 0; j <= h; j++) { const c = (n - j) & (n - 1), x = re[j], y = im[j], u = re[c], v = im[c]; A[j] += ((x + u) ** 2 + (y - v) ** 2) / 4; B[j] += ((y + v) ** 2 + (u - x) ** 2) / 4; }
+    if (m === 1) { col(A, i); if (two) col(B, i + 1); A.fill(0); B.fill(0); } else if ((i + 2) % m === 0 || !two) { col(A, Math.floor(i / m)); A.fill(0); }
+  }
+  return out;
+}
+/* Farben von dunkel nach hell: schwarz, violett, rot, orange, gelb. 0 bis 1 → [r, g, b] */
+const HEAT = [[0, 0, 4], [27, 12, 65], [74, 12, 107], [120, 28, 109], [165, 44, 96], [207, 68, 70], [237, 105, 37], [251, 155, 6], [247, 209, 61], [252, 255, 164]];
+const heat = v => { const x = clamp(v, 0, 1) * (HEAT.length - 1), i = Math.min(HEAT.length - 2, Math.floor(x)); return HEAT[i].map((a, k) => Math.round(a + (HEAT[i + 1][k] - a) * (x - i))); };
+
 /* ---------- Unbekannte Dateien benennen, damit die Fehlermeldung hilft ---------- */
 function sniff(u) {
   const s = (o, n) => String.fromCharCode(...u.subarray(o, o + n)), v = new DataView(u.buffer, u.byteOffset, u.byteLength);
@@ -1566,7 +1616,7 @@ function readProject(j) {
   const { num, str, arr, one, ok, DAY } = SANE, p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
   const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true, color: /^#[0-9a-f]{6}$/i.test(t.color) ? onDark(t.color.toLowerCase()) : '' })); tracks.forEach((t, i) => { t.color = t.color || COLORS[i % COLORS.length]; }); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
   const on = new Set(tracks.map(t => t.id)), src = new Map(arr(j.files).filter(f => f && ok(f.id)).map(f => [f.id, { id: f.id, name: str(f.name) || 'Ton', file: str(f.file, 260), type: str(f.type, 80), size: num(f.size, 0, 1e13, 0), fp: /^[0-9a-f]{8,64}$/.test(f.fp) ? f.fp : '', dur: num(f.dur, 0, DAY, 0), nch: f.nch > 1 ? 2 : 1, own: f.own === true, ...(typeof f.as === 'string' && f.as ? { as: str(f.as, 260), asSize: num(f.asSize, 0, 1e13, 0), asFp: /^[0-9a-f]{8,64}$/.test(f.asFp) ? f.asFp : '' } : {}) }]));
-  const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -60, 24)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}) }));
+  const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -84, 84)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}) }));
   for (const c of clips) if (c.xf) c.xf.a = now.get(c.xf.a) || c.xf.a; tidyCross({ tracks, clips });
   for (const c of clips) if (!src.has(c.asset)) src.set(c.asset, { id: c.asset, name: 'Ton', file: '', type: '', size: 0, fp: '', dur: 0, nch: 1, own: false });
   for (const c of clips) { const s = src.get(c.asset); s.dur = Math.max(s.dur, q(c.in + c.dur)); }
@@ -1818,8 +1868,8 @@ const signed = (v, d = 1) => (v > 0 ? '+' : '') + num(v, d);
 const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)'), apple = /^Apple/.test(navigator.vendor || ''), asApp = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
 /* ---------- Zustand ---------- */
-const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false, xf: 0.5 };      // xf: zuletzt eingestellte Dauer eines Crossfades
-try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-tun') || '{}')); } catch (e) {}
+const S = { tab: 'clip', view: 'lr', style: 'flow', wave: 'flow', vol: false, amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false, xf: 0.5 };      // xf: zuletzt eingestellte Dauer eines Crossfades
+try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-tun') || '{}')); } catch (e) {} if (/^(flow|bars|spec)$/.test(S.style)) S.wave = S.style;
 const saveS = () => { try { localStorage.setItem('dbz-tun', JSON.stringify(S)); } catch (e) {} };
 const newTrack = (name, role, color = freeColor(P.tracks.map(t => t.color))) => ({ id: uid(), name, role, vol: 0, pan: 0, mute: false, solo: false, color });
 const fresh = () => ({ v: 2, tracks: [newTrack('O-Töne', 'voice', COLORS[0]), newTrack('Sprecher', 'voice', COLORS[1]), newTrack('Atmo', 'bed', COLORS[2])], clips: [], markers: [], duck: { on: true, db: 12, attack: 0.3, release: 0.8, hold: 1.2 } });
@@ -2218,10 +2268,13 @@ function warnMix() {
 /* ---------- Zeichnen ---------- */
 const tl = $('tl'), ov = $('ov'), RUL = 34;
 let scroll = 0, pps = 60, fast = false, raf = 0, need = 0, theme = new WeakMap();
-const TH = () => (narrow.matches ? [86, 126, 166] : [80, 126, 176])[S.th] || 126;
+const TH = () => (narrow.matches ? [86, 126, 166, 230] : [80, 126, 176, 250])[S.th] || 126;
 const X = t => (t - scroll) * pps, timeAt = x => Math.max(0, scroll + x / pps), rowY = n => RUL + n * TH();
 const box = c => ({ x0: X(c.start), x1: X(endOf(c)), y: rowY(P.tracks.findIndex(t => t.id === c.track)) + 4, h: TH() - 9 });
-const gainY = (b, v) => b.y + 18 + clamp((12 - v) / 48, 0, 1) * (b.h - 22);
+/* Höhe der Lautstärkelinie im Clip: oben +12 dB, 0 dB auf einem Viertel, −24 dB auf drei Vierteln, ganz unten −60 dB, praktisch stumm. gainF rechnet auch über den oberen Rand hinaus (bis +24 dB), gainV zurück in dB */
+const gainF = (b, v) => b.y + 18 + (v >= -24 ? (12 - v) / 48 : 0.75 + Math.min(0.25, (-24 - v) / 144)) * (b.h - 22), gainY = (b, v) => Math.max(b.y + 18, gainF(b, v)), gainV = (b, y) => { const p = (y - b.y - 18) / (b.h - 22); return p <= 0.75 ? Math.min(24, 12 - p * 48) : -24 - Math.min(0.25, p - 0.75) * 144; };
+/* Neue Lautstärke, wenn man von y0 nach y zieht: halbe dB, mit Umschalt zehntel und viermal so fein. Bei 0 dB rastet sie leicht ein */
+const dragV = (b, v0, y0, y, fine) => { const v = gainV(b, gainF(b, v0) + (y - y0) * (fine ? 0.25 : 1)), r = fine ? Math.round(v * 10) / 10 : Math.round(v * 2) / 2; return !fine && Math.abs(r) < 0.6 ? 0 : r; };
 function colors(el) { let c = theme.get(el); if (!c) { const s = getComputedStyle(el), v = n => s.getPropertyValue(n).trim(); theme.set(el, c = { text: v('--text'), muted: v('--muted'), line: v('--line'), field: v('--field'), accent: v('--accent') }); } return c; }
 function prep(cv) {
   const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
@@ -2254,6 +2307,8 @@ function readPk(as, k, a, b) {
 }
 const fadeUp = (f, t) => !f || t >= f[1] ? 1 : t <= f[0] ? 0 : CURVES[f[2]]((t - f[0]) / (f[1] - f[0]));
 const fadeDown = (f, t) => !f || t <= f[0] ? 1 : t >= f[1] ? 0 : CURVES[f[2]]((f[1] - t) / (f[1] - f[0]));
+/* S.style: 'flow', 'bars' und 'spec' (Farbe nach Tonhöhe) sind Wellenformen, 'gram' ist das Spektrogramm, 'both' beides untereinander. S.wave merkt sich die zuletzt gewählte Wellenform */
+const gramOn = () => S.style === 'gram' || S.style === 'both', waveOf = () => gramOn() ? S.wave : S.style;
 /* Ein Kanal in den Streifen y…y+h, sichtbarer Ausschnitt x0…x1 */
 function wave(g, c, as, k, x0, x1, y, h, col, soft) {
   const mid = y + h / 2, A = h / 2 * 0.95, F = D.fades.get(c.id) || {}, spp = SR / pps, src = x => (c.in + (x / pps + scroll) - c.start) * SR;
@@ -2265,12 +2320,12 @@ function wave(g, c, as, k, x0, x1, y, h, col, soft) {
     return;
   }
   const hot = [];
-  if (S.style === 'bars') {
+  if (waveOf() === 'bars') {
     const step = 4, gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, col + '88'); gr.addColorStop(0.5, col); gr.addColorStop(1, col + '88'); g.fillStyle = gr; g.beginPath();
     for (let i = Math.floor((x0 + scroll * pps) / step); ; i++) { const x = i * step - scroll * pps; if (x >= x1) break; if (x < x0 - 3) continue; readPk(as, k, src(x), src(x + step)); const v = amp(x + 1.5), pk = Math.max(-rMn, rMx) * v; if (pk >= S.amp) hot.push(x); const half = Math.max(1, Math.min(1, rR * 0.62 * v + pk * 0.38) * A); g.roundRect(x, mid - half, 2.7, half * 2, 1.35); }
     g.fill();
   } else {
-    const n = Math.ceil(x1) - Math.floor(x0) + 1, up = new Float32Array(n), dn = new Float32Array(n), rm = new Float32Array(n), xs = Math.floor(x0), hu = S.style === 'spec' ? new Uint8Array(n) : null;
+    const n = Math.ceil(x1) - Math.floor(x0) + 1, up = new Float32Array(n), dn = new Float32Array(n), rm = new Float32Array(n), xs = Math.floor(x0), hu = waveOf() === 'spec' ? new Uint8Array(n) : null;
     for (let i = 0; i < n; i++) { const x = xs + i; readPk(as, k, src(x), src(x + 1)); const v = amp(x); up[i] = lim(rMx * v); dn[i] = lim(rMn * v); rm[i] = lim(rR * v); if (hu) hu[i] = rH; if (Math.max(-rMn, rMx) * v >= S.amp) hot.push(x); }
     if (hu) for (let i = 0; i < n; i++) { g.fillStyle = `hsl(${hu[i]} 85% 58% / ${soft ? 0.3 : 0.48})`; g.fillRect(xs + i, mid - up[i], 1, Math.max(1, up[i] - dn[i])); if (!soft) { g.fillStyle = `hsl(${hu[i]} 92% 64%)`; g.fillRect(xs + i, mid - rm[i], 1, Math.max(1, rm[i] * 2)); } }
     else {
@@ -2281,11 +2336,47 @@ function wave(g, c, as, k, x0, x1, y, h, col, soft) {
   }
   if (hot.length) { g.fillStyle = '#ff2d48'; for (const x of hot) { g.fillRect(x, y, 2, 3); g.fillRect(x, y + h - 3, 2, 3); } }        // über 0 dB: würde übersteuern
 }
+/* ---------- Spektrogramm ---------- */
+/* Die Kacheln rechnen ein oder zwei eigene Hintergrund-Prozesse. has: fertige, die am längsten nicht gebrauchten fallen heraus. want: was dem letzten Bild fehlt, soon: was wohl als Nächstes kommt, run: in Arbeit */
+const GRAM = { w: [], has: new Map(), run: new Set(), want: [], soon: [], max: coarse.matches ? 700 : 2500 }, GW = 4096;
+function gramAsk(l, as, k, hop, t) { const id = `${as.id} ${k} ${hop} ${t}`; if (t >= 0 && hop <= 1 << 20 && !GRAM.has.has(id) && !GRAM.run.has(id)) l.push({ id, as, k, hop, t }); }
+function gramGet(as, k, hop, t) { const id = `${as.id} ${k} ${hop} ${t}`, v = GRAM.has.get(id); if (v) { GRAM.has.delete(id); GRAM.has.set(id, v); } return v; }
+function gramPump() {
+  if (!GRAM.w.length) for (let i = (navigator.hardwareConcurrency || 2) > 3 ? 2 : 1; i--;) {
+    const w = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\nonmessage = ({ data }) => { const r = specTile(data); postMessage(r, [r.buffer]); };'], { type: 'text/javascript' }))); GRAM.w.push(w);
+    w.onmessage = ({ data }) => { GRAM.run.delete(w.job); GRAM.has.set(w.job, data); w.job = null; while (GRAM.has.size > GRAM.max) GRAM.has.delete(GRAM.has.keys().next().value); if (gramOn()) draw(1); gramPump(); }; w.onerror = () => { w.job = null; };
+  }
+  for (const w of GRAM.w) while (!w.job) { const j = GRAM.want.shift() || GRAM.soon.shift(); if (!j) return; const c = !GRAM.has.has(j.id) && !GRAM.run.has(j.id) && j.as.data && specCut(j.as.data, j.k, j.hop, j.t); if (c) { w.job = j.id; GRAM.run.add(j.id); w.postMessage(c, [c.f.buffer]); } }
+}
+const gramCv = document.createElement('canvas'), HEATS = Uint32Array.from({ length: 1400 }, (_, i) => { const [r, g, b] = heat(((i - 500) / 255 * -SPEC.bot + SPEC.bot + 86) / 68); return (255 << 24 | b << 16 | g << 8 | r) >>> 0; }); let gramImg = null;      // Farbtafel mit Reserve für leisere und lautere Clips: −86 dB schwarz, −18 dB hell
+/* Wie wave(), aber als Spektrogramm. Pegel, Blenden und die Verstärkung der Ansicht machen es heller oder dunkler. Fehlt eine Kachel noch, hilft eine gröbere aus */
+function spec(g, c, as, k, x0, x1, y, h) {
+  const spp = SR / pps, hop = specHop(spp), F = D.fades.get(c.id) || {}, C = SPEC.cols, R = SPEC.rows, off = c.in - c.start + scroll, len = Math.ceil(as.data[0].length / hop), i0 = clamp(Math.floor((off + x0 / pps) * SR / hop), 0, len), n = Math.min(GW, clamp(Math.ceil((off + x1 / pps) * SR / hop) + 1, i0, len) - i0); if (n < 1) return;
+  if (!gramImg) { gramCv.width = GW; gramCv.height = R; gramImg = gramCv.getContext('2d').createImageData(GW, R); } const px = new Uint32Array(gramImg.data.buffer), more = a2db(S.amp); let T = null, d = 0, was = -1;
+  for (let i = i0; i < i0 + n; i++) {
+    const t = Math.floor(i / C); if (t !== was) { was = t; d = 0; T = gramGet(as, k, hop, t); if (!T) { gramAsk(GRAM.want, as, k, hop, t); for (d = 1; d < 7 && !(T = gramGet(as, k, hop * 2 ** d, Math.floor(t / 2 ** d))); d++); } }
+    const at = (i + 0.5) * hop / SR, tl = at - c.in + c.start, v = levelAt(c, at) + more + a2db(fadeUp(F.i, tl) * fadeDown(F.o, tl)), z = 500 + clamp(Math.round(v * 255 / -SPEC.bot), -490, 600), o = T ? Math.floor(i / 2 ** d) % C * R : 0, X0 = i - i0;
+    if (T) for (let r = 0, q = (R - 1) * GW + X0; r < R; r++, q -= GW) px[q] = HEATS[z + T[o + r]]; else for (let r = 0, q = X0; r < R; r++, q += GW) px[q] = HEATS[0];
+  }
+  gramCv.getContext('2d').putImageData(gramImg, 0, 0, 0, 0, n, R); g.save(); g.beginPath(); g.rect(x0, y, x1 - x0, h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(gramCv, 0, 0, n, R, X(c.start + i0 * hop / SR - c.in), y, n * hop / spp, h); g.restore();
+  const a = Math.floor(i0 / C), b = Math.floor((i0 + n - 1) / C); gramAsk(GRAM.soon, as, k, hop, b + 1); gramAsk(GRAM.soon, as, k, hop, a - 1); for (const e of [2, 4]) for (let t = Math.floor(a / e); t <= Math.floor(b / e); t++) gramAsk(GRAM.soon, as, k, hop * e, t);      // Nachbarn und die gröberen Stufen: fürs Weiterrollen und Herauszoomen
+}
+const hertz = f => f < 995 ? Math.round(f / 10) * 10 + ' Hz' : num(f / 1000, 1) + ' kHz';
+/* Tonhöhen am rechten Rand, so viele wie Platz haben */
+function specScale(g, x, y, h) { let last = 1e9; g.font = '600 9px system-ui'; g.textAlign = 'right'; g.fillStyle = '#ffffffa8'; for (const [f, s] of [[100, '100'], [500, '500'], [1000, '1k'], [3000, '3k'], [10000, '10k']]) { const p = y + h * (1 - specPos(f)); if (last - p < 13 || p < y + 6 || p > y + h - 4) continue; last = p; g.fillText(s, x - 9, p); g.fillRect(x - 6, p - 0.5, 6, 1); } g.textAlign = 'left'; }
+/* Wie sich ein Clip aufteilt: Streifen mit Wellenform oder (s) Spektrogramm. Bei beidem oben die Kanäle als Wellenform, darunter ein Spektrogramm davon */
+function strips(c, as, y, h) {
+  const l = lanesOf(c, as), two = l.length > 1 || l[0] === 'o', split = (l, y, h, s) => l.map((k, i) => ({ k, y: y + i * h / l.length, h: h / l.length, s })); if (!gramOn() || !as.data) return split(l, y, h, false);
+  if (S.style === 'gram') return split(l[0] === 'o' ? [2] : l, y, h, true); const w = Math.round(h * 0.42); return [...split(l, y, w, false), ...split([two ? 2 : l[0]], y + w + 1, h - w - 1, true)];
+}
+/* Oberer Rand und Höhe der Streifen: darüber stehen der Name und wer spricht, darunter allenfalls die Wörter */
+function clipIn(c) { const b = box(c), T = texts.get(c.asset), words = !!T && pps > 75 && b.h > 80, talk = T && whoOn() && b.h > 60 ? talkSpans(T) : null; return { b, T, words, talk, top: b.y + (talk ? 21 : 17), ih: b.h - (talk ? 24 : 20) - (words ? 15 : 0) }; }
+
 /* Welche Kanäle ein Clip zeigt: 0 links, 1 rechts, 2 Summe, 'o' beide übereinander */
 const lanesOf = (c, as) => as.peaks.nch < 2 || as.peaks.twin || c.ch === 'm' || (S.view === 'mono' && c.ch === 'st') ? [2] : c.ch === 'l' ? [0] : c.ch === 'r' ? [1] : S.view === 'over' ? ['o'] : [0, 1];
 function drawBase() {
   const th = TH(), d = derive(); tl.style.height = RUL + P.tracks.length * th + 'px'; ov.style.height = tl.style.height; document.documentElement.style.setProperty('--th', th + 'px');
-  const [g, w, h] = prep(tl), C = colors($('editor')); if (!w) return; scroll = clamp(scroll, 0, Math.max(0, d.len + 20 - w / pps * 0.5));
+  GRAM.want = []; GRAM.soon = []; const [g, w, h] = prep(tl), C = colors($('editor')); if (!w) return; scroll = clamp(scroll, 0, Math.max(0, d.len + 20 - w / pps * 0.5));
   const step = gridStep(); g.font = '11px system-ui'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff08'; g.fillRect(0, 0, w, RUL - 1);
   for (let i = Math.floor(scroll / step); i * step <= scroll + w / pps; i++) { const x = Math.round(X(i * step)) + 0.5; g.fillStyle = C.line; g.fillRect(x - 0.5, RUL - 7, 1, h); g.fillStyle = C.muted; g.fillText(clock(i * step, step < 0.1 ? 2 : step < 1 ? 1 : 0), x + 4, RUL - 11); }
   P.tracks.forEach((t, n) => {
@@ -2306,26 +2397,28 @@ function drawBase() {
     g.fillStyle = '#ffd166'; g.globalAlpha = 0.1; if (m.end) g.fillRect(x, 0, e - x, h); g.globalAlpha = 0.35; g.fillRect(x - 0.5, 15, 1, h); if (m.end) g.fillRect(e - 0.5, 3, 1, h); g.globalAlpha = 1;
     g.fillRect(x - 0.75, 0, 1.5, 16); if (m.end) g.fillRect(x, 0, e - x, 3); g.beginPath(); g.roundRect(x, 0, tw + 10, 15, [0, 6, 6, 0]); g.fill(); g.fillStyle = '#231a00'; g.fillText(nm, x + 5, 8, 150);
   }
+  if (GRAM.want.length || GRAM.soon.length) gramPump();
 }
 function drawClip(g, c, col, w, C) {
   const b = box(c), as = assets.get(c.asset); if (b.x1 < 0 || b.x0 > w || !as) return; const F = D.fades.get(c.id) || {}, x0 = Math.max(0, b.x0), x1 = Math.min(w, b.x1), cw = Math.max(2, b.x1 - b.x0), act = c.id === sel;
   g.save(); g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.clip();
   const bg = g.createLinearGradient(0, b.y, 0, b.y + b.h); bg.addColorStop(0, col + (act ? '3a' : '28')); bg.addColorStop(1, col + '10'); g.fillStyle = bg; g.fillRect(b.x0, b.y, cw, b.h);
-  const two = as.peaks.nch > 1 && !as.peaks.twin, T = texts.get(c.asset), words = T && pps > 75 && b.h > 80, lanes = lanesOf(c, as);
-  const talk = T && whoOn() && b.h > 60 ? talkSpans(T) : null, top = b.y + (talk ? 21 : 17), ih = b.h - (talk ? 24 : 20) - (words ? 15 : 0), lh = ih / lanes.length;
+  const two = as.peaks.nch > 1 && !as.peaks.twin, { T, words, talk, top, ih } = clipIn(c), lanes = strips(c, as, top, ih);
   if (talk) for (const [a, e, s] of talk) { const p = X(c.start + a - c.in), z = X(c.start + e - c.in); if (z < x0 || p > x1) continue; g.fillStyle = WHO[s % WHO.length]; g.fillRect(Math.max(p, x0), b.y + 17, Math.max(1.5, Math.min(z, x1) - Math.max(p, x0)), 3); }      // wer spricht wann
   if (as.off) { g.strokeStyle = col + '66'; g.lineWidth = 5; g.beginPath(); for (let x = x0 - (x0 - b.x0) % 18 - b.h; x < x1; x += 18) { g.moveTo(x, b.y + b.h); g.lineTo(x + b.h, b.y); } g.stroke(); }      // Ton fehlt
-  else lanes.forEach((k, i) => {
-    const y = top + i * lh; g.fillStyle = col + '30'; g.fillRect(x0, Math.round(y + lh / 2), x1 - x0, 1);
-    if (k === 'o') { wave(g, c, as, 1, x0, x1, y, lh, '#ffffff', true); g.globalCompositeOperation = 'lighter'; wave(g, c, as, 0, x0, x1, y, lh, col, false); g.globalCompositeOperation = 'source-over'; }
-    else wave(g, c, as, k, x0, x1, y, lh, col, false);
-    if (lanes.length > 1 && cw > 40) { g.fillStyle = C.muted; g.font = '700 9px system-ui'; g.fillText(i ? 'R' : 'L', x0 + 5, y + 7); }
+  else lanes.forEach(({ k, y, h, s }, i) => {
+    if (s) spec(g, c, as, k, x0, x1, y, h); else {
+      g.fillStyle = col + '30'; g.fillRect(x0, Math.round(y + h / 2), x1 - x0, 1);
+      if (k === 'o') { wave(g, c, as, 1, x0, x1, y, h, '#ffffff', true); g.globalCompositeOperation = 'lighter'; wave(g, c, as, 0, x0, x1, y, h, col, false); g.globalCompositeOperation = 'source-over'; }
+      else wave(g, c, as, k, x0, x1, y, h, col, false);
+    }
+    if (lanes.length > 1 && k < 2 && two && cw > 40) { g.fillStyle = C.muted; g.font = '700 9px system-ui'; g.fillText(k ? 'R' : 'L', x0 + 5, y + 7); }
   });
-  for (const [x, o, a, e] of [F.xI && [F.xI, F.xI.p, F.xI.t, F.xI.to], F.xO && [F.xO, F.xO.n, F.xO.from, F.xO.t]].filter(Boolean)) {      // im Crossfade klingt der Nachbar mit: seine Wellenform schwach dahinter
+  for (const [x, o, a, e] of [F.xI && [F.xI, F.xI.p, F.xI.t, F.xI.to], F.xO && [F.xO, F.xO.n, F.xO.from, F.xO.t]].filter(Boolean)) {      // im Crossfade klingt der Nachbar mit: seine Wellenform schwach dahinter, sein Spektrogramm dazu
     const oa = assets.get(o.asset), g0 = Math.max(x0, X(a)), g1 = Math.min(x1, X(e)); if (x.how !== 'x' || !oa || oa.off || g1 - g0 < 3) continue;
-    const l = lanesOf(o, oa), al = g.globalAlpha; g.globalAlpha = al * 0.45; l.forEach((k, i) => wave(g, o, oa, k === 'o' ? 2 : k, g0, g1, top + i * ih / l.length, ih / l.length, col, true)); g.globalAlpha = al;
+    const al = g.globalAlpha; for (const { k, y, h, s } of strips(o, oa, top, ih)) if (s) { g.globalCompositeOperation = 'lighter'; spec(g, o, oa, k, g0, g1, y, h); g.globalCompositeOperation = 'source-over'; } else { g.globalAlpha = al * 0.45; wave(g, o, oa, k === 'o' ? 2 : k, g0, g1, y, h, col, true); g.globalAlpha = al; }
   }
-  if (lanes.length > 1 && !as.off) { g.fillStyle = col + '44'; g.fillRect(x0, Math.round(top + lh), x1 - x0, 1); }
+  if (!as.off) lanes.forEach(({ y, h, s }, i) => { if (i) { g.fillStyle = col + '44'; g.fillRect(x0, Math.round(y) - (s ? 1 : 0), x1 - x0, 1); } if (s && x1 - x0 > 130 && h > 26 && !F.xO && !F.lapO) specScale(g, x1, y, h); });
   // Blenden: abgedunkelte Fläche über der Kurve
   for (const [f, up] of [[F.i, 1], [F.o, 0]]) if (f && f[1] > f[0] && !(up ? F.xi : F.xo)) {
     const a = X(f[0]), e = X(f[1]), n = clamp(Math.round((e - a) / 5), 4, 60), yb = b.y + b.h, pt = i => { const u = i / n, v = CURVES[f[2]](up ? u : 1 - u); return [a + (e - a) * u, yb - v * b.h]; };
@@ -2338,7 +2431,7 @@ function drawClip(g, c, col, w, C) {
   }
   const tag = as.off ? 'TON FEHLT' : !two ? 'MONO' : { st: S.view === 'mono' ? 'MONO-SUMME' : 'STEREO', m: 'MONO (L+R)', l: 'NUR L', r: 'NUR R' }[c.ch], bad = as.peaks.nclip > 2 || (two && as.peaks.mono < -4.5 && (S.view === 'mono' || c.ch === 'm'));
   g.font = '600 11px system-ui'; g.fillStyle = '#ffffff'; const label = `${bad ? '⚠ ' : ''}${tag} · ${as.name}${c.gain ? ' · ' + signed(c.gain) + ' dB' : ''}`; if (cw > 30) g.fillText(label, x0 + 7 + (act && x0 === b.x0 ? coarse.matches ? 24 : 16 : 0), b.y + 9);
-  if (c.gain || c.env.length || act) gainLine(g, c, b, x0, x1, act ? '#ffffffb0' : '#ffffff60');
+  if (c.gain || c.env.length || act || S.vol) gainLine(g, c, b, x0, x1, S.vol ? act ? '#ffffff' : '#ffffffd0' : act ? '#ffffffb0' : '#ffffff60');
   g.restore();
   g.strokeStyle = act ? '#ffffff' : col + '99'; g.lineWidth = act ? 2 : 1; g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.stroke();
   for (const t of as.peaks.clips) if (t > c.in && t < c.in + c.dur) { const x = X(c.start + t - c.in); if (x > x0 && x < x1) { g.fillStyle = '#ff2d48'; g.fillRect(x - 1, b.y + 1, 2, 5); } }    // Quelle übersteuert
@@ -2371,20 +2464,56 @@ function crossEnds(x, touch) { const b = box(x.n), m = X(x.t), o = touch ? 9 : 0
 function openCuts(touch) {
   const out = new Map(); if (MIC.on || (drag && drag.claim)) return []; for (const id of touch ? [sel] : [sel, hover]) { const c = P.clips.find(c => c.id === id), [p, n] = (c && derive().near.get(id)) || []; if (p && !D.cross.has(id)) out.set(id, [p, c]); if (n && !D.cross.has(n.id)) out.set(n.id, [c, n]); } return [...out.values()];
 }
-function gainLine(g, c, b, x0, x1, col) { g.strokeStyle = col; g.lineWidth = 1.3; g.beginPath(); const at = x => gainY(b, levelAt(c, c.in + scroll + x / pps - c.start)); g.moveTo(x0, at(x0)); for (const p of c.env) { const x = X(c.start + p[0] - c.in); if (x > x0 && x < x1) g.lineTo(x, at(x)); } g.lineTo(x1, at(x1)); g.stroke(); }
+/* Dunkler Saum darunter, damit die Linie auch auf einem hellen Spektrogramm zu sehen ist */
+function gainLine(g, c, b, x0, x1, col) {
+  if (S.vol && (c.gain || c.env.length)) { const y = Math.round(gainY(b, 0)) + 0.5; g.strokeStyle = '#ffffff55'; g.lineWidth = 1; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); if (x1 - x0 > 90) { g.fillStyle = '#ffffff90'; g.font = '600 9px system-ui'; g.fillText('0 dB', x0 + 19, y - 6); } }      // zur Orientierung: hier wäre der Ton unverändert
+  const at = x => gainY(b, levelAt(c, c.in + scroll + x / pps - c.start)), l = [[x0, at(x0)]]; if (c.env.length) { const xs = []; for (let x = x0 + 4; x < x1; x += 4) xs.push(x); for (const p of c.env) { const x = X(c.start + p[0] - c.in); if (x > x0 && x < x1) xs.push(x); } for (const x of xs.sort((a, b) => a - b)) l.push([x, at(x)]); } l.push([x1, at(x1)]);
+  for (const [w, k] of [[S.vol || gramOn() ? 4 : 0, '#0000007a'], [S.vol ? 1.8 : 1.3, col]]) if (w) { g.strokeStyle = k; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); for (const p of l) g.lineTo(...p); g.stroke(); }
+}
+/* ---------- Keyframes auf der Lautstärkelinie ---------- */
+/* Sie stehen beim Clip in env. kf: der gewählte {id: Clip, t: Stelle in der Quelle}. Mit S.vol (Knopf «Lautstärke», Taste V) zeigen alle Clips ihre Linie, und ein Klick darauf setzt einen Keyframe */
+let kf = null, ghost = null, keyNew = 0;       // ghost: [x, y], dort entstünde einer. keyNew: wann der letzte gesetzt wurde
+const keyOf = () => { const c = kf && P.clips.find(c => c.id === kf.id), i = c && kf.t > c.in - EPS && kf.t < c.in + c.dur + EPS ? c.env.findIndex(p => Math.abs(p[0] - kf.t) < 1e-4) : -1; return i < 0 ? null : { c, i, p: c.env[i] }; }, keysIn = c => c.env.filter(p => p[0] > c.in - EPS && p[0] < c.in + c.dur + EPS), dB = v => signed(v) + ' dB';
+function pickKey(c, t) { kf = c ? { id: c.id, t } : null; if (c && sel !== c.id) { sel = c.id; selTrack = c.track; headSel(); draw(1); } if (c) newest = 'clip'; panelClip(); buttons(); draw(2); }
+/* Keyframe an der Stelle x der Quelle. Ohne v in der Höhe, die die Linie dort schon hat: Zu hören ist das noch nicht */
+function addKey(c, x, v) {
+  if (!c || MIC.on) return; const n = q(clamp(x, c.in, c.in + c.dur)), near = c.env.find(p => Math.abs(p[0] - n) < 0.004); if (near && v === undefined) return pickKey(c, near[0]); const l = v === undefined ? levelAt(c, n) : v;
+  keyNew = performance.now(); commit('Keyframe setzen', () => { c.env = [...c.env.filter(p => Math.abs(p[0] - n) >= 0.004), [n, +(l - c.gain).toFixed(1)]].sort((a, b) => a[0] - b[0]); }); if (!S.vol) volume(true); pickKey(c, n);
+}
+function dropKey() { const k = keyOf(); if (!k) return false; kf = null; commit('Keyframe löschen', () => { k.c.env = k.c.env.filter((_, i) => i !== k.i); }); return true; }
+/* Den gewählten Keyframe auf v dB stellen, mit by um so viel ändern */
+function setKey(v, by) { const k = keyOf(); if (!k) return; const n = clamp(+(by ? k.c.gain + k.p[1] + v : v).toFixed(1), -60, 24); commit('Keyframe-Lautstärke', () => { k.c.env = k.c.env.map((p, i) => i === k.i ? [p[0], +(n - k.c.gain).toFixed(1)] : p); }, 'kv' + k.c.id + k.p[0]); }
+function nextKey(dir) {
+  const k = keyOf(), c = k ? k.c : clip() || P.clips.find(c => c.track === selTrack && c.start <= pos && endOf(c) >= pos), l = c ? keysIn(c) : [], at = k ? k.p[0] : c ? c.in + pos - c.start : 0, n = dir > 0 ? l.find(p => p[0] > at + 1e-3) : l.filter(p => p[0] < at - 1e-3).pop();
+  if (!l.length) return say(c ? 'Dieser Clip hat noch keine Keyframes.' : 'Tippe zuerst einen Clip an.'); const g = n || (dir > 0 ? l[l.length - 1] : l[0]); pickKey(c, g[0]); seek(c.start + g[0] - c.in, { show: true });
+}
+function keyHere() { const c = clip() && pos >= clip().start - EPS && pos <= endOf(clip()) + EPS ? clip() : P.clips.find(c => c.track === selTrack && c.start <= pos && endOf(c) >= pos); if (!c) return say('Setz den Abspielkopf zuerst in den Clip, der einen Keyframe bekommen soll.'); addKey(c, c.in + pos - c.start); }
+function volume(on) { S.vol = on; saveS(); $('bVol').setAttribute('aria-pressed', on); ghost = null; if (!on && kf) pickKey(null); draw(); }
+function diamond(g, x, y, r, fill, line) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 1.6; g.stroke(); }
+function drawKeys(g, c, touch, w) {
+  const b = box(c), k = keyOf(); for (const [i, p] of c.env.entries()) { const x = X(c.start + p[0] - c.in); if (x < b.x0 - 1 || x > b.x1 + 1 || x < -20 || x > w + 20) continue; const on = k && k.c === c && k.i === i, y = gainY(b, c.gain + p[1]), r = (touch ? 9 : 6) + (on ? 2 : 0); if (on) { g.fillStyle = '#ffffff40'; g.beginPath(); g.arc(x, y, r + 6, 0, 7); g.fill(); } diamond(g, x, y, r, on ? '#ff4d64' : '#ffffff', on ? '#ffffff' : '#17171d'); }
+}
+/* Am Handy: Leiste zum gewählten Keyframe, eine Spur unter oder über dem Clip, damit die Linie frei bleibt */
+function keyBar(w) {
+  const b = $('kBar'), k = coarse.matches && !drag && !MIC.on ? keyOf() : null, x = k ? X(k.c.start + k.p[0] - k.c.in) : 0, on = !!k && x > -40 && x < w + 40; if (keyBar.on !== on) { keyBar.on = on; b.classList.toggle('hidden', !on); keyBar.w = b.offsetWidth; keyBar.h = b.offsetHeight; } if (!on) return;
+  $('kBarV').textContent = dB(k.c.gain + k.p[1]); const z = box(k.c), h = tl.clientHeight, y = z.y + z.h + 8 + keyBar.h < h ? z.y + z.h + 8 : z.y - keyBar.h - 8; b.style.left = Math.round(clamp(x - keyBar.w / 2, 4, Math.max(4, w - keyBar.w - 4))) + 'px'; b.style.top = Math.round(Math.max(RUL + 4, y)) + 'px';
+}
 /* Griffe eines Clips. Am Handy sitzen die Trimm-Griffe ausserhalb des Clips und sind viel grösser. */
 function grips(c, touch) {
   const b = box(c), F = D.fades.get(c.id) || {}, w = b.x1 - b.x0, r = touch ? 9 : 5.5, m = touch ? 14 : 9, vis0 = Math.max(0, b.x0), vis1 = Math.min(tl.clientWidth, b.x1), o = [];
   const trimY = b.y + (touch ? Math.min(b.h * 0.62, Math.max(b.h * 0.5, b.h - 56)) : b.h / 2);      // unten auf dem Schnitt sitzt der Knopf für den Crossfade
   o.push({ k: 'trimL', x: touch ? (b.x0 < 20 ? b.x0 + 9 : b.x0 - 9) : b.x0, y: trimY }, { k: 'trimR', x: touch ? b.x1 + 9 : b.x1, y: trimY });
   if (w > (touch ? 70 : 34)) { if (!F.lapI) o.push({ k: 'fadeIn', x: clamp(X(c.start + c.fadeIn), b.x0 + m, b.x1 - m), y: b.y + (touch ? 13 : 8), r }); if (!F.lapO) o.push({ k: 'fadeOut', x: clamp(X(endOf(c) - c.fadeOut), b.x0 + m, b.x1 - m), y: b.y + (touch ? 13 : 8), r }); }
-  c.env.forEach((p, i) => { const x = X(c.start + p[0] - c.in); if (x > b.x0 - 2 && x < b.x1 + 2) o.push({ k: 'env', i, x, y: gainY(b, c.gain + p[1]), r: touch ? 8 : 5 }); });
-  if (vis1 - vis0 > (touch ? 130 : 70)) { const x = (vis0 + vis1) / 2; o.push({ k: 'gain', x, y: gainY(b, levelAt(c, c.in + timeAt(x) - c.start)), r: touch ? 11 : 7 }); }
+  c.env.forEach((p, i) => { const x = X(c.start + p[0] - c.in); if (x > b.x0 - 2 && x < b.x1 + 2) o.push({ k: 'env', i, x, y: gainY(b, c.gain + p[1]), r: touch ? 9 : 6 }); });
+  if (vis1 - vis0 > (touch ? 130 : 70)) {      // Clip-Pegel in der Mitte des sichtbaren Stücks, neben einem Keyframe weicht er aus
+    const d = touch ? 34 : 22, pts = o.filter(k => k.k === 'env'), x = [0, 1, -1, 2, -2, 3, -3].map(i => (vis0 + vis1) / 2 + i * d).find(x => x > vis0 + d && x < vis1 - d && !pts.some(k => Math.abs(k.x - x) < d - 6)); if (x !== undefined) o.push({ k: 'gain', x, y: gainY(b, levelAt(c, c.in + timeAt(x) - c.start)), r: touch ? 11 : 7 });
+  }
   return o;
 }
 /* «Als Clip speichern», Zuschneiden und Region schweben unten im markierten Bereich, bei vielen Spuren am unteren Rand des sichtbaren Teils. Liegt dort der gewählte Clip, eine Spur höher, damit seine Griffe frei bleiben */
 function rangeBar(w) {
-  const b = $('rBar'), x0 = range ? Math.max(0, X(range[0])) : 0, x1 = range ? Math.min(w, X(range[1])) : 0, on = range && !drag && !MIC.on && range[1] - range[0] > 0.05 && x1 > x0;
+  const b = $('rBar'), x0 = range ? Math.max(0, X(range[0])) : 0, x1 = range ? Math.min(w, X(range[1])) : 0, on = range && !drag && !MIC.on && range[1] - range[0] > 0.05 && x1 > x0 && !(coarse.matches && keyOf());      // am Handy hat dann die Leiste zum Keyframe Vorrang
+ 
   if (on) $('rReg').classList.toggle('hidden', !!sameRegion()); const sig = on ? $('rReg').className : 'aus'; if (rangeBar.sig !== sig) { rangeBar.sig = sig; b.classList.toggle('hidden', !on); rangeBar.w = b.offsetWidth; rangeBar.h = b.offsetHeight; } if (!on) return;
   const r = tl.getBoundingClientRect(), low = Math.min(r.height, innerHeight - (narrow.matches ? 80 : 4) - r.top); b.style.left = Math.round(clamp((x0 + x1 - rangeBar.w) / 2, 6, Math.max(6, w - rangeBar.w - 6))) + 'px'; const c = clip(), y0 = c ? rowY(P.tracks.findIndex(t => t.id === c.track)) : 0; let y = low - rangeBar.h - 10; if (c && y + rangeBar.h > y0 && y < y0 + TH() && y0 - rangeBar.h - 6 > RUL) y = y0 - rangeBar.h - 6; b.style.top = Math.round(Math.max(RUL + 6, y)) + 'px';
 }
@@ -2393,15 +2522,17 @@ function drawOver() {
   const [g, w, h] = prep(ov); if (!w) return; rangeBar(w); const C = colors($('editor')), touch = coarse.matches; derive();
   if (range) drawRange(g, w, h, touch);
   for (const m of marked) { const n = P.tracks.findIndex(t => t.id === m.track); if (n < 0) continue; const y = rowY(n); g.fillStyle = '#ffffff'; g.globalAlpha = 0.17; g.fillRect(X(m.a), y + 3, X(m.b) - X(m.a), TH() - 7); g.globalAlpha = 0.9; g.fillRect(X(m.a) - 0.5, y + 3, 1, TH() - 7); g.fillRect(X(m.b) - 0.5, y + 3, 1, TH() - 7); g.globalAlpha = 1; }
-  if (MIC.on) drawRec(g, w);
+  if (MIC.on) drawRec(g, w); if (probe && gramOn() && !drag) drawProbe(g, w);
   const show = [clip(), touch ? null : P.clips.find(c => c.id === hover)].filter((c, i, a) => c && a.indexOf(c) === i);
+  keyBar(w); if (ghost && !drag) diamond(g, ghost[0], ghost[1], 5, '#ffffff90', '#17171d'); for (const c of S.vol ? P.clips : show) if (c.env.length && !show.includes(c)) drawKeys(g, c, touch, w);
   for (const c of show) {
     const col = hue(trackOf(c.track)), act = c.id === sel;
     for (const k of grips(c, touch)) {
-      if (k.x < -30 || k.x > w + 30) continue; const on = drag && drag.k === k.k && drag.c === c;
+      if (k.k === 'env' || k.x < -30 || k.x > w + 30) continue; const on = drag && drag.k === k.k && drag.c === c;
       if (k.k === 'trimL' || k.k === 'trimR') { if (!act) continue; g.fillStyle = on ? '#fff' : touch ? '#ffffff' : '#ffffffcc'; const ww = touch ? 15 : 4, hh = touch ? 46 : 26; g.beginPath(); g.roundRect(k.x - ww / 2, k.y - hh / 2, ww, hh, ww / 2); g.fill(); if (touch) { g.fillStyle = '#17171d'; for (const dx of [-2.5, 1]) g.fillRect(k.x + dx, k.y - 9, 1.6, 18); } continue; }
       g.fillStyle = k.k === 'gain' ? '#17171d' : '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(k.x, k.y, on ? k.r + 2 : k.r, 0, 7); g.fill(); if (k.k === 'gain') { g.stroke(); g.fillStyle = '#fff'; const s = k.r * 0.45; g.beginPath(); g.moveTo(k.x, k.y - k.r * 0.72); g.lineTo(k.x + s, k.y - 1.5); g.lineTo(k.x - s, k.y - 1.5); g.moveTo(k.x, k.y + k.r * 0.72); g.lineTo(k.x + s, k.y + 1.5); g.lineTo(k.x - s, k.y + 1.5); g.fill(); } else { g.strokeStyle = col; g.stroke(); }
     }
+    if (c.env.length) drawKeys(g, c, touch, w);
   }
   for (const x of new Set([cross(), touch || drag ? null : D.cross.get(hoverX)])) if (x) { const e = crossEnds(x, touch); for (const i of [0, 1]) { const hx = e.xs[i], on = drag && drag.k === (i ? 'crossR' : 'crossL'), ww = touch ? 15 : 4; g.fillStyle = on || cross() === x ? '#ffffff' : '#ffffffa0'; g.beginPath(); g.roundRect(hx - ww / 2, e.y - e.h / 2, ww, e.h, ww / 2); g.fill(); if (touch) { g.fillStyle = '#17171d'; for (const dx of [-2.5, 1]) g.fillRect(hx + dx, e.y - 8, 1.6, 16); } } }
   for (const [p, n] of openCuts(touch)) { const z = pill(p, n, null, touch); if (z) { g.globalAlpha = touch || hoverX === '+' + n.id ? 1 : 0.8; drawPill(g, z, hoverX === '+' + n.id ? '#ff4d64' : '#17171d', '#ffffff'); g.globalAlpha = 1; } }
@@ -2424,6 +2555,11 @@ function drawRange(g, w, h, touch) {
 }
 /* Platz der Marken: ausserhalb des Bereichs, damit der Abspielkopf daneben greifbar bleibt. Am Bildrand nach innen geklappt. [x0, x1] */
 function ioFlag(i, touch) { const x = X(range[i]), n = touch ? 26 : 17; return (i ? x + n <= tl.clientWidth : x < n) ? [x, x + n] : [x - n, x]; }
+/* Tonhöhe an der Stelle der Maus im Spektrogramm */
+let probe = null; function drawProbe(g, w) {
+  const [x, y] = probe, c = clipAt(x, y), as = c && assets.get(c.asset); if (!as || as.off) return; const { top, ih } = clipIn(c), z = strips(c, as, top, ih).find(z => z.s && y >= z.y && y <= z.y + z.h); if (!z) return;
+  const s = hertz(specHz(1 - (y - z.y) / z.h)); g.font = '600 11px system-ui'; g.textBaseline = 'middle'; const tw = g.measureText(s).width + 12, X0 = x + 14 + tw > w ? x - tw - 10 : x + 14; g.fillStyle = 'rgba(16,16,20,.86)'; g.beginPath(); g.roundRect(X0, y - 22, tw, 18, 6); g.fill(); g.fillStyle = '#fff'; g.fillText(s, X0 + 6, y - 12.5);
+}
 let miniImg = null;
 const miniLen = () => Math.max(total() * 1.02 + 0.5, tl.clientWidth / pps * 0.98, 1);
 function drawMini() {
@@ -2448,13 +2584,15 @@ function snapT(t, skip, noRange) {
   return best === null ? { t, hit: false } : { t: best, hit: true };
 }
 const clipAt = (x, y) => { const n = Math.floor((y - RUL) / TH()), t = P.tracks[n]; if (!t) return null; const T = scroll + x / pps; return P.clips.filter(c => c.track === t.id && T >= c.start && T <= endOf(c)).sort((a, b) => (b.id === sel) - (a.id === sel) || b.start - a.start)[0] || null; };
+/* Ist (x, y) auf der Lautstärkelinie dieses Clips? */
+const onLine = (c, x, y, touch) => { const b = box(c); return x > b.x0 && x < b.x1 && y > b.y + 16 && Math.abs(y - gainY(b, levelAt(c, c.in + timeAt(x) - c.start))) < (touch ? 15 : S.vol ? 7 : 5); };
 function hitGrip(c, x, y, touch) {
   const b = box(c), R = touch ? 25 : 9; if (y < b.y - 4 || y > b.y + b.h + 4) return null; derive(); let best = null, bd = 1e9;
   for (const k of grips(c, touch)) {
     if (k.k === 'trimL' || k.k === 'trimR') { const dx = Math.abs(x - k.x), lim = touch ? 22 : Math.min(8, Math.max(3, (b.x1 - b.x0) / 4)); if (dx < lim && y > b.y + (touch ? 28 : 15) && dx + 4 < bd) { bd = dx + 4; best = k; } }
     else { const d = Math.hypot(x - k.x, y - k.y); if (d < Math.max(R, k.r + 4) && d < bd) { bd = d; best = k; } }
   }
-  if (!best && !touch && x > b.x0 && x < b.x1 && y > b.y + 16 && Math.abs(y - gainY(b, levelAt(c, c.in + timeAt(x) - c.start))) < 5) best = { k: 'gain' };
+  if (!best && (S.vol || !touch) && onLine(c, x, y, touch)) best = { k: S.vol ? 'line' : 'gain' };
   return best && { ...best, c };
 }
 /* Crossfades: zuerst, was obenauf liegt (Dauer, Griffe, Knopf zum Setzen), mit body der ganze Kasten */
@@ -2479,7 +2617,7 @@ function hit(x, y, touch) {
   }
   const o = hitCross(x, y, touch); if (o) return o; const c = clip(), s = c && hitGrip(c, x, y, touch); if (s) return s;
   if (range && !touch) for (const i of [0, 1]) if (Math.abs(x - X(range[i])) < 4) return { k: 'edge', i };
-  const v = hitCross(x, y, touch, true); if (v) return v; const u = clipAt(x, y); if (u) { const k = !touch && u !== c && hitGrip(u, x, y, false); return k || { k: 'clip', c: u }; }
+  const v = hitCross(x, y, touch, true); if (v) return v; const u = clipAt(x, y); if (u) { const k = u !== c && (S.vol || !touch) && hitGrip(u, x, y, touch); return k && (!touch || k.k === 'env' || k.k === 'line') ? k : { k: 'clip', c: u }; }
   return { k: 'empty', track: P.tracks[Math.floor((y - RUL) / TH())] };
 }
 const live2 = () => { rev++; draw(); panelClip(); };                                            // während des Ziehens: neu rechnen und zeichnen, noch nicht speichern
@@ -2501,13 +2639,25 @@ function fadeDrag(c, k) {
     const t = scroll + x / pps; let v = k === 'fadeIn' ? t - c.start : endOf(c) - t; v = clamp(v, 0, c.dur - (k === 'fadeIn' ? c.fadeOut : c.fadeIn)); if (v * pps < 5) v = 0; c[k] = q(v); tip = { x, y, s: `${k === 'fadeIn' ? 'Einblenden' : 'Ausblenden'} ${num(v, 2)} s · ${CNAME[k === 'fadeIn' ? c.curveIn : c.curveOut]}` };
   });
 }
-function gainDrag(c, y0) {
-  const g0 = c.gain, h = box(c).h - 22;
-  return edit('gain', 'Clip-Pegel', c, (x, y, e) => { const st = e && e.shiftKey ? 0.1 : 0.5; let v = Math.round((g0 + (y0 - y) / h * 48 * (e && e.shiftKey ? 0.25 : 1)) / st) * st; if (Math.abs(v) < 0.6 && st === 0.5) v = 0; c.gain = clamp(+v.toFixed(1), -48, 24); tip = { x, y, s: signed(c.gain) + ' dB' }; });
+function gainDrag(c, x0, y0) {
+  const g0 = c.gain, b = box(c), v0 = levelAt(c, c.in + timeAt(x0) - c.start);
+  return edit('gain', 'Clip-Pegel', c, (x, y, e) => { let v = +(g0 + dragV(b, v0, y0, y, e && e.shiftKey) - v0).toFixed(1); if (Math.abs(v) < 0.6 && !(e && e.shiftKey)) v = 0; c.gain = clamp(v, -48, 24); tip = { x, y, s: dB(c.gain) }; });
 }
-function envDrag(c, i) {
-  const h = box(c).h - 22, p0 = c.env[i].slice(), y0 = gainY(box(c), c.gain + p0[1]);
-  return edit('env', 'Pegelpunkt', c, (x, y) => { const e = c.env.map(p => p.slice()), lo = i ? e[i - 1][0] + 0.005 : c.in, hi = e[i + 1] ? e[i + 1][0] - 0.005 : c.in + c.dur; e[i] = [q(clamp(c.in + scroll + x / pps - c.start, lo, hi)), clamp(Math.round((p0[1] + (y0 - y) / h * 48) * 2) / 2, -60, 24)]; c.env = e; tip = { x, y, s: signed(c.gain + e[i][1]) + ' dB' }; });
+/* Keyframe ziehen: Lautstärke und, sobald man ihn deutlich zur Seite bewegt, auch die Stelle. Nur angetippt wird er gewählt */
+function keyDrag(c, i, x0, y0) {
+  const b = box(c), t0 = c.env[i][0], v0 = c.gain + c.env[i][1], lim = coarse.matches ? 10 : 6; let side = 0; pickKey(c, t0);
+  const d = edit('env', 'Keyframe', c, (x, y, e) => {
+    const l = c.env.map(p => p.slice()), lo = Math.max(c.in, i ? l[i - 1][0] + 0.005 : 0), hi = Math.min(c.in + c.dur, l[i + 1] ? l[i + 1][0] - 0.005 : 1e9); if (!side && Math.abs(x - x0) > lim) side = Math.sign(x - x0) * lim;
+    let t = t0; snapX = null; if (side) { const s = snapT(c.start + t0 - c.in + (x - x0 - side) / pps, null); if (s.hit) snapX = s.t; t = s.t - c.start + c.in; } const v = clamp(dragV(b, v0, y0, y, e && e.shiftKey), -60, 24); l[i] = [q(clamp(t, lo, Math.max(lo, hi))), +(v - c.gain).toFixed(1)]; c.env = l; kf = { id: c.id, t: l[i][0] }; tip = { x, y, s: `${dB(v)}${side ? ' · ' + clock(c.start + l[i][0] - c.in, 2) : ''}` };
+  }), up = d.up, cancel = d.cancel; d.up = () => { const m = up.call(d); if (m) panelClip(); return true; }; d.cancel = () => { cancel.call(d); kf = { id: c.id, t: t0 }; }; return d;
+}
+/* Liegt ein anderer Griff auf der Linie (Rand des Clips, Clip-Pegel): Ziehen gilt ihm, nur antippen setzt einen Keyframe */
+const orKey = (d, c, x, y, touch) => { if (!S.vol || !onLine(c, x, y, touch)) return d; const up = d.up; d.up = () => { if (!up.call(d)) addKey(c, c.in + timeAt(x) - c.start); return true; }; return d; };
+/* Linie: Klick setzt einen Keyframe. Ziehen verschiebt das Stück zwischen zwei Keyframes, ohne Keyframes den ganzen Clip */
+function lineDrag(c, x0, y0) {
+  const b = box(c), at = c.in + timeAt(x0) - c.start, v0 = levelAt(c, at), e0 = c.env.map(p => p.slice()), g0 = c.gain, r = e0.findIndex(p => p[0] > at), who = !e0.length ? [] : r < 0 ? [e0.length - 1] : r ? [r - 1, r] : [0]; ghost = null; if (kf) pickKey(null);
+  const d = edit('line', 'Lautstärke', c, (x, y, e) => { const v = dragV(b, v0, y0, y, e && e.shiftKey) - v0; if (who.length) c.env = e0.map((p, i) => who.includes(i) ? [p[0], +clamp(p[1] + v, -60 - g0, 24 - g0).toFixed(1)] : p.slice()); else c.gain = clamp(+(g0 + v).toFixed(1), -48, 24); tip = { x, y, s: dB(+levelAt(c, at).toFixed(1)) }; }), up = d.up;
+  d.up = () => { if (!up.call(d)) addKey(c, at); return true; }; return d;
 }
 /* Dauer des Crossfades vor Clip n an einem seiner Ränder ziehen. Der andere Rand geht gleich weit mit, soweit dort noch Ton ist */
 function crossDrag(n, k, x0) {
@@ -2550,11 +2700,13 @@ function begin(x, y, touch, e) {
   if (h.k === 'add') return tapOnly(x, touch, () => addCross(h.n));
   if (h.k === 'crossL' || h.k === 'crossR') { if (cross() !== h.v) pickCross(h.v.n, true); return crossDrag(h.v.n, h.k, x); }
   if (h.k === 'cross' && !h.u) return tapOnly(x, touch, () => pickCross(h.v.n));
+  if (kf && h.k !== 'env') { kf = null; panelClip(); buttons(); draw(2); }
   if (h.c) { newest = 'clip'; if (sel !== h.c.id) { sel = h.c.id; panelClip(); } selTrack = h.c.track; headSel(); buttons(); draw(); }
-  if (h.k === 'trimL' || h.k === 'trimR') return trimDrag(h.c, h.k);
+  if (h.k === 'trimL' || h.k === 'trimR') return orKey(trimDrag(h.c, h.k), h.c, x, y, touch);
   if (h.k === 'fadeIn' || h.k === 'fadeOut') return fadeDrag(h.c, h.k);
-  if (h.k === 'gain') return gainDrag(h.c, y);
-  if (h.k === 'env') return envDrag(h.c, h.i);
+  if (h.k === 'gain') return orKey(gainDrag(h.c, x, y), h.c, x, y, touch);
+  if (h.k === 'env') return keyDrag(h.c, h.i, x, y);
+  if (h.k === 'line') return touch ? tapOnly(x, true, () => addKey(h.c, h.c.in + timeAt(x) - h.c.start)) : lineDrag(h.c, x, y);
   if (h.k === 'clip' || h.k === 'cross') {             // im Kasten eines Crossfades: antippen wählt ihn, ziehen verschiebt den Clip darunter
     const c = h.c || h.u, tap = () => { if (h.v) pickCross(h.v.n); seek(timeAt(x)); return true; };
     if (!touch) { const d = moveDrag(c, x, y, e.altKey), up = d.up; d.up = () => up.call(d) || tap(); return d; }
@@ -2572,18 +2724,18 @@ tl.addEventListener('pointerdown', e => {
 tl.addEventListener('pointermove', e => {
   const [x, y] = xy(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
   if (drag) { drag.ly = y; drag.move(x, y, e); return; }
-  if (e.pointerType !== 'mouse') return; const h = hit(x, y, false), u = h.c || h.u || (h.v || h.k === 'add' ? clipAt(x, y) : null), c = u ? u.id : null, v = h.v ? h.v.n.id : h.k === 'add' ? '+' + h.n.id : ''; if (c !== hover || v !== hoverX) { hover = c; hoverX = v; tl.title = h.k === 'add' ? 'Crossfade auf diesen Schnitt legen (F)' : h.k === 'cross' ? 'Crossfade: anklicken und die Dauer einstellen, Entf entfernt ihn' : ''; draw(2); }
-  tl.style.cursor = { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', env: 'move', clip: 'grab', add: 'pointer', cross: 'pointer', crossL: 'ew-resize', crossR: 'ew-resize' }[h.k] || 'default';
+  if (e.pointerType !== 'mouse') return; if (gramOn()) { probe = [x, y]; draw(2); } const h = hit(x, y, false), u = h.c || h.u || (h.v || h.k === 'add' ? clipAt(x, y) : null), c = u ? u.id : null, v = h.v ? h.v.n.id : h.k === 'add' ? '+' + h.n.id : ''; const gh = h.k === 'line' ? [x, gainY(box(h.c), levelAt(h.c, h.c.in + timeAt(x) - h.c.start))] : null; if (gh || ghost) { ghost = gh; draw(2); } if (c !== hover || v !== hoverX || tl.tk !== h.k) { tl.tk = h.k; hover = c; hoverX = v; tl.title = h.k === 'add' ? 'Crossfade auf diesen Schnitt legen (F)' : h.k === 'cross' ? 'Crossfade: anklicken und die Dauer einstellen, Entf entfernt ihn' : h.k === 'line' ? 'Klick setzt einen Keyframe, ziehen ändert die Lautstärke' : h.k === 'env' ? 'Keyframe: ziehen, Entf oder Doppelklick löscht ihn' : ''; draw(2); }
+  tl.style.cursor = { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', line: 'copy', env: 'move', clip: 'grab', add: 'pointer', cross: 'pointer', crossL: 'ew-resize', crossR: 'ew-resize' }[h.k] || 'default';
 });
 const lift = (e, cancel) => { fingers.delete(e.pointerId); const d = drag; if (!d) return; if (d.k === 'pinch' && fingers.size) { d.up(); drag = { k: 'rest', move() {}, up() {}, cancel() {} }; return; } drag = null; edgeV = 0; if (cancel) d.cancel && d.cancel(); else d.up(); };
 tl.addEventListener('pointerup', e => lift(e, false)); tl.addEventListener('pointercancel', e => lift(e, true));
-tl.addEventListener('pointerleave', () => { if (!drag && (hover || hoverX)) { hover = null; hoverX = ''; draw(2); } });
+tl.addEventListener('pointerleave', () => { if (!drag && (hover || hoverX || probe || ghost)) { hover = probe = ghost = null; hoverX = ''; draw(2); } });
 tl.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || (drag && drag.claim))) e.preventDefault(); }, { passive: false });      // sonst scrollt die Seite mit
 tl.addEventListener('contextmenu', e => e.preventDefault());
 tl.addEventListener('dblclick', e => {
   const [x, y] = xy(e), h = hit(x, y, coarse.matches), c = h.c;
-  if (h.k === 'env') commit('Pegelpunkt löschen', () => { c.env = c.env.filter((_, i) => i !== h.i); });
-  else if (h.k === 'gain') addPoint(c, c.in + timeAt(x) - c.start);
+  if (h.k === 'env') { if (keyNew + 700 > performance.now()) return; kf = { id: c.id, t: c.env[h.i][0] }; dropKey(); }      // ein eben erst gesetzter bleibt: Wer aus Gewohnheit doppelt klickt, will ihn ja
+  else if (h.k === 'gain') addKey(c, c.in + timeAt(x) - c.start);
   else if (h.k === 'fadeIn' || h.k === 'fadeOut') { const k = h.k === 'fadeIn' ? 'curveIn' : 'curveOut', l = Object.keys(CNAME); commit('Blendenkurve', () => { c[k] = l[(l.indexOf(c[k]) + 1) % l.length]; }); say('Kurve: ' + CNAME[c[k]]); }
   else if (/^cross/.test(h.k)) { pickCross(h.v.n); if (!coarse.matches) { $('xfN').focus(); $('xfN').select(); } }
   else if (h.k === 'mark') { tab('mark'); const i = $('kList').querySelector(`[data-m="${h.m.id}"] input`); if (i) { i.focus(); i.select(); } }
@@ -2660,7 +2812,7 @@ function crossNow() {
 }
 /* Entf und «Entfernen» gelten dem Crossfade, wenn er zuletzt gewählt wurde */
 const onCross = () => !!cross() && newest === 'clip';
-function doDelete() { if (onCross()) return dropCross(); if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
+function doDelete() { if (keyOf()) return dropKey(); if (onCross()) return dropCross(); if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function doRipple() {
   if (onCross()) return dropCross();
   if (useRange()) {
@@ -2687,7 +2839,6 @@ function setMark() {
 function addRegion() { if (!range) return say('Zuerst In und Out setzen (Tasten I und O) oder im Zeitlineal einen Bereich ziehen.'); const n = P.markers.filter(m => m.end).length + 1; commit('Region setzen', () => { P.markers.push({ id: uid(), t: q(range[0]), end: q(range[1]), name: 'Region ' + n }); }); }
 function stops() { const s = new Set([0, total()]); for (const c of P.clips) { s.add(c.start); s.add(endOf(c)); } for (const m of P.markers) s.add(m.t); if (range) range.forEach(t => s.add(t)); return [...s].sort((a, b) => a - b); }
 const jump = d => { const s = stops(), t = d > 0 ? s.find(x => x > pos + 0.002) : s.reverse().find(x => x < pos - 0.002); if (t !== undefined) seek(t, { show: true }); };
-function addPoint(c, x) { if (!c) return; const n = q(clamp(x, c.in, c.in + c.dur)), v = +(levelAt(c, n) - c.gain).toFixed(1); commit('Pegelpunkt', () => { c.env = [...c.env.filter(p => Math.abs(p[0] - n) > 0.003), [n, v]].sort((a, b) => a[0] - b[0]); }); }
 let board = null;
 function copyClip(cut) { const c = clip(); if (!c) return; board = { ...c }; say(cut ? 'Clip ausgeschnitten' : 'Clip kopiert'); if (cut) commit('Clip ausschneiden', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function pasteClip(at = pos, src = board) { if (!src || !assets.has(src.asset)) return; commit('Clip einfügen', () => { const t = trackOf(selTrack) ? selTrack : P.tracks[0].id, c = { ...src, id: uid(), track: t }; c.start = freeStart(P, t, at, c.dur); P.clips.push(c); sel = c.id; }); }
@@ -2735,6 +2886,7 @@ function panelClip() {
   const c = clip(), v = cross(); $('clipBox').classList.toggle('hidden', !c); $('xfBox').classList.toggle('hidden', !v); $('noClip').classList.toggle('hidden', !!(c || v)); if (v) panelCross(v); if (!c) return; const as = assets.get(c.asset);
   const [l, r] = derive().near.get(c.id) || []; $('cXs').classList.toggle('hidden', !l && !r); for (const [id, on, n, t] of [['cXL', l, c, 'davor'], ['cXR', r, r, 'danach']]) { const x = on && D.cross.get(n.id); $(id).classList.toggle('hidden', !on); $(id).setAttribute('aria-pressed', !!x); $(id).lastElementChild.textContent = `Crossfade ${t}${x ? `: ${num(x.to - x.from, 2)} s` : ''}`; }
   $('cName').textContent = as.name; $('cLen').textContent = `${num(c.dur, 2)} s · in der Quelle ${clock(c.in, 1)} bis ${clock(c.in + c.dur, 1)}`; setVal($('cGain'), +c.gain.toFixed(1)); setVal($('cIn'), +c.fadeIn.toFixed(2)); setVal($('cOut'), +c.fadeOut.toFixed(2)); $('cInK').value = c.curveIn; $('cOutK').value = c.curveOut; $('cCh').value = c.ch; $('cCh').disabled = as.peaks.nch < 2 || as.peaks.twin;
+  const k = keyOf(), ks = keysIn(c), m = k && k.c === c ? ks.indexOf(k.p) : -1; $('kfBox').classList.toggle('hidden', m < 0); $('kfAll').classList.toggle('hidden', !ks.length); $('kfPrev').disabled = $('kfNext').disabled = !ks.length; $('kfInfo').textContent = m >= 0 ? `${m + 1} von ${ks.length}` : ks.length ? `${ks.length} im Clip` : 'Lautstärke im Verlauf ändern'; if (m >= 0) { setVal($('kfT'), clock(c.start + k.p[0] - c.in, 2)); setVal($('kfV'), +(c.gain + k.p[1]).toFixed(1)); }
   const w = []; if (as.peaks.nclip > 2) w.push(`Die Aufnahme ist an ${as.peaks.nclip} Stellen übersteuert (rote Striche oben am Clip).`); if (as.peaks.nch > 1 && !as.peaks.twin && as.peaks.mono < -4.5) w.push(`In Mono verliert dieser Ton ${num(-as.peaks.mono, 0)} dB, weil sich links und rechts teilweise auslöschen. Wähle «nur links» oder «nur rechts».`); $('cWarn').textContent = w.join(' '); $('cWarn').classList.toggle('hidden', !w.length);
 }
 /* Der gewählte Crossfade: Dauer, und warum er allenfalls kürzer ist oder nicht mittig liegt */
@@ -2761,7 +2913,12 @@ for (const id of ['cInK', 'cOutK']) $(id).innerHTML = Object.entries(CNAME).map(
 const onClip = (label, fn, key) => () => { const c = clip(); if (c) commit(label, () => fn(c), key && key + c.id); };
 $('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').value || 0, -48, 24); }, 'gain'); $('cIn').oninput = onClip('Einblenden', c => { c.fadeIn = clamp(+$('cIn').value || 0, 0, c.dur - c.fadeOut); if (c.fadeIn) delete c.xf; }, 'in');      // eine eigene Blende löst den Crossfade dort ab
  $('cOut').oninput = onClip('Ausblenden', c => { c.fadeOut = clamp(+$('cOut').value || 0, 0, c.dur - c.fadeIn); if (c.fadeOut) for (const n of P.clips) if (n.xf && n.xf.a === c.id) delete n.xf; }, 'out');
-$('cInK').onchange = onClip('Blendenkurve', c => { c.curveIn = $('cInK').value; }); $('cOutK').onchange = onClip('Blendenkurve', c => { c.curveOut = $('cOutK').value; }); $('cCh').onchange = onClip('Kanäle', c => { c.ch = $('cCh').value; }); $('cPoint').onclick = () => { const c = clip(); if (!c) return; if (pos < c.start || pos > endOf(c)) return say('Den Abspielkopf zuerst in den Clip setzen.'); addPoint(c, c.in + pos - c.start); };
+$('cInK').onchange = onClip('Blendenkurve', c => { c.curveIn = $('cInK').value; }); $('cOutK').onchange = onClip('Blendenkurve', c => { c.curveOut = $('cOutK').value; }); $('cCh').onchange = onClip('Kanäle', c => { c.ch = $('cCh').value; }); 
+/* Keyframes im Reiter «Clip»: Zeit auf der Zeitleiste und Lautstärke des gewählten */
+$('cPoint').onclick = keyHere; $('kfPrev').onclick = () => nextKey(-1); $('kfNext').onclick = () => nextKey(1); $('kfDel').onclick = dropKey; $('kfAll').onclick = () => { const c = clip(); if (c) { kf = null; commit('Alle Keyframes löschen', () => { c.env = []; }); } };
+$('kfV').oninput = () => { if ($('kfV').value !== '' && Number.isFinite(+$('kfV').value)) setKey(+$('kfV').value); }; $('kfV').onblur = () => panelClip(); $('kfV').onkeydown = $('kfT').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('kfT').onchange = () => { const k = keyOf(), t = SUBS.time($('kfT').value); if (!k || !isFinite(t)) return panelClip(); const l = k.c.env, lo = Math.max(k.c.in, k.i ? l[k.i - 1][0] + 0.005 : 0), hi = Math.min(k.c.in + k.c.dur, l[k.i + 1] ? l[k.i + 1][0] - 0.005 : 1e9), n = q(clamp(t - k.c.start + k.c.in, lo, Math.max(lo, hi))); commit('Keyframe verschieben', () => { k.c.env = l.map((p, i) => i === k.i ? [n, p[1]] : p); }); pickKey(k.c, n); };
+$('kBar').onclick = e => { const b = e.target.closest('button'), a = b && b.dataset.a; if (a === 'up' || a === 'down') setKey(a === 'up' ? 1 : -1, true); else if (a === 'del') dropKey(); }; $('kBar').addEventListener('pointerdown', e => e.preventDefault());
 $('cPeak').onclick = onClip('Spitze auf −3 dB', c => { const as = assets.get(c.asset); let p = 0; for (const k of c.ch === 'st' ? [0, 1] : [{ l: 0, r: 1, m: 2 }[c.ch]]) { readPk(as, k, c.in * SR, (c.in + c.dur) * SR); p = Math.max(p, -rMn, rMx); } if (!p) return false; c.gain = clamp(+(-3 - a2db(p)).toFixed(1), -48, 24); });
 $('cLoud').onclick = async () => {
   const c = clip(), as = c && assets.get(c.asset); if (c && as.off) return say(offMsg(as)); if (!c || !as.data) return; const job = await W({ kind: 'mix', nch: as.data.length }), a = Math.round(c.in * SR), n = Math.round(c.dur * SR);
@@ -2792,7 +2949,7 @@ $('kAdd').onclick = setMark; $('kReg').onclick = addRegion; $('kKeep').onclick =
 /* side: welcher Rand sich geändert hat (0 In, 1 Out), dorthin scrollt der Text */
 function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(true); }
 function buttons() {
-  document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range || !!cross(); for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
+  document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range || !!cross(); if (kf && !keyOf()) kf = null; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
   $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !c && !range && !pick; $('bXf').disabled = P.clips.length < 2 || MIC.on; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = $('ioClip').disabled = !P.clips.length || MIC.on;
 }
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
@@ -2816,8 +2973,10 @@ const records = async () => (await tx('state', 'readonly', s => s.getAll(IDBKeyR
 /* Sichern: kurz nach jeder Änderung, vor dem Wechsel und wenn die Seite in den Hintergrund geht. Leere Projekte ohne Namen bleiben nicht liegen */
 /* quiet: nur In und Out haben sich geändert */
 function save(quiet) { if (PR.off) return; if (!quiet) { PR.at = Date.now(); PR.dirty = true; } clearTimeout(saveT); saveT = setTimeout(flush, 300); projShow(); }
-async function flush() { if (saveT) { clearTimeout(saveT); saveT = 0; await store(); } return !PR.fail; }
-async function store() {
+/* Sofort sichern. Läuft gerade schon eine Sicherung, auf sie warten: Danach übernimmt vielleicht ein anderer Tab */
+let storing = null; async function flush() { if (saveT) { clearTimeout(saveT); saveT = 0; await store(); } else if (storing) await storing; return !PR.fail; }
+const store = () => { const p = storing = storeNow().finally(() => { if (storing === p) storing = null; }); return p; };
+async function storeNow() {
   if (PR.off) return; const me = PR, r = recNow(), ids = soundsIn(P).join();
   try {
     if (!P.clips.length && !P.markers.length && !r.name) await tx('state', 'readwrite', s => s.delete(pkey(r.id))); else await tx('state', 'readwrite', s => s.put(r, pkey(r.id)));
@@ -3869,13 +4028,13 @@ $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { cons
 addEventListener('dragover', e => { e.preventDefault(); if (/Files|x-tun-clip/.test([...e.dataTransfer.types].join())) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('dragend', () => document.body.classList.remove('drop'));
 addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], dirs = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (missOk) return missOk(dirs.some(d => d.isDirectory) ? await filesIn(dirs) : f); if (dirs.some(d => d.isDirectory)) { const all = await filesIn(dirs); if (!lost().length || all.some(isTun)) return openFiles(all); if ((await relink(all.map(candidate), true)).length === all.length) say('In diesem Ordner liegt keiner der fehlenden Töne.', { err: true }); return; } if (f.length && $('oDlg').open && !OP) return openFiles(f); const k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
 const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => { scroll = 0; seek(0); draw(); };
-$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
-$('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 3; saveS(); heads(); draw(); };
+$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bVol').onclick = () => { volume(!S.vol); if (S.vol && P.clips.length && !P.clips.some(c => c.env.length)) say(coarse.matches ? 'Tippe auf die weisse Linie im Clip: Das setzt einen Keyframe, den du nach oben oder unten ziehst.' : 'Klick auf die weisse Linie im Clip setzt einen Keyframe. Zieh ihn nach oben oder unten, Entf löscht ihn.'); }; $('bVol').setAttribute('aria-pressed', S.vol); $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
+$('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 4; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
 $('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos); };
 $('bLevel').onclick = () => { tab('level'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('big').onclick = () => { over = false; meters(); }; $('ear').onchange = () => { S.ear = $('ear').checked; saveS(); if (E.ear) E.ear.channelCount = S.ear ? 1 : 2; warnMix(); };
 $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute('aria-pressed', S.snap); }; $('oGrid').onchange = () => { S.grid = $('oGrid').checked; saveS(); }; $('oZero').onchange = () => { S.zero = $('oZero').checked; saveS(); }; document.querySelectorAll('[name=oRip]').forEach(r => r.onchange = () => { S.ripple = r.value; saveS(); });
-for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; saveS(); f(); draw(); } }; f(); }
+for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; if (k === 'style' && !gramOn()) S.wave = S.style; saveS(); f(); draw(); } }; f(); }
 $('tcMode').onclick = () => { S.tc = S.tc === 'ms' ? 'fps' : 'ms'; saveS(); $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames'; showPos(); }; $('tcMode').textContent = S.tc === 'ms' ? 'ms' : 'Frames';
 $('tc').onfocus = () => setTimeout(() => $('tc').select()); $('tc').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') $('tc').blur(); if (e.key === 'Enter') { const t = SUBS.time($('tc').value); $('tc').blur(); if (isFinite(t)) seek(clamp(t, 0, total()), { show: true }); } }; $('tc').onblur = showPos;
 const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp(c > 4 ? c >> 1 : c > 2 ? c - 1 : c, 1, 6); $('hTech').textContent = window.crossOriginIsolated ? `Die Texterkennung nutzt ${n} von ${c} Rechenkernen dieses Geräts.` : 'Die Texterkennung nutzt nur einen Rechenkern. Lade die Seite einmal neu, dann rechnet sie schneller.'; if (apple && !asApp) $('hTech').textContent += ' Dieser Browser löscht Projekte, wenn du Tun sieben Tage nicht öffnest. Auf dem Home-Bildschirm oder im Dock bleiben sie erhalten, samt Clip-Ablage. Als Datei gespeicherte Projekte und exportierte Clips bleiben immer.'; $('hDlg').showModal(); };
@@ -3888,19 +4047,19 @@ addEventListener('keydown', e => {
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); return; }
-  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); if (xLost) crossGone(); return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && c) return go(() => keyOf() ? setKey(up, true) : commit('Clip-Pegel', () => { c.gain = clamp(+(c.gain + up).toFixed(1), -48, 24); }, 'gain' + c.id)); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); if (xLost) crossGone(); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l') go(() => { const r = live && live.dir > 0 ? RATES[Math.min(RATES.length - 1, RATES.indexOf(live.rate) + 1)] : 1; play(pos, { rate: r }); if (r > 1) say(`Tempo ${num(r)}×`); });
   else if (k === 'j') go(() => reverse(live && live.dir < 0 ? Math.min(3, live.rate + 1) : 1));
   else if (k === 'k') go(() => e.shiftKey ? around() : MIC.on ? 0 : stop());
-  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
+  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'v') go(() => $('bVol').click()); else if (k === 'p') go(() => e.shiftKey ? nextKey(1) : keyHere()); else if (k === 'g') go(() => $('segStyle').querySelector(`[data-v=${gramOn() ? S.wave : 'gram'}]`).click()); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
   else if (k === '+' || k === '=') go(() => zoom(1.5)); else if (k === '-') go(() => zoom(1 / 1.5)); else if (k === '0') go(() => fit()); else if (k === 'home') go(home); else if (k === 'end') go(() => seek(total(), { show: true }));
   else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!inText && t.tagName !== 'BUTTON') go(() => jump(k === 'arrowup' ? -1 : 1)); }
-  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
+  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = kf = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
-const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
+const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
 const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
 addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
