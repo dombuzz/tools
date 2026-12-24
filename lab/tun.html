@@ -149,6 +149,17 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .run .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted);line-height:1.4;user-select:none;-webkit-user-select:none}
 .run .top b{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60%,420px)}
 .run p{margin:2px 0 8px}
+/* Wer spricht? */
+.who{border-radius:999px;padding:1px 10px 1px 8px;font-size:.78rem;font-weight:600;line-height:1.7;gap:6px;border:1px solid color-mix(in srgb,var(--s) 60%,transparent);background:color-mix(in srgb,var(--s) 16%,transparent)!important;color:var(--text);user-select:none;-webkit-user-select:none;max-width:100%}
+.who::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--s);flex:none}
+.who>span{overflow:hidden;text-overflow:ellipsis}
+.who small{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.who.none{--s:var(--muted);color:var(--muted);border-style:dashed;background:none!important}.who.none::before{background:none;border:1.5px solid var(--muted)}
+.who.maybe{border-style:dashed}
+.run p.sp{display:grid;grid-template-columns:var(--wn,128px) minmax(0,1fr);gap:0 12px;margin:0 0 6px}
+.run p.sp>.who{justify-self:start;align-self:start;margin-top:4px}
+.sp .w:hover{background:color-mix(in srgb,var(--s) 28%,transparent)}.sp .w.now{background:var(--s);box-shadow:0 0 0 2px var(--s);color:#14141a}
+#whoBar{padding:8px 0 0}
 .w{border-radius:4px;padding:1px 0;cursor:pointer;transition:background .1s}
 .w:hover{background:color-mix(in srgb,var(--c) 22%,transparent)}
 .w.now{background:var(--c);color:#fff;box-shadow:0 0 0 2px var(--c)}
@@ -170,6 +181,8 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .menu{padding:6px!important}
 .menu button{display:flex;width:100%;justify-content:flex-start;background:none;border:0;font-weight:500;padding:8px 10px}
 .menu button:hover{background:var(--field)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--s,transparent);border:1.5px solid var(--s,var(--muted));flex:none}
 dialog{border:1px solid var(--line);border-radius:var(--r-l,14px);background:var(--card);color:var(--text);padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);box-shadow:0 20px 70px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 dialog .in{padding:18px 20px}
@@ -226,6 +239,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   body[data-tab=text] #pSide .pane{display:none}
   body[data-tab=text] #pSide .tabs{margin:0}
   #txt{max-height:none;overflow:visible}
+  .run p.sp{display:block;margin:0 0 10px}.run p.sp>.who{margin:0 8px 0 0}.who{padding:3px 12px 3px 10px}
   #selBar{bottom:calc(74px + env(safe-area-inset-bottom))}
   #selBar button{padding:8px 12px}
   .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -330,8 +344,10 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <section class="card" id="pText" aria-label="Text">
       <div class="hd"><h2>Text</h2><span class="hint" id="tHint" style="margin:0"></span><span class="grow"></span>
         <label class="ck" title="Zeigt entfernte Stellen durchgestrichen. Antippen holt sie zurück."><input type="checkbox" id="tGone">Geschnittenes zeigen</label>
+        <button class="sm" id="tWho" aria-pressed="false" title="Zeigt und ordnet zu, wer spricht. Gut für Interviews.">Personen</button>
         <button class="sm" id="tTight" title="Kürzt alle Sprechpausen über 0,8 Sekunden auf 0,4">Pausen straffen</button>
         <button class="sm" id="tCopy">Text kopieren</button></div>
+      <div id="whoBar" class="bar hidden"></div>
       <div id="asr" class="hidden"></div>
       <div id="txt"></div>
       <div id="selBar" class="hidden"></div>
@@ -438,6 +454,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0,1 Sekunden, mit <kbd>Umschalt</kbd> 1 Sekunde, mit <kbd>Alt</kbd> Clip um 10 ms verschieben</dd>
     <dt><kbd>N</kbd></dt><dd>Einrasten ein, aus</dd>
     <dt><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>Clip kopieren, ausschneiden, einfügen, verdoppeln</dd>
+    <dt><kbd>1</kbd> bis <kbd>6</kbd></dt><dd>Mit «Personen»: Absatz oder markierte Wörter zuordnen. Nach dem Klick auf ein Wort gilt es ab dort</dd>
     <dt><kbd>Esc</kbd></dt><dd>Auswahl aufheben</dd>
   </dl>
   <h3>Mit der Maus</h3>
@@ -1280,6 +1297,7 @@ onmessage = async ({ data: m }) => {
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d64', '#4da3ff', '#35c99a', '#ffb347', '#b283ff', '#f06bc4'];
 const ROLES = [['voice', 'Stimme · Trigger'], ['bed', 'Atmo · wird leiser'], ['none', 'Neutral']];
+const WHO = ['#ff9f45', '#9b8cff', '#22c3b4', '#f277bd', '#a9c33c', '#5aa9ff'];      // Farben der Personen im Text
 const CNAME = { lin: 'linear', log: 'logarithmisch', exp: 'exponentiell' };
 const icon = (n, l = 1) => `<svg class="i${l ? ' l' : ''}"><use href="#i-${n}"/></svg>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1300,7 +1318,8 @@ function migrate(p) {
   for (const c of p.clips) { c.env = c.env || []; c.curveIn = c.curveIn || 'lin'; c.curveOut = c.curveOut || 'lin'; c.ch = c.ch || (c.mono ? 'm' : 'st'); delete c.mono; for (const k of ['start', 'in', 'dur']) c[k] = q(c[k]); }
   return p;
 }
-let P = fresh(), texts = new Map();          // texts: Quelle → {words: [{a, b, t, p?}], est, lang}; Einträge werden ersetzt, nie verändert
+let P = fresh(), texts = new Map();          // texts: Quelle → {words: [{a, b, t, p?, s?, g?}], est, lang}; Einträge werden ersetzt, nie verändert
+/* s: Nummer der Person in P.who.names, g: vorgeschlagen (1) oder unsicher vorgeschlagen (2) */
 const assets = new Map();                    // Quelle → {id, name, blob, dur, buf, data, peaks, ready}
 let sel = null, selTrack = P.tracks[0].id, range = null, pos = 0, rev = 0, outName = '';
 const trackOf = id => P.tracks.find(t => t.id === id), clip = () => P.clips.find(c => c.id === sel) || null;
@@ -1480,16 +1499,16 @@ async function restore() {
 let undoS = [], redoS = [];
 const snap = () => ({ p: JSON.stringify(P), texts, sel, selTrack });
 /* b: Stand vor der Änderung. Gleicher key kurz nacheinander (Regler) gibt nur einen Schritt. */
-function record(label, b, key) {
+function record(label, b, key, soft) {
   const l = undoS[undoS.length - 1], now = performance.now();
   if (key && l && l.key === key && now - l.t < 1200) l.t = now; else { undoS.push({ ...b, label, key, t: now }); if (undoS.length > 200) undoS.shift(); }
-  redoS = []; changed();
+  redoS = []; if (soft) { layoutText(); buttons(); save(); draw(); } else changed();
 }
-function commit(label, fn, key) { const b = snap(); if (fn() === false) return false; record(label, b, key); return true; }
+function commit(label, fn, key, soft) { const b = snap(); if (fn() === false) return false; record(label, b, key, soft); return true; }      // soft: ändert nur Text, die Wiedergabe läuft ungestört weiter
 function travel(from, to, word) {
   if (drag && drag.cancel) { drag.cancel(); drag = null; }
   const e = from.pop(); if (!e) return;
-  to.push({ ...snap(), label: e.label, t: 0 }); P = JSON.parse(e.p); const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
+  to.push({ ...snap(), label: e.label, t: 0 }); const who = P.who; P = JSON.parse(e.p); if (who) P.who = { names: who.names, ...P.who, on: who.on }; const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
   selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; if (!clip()) sel = null; changed(); say(word + ': ' + e.label);
 }
 const undo = () => travel(undoS, redoS, 'Rückgängig'), redo = () => travel(redoS, undoS, 'Wiederholt');
@@ -1756,7 +1775,8 @@ function drawClip(g, c, col, w, C) {
   g.save(); g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.clip();
   const bg = g.createLinearGradient(0, b.y, 0, b.y + b.h); bg.addColorStop(0, col + (act ? '3a' : '28')); bg.addColorStop(1, col + '10'); g.fillStyle = bg; g.fillRect(b.x0, b.y, cw, b.h);
   const two = as.peaks.nch > 1 && !as.peaks.twin, T = texts.get(c.asset), words = T && pps > 75 && b.h > 80, lanes = !two || c.ch === 'm' || (S.view === 'mono' && c.ch === 'st') ? [2] : c.ch === 'l' ? [0] : c.ch === 'r' ? [1] : S.view === 'over' ? ['o'] : [0, 1];
-  const top = b.y + 17, ih = b.h - 20 - (words ? 15 : 0), lh = ih / lanes.length;
+  const talk = T && whoOn() && b.h > 60 ? talkSpans(T) : null, top = b.y + (talk ? 21 : 17), ih = b.h - (talk ? 24 : 20) - (words ? 15 : 0), lh = ih / lanes.length;
+  if (talk) for (const [a, e, s] of talk) { const p = X(c.start + a - c.in), z = X(c.start + e - c.in); if (z < x0 || p > x1) continue; g.fillStyle = WHO[s % WHO.length]; g.fillRect(Math.max(p, x0), b.y + 17, Math.max(1.5, Math.min(z, x1) - Math.max(p, x0)), 3); }      // wer spricht wann
   lanes.forEach((k, i) => {
     const y = top + i * lh; g.fillStyle = col + '30'; g.fillRect(x0, Math.round(y + lh / 2), x1 - x0, 1);
     if (k === 'o') { wave(g, c, as, 1, x0, x1, y, lh, '#ffffff', true); g.globalCompositeOperation = 'lighter'; wave(g, c, as, 0, x0, x1, y, lh, col, false); g.globalCompositeOperation = 'source-over'; }
@@ -2071,7 +2091,7 @@ function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); pan
 /* Ein Abschnitt (run) ist eine Folge aneinanderstossender Clips derselben Quelle, also ein O-Ton mit seinen Schnitten.
    TK: alle Teile in Lesereihenfolge: w Wort, p Pause, x Schnitt. t0/t1 sind Zeiten auf der Zeitleiste. */
 const PAUSE = 0.6;
-let TK = [], RN = [], TW = [], tkEl = [], marked = [], pick = null, textSig = '', hotI = -1, readAt = 0, barAt = 0;
+let TK = [], RN = [], PA = [], TW = [], tkEl = [], marked = [], pick = null, textSig = '', hotI = -1, readAt = 0, barAt = 0;
 const lowWord = (ws, t) => { let a = 0, b = ws.length; while (a < b) { const m = (a + b) >> 1; if (ws[m].b < t) a = m + 1; else b = m; } return a; };
 function textRuns() {
   const out = [];
@@ -2091,15 +2111,17 @@ const DULL = /^(interview|aufnahme|audio|cut|final|master|mix|export|test|ton|ot
 const fileNames = name => { const l = name.normalize('NFC').split(/[^\p{L}]+/u).filter(w => w.length > 3 && !DULL.test(w)), big = l.filter(w => /^\p{Lu}\p{Ll}/u.test(w)); return big.length ? big : l.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()); };
 const langSel = () => `<select data-a="lang" aria-label="Sprache">${Object.entries(LANG).map(([k, l]) => `<option value="${k}"${S.lang === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>${LANG[S.lang][1] === 'whisper' ? `<select data-a="size" aria-label="Sprachmodell">${Object.entries(SIZES).map(([k, l]) => `<option value="${k}"${S.size === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>` : ''}`;
 function layoutText(force) {
-  const sig = JSON.stringify([S.gone, S.lang, S.size, !!ASR, P.tracks.map(t => [t.id, t.role]), P.clips.map(c => [c.id, c.start, c.in, c.dur, c.track])]);
+  const sig = JSON.stringify([S.gone, S.lang, S.size, !!ASR, P.who, P.tracks.map(t => [t.id, t.role]), P.clips.map(c => [c.id, c.start, c.in, c.dur, c.track])]);
   if (!force && sig === textSig && layoutText.t === texts) return; textSig = sig; layoutText.t = texts;
-  TK = []; TW = []; RN = textRuns(); marked = []; pick = null; hotI = -1; $('selBar').classList.add('hidden');
+  const who = whoOn(); TK = []; TW = []; PA = []; RN = textRuns(); marked = []; pick = null; hotI = -1; $('selBar').classList.add('hidden');
   const el = $('txt'), keep = el.scrollTop; let h = '';
   RN.forEach((r, ri) => {
     const as = assets.get(r.asset), T = texts.get(r.asset), last = r.clips[r.clips.length - 1];
     h += `<div class="run" data-r="${ri}" style="--c:${hue(r.track)}"><div class="top"><b>${esc(as.name)}</b><span>${clock(r.clips[0].start, 0)}–${clock(endOf(last), 0)}</span>`;
     if (!T) { h += ASR && ASR.asset === r.asset ? '</div></div>' : `<span class="grow"></span></div><div class="bar" style="margin:6px 0 4px">${langSel()}<button class="pri sm" data-a="asr">Text erkennen</button><button class="sm" data-a="file">Textdatei laden</button><button class="sm" data-a="paste">Text einfügen</button></div>${S.lang === 'rm' ? `<label class="f names">Namen und Fachwörter, die vorkommen<input type="text" data-a="names" value="${esc(S.names || '')}" placeholder="zum Beispiel Courchevel, Niederreiter, Minergie" autocomplete="off" spellcheck="false"></label><p class="hint" style="margin:4px 0 8px">Diese Wörter erkennt Tun besser. Die Liste bleibt gemerkt, Wörter aus dem Dateinamen kommen von selbst dazu.</p>` : ''}</div>`; return; }
-    h += `${T.est ? '<button class="link" data-a="exact" title="Die Zeiten der Wörter sind bisher aus den Sprechpausen geschätzt. Das Sprachmodell bestimmt sie genau.">Zeiten genau bestimmen</button>' : ''}<span class="grow"></span><button class="sm" data-a="more" aria-label="Mehr zu diesem Text">⋯</button></div><p>`;
+    h += `${T.est ? '<button class="link" data-a="exact" title="Die Zeiten der Wörter sind bisher aus den Sprechpausen geschätzt. Das Sprachmodell bestimmt sie genau.">Zeiten genau bestimmen</button>' : ''}<span class="grow"></span><button class="sm" data-a="more" aria-label="Mehr zu diesem Text">⋯</button></div>`;
+    /* Mit Personen steht vor jedem Absatz, wer spricht. Wer das ist, weiss man erst nach dem Absatz: \u0001 hält den Platz frei */
+    const open = () => who ? `\u0001${PA.push({ r: ri, a: -1, b: -1, s: -1, n: 0, sure: 0, maybe: 0 }) - 1}\u0001` : '<p>', shut = who ? '</span></p>' : '</p>'; h += open();
     const ws = T.words; let n = 0, prevW = null;
     r.clips.forEach((c, ci) => {
       const pc = r.clips[ci - 1], end = c.in + c.dur; let i = lowWord(ws, c.in), p = c.in, had = false;
@@ -2112,16 +2134,17 @@ function layoutText(force) {
       for (; i < ws.length; i++) {
         const w = ws[i], m = (w.a + w.b) / 2; if (m < c.in) continue; if (m >= end) break;
         const g = Math.max(0, w.a - p); gap(p, w.a, had, true);
-        if (prevW && ((/[.!?…]["»)]*$/.test(prevW.t) && (g > 0.7 || n > 70)) || (g > 1.3 && n > 8) || n > 160)) { h += '</p><p>'; n = 0; }
-        const k = TK.push({ k: 'w', c, i, w, r: ri, t0: c.start + w.a - c.in, t1: c.start + w.b - c.in }) - 1; TW.push(k); h += `<span class="w${w.p < 0.55 ? ' weak' : ''}" data-k="${k}">${esc(w.t)}</span> `; p = w.b; prevW = w; n++; had = true;
+        if (prevW && ((/[.!?…]["»)]*$/.test(prevW.t) && (g > 0.7 || n > 70)) || (g > 1.3 && n > 8) || n > 160 || (who && (w.s !== prevW.s || (w.s === undefined && (g > 0.45 || /\?["»)]*$/.test(prevW.t) || (g > 0.2 && /[.!…]["»)]*$/.test(prevW.t)))))))) { h += shut + open(); n = 0; }
+        const k = TK.push({ k: 'w', c, i, w, r: ri, t0: c.start + w.a - c.in, t1: c.start + w.b - c.in }) - 1; TW.push(k); if (who) { const p = PA[PA.length - 1]; if (p.a < 0) { p.a = k; p.s = w.s === undefined ? -1 : w.s; } p.b = k; p.n++; if (!w.g) p.sure++; if (w.g === 2) p.maybe++; } h += `<span class="w${w.p < 0.55 ? ' weak' : ''}" data-k="${k}">${esc(w.t)}</span> `; p = w.b; prevW = w; n++; had = true;
       }
       if (!ASR || ASR.asset !== r.asset) gap(p, end, had, false);       // während der Erkennung ist der Rest keine Pause, nur noch nicht dran
     });
-    h += '</p></div>';
+    h += shut + '</div>';
   });
+  if (who) { el.style.setProperty('--wn', clamp(Math.max(...P.who.names.map(n => n.length), PA.some(p => p.s < 0) ? 12 : 0, PA.some(p => p.maybe) ? 11 : 0) * 7.4 + 38, 96, 190) + 'px'); h = h.replace(/\u0001(\d+)\u0001/g, (_, i) => paraHead(+i)); }
   if (!RN.length) h = '<p class="hint">Lade einen O-Ton. Danach kannst du ihn hier in Text umwandeln, Wörter markieren und mit Entf herausschneiden. Der Ton wird mitgeschnitten, die Lücke schliesst sich.</p>';
   el.innerHTML = h; el.scrollTop = keep; tkEl = []; el.querySelectorAll('[data-k]').forEach(e => { tkEl[+e.dataset.k] = e; }); TW.sort((a, b) => TK[a].t0 - TK[b].t0);
-  $('tHint').textContent = !TW.length ? '' : coarse.matches ? 'Wort gedrückt halten und Auswahl aufziehen' : 'Wörter markieren und Entf drücken'; $('tCopy').disabled = !TW.length; $('tTight').disabled = !TK.some(t => t.k === 'p' && t.mid && t.len > 0.8);
+  $('tHint').textContent = !TW.length ? '' : coarse.matches ? 'Wort gedrückt halten und Auswahl aufziehen' : 'Wörter markieren und Entf drücken'; $('tCopy').disabled = !TW.length; whoBar(); $('tTight').disabled = !TK.some(t => t.k === 'p' && t.mid && t.len > 0.8);
 }
 /* gerade gesprochenes Wort hervorheben */
 function hotWord() {
@@ -2189,12 +2212,12 @@ function showPick(p) {
   if (!$('toast').classList.contains('err')) say('');
   if (p.pause) { const t = TK[p.a]; tkEl[p.a].classList.add('on'); marked = [{ track: t.c.track, a: t.c.start + t.a - t.c.in, b: t.c.start + t.b - t.c.in }]; bar.innerHTML = `<span>Pause ${num(t.len, 1)} s</span><button class="pri sm" data-a="cut">Kürzen auf ${num(t.len - (t.b - t.a), 1)} s</button><button class="sm" data-a="hear">Anhören</button>`; reveal(t.t0); draw(2); return; }
   if (!waiting().length) marked = wordCuts(p.a, p.b); const n = TK.slice(p.a, p.b + 1).filter(t => t.k === 'w').length, s = marked.reduce((x, m) => x + m.b - m.a, 0);
-  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button><button class="sm" data-a="tagl" title="Diese Stelle mit Ton und Text direkt in Tagl, dem Videoschnitt, einsetzen">An Tagl</button>`; draw(2);
+  bar.innerHTML = `<span>${n === 1 ? '1 Wort' : n + ' Wörter'} · ${num(s, 1)} s</span><button class="pri sm" data-a="cut">Entfernen</button><button class="sm" data-a="keep" title="Alles davor und danach in diesem Abschnitt wegschneiden">Nur das behalten</button><button class="sm" data-a="hear">Anhören</button><button class="sm" data-a="fix">Text korrigieren</button><button class="sm" data-a="tagl" title="Diese Stelle mit Ton und Text direkt in Tagl, dem Videoschnitt, einsetzen">An Tagl</button>${whoOn() ? P.who.names.map((x, i) => whoChip(i, `data-a="s${i}" title="Diese Wörter spricht ${esc(x)} (Taste ${i + 1})"`)).join('') : ''}`; draw(2);
 }
 $('selBar').addEventListener('pointerdown', e => { barAt = performance.now(); if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 $('selBar').onclick = e => {
   const b = e.target.closest('button'); if (!b || !pick) return; barAt = performance.now(); const a = b.dataset.a;
-  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords(); else if (a === 'tagl') pickTagl();
+  if (a === 'cut') cutPick(false); else if (a === 'keep') cutPick(true); else if (a === 'hear') { const m = marked[0]; if (m) play(m.a, { to: marked[marked.length - 1].b, back: pos }); } else if (a === 'fix') fixWords(); else if (a === 'tagl') pickTagl(); else if (/^s\d$/.test(a)) assign(pick.a, pick.b, +a[1]);
 };
 function fixWords() {
   const x = TK[pick.a], y = TK[pick.b]; if (x.c.asset !== y.c.asset) return say('Bitte nur Wörter aus einem Abschnitt markieren.'); const T = texts.get(x.c.asset), i0 = x.i, i1 = y.i, old = T.words.slice(i0, i1 + 1), bar = $('selBar');
@@ -2202,6 +2225,7 @@ function fixWords() {
   const ok = () => {
     const nw = i.value.trim().split(/\s+/).filter(Boolean); let n;
     if (nw.length === old.length) n = nw.map((t, k) => ({ a: old[k].a, b: old[k].b, t })); else { const a = old[0].a, b = old[old.length - 1].b, W = nw.reduce((s, t) => s + t.length + 1, 0); let p = 0; n = nw.map(t => { const s = a + (b - a) * p / W; p += t.length + 1; return { a: s, b: a + (b - a) * p / W, t }; }); }
+    n = n.map((w, k) => { const o = old[Math.min(old.length - 1, Math.floor(k * old.length / n.length))]; return o.s === undefined ? w : { ...w, s: o.s, ...(o.g ? { g: o.g } : {}) }; });
     i.blur(); commit('Text korrigieren', () => setText(x.c.asset, { ...T, words: [...T.words.slice(0, i0), ...n, ...T.words.slice(i1 + 1)] })); getSelection().removeAllRanges();
     const known = new Set([...nameList(), ...old.map(w => bare(w.t))]), fresh = T.lang === 'rm' ? [...new Set(nw.map(bare))].filter(w => /^\p{Lu}.{2,}/u.test(w) && !known.has(w)) : [];      // neuer Name? Für das nächste Mal merken
     if (fresh.length) say('Text korrigiert', { act: [[`«${fresh.join(' ')}» für die Erkennung merken`, () => { S.names = [S.names, ...fresh].filter(Boolean).join(', '); saveS(); say('Gemerkt. Beim nächsten Erkennen hört Tun auch auf diesen Namen.'); }]] });
@@ -2210,18 +2234,75 @@ function fixWords() {
 }
 let runNow = null;
 $('txt').onclick = e => {
-  const b = e.target.closest('[data-a]'), r = e.target.closest('.run');
+  const b = e.target.closest('[data-a]'), r = e.target.closest('.run'), c = e.target.closest('.who'); if (c) return whoMenu(c, PA[+c.dataset.p]);
   if (b && b.tagName === 'BUTTON') { runNow = RN[+r.dataset.r]; const a = b.dataset.a; if (a === 'asr') recognise(runNow.asset); else if (a === 'exact') recognise(runNow.asset, true); else if (a === 'file') $('tfile').click(); else if (a === 'paste') pasteBox(); else if (a === 'more') runMenu(b); return; }
   const k = e.target.closest('[data-k]'); if (!k || !getSelection().isCollapsed) return; const t = TK[+k.dataset.k];
-  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
+  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); hitWord = +k.dataset.k; sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
 };
 $('txt').onchange = e => { const a = e.target.dataset.a; if (a === 'names') { S.names = e.target.value.trim(); saveS(); } if (a === 'lang' || a === 'size') { S[a] = e.target.value; saveS(); layoutText(); } };
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.a === 'names') { e.preventDefault(); e.target.blur(); recognise(RN[+e.target.closest('.run').dataset.r].asset); } });
 $('tGone').onchange = () => { S.gone = $('tGone').checked; saveS(); layoutText(); };
-$('tCopy').onclick = async () => { const t = RN.map((r, i) => TK.filter(t => t.r === i && t.k === 'w').map(t => t.w.t).join(' ')).filter(Boolean).join('\n\n'); try { await navigator.clipboard.writeText(t); say('Text kopiert'); } catch (e) { say('Kopieren geht hier nicht.', { err: true }); } };
+$('tCopy').onclick = async () => { const words = (a, b) => TK.slice(a, b + 1).filter(t => t.k === 'w').map(t => t.w.t).join(' '), t = whoOn() && PA.some(p => p.s >= 0) ? PA.filter(p => p.n).map((p, i, l) => (p.s >= 0 && (!i || l[i - 1].s !== p.s) ? P.who.names[p.s] + ': ' : '') + words(p.a, p.b)).join('\n\n') : RN.map((r, i) => TK.filter(t => t.r === i && t.k === 'w').map(t => t.w.t).join(' ')).filter(Boolean).join('\n\n'); try { await navigator.clipboard.writeText(t); say('Text kopiert'); } catch (e) { say('Kopieren geht hier nicht.', { err: true }); } };
 function runMenu(btn) {
   const p = $('runPop'), id = runNow.asset, T = texts.get(id), it = [['Neu erkennen', () => { setTextUndo(id, null, 'Text entfernen'); }], ['Textdatei laden', () => $('tfile').click()], ['Text ersetzen', pasteBox], ['Text entfernen', () => setTextUndo(id, null, 'Text entfernen')]]; if (T.est) it.unshift(['Wortzeiten genau bestimmen', () => recognise(id, true)]);
   p.textContent = ''; for (const [n, f] of it) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { p.hidePopover(); f(); }; p.append(b); } p.anchor = btn; p.showPopover();
+}
+
+/* ---------- Wer spricht? ---------- */
+/* P.who = { on, names }. Zugeordnet wird je Absatz (Knopf davor oder Taste 1 bis 6) oder für markierte Wörter. */
+let hitWord = -1;                             // angetipptes Wort: ab hier gilt die nächste Zuordnung
+const whoOn = () => !!(P.who && P.who.on), whoCol = s => WHO[s % WHO.length];
+const whoChip = (s, attr, extra = '', cls = '') => `<button type="button" class="who${s < 0 ? ' none' : ''}${cls}"${s < 0 ? '' : ` style="--s:${whoCol(s)}"`} ${attr}><span>${s < 0 ? 'Wer spricht?' : esc(P.who.names[s])}</span>${extra}</button>`;
+function paraHead(i) {
+  const p = PA[i], s = p.s < P.who.names.length ? p.s : p.s = -1, guess = s >= 0 && p.n && !p.sure, q = guess && p.maybe > p.n / 2;
+  return `<p class="sp" style="--s:${s < 0 ? 'var(--c)' : whoCol(s)}">${whoChip(s, `data-p="${i}" title="${s < 0 ? 'Antippen und wählen, wer hier spricht. Oder Taste 1 bis 6.' : guess ? 'Vorschlag. Antippen zum Bestätigen oder Ändern.' : 'Antippen zum Ändern. Oder Taste 1 bis 6.'}"`, q ? '<small>?</small>' : '', guess ? ' maybe' : '')}<span>`;
+}
+/* Sprechzeiten zum Zeichnen: [von, bis, Person] in Sekunden der Quelle */
+const talkMemo = new WeakMap();
+function talkSpans(T) { let l = talkMemo.get(T); if (l) return l; l = []; for (const w of T.words) { if (w.s === undefined) continue; const p = l[l.length - 1]; if (p && p[2] === w.s && w.a - p[1] < 0.6) p[1] = Math.max(p[1], w.b); else l.push([w.a, w.b, w.s]); } talkMemo.set(T, l); return l; }
+const mark = (w, s) => { const { s: _s, g: _g, ...o } = w; return s < 0 ? o : { ...o, s }; };
+/* Wörter der Teile a…b einer Person zuordnen (−1 = niemandem). Auch herausgeschnittene Wörter dazwischen */
+function assign(a, b, s) {
+  const part = new Map(); for (let k = a; k <= b; k++) { const t = TK[k]; if (t.k !== 'w') continue; const m = part.get(t.r) || { id: t.c.asset, i0: t.i, i1: t.i }; m.i0 = Math.min(m.i0, t.i); m.i1 = Math.max(m.i1, t.i); part.set(t.r, m); } if (!part.size) return;
+  commit(s < 0 ? 'Zuordnung lösen' : 'Person zuordnen', () => { if (s === P.who.names.length) P.who.names.push(`Person ${s + 1}`); for (const { id, i0, i1 } of part.values()) { const T = texts.get(id); setText(id, { ...T, words: T.words.map((w, i) => i < i0 || i > i1 ? w : mark(w, s)) }); } }, 0, true);
+  getSelection().removeAllRanges(); showPick(null); hitWord = -1;
+}
+/* Taste 1 bis 6: markierte Wörter, sonst der Absatz am Abspielkopf (nach dem Antippen eines Worts: ab dort). Steht die Wiedergabe, geht es zum nächsten Absatz */
+function whoKey(s) {
+  if (s > P.who.names.length) return; if (pick && !pick.pause) return assign(pick.a, pick.b, s);
+  let a = 0, b = TW.length; while (a < b) { const m = (a + b) >> 1; if (TK[TW[m]].t0 <= pos + 0.03) a = m + 1; else b = m; } const k = TW[Math.max(0, a - 1)], i = PA.findIndex(p => p.n && k >= p.a && k <= p.b); if (i < 0) return;
+  const p = PA[i], from = hitWord > p.a && hitWord <= p.b && Math.abs(TK[hitWord].t0 - pos) < 0.05 ? hitWord : p.a, next = PA.slice(i + 1).find(p => p.n), t = next && TK[next.a].t0; assign(from, p.b, s); if (!live && t !== undefined) seek(t, { show: true });
+}
+const talkTime = s => TW.reduce((x, k) => x + (TK[k].w.s === s ? TK[k].w.b - TK[k].w.a : 0), 0);
+function whoBar() {
+  const el = $('whoBar'), on = whoOn(); $('tWho').setAttribute('aria-pressed', on); $('tWho').disabled = !on && !TW.length; el.classList.toggle('hidden', !on || !TW.length); if (!on) { el.textContent = ''; return; }
+  el.innerHTML = P.who.names.map((n, i) => { const t = talkTime(i); return whoChip(i, `data-s="${i}" title="Umbenennen oder alles von ${esc(n)} entfernen"`, t ? `<small>${clock(t, 0)}</small>` : ''); }).join('') + (P.who.names.length < WHO.length ? '<button class="sm" data-a="add">+ Person</button>' : '') + (PA.some(p => p.s < 0 && p.n) ? `<span class="hint" style="margin:0">${coarse.matches ? 'Vor jedem Absatz antippen, wer spricht.' : 'Vor jedem Absatz anklicken, wer spricht. Schneller mit den Tasten 1 bis 6.'}</span>` : '');
+}
+$('whoBar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'add') commit('Person hinzufügen', () => { P.who.names.push(`Person ${P.who.names.length + 1}`); }, 0, true); else if (b.dataset.s) whoMenu(b, null, +b.dataset.s); };
+$('tWho').onclick = () => { P.who = { names: ['Person 1', 'Person 2'], ...P.who, on: !whoOn() }; save(); layoutText(); draw(); };
+/* Menü am Knopf vor einem Absatz (para) oder an der Person oben (s) */
+function whoMenu(btn, para, s = para.s) {
+  const p = $('runPop'), names = P.who.names, item = (html, f, cls = '') => { const b = document.createElement('button'); b.innerHTML = html; b.className = cls; b.onclick = f; p.append(b); return b; }, shut = f => () => { p.hidePopover(); f(); }; p.textContent = '';
+  if (para) {
+    names.forEach((n, i) => { item(`<i class="dot" style="--s:${whoCol(i)}"></i>${esc(n)}${i === s ? ' ✓' : ''}`, shut(() => assign(para.a, para.b, i))); });
+    if (names.length < WHO.length) item('<i class="dot"></i>Neue Person', shut(() => assign(para.a, para.b, names.length)));
+    if (s >= 0) item('Zuordnung lösen', shut(() => assign(para.a, para.b, -1)));
+  }
+  if (s >= 0) {
+    if (para) p.append(document.createElement('hr'));
+    item('Umbenennen', () => {
+      p.innerHTML = '<div class="bar" style="flex-wrap:nowrap;padding:4px"><input type="text" aria-label="Name" maxlength="40" autocomplete="off" spellcheck="false" style="flex:1;min-width:120px"><button class="pri sm">OK</button></div>'; const i = p.querySelector('input'), ok = () => { const v = i.value.trim(); p.hidePopover(); if (v && v !== P.who.names[s]) commit('Person umbenennen', () => { P.who.names[s] = v; }, 0, true); };
+      i.value = /^Person \d$/.test(names[s]) ? '' : names[s]; i.placeholder = names[s]; i.focus(); p.querySelector('button').onclick = ok; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    });
+    if (TW.some(k => TK[k].w.s === s)) item(`Alles von ${esc(names[s])} herausschneiden`, shut(() => cutWho(s)));
+    if (!para && names.length > 1) item('Person entfernen, Text bleibt', shut(() => commit('Person entfernen', () => { P.who.names.splice(s, 1); for (const [id, T] of texts) if (T.words.some(w => w.s >= s)) setText(id, { ...T, words: T.words.map(w => w.s === s ? mark(w, -1) : w.s > s ? { ...w, s: w.s - 1 } : w) }); }, 0, true)));
+  }
+  p.anchor = btn; p.showPopover();
+}
+/* Eine Person ganz herausschneiden, zum Beispiel die Fragen. Ein Schritt, lässt sich als Ganzes zurücknehmen */
+function cutWho(s) {
+  if (!loaded()) return; const l = []; for (let i = 0; i < TK.length;) { if (TK[i].k !== 'w' || TK[i].w.s !== s) { i++; continue; } let j = i, e = i; while (j + 1 < TK.length && TK[j + 1].r === TK[i].r && (TK[j + 1].k !== 'w' || TK[j + 1].w.s === s)) { j++; if (TK[j].k === 'w') e = j; } l.push(...wordCuts(i, e)); i = j + 1; }
+  cutPieces(`${P.who.names[s]} herausschneiden`, l);
 }
 const setTextUndo = (id, t, label) => commit(label, () => setText(id, t));
 function pasteBox() {
@@ -2432,7 +2513,7 @@ const handPut = rec => new Promise((ok, no) => { const rq = indexedDB.open('dbz-
 /* jobs: [[von, bis, Name], …]. Antwort: {n, name} vom offenen Tagl-Tab oder null, wenn keiner offen ist. Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen. */
 async function toTagl(jobs, tell) {
   const clips = [];
-  for (const [i, [a, b, name]] of jobs.entries()) { const r = await render(a, b, name, f => tell((i + f) / jobs.length), { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }), T = spokenWords(a, b); clips.push({ id: uid(), name, audio: r.blob, dur: b - a, lufs: r.I, ...(T.words.length ? { text: T } : {}), markers: P.markers.filter(m => m.t > a + EPS && m.t < b - EPS).map(m => ({ t: m.t - a, name: m.name })) }); }
+  for (const [i, [a, b, name]] of jobs.entries()) { const r = await render(a, b, name, f => tell((i + f) / jobs.length), { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }), T = spokenWords(a, b); clips.push({ id: uid(), name, audio: r.blob, dur: b - a, lufs: r.I, ...(T.words.length ? { text: T.words.some(w => w.s !== undefined) && P.who ? { ...T, who: P.who.names } : T } : {}), markers: P.markers.filter(m => m.t > a + EPS && m.t < b - EPS).map(m => ({ t: m.t - a, name: m.name })) }); }
   await handPut({ v: 1, from: 'tun', at: Date.now(), clips }); const id = uid(), ch = new BroadcastChannel('dbz-handoff'), here = [];
   return new Promise(ok => {
     const end = v => { ch.close(); ok(v); };
@@ -2485,6 +2566,7 @@ addEventListener('keydown', e => {
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(xOpen); return; }
   if (e.altKey) { const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
+  else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l') go(() => { const r = live && live.dir > 0 ? RATES[Math.min(RATES.length - 1, RATES.indexOf(live.rate) + 1)] : 1; play(pos, { rate: r }); if (r > 1) say(`Tempo ${num(r)}×`); });
   else if (k === 'j') go(() => reverse(live && live.dir < 0 ? Math.min(3, live.rate + 1) : 1));
   else if (k === 'k') go(() => e.shiftKey ? around() : MIC.on ? 0 : stop());
