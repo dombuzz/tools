@@ -71,6 +71,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;hei
 @media(min-width:821px) and (max-width:1330px){#bMic .lb{display:none}}
 @media(min-width:821px) and (max-width:1240px){#ioClip .lb{display:none}}
 @media(min-width:1172px) and (max-width:1205px){#mm{display:none}}
+@media(min-width:821px) and (max-width:1460px){:is(#bDel,#bRipple) .lb{display:none}}
 #lk{font:600 .8rem/1.2 var(--font-code,ui-monospace,monospace);font-variant-numeric:tabular-nums;min-width:11ch;text-align:left}
 /* Zeitleiste: immer dunkle Studiofläche, damit die Wellenformen leuchten */
 #editor,#miniwrap,#mic{--text:#ececef;--muted:#9a9aa2;--line:#2b2b33;--field:#202028;color:var(--text);color-scheme:dark}
@@ -95,6 +96,7 @@ body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
 .th select{flex:1;min-width:0;padding:2px 3px;font-size:.74rem}
 .th input[type=range]{flex:1;min-width:0;accent-color:var(--c);height:18px;margin:0}
 .th small{color:var(--muted);font-size:.7rem;width:4.6ch;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.th .cb{padding:0;align-self:stretch;flex:none}.th .cb i{display:block;width:12px;height:12px;border-radius:50%;background:var(--c)}
 .th .ic{width:22px;color:var(--muted);flex:none;font-size:.7rem;text-align:center}
 #lanes{position:relative;min-width:0}
 #lanes canvas{display:block;width:100%}
@@ -184,6 +186,11 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 #offBar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border:1px solid var(--warn);border-radius:var(--r-m,12px);background:var(--card);padding:8px 12px;font-size:.88rem}
 #emProj{margin-top:22px;display:grid;gap:8px;justify-items:center}#emProj small{font-size:.76rem}#emList{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#emProj button{pointer-events:auto;max-width:260px}#emList b{display:inline;margin:0;font-size:.86rem;overflow:hidden;text-overflow:ellipsis}#emList small{color:var(--muted);font-weight:500}
 #kpMany{margin:0 0 12px;padding-left:22px;font-size:.88rem;max-height:180px;overflow:auto}
+/* Spurfarbe und Crossfade */
+.sws{display:grid;grid-template-columns:repeat(6,30px);gap:10px;margin:0 0 12px;padding:2px}
+.sws button{width:30px;height:30px;padding:0;border-radius:50%;background:var(--s)!important;border:0}.sws button:hover{transform:scale(1.1)}.sws button[aria-checked=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+#colOwn{width:46px;height:28px;padding:2px;border:1px solid var(--line);border-radius:var(--r-s,8px);background:var(--field);cursor:pointer}.own.on span{font-weight:600}#colPop .hint{max-width:240px}
+.sl #xfN{padding:6px 4px 6px 8px}
 /* Text */
 #txt{max-height:min(46vh,430px);overflow:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;line-height:1.85;font-size:1rem;position:relative}
 .run{border-left:3px solid var(--c);padding:0 0 4px 12px;margin:0 0 14px}
@@ -276,7 +283,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .th{padding:5px 4px;gap:4px;border-left-width:3px}
   .th .ic,.th small{display:none}
   .th .r.p{display:none}
-  .th:has(.nm:focus) [data-a=del]{display:none}      /* beim Umbenennen die ganze Breite */
+  .th [data-a=del]{display:none}      /* der Name braucht die Breite, entfernt wird im Farbfeld */
+  .th .cb{flex:1}.th .cb i{width:14px;height:14px}
+  .sws{grid-template-columns:repeat(6,40px);gap:9px}.sws button{width:40px;height:40px}#colOwn{width:56px;height:38px}#colPop button.on-n{padding:9px 14px}
   .th .m{flex-wrap:wrap}
   .th .m button{flex:1;padding:3px 0}
   .th .m select{flex:1 0 100%;padding:3px 2px;font-size:.72rem}
@@ -294,7 +303,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .tabs button{padding:8px 14px}
   .sl{grid-template-columns:96px 1fr 64px}
   .sl input,.th input[type=range]{height:26px}
-  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
+  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,#xfBox button.sm,#cXs button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
   #kpList{max-height:none;overflow:visible}
   #editor #rBar button{padding:9px 11px}#editor #rBar #rKeep{padding:9px 12px}#rBar button>span{display:none}
   .tools #segIO button{padding:9px 14px}
@@ -310,7 +319,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .row>.l{width:100%;margin-bottom:-4px}
 }
 @media(min-width:821px){.on-n{display:none!important}}
-@media(max-width:1560px){.wide{display:none}}
+@media(max-width:1590px){.wide{display:none}}
 </style>
 </head>
 <body data-shader-set="soA,soT,soK,soS">
@@ -336,6 +345,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 <symbol id="i-mclip" viewBox="0 0 24 24"><path d="M7 3.500H3.500v17H7M17 3.500h3.500v17H17M8.500 9h7v6h-7z"/></symbol>
 <symbol id="i-proj" viewBox="0 0 24 24"><path d="M3 6.500a2 2 0 0 1 2-2h4l2.500 3H19a2 2 0 0 1 2 2V17a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+<symbol id="i-xf" viewBox="0 0 24 24"><path d="M2 6h3.500c6 0 6.500 12 13 12M22 6h-3.500c-6 0-6.500 12-13 12"/></symbol>
 <symbol id="i-keep" viewBox="0 0 24 24"><path d="M3 4.500h18V9H3zM4.500 9v10.500h15V9M9.500 13h5"/></symbol>
 </defs></svg>
 
@@ -380,8 +390,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 
   <div class="bar tools" id="tools">
     <button id="bSplit" title="Am Abspielkopf teilen (S)"><svg class="i l"><use href="#i-split"/></svg>Teilen</button>
-    <button id="bDel" title="Löschen, Lücke bleibt (Entf)"><svg class="i l"><use href="#i-del"/></svg>Löschen</button>
-    <button id="bRipple" title="Entfernen und Lücke schliessen (Umschalt+Entf)"><svg class="i l"><use href="#i-close"/></svg>Lücke schliessen</button>
+    <button id="bDel" aria-label="Löschen" title="Löschen, Lücke bleibt (Entf)"><svg class="i l"><use href="#i-del"/></svg><span class="lb">Löschen</span></button>
+    <button id="bRipple" aria-label="Lücke schliessen" title="Entfernen und Lücke schliessen (Umschalt+Entf)"><svg class="i l"><use href="#i-close"/></svg><span>Lücke<span class="lb"> schliessen</span></span></button>
+    <button id="bXf" title="Crossfade auf den Schnitt beim Abspielkopf oder am gewählten Clip legen (F)"><svg class="i l"><use href="#i-xf"/></svg>Crossfade</button>
     <button id="bMark" title="Marker setzen (M), mit Auswahl: Region"><svg class="i l"><use href="#i-mark"/></svg>Marker</button>
     <button id="bSnap" aria-pressed="true" aria-label="Einrasten" title="Einrasten an Clips, Markern und Abspielkopf (N)"><svg class="i l"><use href="#i-snap"/></svg><span class="wide">Einrasten</span></button>
     <button id="bOpt" aria-label="Schnitt-Optionen" popovertarget="optPop" title="Wie geschnitten wird"><svg class="i l"><use href="#i-opt"/></svg><span class="wide">Optionen</span></button>
@@ -421,7 +432,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <button role="tab" data-p="text" class="on-n">Text</button><button role="tab" data-p="clip">Clip</button><button role="tab" data-p="duck">Ducking</button><button role="tab" data-p="level">Pegel</button><button role="tab" data-p="mark">Marker</button><button role="tab" data-p="keep">Ablage<span id="kpN"></span></button>
       </div>
       <div class="pane" id="pane-clip">
-        <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern.</p>
+        <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern. Stossen zwei Clips aneinander, setzt «+ Crossfade» auf dem Schnitt einen Übergang.</p>
         <div id="clipBox" class="hidden">
           <div class="hd" style="margin-bottom:10px"><b id="cName"></b><span class="hint" id="cLen" style="margin:0"></span></div>
           <div class="fields">
@@ -437,7 +448,14 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
             <label class="f">Ausblenden (s)<span class="two"><input type="number" id="cOut" step="0.1" min="0"><select id="cOutK" aria-label="Kurve Ausblenden"></select></span></label>
             <label class="f">Kanäle<select id="cCh"><option value="st">Original</option><option value="m">Mono (L + R)</option><option value="l">nur links</option><option value="r">nur rechts</option></select></label>
           </div>
+          <div class="bar hidden" id="cXs" style="margin-top:12px"><button class="sm" id="cXL" title="Crossfade auf den Schnitt zum Clip davor (F)"><svg class="i l"><use href="#i-xf"/></svg><span></span></button><button class="sm" id="cXR" title="Crossfade auf den Schnitt zum Clip danach (F)"><svg class="i l"><use href="#i-xf"/></svg><span></span></button></div>
           <p class="note hidden" id="cWarn"></p>
+        </div>
+        <div id="xfBox" class="hidden">
+          <div class="hd" style="margin-bottom:8px"><b>Crossfade</b><span class="hint" id="xfWho" style="margin:0"></span></div>
+          <div class="sl"><label for="xfD">Dauer (s)</label><input type="range" id="xfD" min="0" max="1000" step="1"><input type="number" id="xfN" min="0.02" step="0.1" aria-label="Dauer in Sekunden"></div>
+          <p class="hint" id="xfNote"></p>
+          <div class="bar" style="margin-top:12px"><button class="sm" id="xfHear" title="Spielt den Übergang mit etwas Ton davor und danach">Anhören</button><button class="sm" id="xfDel" title="Crossfade entfernen, die Clips bleiben (Entf)">Entfernen</button></div>
         </div>
       </div>
       <div class="pane hidden" id="pane-duck">
@@ -478,6 +496,13 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <label class="ck"><input type="radio" name="oRip" value="all">alle Spuren (Atmo wird mitgeschnitten)</label>
   <label class="ck"><input type="radio" name="oRip" value="track">nur die eigene Spur</label>
   <p class="hint">Jeder Schnitt bekommt von selbst eine Blende von 8 Millisekunden, damit nichts knackt.</p>
+</div>
+<div id="colPop" popover>
+  <h3 id="colT">Farbe der Spur</h3>
+  <div class="sws" id="colSw" role="radiogroup" aria-labelledby="colT"></div>
+  <label class="ck own"><input type="color" id="colOwn"><span>Eigene Farbe</span></label>
+  <p class="hint hidden" id="colDark">Auf der dunklen Zeitleiste wäre diese Farbe kaum zu sehen. Tun hat sie aufgehellt.</p>
+  <button type="button" class="on-n" id="colDel" style="margin-top:12px">Spur entfernen</button>
 </div>
 <div id="runPop" class="menu" popover></div>
 <div id="prPop" class="menu" popover>
@@ -575,6 +600,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>S</kbd></dt><dd>Teilen am Abspielkopf</dd>
     <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Anfang oder Ende des Clips bis zum Abspielkopf wegschneiden, Lücke schliesst sich</dd>
     <dt><kbd>Entf</kbd></dt><dd>Löschen. Mit <kbd>Umschalt</kbd> oder markiertem Bereich schliesst sich die Lücke</dd>
+    <dt><kbd>F</kbd></dt><dd>Crossfade auf den Schnitt legen: am gewählten Clip, sonst beim Abspielkopf</dd>
     <dt><kbd>M</kbd></dt><dd>Marker setzen. Ist ein Bereich markiert und steht die Wiedergabe: eine Region daraus. Mit <kbd>Umschalt</kbd>: zum nächsten Marker</dd>
     <dt><kbd>I</kbd> <kbd>O</kbd></dt><dd>In und Out am Abspielkopf setzen, bei markierten Wörtern an deren Rand. Mit <kbd>Umschalt</kbd>: dorthin springen</dd>
     <dt><kbd>X</kbd></dt><dd>In und Out auf Anfang und Ende des gewählten Clips setzen. Mit <kbd>Alt</kbd>: aufheben</dd>
@@ -595,9 +621,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <h3>Clip-Ablage</h3>
   <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt.</p>
   <h3>Mit der Maus</h3>
-  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Clips übereinander schieben. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
+  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Pegel: die waagrechte Linie ziehen, Doppelklick setzt einen Punkt. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Liegen Clips übereinander, blendet Tun von selbst über die ganze Überlappung. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
   <h3>Am Handy</h3>
-  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
+  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
   <p class="hint" id="hTech"></p>
 </div></dialog>
 
@@ -619,6 +645,14 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const q = t => Math.round(t * SR) / SR;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const endOf = c => q(c.start + c.dur);
+/* Farben zur Auswahl für die Spuren. Neue Spuren bekommen der Reihe nach die erste, die noch frei ist */
+const COLORS = ['#ff4d64', '#4da3ff', '#35c99a', '#ffb347', '#b283ff', '#f06bc4', '#ffe14d', '#a4dc4c', '#2fd3e6', '#ff8557', '#c9a27c', '#b9bdcb'];
+const freeColor = used => COLORS.find(c => !used.includes(c)) || COLORS[used.length % COLORS.length];
+/* Die Zeitleiste ist dunkel: eigene Farben, die dort kaum zu sehen wären, so weit aufhellen, bis der Kontrast 3 : 1 erreicht */
+function onDark(hex) {
+  const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), lin = x => (x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  for (let k = 0; ; k += 0.04) { const c = v.map(x => Math.round(x + (255 - x) * k)); if (k >= 1 || 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) >= 0.127) return '#' + c.map(x => x.toString(16).padStart(2, '0')).join(''); }
+}
 
 /* ---------- Wellenform: Spitzen, RMS und Klangfarbe in Blöcken, dazu gröbere Stufen ---------- */
 const PK = 256;
@@ -850,15 +884,51 @@ function lineAt(p, x, none = 1) {
 /* Pegel des Clips in dB an der Stelle x der Quelle: fester Wert plus Pegelpunkte (Quellzeit, bleiben beim Teilen an ihrem Platz) */
 const levelAt = (c, x) => c.gain + lineAt(c.env, x, 0);
 const seam = (p, c) => p.asset === c.asset && p.ch === c.ch && Math.abs(endOf(p) - c.start) < EPS && Math.abs(p.in + p.dur - c.in) < EPS;   // Fortsetzung derselben Quelle
+const inOrder = (a, b) => a.start - b.start || a.in - b.in;
+/* geteilt, aber nicht verändert: Hier läuft derselbe Ton einfach weiter */
+const flows = (p, n) => seam(p, n) && !p.fadeOut && !n.fadeIn && p.gain === n.gain && JSON.stringify(p.env || []) === JSON.stringify(n.env || []);
+/* Crossfade auf der Schnittstelle: Beide Clips bleiben liegen, nichts überlappt sich. Er steht beim rechten Clip als xf = {a: Nummer des linken Clips, d: gewünschte Dauer}.
+   Der Ton dafür kommt aus dem, was die Aufnahmen über den Schnitt hinaus noch hergeben: links, was nach dem Ende folgt, rechts, was vor dem Anfang liegt. */
+const XMIN = 0.02, TOUCH = 0.05, joined = (p, n) => !!(p && n && n.xf && n.xf.a === p.id && p.track === n.track && Math.abs(endOf(p) - n.start) < EPS);
+/* TOUCH: Bis zu dieser Lücke gelten zwei Clips beim Setzen eines Crossfades als aneinanderstossend, von Auge sieht man sie nicht. meet schliesst sie: zuerst mit Ton
+   aus dem linken Clip, sonst aus dem rechten, zuletzt rückt der rechte nach. Kleine Überlappungen fallen weg */
+function meet(p, n, dur) {
+  const g = q(n.start - endOf(p)); if (Math.abs(g) < EPS) return; if (g < 0 || p.in + p.dur + g <= dur + EPS) p.dur = q(p.dur + g); else if (n.in >= g - EPS) { n.start = q(n.start - g); n.in = q(Math.max(0, n.in - g)); n.dur = q(n.dur + g); } else n.start = endOf(p);
+}
+/* Lage des Übergangs zwischen p und n. dur: Länge der Aufnahme von p, lp und ln: wie weit er in die beiden Clips hineinreichen darf.
+   Möglichst mittig auf dem Schnitt t. Fehlt auf einer Seite Ton, rückt er auf die andere. back und fwd: so weit ginge er vor und hinter den Schnitt, max: längste mögliche Dauer.
+   how: 'x' überblenden, 'v' aus- und wieder einblenden, wenn beide Aufnahmen genau am Schnitt aufhören */
+function crossSpan(p, n, d, dur, lp, ln) {
+  const t = n.start, back = clamp(n.in, 0, lp), fwd = clamp(dur - p.in - p.dur, 0, ln), max = back + fwd;
+  if (max < XMIN) return { t, from: q(t - Math.min(d / 2, lp)), to: q(t + Math.min(d / 2, ln)), how: 'v', back: lp, fwd: ln, max: lp + ln };
+  const w = clamp(d, XMIN, max), b = clamp(w / 2, w - fwd, back); return { t, from: q(t - b), to: q(t - b + w), how: 'x', back, fwd, max };
+}
+/* Alle Übergänge einer Spur: rechter Clip → {…crossSpan, p, n}. cs nach inOrder sortiert. Hineinreichen darf einer bis ans Ende des Clips (auch über Stellen hinweg,
+   die nur geteilt sind), höchstens bis zu dessen Blende. Hat der Clip auf beiden Seiten einen Übergang, gehört jedem die Hälfte */
+function crossings(cs, srcDur) {
+  const X = new Map(); cs.forEach((n, i) => {
+    const p = cs[i - 1]; if (!joined(p, n)) return; let a = i - 1, b = i, lp = p.dur, ln = n.dur;
+    while (a > 0 && flows(cs[a - 1], cs[a])) lp += cs[--a].dur; while (cs[b + 1] && flows(cs[b], cs[b + 1])) ln += cs[++b].dur;
+    X.set(n.id, { ...crossSpan(p, n, n.xf.d, srcDur(p.asset), joined(cs[a - 1], cs[a]) ? lp / 2 : lp - cs[a].fadeIn, joined(cs[b], cs[b + 1]) ? ln / 2 : ln - cs[b].fadeOut), p, n });
+  });
+  return X;
+}
+/* Der Übergang nach dem Clip «from» gehört jetzt zum Clip «to» (nach dem Teilen oder Kürzen) */
+const handOn = (P, from, to) => { for (const c of P.clips) if (c.xf && c.xf.a === from) c.xf = { ...c.xf, a: to }; };
+/* Übergänge, deren Clips nicht mehr aneinanderstossen, fallen weg. Gibt an, wie viele */
+function tidyCross(P) {
+  let n = 0; for (const t of P.tracks) { const cs = P.clips.filter(c => c.track === t.id).sort(inOrder); cs.forEach((c, i) => { if (c.xf && !joined(cs[i - 1], c)) { delete c.xf; n++; } }); } return n;
+}
 /* Aus den Clips einer Spur werden Stücke mit fertiger Pegelkurve. Alle Blenden entstehen hier, auch die automatischen:
    - Clips, die aneinanderstossen: 8 ms Crossfade (beide Seiten laufen kurz weiter), damit kein Schnitt knackt
    - Clips, die sich überlappen: Crossfade über die ganze Überlappung
+   - Crossfade auf der Schnittstelle: beide laufen so weit über den Schnitt hinaus, wie er dauert
    - geteilt, aber nicht verändert: läuft als ein Stück durch */
 function planTrack(clips, srcDur) {
-  const cs = clips.filter(c => c.dur >= 2 / SR).sort((a, b) => a.start - b.start || a.in - b.in), runs = [];
+  const cs = clips.filter(c => c.dur >= 2 / SR).sort(inOrder), X = crossings(cs, srcDur), runs = [];
   for (const c of cs) {
     const p = runs[runs.length - 1];
-    if (p && seam(p, c) && !p.fadeOut && !c.fadeIn && p.gain === c.gain && JSON.stringify(p.env || []) === JSON.stringify(c.env || [])) {
+    if (p && flows(p, c)) {
       p.dur = q(p.dur + c.dur); p.fadeOut = c.fadeOut; p.curveOut = c.curveOut;
     } else runs.push({ ...c });
   }
@@ -868,11 +938,12 @@ function planTrack(clips, srcDur) {
   for (let i = 1; i < segs.length; i++) {
     const p = segs[i - 1], n = segs[i], t = n.r.start, pe = endOf(p.r), lap = pe - t;
     if (lap > EPS) { if (endOf(n.r) > pe + EPS) { p.out = [t, pe, 'eq']; n.in = [t, pe, 'eq']; } continue; }
+    const x = X.get(n.r.id), k = seam(p.r, n.r) ? 'lin' : 'eq';             // gleiche Quelle: linear, sonst würde es in der Mitte lauter
+    if (x) { if (x.how === 'v') { p.out = [x.from, t, k]; n.in = [t, x.to, k]; } else { p.e = x.to; n.s = x.from; p.out = n.in = [x.from, x.to, k]; } continue; }
     if (lap < -EPS || p.out || n.in) continue;
     const after = Math.max(0, Math.min(XF / 2, srcDur(p.r.asset) - p.r.in - p.r.dur, n.r.dur / 2)), before = Math.max(0, Math.min(XF / 2, n.r.in, p.r.dur / 2));
     if (after + before < XF / 4) continue;
     p.e = q(t + after); n.s = q(t - before);
-    const k = seam(p.r, n.r) ? 'lin' : 'eq';             // gleiche Quelle: linear, sonst würde es in der Mitte lauter
     p.out = [n.s, p.e, k]; n.in = [n.s, p.e, k];
   }
   return segs.map(g => {
@@ -954,7 +1025,7 @@ const MINLEN = 0.001;
 function splitClip(P, c, t) {
   t = q(t); if (t < c.start + MINLEN || t > endOf(c) - MINLEN) return null;
   const d = q(t - c.start), r = { ...c, id: uid(), start: t, in: q(c.in + d), dur: q(c.dur - d), fadeIn: 0 };
-  r.fadeOut = Math.min(c.fadeOut, r.dur); c.dur = d; c.fadeOut = 0; c.fadeIn = Math.min(c.fadeIn, d);
+  delete r.xf; handOn(P, c.id, r.id); r.fadeOut = Math.min(c.fadeOut, r.dur); c.dur = d; c.fadeOut = 0; c.fadeIn = Math.min(c.fadeIn, d);
   P.clips.push(r); return r;
 }
 /* Nimmt [a, b] aus den Spuren «take» und schliesst die Lücke. Spuren in «shift» verlieren nichts, rücken aber nach
@@ -965,7 +1036,8 @@ function cutOut(P, take, a, b, shift = []) {
   for (const id of take) {
     for (const c of P.clips.filter(c => c.track === id && c.start < b - EPS && endOf(c) > a + EPS)) {
       let r = c; if (a - c.start >= MINLEN) { r = splitClip(P, c, a); if (!r) continue; }
-      if (endOf(r) - b >= MINLEN) splitClip(P, r, b);
+      const rest = endOf(r) - b >= MINLEN ? splitClip(P, r, b) : null;
+      if (r !== c && !rest) handOn(P, r.id, c.id); if (r === c && rest && c.xf && Math.abs(c.start - a) < MINLEN) rest.xf = c.xf;      // nur Ende oder nur Anfang gekürzt: Der Crossfade dort bleibt
       P.clips.splice(P.clips.indexOf(r), 1);
     }
     for (const c of P.clips) if (c.track === id && c.start > a + EPS) c.start = q(Math.max(a, c.start - d));
@@ -1435,9 +1507,10 @@ function readProject(j) {
   if (j.v > 1) throw new Error('Diese Projektdatei stammt aus einer neueren Fassung von Tun. Lade die Seite neu und versuch es nochmals.');
   const num = (v, lo, hi, d) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, str = (v, n = 200) => typeof v === 'string' ? v.slice(0, n) : '', arr = v => Array.isArray(v) ? v : [], one = (v, l) => l.includes(v) ? v : l[0], ok = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v), DAY = 864e2 * 7;
   const p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
-  const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true })); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
+  const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true, color: /^#[0-9a-f]{6}$/i.test(t.color) ? onDark(t.color.toLowerCase()) : '' })); tracks.forEach((t, i) => { t.color = t.color || COLORS[i % COLORS.length]; }); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
   const on = new Set(tracks.map(t => t.id)), src = new Map(arr(j.files).filter(f => f && ok(f.id)).map(f => [f.id, { id: f.id, name: str(f.name) || 'Ton', file: str(f.file, 260), type: str(f.type, 80), size: num(f.size, 0, 1e13, 0), fp: /^[0-9a-f]{8,64}$/.test(f.fp) ? f.fp : '', dur: num(f.dur, 0, DAY, 0), nch: f.nch > 1 ? 2 : 1, own: f.own === true, ...(typeof f.as === 'string' && f.as ? { as: str(f.as, 260), asSize: num(f.asSize, 0, 1e13, 0), asFp: /^[0-9a-f]{8,64}$/.test(f.asFp) ? f.asFp : '' } : {}) }]));
-  const clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: fresh(c.id), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -60, 24)]) }));
+  const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -60, 24)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}) }));
+  for (const c of clips) if (c.xf) c.xf.a = now.get(c.xf.a) || c.xf.a; tidyCross({ tracks, clips });
   for (const c of clips) if (!src.has(c.asset)) src.set(c.asset, { id: c.asset, name: 'Ton', file: '', type: '', size: 0, fp: '', dur: 0, nch: 1, own: false });
   for (const c of clips) { const s = src.get(c.asset); s.dur = Math.max(s.dur, q(c.in + c.dur)); }
   const markers = arr(p.markers).slice(0, 5000).filter(m => m && Number.isFinite(m.t)).map(m => ({ id: fresh(m.id), t: q(clamp(m.t, 0, DAY)), name: str(m.name), ...(m.end > m.t ? { end: q(clamp(m.end, 0, DAY)) } : {}) }));
@@ -1609,7 +1682,6 @@ onmessage = async ({ data: m }) => {
    damit Rückgängig, Speichern und Wiedergabe immer mitkommen.
    ============================================================================ */
 const $ = id => document.getElementById(id);
-const COLORS = ['#ff4d64', '#4da3ff', '#35c99a', '#ffb347', '#b283ff', '#f06bc4'];
 const ROLES = [['voice', 'Stimme · Trigger'], ['bed', 'Atmo · wird leiser'], ['none', 'Neutral']];
 const WHO = ['#ff9f45', '#9b8cff', '#22c3b4', '#f277bd', '#a9c33c', '#5aa9ff'];      // Farben der Personen im Text
 const CNAME = { lin: 'linear', log: 'logarithmisch', exp: 'exponentiell' };
@@ -1620,29 +1692,31 @@ const signed = (v, d = 1) => (v > 0 ? '+' : '') + num(v, d);
 const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)'), apple = /^Apple/.test(navigator.vendor || ''), asApp = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
 /* ---------- Zustand ---------- */
-const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false };
+const S = { tab: 'clip', view: 'lr', style: 'flow', amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false, xf: 0.5 };      // xf: zuletzt eingestellte Dauer eines Crossfades
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-tun') || '{}')); } catch (e) {}
 const saveS = () => { try { localStorage.setItem('dbz-tun', JSON.stringify(S)); } catch (e) {} };
-const newTrack = (name, role) => ({ id: uid(), name, role, vol: 0, pan: 0, mute: false, solo: false });
-const fresh = () => ({ v: 2, tracks: [newTrack('O-Töne', 'voice'), newTrack('Sprecher', 'voice'), newTrack('Atmo', 'bed')], clips: [], markers: [], duck: { on: true, db: 12, attack: 0.3, release: 0.8, hold: 1.2 } });
+const newTrack = (name, role, color = freeColor(P.tracks.map(t => t.color))) => ({ id: uid(), name, role, vol: 0, pan: 0, mute: false, solo: false, color });
+const fresh = () => ({ v: 2, tracks: [newTrack('O-Töne', 'voice', COLORS[0]), newTrack('Sprecher', 'voice', COLORS[1]), newTrack('Atmo', 'bed', COLORS[2])], clips: [], markers: [], duck: { on: true, db: 12, attack: 0.3, release: 0.8, hold: 1.2 } });
 /* Projekte der ersten Fassung (23.12.2026) auf den heutigen Stand bringen */
 function migrate(p) {
   if (typeof p.duck !== 'object') p.duck = { on: p.duck > 0, db: p.duck || 12, attack: 0.3, release: 0.8, hold: 1.2 };
-  p.markers = p.markers || []; p.v = 2;
+  p.markers = p.markers || []; p.v = 2; p.tracks.forEach((t, i) => { t.color = t.color || COLORS[i % COLORS.length]; });      // bis zum 24.12.2026 kam die Farbe aus der Reihenfolge
   for (const c of p.clips) { c.env = c.env || []; c.curveIn = c.curveIn || 'lin'; c.curveOut = c.curveOut || 'lin'; c.ch = c.ch || (c.mono ? 'm' : 'st'); delete c.mono; for (const k of ['start', 'in', 'dur']) c[k] = q(c[k]); }
   return p;
 }
 let P = fresh(), texts = new Map();          // texts: Quelle → {words: [{a, b, t, p?, s?, g?}], est, lang}; Einträge werden ersetzt, nie verändert
 /* s: Nummer der Person in P.who.names, g: vorgeschlagen (1) oder unsicher vorgeschlagen (2) */
 const assets = new Map();                    // Quelle → {id, name, blob, dur, buf, data, peaks, ready}
-let sel = null, selTrack = P.tracks[0].id, range = null, pos = 0, rev = 0, outName = '';
-/* range: Bereich zwischen In und Out. away: Der Abspielkopf wurde danach bewusst ausserhalb gesetzt, dann läuft es von dort und nicht im Bereich.
+let sel = null, xsel = null, selTrack = P.tracks[0].id, range = null, pos = 0, rev = 0, outName = '';
+/* xsel: gewählter Crossfade, als Nummer seines rechten Clips. Gilt nur, wenn kein Clip gewählt ist.
+   range: Bereich zwischen In und Out. away: Der Abspielkopf wurde danach bewusst ausserhalb gesetzt, dann läuft es von dort und nicht im Bereich.
    newest: was zuletzt gewählt wurde ('io', 'clip' oder 'pick' für Wörter), entscheidet, worauf Löschen und «Als Clip speichern» wirken */
 let away = false, newest = '';
-const trackOf = id => P.tracks.find(t => t.id === id), clip = () => P.clips.find(c => c.id === sel) || null;
+const trackOf = id => P.tracks.find(t => t.id === id), clip = () => P.clips.find(c => c.id === sel) || null, cross = () => (!sel && xsel && derive().cross.get(xsel)) || null;
 const total = () => derive().len;
-const hue = t => COLORS[Math.max(0, P.tracks.indexOf(t)) % COLORS.length];
+const hue = t => t.color || COLORS[0];
 
+const srcLen = id => (assets.get(id) || { dur: 0 }).dur;
 /* Alles, was sich aus P ergibt, einmal je Stand */
 const D = { rev: -1 };
 function derive() {
@@ -1650,18 +1724,24 @@ function derive() {
   D.rev = rev; D.len = P.clips.reduce((m, c) => Math.max(m, endOf(c)), 0);
   const solo = P.tracks.some(t => t.solo);
   D.on = new Map(P.tracks.map(t => [t.id, !t.mute && (!solo || t.solo)]));
-  D.segs = new Map(); D.fades = new Map();
+  D.segs = new Map(); D.fades = new Map(); D.cross = new Map(); D.near = new Map();
   for (const t of P.tracks) {
-    const cs = P.clips.filter(c => c.track === t.id).sort((a, b) => a.start - b.start);
-    D.segs.set(t.id, planTrack(cs, id => (assets.get(id) || { dur: 0 }).dur));
-    cs.forEach((c, i) => {              // Blenden zum Zeichnen: eigene, bei Überlappung der Crossfade
+    const cs = P.clips.filter(c => c.track === t.id).sort(inOrder), X = crossings(cs, srcLen), touch = (p, n) => p && n && Math.abs(endOf(p) - n.start) < TOUCH && p.dur > 2 * TOUCH && n.dur > 2 * TOUCH;
+    D.segs.set(t.id, planTrack(cs, srcLen));
+    cs.forEach((c, i) => {              // Blenden zum Zeichnen: eigene, bei Überlappung oder auf der Schnittstelle der Crossfade
       const f = { i: c.fadeIn > 0 ? [c.start, c.start + c.fadeIn, c.curveIn] : null, o: c.fadeOut > 0 ? [endOf(c) - c.fadeOut, endOf(c), c.curveOut] : null }, p = cs[i - 1];
       if (p && endOf(p) - c.start > EPS && endOf(c) > endOf(p) + EPS) { f.i = [c.start, endOf(p), 'eq']; f.lapI = true; const g = D.fades.get(p.id); g.o = f.i; g.lapO = true; }
-      D.fades.set(c.id, f);
+      D.fades.set(c.id, f); D.near.set(c.id, [touch(p, c) ? p : null, touch(c, cs[i + 1]) ? cs[i + 1] : null]);      // Clips, die links und rechts anstossen
     });
+    for (const x of X.values()) {       // Crossfade auf der Schnittstelle. Reicht er über eine nur geteilte Stelle hinweg, gilt er auch für das Stück dahinter
+      const i = cs.indexOf(x.n), F = c => D.fades.get(c.id), k = seam(x.p, x.n) ? 'lin' : 'eq', o = [x.from, x.how === 'v' ? x.t : x.to, k], u = [x.how === 'v' ? x.t : x.from, x.to, k]; D.cross.set(x.n.id, x);
+      Object.assign(F(x.p), { o, xo: true, lapO: true, xO: x }); Object.assign(F(x.n), { i: u, xi: true, lapI: true, xI: x });      // xo, xi: Diese Kurve zeichnet drawCross
+      for (let j = i - 1; j > 0 && flows(cs[j - 1], cs[j]) && cs[j].start > x.from; j--) Object.assign(F(cs[j - 1]), { o, xo: true }); for (let j = i; cs[j + 1] && flows(cs[j], cs[j + 1]) && endOf(cs[j]) < x.to; j++) Object.assign(F(cs[j + 1]), { i: u, xi: true });
+    }
   }
   D.spans = voiceSpans(P.clips.filter(c => trackOf(c.track).role === 'voice' && D.on.get(c.track) && assets.get(c.asset)).map(c => {
-    const k = assets.get(c.asset).peaks, l = k.levels[0].ch; return { start: c.start, in: c.in, dur: c.dur, gate: k.gate, rms: l[c.ch === 'l' ? 0 : c.ch === 'r' ? Math.min(1, l.length - 1) : l.length - 1].rms };
+    const k = assets.get(c.asset).peaks, l = k.levels[0].ch, f = D.fades.get(c.id), b = f.xI && f.xI.how === 'x' ? f.xI.t - f.xI.from : 0, e = f.xO && f.xO.how === 'x' ? f.xO.to - f.xO.t : 0;      // im Crossfade ist die Stimme schon vorher und noch nachher zu hören
+    return { start: c.start - b, in: c.in - b, dur: c.dur + b + e, gate: k.gate, rms: l[c.ch === 'l' ? 0 : c.ch === 'r' ? Math.min(1, l.length - 1) : l.length - 1].rms };
   }), P.duck.hold);
   D.duck = P.tracks.some(t => t.role === 'bed') ? duckCurve(D.spans, P.duck) : [];
   return D;
@@ -1812,7 +1892,7 @@ async function loadFiles(files, at, track) {
 }
 /* ---------- Rückgängig ---------- */
 let undoS = [], redoS = [];
-const snap = () => ({ p: JSON.stringify(P), texts, sel, selTrack });
+const snap = () => ({ p: JSON.stringify(P), texts, sel, xsel, selTrack });
 /* b: Stand vor der Änderung. Gleicher key kurz nacheinander (Regler) gibt nur einen Schritt. */
 function record(label, b, key, soft) {
   const l = undoS[undoS.length - 1], now = performance.now();
@@ -1824,12 +1904,13 @@ function travel(from, to, word) {
   if (drag && drag.cancel) { drag.cancel(); drag = null; }
   const e = from.pop(); if (!e) return;
   to.push({ ...snap(), label: e.label, t: 0, ...('io' in e ? { io: range } : {}), ...(e.view ? { view: [pps, scroll] } : {}) }); if ('io' in e) range = e.io; if (e.view) [pps, scroll] = e.view; const who = P.who; P = JSON.parse(e.p); if (who) P.who = { names: who.names, ...P.who, on: who.on }; const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
-  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; if (!clip()) sel = null; changed(); if ('io' in e) { refreshRange(); newest = ''; } say(word + ': ' + e.label);
+  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; xsel = e.xsel; if (!clip()) sel = null; changed(); if ('io' in e) { refreshRange(); newest = ''; } say(word + ': ' + e.label);
 }
 const undo = () => travel(undoS, redoS, 'Rückgängig'), redo = () => travel(redoS, undoS, 'Wiederholt');
 function setText(id, t) { const old = texts; texts = new Map(texts); t ? texts.set(id, t) : texts.delete(id); saveTexts(old); }
 function saveTexts(old) { if (PR.off) return; for (const id of new Set([...old.keys(), ...texts.keys()])) if (old.get(id) !== texts.get(id)) { const k = tkey(id), t = texts.get(id); tx('texts', 'readwrite', s => t ? s.put(t, k) : s.delete(k)).catch(warnSave); } }
-function changed() { rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
+let xLost = 0;                                // Crossfades, die bei der letzten Änderung weggefallen sind
+function changed() { xLost = tidyCross(P); rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
 
 /* ---------- Tonausgabe ---------- */
 const E = { ac: null };
@@ -1855,9 +1936,9 @@ function audio() {
   if (E.ac.state !== 'running') E.ac.resume();
   return E.ac;
 }
-/* Baut die Mischung von «from» bis «to» in einen Kontext. Derselbe Weg für Wiedergabe, Messung und Export. only: nur diese Spur, ohne Ducking */
-function mix(a, out, from, to, when, rate = 1, only) {
-  const d = derive(), T = t => when + (t - from) / rate, g = { buses: new Map(), src: [], queue: [], at: 0 };
+/* Baut die Mischung von «from» bis «to» in einen Kontext. Derselbe Weg für Wiedergabe, Messung und Export. only: nur diese Spur, ohne Ducking. bare: auf seiner Spur nur dieser Clip, ohne die Nachbarn im Crossfade */
+function mix(a, out, from, to, when, rate = 1, only, bare) {
+  const d = derive(), own = bare && P.clips.find(c => c.id === bare), T = t => when + (t - from) / rate, g = { buses: new Map(), src: [], queue: [], at: 0 };
   /* par.value zuerst: sonst spielt durch Rundung manchmal ein einzelnes Sample mit vollem Pegel, das hört man als Knacks */
   const line = (par, pts, x0, x1) => { par.value = lineAt(pts, x0); par.setValueAtTime(par.value, T(x0)); for (const [t, v] of pts) if (t > x0 && t < x1) par.linearRampToValueAtTime(v, T(t)); par.linearRampToValueAtTime(lineAt(pts, x1), T(x1)); };
   for (const t of P.tracks) {
@@ -1865,7 +1946,7 @@ function mix(a, out, from, to, when, rate = 1, only) {
     const bus = new GainNode(a, { gain: db2a(t.vol), channelCount: 2, channelCountMode: 'explicit' }), pan = new StereoPannerNode(a, { pan: t.pan });
     if (t.role === 'bed' && P.duck.on && d.duck.length && !only) { const k = new GainNode(a); line(k.gain, d.duck, from, to); bus.connect(k).connect(pan).connect(out); } else bus.connect(pan).connect(out);
     g.buses.set(t.id, { bus, pan });
-    for (const s of d.segs.get(t.id)) if (s.e > from + EPS && s.s < to - EPS) g.queue.push([s, bus]);
+    for (const s of own && own.track === t.id ? planTrack([{ ...own, xf: undefined }], srcLen) : d.segs.get(t.id)) if (s.e > from + EPS && s.s < to - EPS) g.queue.push([s, bus]);
   }
   g.queue.sort((x, y) => x[0].s - y[0].s);
   g.pump = until => {
@@ -1885,7 +1966,7 @@ const waiting = (a = 0, b = Infinity) => P.clips.filter(c => c.start < b && endO
 function nowPos() { if (!live) return pos; const d = (E.ac.currentTime - (E.ac.outputLatency || 0) - live.when) * live.rate * live.dir; return clamp(d < 0 && live.first ? live.from : d < 0 && live.wrap ? live.wrap + d : live.from + d, 0, Math.max(live.to, live.from)); }
 function launch(from, when, o) {
   const a = E.ac, sum = new GainNode(a, { gain: 0 }); sum.connect(E.in); sum.gain.setValueAtTime(0, when); sum.gain.linearRampToValueAtTime(1, when + 0.008);
-  const l = { from, when, sum, rate: o.rate || 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, l.rate, o.only); l.g.pump(from + 8 * l.rate); return l;
+  const l = { from, when, sum, rate: o.rate || 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, l.rate, o.only, o.bare); l.g.pump(from + 8 * l.rate); return l;
 }
 function quiet(l, when) { const s = l.sum; s.gain.cancelScheduledValues(when); s.gain.setValueAtTime(1, when); s.gain.linearRampToValueAtTime(0, when + 0.008); clearTimeout(l.t); setTimeout(() => { if (l.g) l.g.src.forEach(n => { try { n.stop(); } catch (e) {} }); s.disconnect(); }, (when - E.ac.currentTime) * 1000 + 60); }
 /* o: {to, back (danach an diese Stelle), loop: [a, b], inR (hält am Out), rate, only (nur diese Spur)} */
@@ -1982,10 +2063,10 @@ function levelText() {
   const cell = (n, v, bad, tip) => `<div class="${bad ? 'bad' : ''}" title="${tip}"><small>${n}</small><b>${v}</b></div>`;
   $('lu').innerHTML = cell('Moment', num(lv.M), 0, 'Lautheit der letzten 0,4 Sekunden') + cell('Kurzzeit', num(lv.S), 0, 'Lautheit der letzten 3 Sekunden') + cell('Gesamt', i ? num(i.I) : '…', 0, 'Lautheit des ganzen Beitrags, in LUFS') + cell('True Peak', i ? num(i.tp) : '…', i && i.tp > -1, 'Höchste Spitze des ganzen Beitrags, in dBTP') + cell('Umfang', i ? num(i.lra) : '…', 0, 'Unterschied zwischen leisen und lauten Stellen, in LU');
 }
-/* Ton in Stücken von 20 Sekunden rechnen: braucht auch bei langen Beiträgen wenig Speicher. o: {only: nur diese Spur, soft: Ausschnitt mit Blende an beiden Rändern} */
+/* Ton in Stücken von 20 Sekunden rechnen: braucht auch bei langen Beiträgen wenig Speicher. o: {only, bare: wie bei mix, soft: Ausschnitt mit Blende an beiden Rändern} */
 async function* chunks(from, to, nch, o = {}) {
   for (let a = from; a < to - EPS;) {
-    const n = Math.min(20 * SR, Math.round((to - a) * SR)), off = new OfflineAudioContext(nch, n, SR); mix(off, off.destination, a, a + n / SR, 0, 1, o.only).pump(Infinity);
+    const n = Math.min(20 * SR, Math.round((to - a) * SR)), off = new OfflineAudioContext(nch, n, SR); mix(off, off.destination, a, a + n / SR, 0, 1, o.only, o.bare).pump(Infinity);
     const b = await off.startRendering(), ch = Array.from({ length: nch }, (_, i) => b.getChannelData(i).slice()); if (o.soft) softEnds(ch, Math.round((a - from) * SR), Math.round((to - from) * SR));
     a = q(a + n / SR); yield [ch, (a - from) / (to - from)];
   }
@@ -2071,6 +2152,8 @@ function wave(g, c, as, k, x0, x1, y, h, col, soft) {
   }
   if (hot.length) { g.fillStyle = '#ff2d48'; for (const x of hot) { g.fillRect(x, y, 2, 3); g.fillRect(x, y + h - 3, 2, 3); } }        // über 0 dB: würde übersteuern
 }
+/* Welche Kanäle ein Clip zeigt: 0 links, 1 rechts, 2 Summe, 'o' beide übereinander */
+const lanesOf = (c, as) => as.peaks.nch < 2 || as.peaks.twin || c.ch === 'm' || (S.view === 'mono' && c.ch === 'st') ? [2] : c.ch === 'l' ? [0] : c.ch === 'r' ? [1] : S.view === 'over' ? ['o'] : [0, 1];
 function drawBase() {
   const th = TH(), d = derive(); tl.style.height = RUL + P.tracks.length * th + 'px'; ov.style.height = tl.style.height; document.documentElement.style.setProperty('--th', th + 'px');
   const [g, w, h] = prep(tl), C = colors($('editor')); if (!w) return; scroll = clamp(scroll, 0, Math.max(0, d.len + 20 - w / pps * 0.5));
@@ -2080,6 +2163,7 @@ function drawBase() {
     const y = rowY(n), col = hue(t), on = d.on.get(t.id); g.fillStyle = C.line; g.fillRect(0, y + th - 1, w, 1); if (t.id === selTrack) { g.fillStyle = col + '0d'; g.fillRect(0, y, w, th - 1); }
     g.globalAlpha = on ? 1 : 0.35;
     for (const c of P.clips.filter(c => c.track === t.id).sort((a, b) => a.start - b.start)) drawClip(g, c, col, w, C);
+    for (const x of d.cross.values()) if (x.n.track === t.id) drawCross(g, x, w);
     g.globalAlpha = 1;
     if (t.role === 'voice' && on && P.duck.on && d.duck.length) { g.fillStyle = '#ffd166'; for (const [a, b] of d.spans) { const x0 = Math.max(0, X(a)), x1 = Math.min(w, X(b)); if (x1 > x0 && P.clips.some(c => c.track === t.id && c.start < b && endOf(c) > a)) g.fillRect(x0, y + th - 4, x1 - x0, 2); } }
     if (t.role === 'bed' && d.duck.length && P.clips.some(c => c.track === t.id)) {
@@ -2098,7 +2182,7 @@ function drawClip(g, c, col, w, C) {
   const b = box(c), as = assets.get(c.asset); if (b.x1 < 0 || b.x0 > w || !as) return; const F = D.fades.get(c.id) || {}, x0 = Math.max(0, b.x0), x1 = Math.min(w, b.x1), cw = Math.max(2, b.x1 - b.x0), act = c.id === sel;
   g.save(); g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.clip();
   const bg = g.createLinearGradient(0, b.y, 0, b.y + b.h); bg.addColorStop(0, col + (act ? '3a' : '28')); bg.addColorStop(1, col + '10'); g.fillStyle = bg; g.fillRect(b.x0, b.y, cw, b.h);
-  const two = as.peaks.nch > 1 && !as.peaks.twin, T = texts.get(c.asset), words = T && pps > 75 && b.h > 80, lanes = !two || c.ch === 'm' || (S.view === 'mono' && c.ch === 'st') ? [2] : c.ch === 'l' ? [0] : c.ch === 'r' ? [1] : S.view === 'over' ? ['o'] : [0, 1];
+  const two = as.peaks.nch > 1 && !as.peaks.twin, T = texts.get(c.asset), words = T && pps > 75 && b.h > 80, lanes = lanesOf(c, as);
   const talk = T && whoOn() && b.h > 60 ? talkSpans(T) : null, top = b.y + (talk ? 21 : 17), ih = b.h - (talk ? 24 : 20) - (words ? 15 : 0), lh = ih / lanes.length;
   if (talk) for (const [a, e, s] of talk) { const p = X(c.start + a - c.in), z = X(c.start + e - c.in); if (z < x0 || p > x1) continue; g.fillStyle = WHO[s % WHO.length]; g.fillRect(Math.max(p, x0), b.y + 17, Math.max(1.5, Math.min(z, x1) - Math.max(p, x0)), 3); }      // wer spricht wann
   if (as.off) { g.strokeStyle = col + '66'; g.lineWidth = 5; g.beginPath(); for (let x = x0 - (x0 - b.x0) % 18 - b.h; x < x1; x += 18) { g.moveTo(x, b.y + b.h); g.lineTo(x + b.h, b.y); } g.stroke(); }      // Ton fehlt
@@ -2108,9 +2192,13 @@ function drawClip(g, c, col, w, C) {
     else wave(g, c, as, k, x0, x1, y, lh, col, false);
     if (lanes.length > 1 && cw > 40) { g.fillStyle = C.muted; g.font = '700 9px system-ui'; g.fillText(i ? 'R' : 'L', x0 + 5, y + 7); }
   });
+  for (const [x, o, a, e] of [F.xI && [F.xI, F.xI.p, F.xI.t, F.xI.to], F.xO && [F.xO, F.xO.n, F.xO.from, F.xO.t]].filter(Boolean)) {      // im Crossfade klingt der Nachbar mit: seine Wellenform schwach dahinter
+    const oa = assets.get(o.asset), g0 = Math.max(x0, X(a)), g1 = Math.min(x1, X(e)); if (x.how !== 'x' || !oa || oa.off || g1 - g0 < 3) continue;
+    const l = lanesOf(o, oa), al = g.globalAlpha; g.globalAlpha = al * 0.45; l.forEach((k, i) => wave(g, o, oa, k === 'o' ? 2 : k, g0, g1, top + i * ih / l.length, ih / l.length, col, true)); g.globalAlpha = al;
+  }
   if (lanes.length > 1 && !as.off) { g.fillStyle = col + '44'; g.fillRect(x0, Math.round(top + lh), x1 - x0, 1); }
   // Blenden: abgedunkelte Fläche über der Kurve
-  for (const [f, up] of [[F.i, 1], [F.o, 0]]) if (f && f[1] > f[0]) {
+  for (const [f, up] of [[F.i, 1], [F.o, 0]]) if (f && f[1] > f[0] && !(up ? F.xi : F.xo)) {
     const a = X(f[0]), e = X(f[1]), n = clamp(Math.round((e - a) / 5), 4, 60), yb = b.y + b.h, pt = i => { const u = i / n, v = CURVES[f[2]](up ? u : 1 - u); return [a + (e - a) * u, yb - v * b.h]; };
     g.beginPath(); g.moveTo(up ? a : e, b.y); for (let i = 0; i <= n; i++) { const p = pt(up ? i : n - i); g.lineTo(p[0], p[1]); } g.closePath(); g.fillStyle = 'rgba(9,9,13,.5)'; if (!(up ? F.lapI : F.lapO)) g.fill();
     g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(...pt(i)); g.strokeStyle = '#ffffffcc'; g.lineWidth = 1.4; g.stroke();
@@ -2126,11 +2214,39 @@ function drawClip(g, c, col, w, C) {
   g.strokeStyle = act ? '#ffffff' : col + '99'; g.lineWidth = act ? 2 : 1; g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.stroke();
   for (const t of as.peaks.clips) if (t > c.in && t < c.in + c.dur) { const x = X(c.start + t - c.in); if (x > x0 && x < x1) { g.fillStyle = '#ff2d48'; g.fillRect(x - 1, b.y + 1, 2, 5); } }    // Quelle übersteuert
 }
+/* Crossfade auf der Schnittstelle: Kasten über beiden Clips mit den zwei Kurven, unten auf dem Schnitt die Dauer. Die Zeile mit den Namen bleibt frei, dort greift man weiterhin die Clips */
+function drawCross(g, x, w) {
+  const b = box(x.n), a = X(x.from), e = X(x.to), y = b.y + 17, h = b.h - 18, on = cross() === x; if (e < -50 || a > w + 50) return;
+  if (e - a > 3) {
+    const f = D.fades.get(x.n.id).i, o = D.fades.get(x.p.id).o, n = clamp(Math.round((e - a) / 4), 8, 90), at = i => a + (e - a) * i / n, T = i => x.from + (x.to - x.from) * i / n, up = i => y + h - fadeUp(f, T(i)) * h, dn = i => y + h - fadeDown(o, T(i)) * h;
+    g.save(); g.beginPath(); g.roundRect(a, y, e - a, h, 5); g.clip();
+    g.beginPath(); g.moveTo(a, y); g.lineTo(e, y); for (let i = n; i >= 0; i--) g.lineTo(at(i), Math.min(up(i), dn(i))); g.closePath(); g.fillStyle = 'rgba(9,9,13,.55)'; g.fill();
+    g.fillStyle = on ? '#ffffff20' : '#ffffff12'; g.fillRect(a, y, e - a, h); g.strokeStyle = '#ffffffdd'; g.lineWidth = 1.6; for (const z of [up, dn]) { g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(at(i), z(i)); g.stroke(); }
+    g.restore(); g.strokeStyle = on ? '#ffffff' : '#ffffff70'; g.lineWidth = on ? 2 : 1; g.beginPath(); g.roundRect(a, y, e - a, h, 5); g.stroke();
+  } else if (on || Math.min(X(x.t) - X(x.p.start), X(endOf(x.n)) - X(x.t)) > 9) { g.fillStyle = on ? '#ffffff' : '#ffffff80'; g.fillRect(X(x.t) - 1, y, 2, h); }      // weit herausgezoomt nur ein Strich, ganz eng nichts
+  const z = pill(x.p, x.n, x); if (z) drawPill(g, z, on ? '#ffffff' : '#17171d', on ? '#17171d' : '#ffffff');
+}
+/* Platz der Dauer unten auf dem Schnitt. Ohne Übergang (x fehlt) sitzt dort der Knopf, der einen setzt. null: Die Clips sind im Bild zu schmal */
+function pill(p, n, x, touch = coarse.matches) {
+  const b = box(n), m = X(n.start), room = Math.min(m - X(p.start), X(endOf(n)) - m), h = touch ? 26 : 18; if (room < h + 4) return null;      // so überdecken sich auch die Anzeigen zweier benachbarter Schnitte nie
+  const d = x ? x.to - x.from : 0, full = x ? touch ? 64 : 52 : touch ? 106 : 84, w = room > full + 4 ? full : h; return { x: m - w / 2, y: b.y + b.h - h - 4, w, h, m, s: w === h ? x ? '' : '+' : x ? num(d, d < 9.995 ? 2 : 1) + ' s' : '+ Crossfade' };
+}
+function drawPill(g, z, bg, fg) {
+  const y = z.y + z.h / 2, r = z.h * 0.24; g.fillStyle = bg; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(z.x, z.y, z.w, z.h, z.h / 2); g.fill(); g.stroke(); g.fillStyle = fg;
+  if (!z.s) { g.beginPath(); for (const s of [-1, 1]) { g.moveTo(z.m, y); g.lineTo(z.m + s * r * 1.25, y - r); g.lineTo(z.m + s * r * 1.25, y + r); } g.fill(); return; }      // zu schmal für die Zahl: zwei Dreiecke, Spitze an Spitze
+  g.font = `600 ${z.h > 20 ? 13 : 11}px system-ui`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(z.s, z.m, y + 0.5); g.textAlign = 'left';
+}
+/* Griffe für die Dauer am linken und rechten Rand. Am Handy ausserhalb des Kastens wie beim Clip */
+function crossEnds(x, touch) { const b = box(x.n), m = X(x.t), o = touch ? 9 : 0, ph = touch ? 26 : 18; return { y: b.y + 17 + (b.h - 23 - ph) / 2, h: Math.min(touch ? 46 : 26, b.h - 29 - ph), xs: [Math.min(X(x.from), m - 5) - o, Math.max(X(x.to), m + 5) + o] }; }
+/* Schnitte, an denen gerade der Knopf für einen Crossfade steht: links und rechts am gewählten Clip, mit der Maus auch an dem darunter. [linker, rechter Clip] */
+function openCuts(touch) {
+  const out = new Map(); if (MIC.on || (drag && drag.claim)) return []; for (const id of touch ? [sel] : [sel, hover]) { const c = P.clips.find(c => c.id === id), [p, n] = (c && derive().near.get(id)) || []; if (p && !D.cross.has(id)) out.set(id, [p, c]); if (n && !D.cross.has(n.id)) out.set(n.id, [c, n]); } return [...out.values()];
+}
 function gainLine(g, c, b, x0, x1, col) { g.strokeStyle = col; g.lineWidth = 1.3; g.beginPath(); const at = x => gainY(b, levelAt(c, c.in + scroll + x / pps - c.start)); g.moveTo(x0, at(x0)); for (const p of c.env) { const x = X(c.start + p[0] - c.in); if (x > x0 && x < x1) g.lineTo(x, at(x)); } g.lineTo(x1, at(x1)); g.stroke(); }
 /* Griffe eines Clips. Am Handy sitzen die Trimm-Griffe ausserhalb des Clips und sind viel grösser. */
 function grips(c, touch) {
   const b = box(c), F = D.fades.get(c.id) || {}, w = b.x1 - b.x0, r = touch ? 9 : 5.5, m = touch ? 14 : 9, vis0 = Math.max(0, b.x0), vis1 = Math.min(tl.clientWidth, b.x1), o = [];
-  const trimY = b.y + (touch ? b.h * 0.62 : b.h / 2);
+  const trimY = b.y + (touch ? Math.min(b.h * 0.62, Math.max(b.h * 0.5, b.h - 56)) : b.h / 2);      // unten auf dem Schnitt sitzt der Knopf für den Crossfade
   o.push({ k: 'trimL', x: touch ? (b.x0 < 20 ? b.x0 + 9 : b.x0 - 9) : b.x0, y: trimY }, { k: 'trimR', x: touch ? b.x1 + 9 : b.x1, y: trimY });
   if (w > (touch ? 70 : 34)) { if (!F.lapI) o.push({ k: 'fadeIn', x: clamp(X(c.start + c.fadeIn), b.x0 + m, b.x1 - m), y: b.y + (touch ? 13 : 8), r }); if (!F.lapO) o.push({ k: 'fadeOut', x: clamp(X(endOf(c) - c.fadeOut), b.x0 + m, b.x1 - m), y: b.y + (touch ? 13 : 8), r }); }
   c.env.forEach((p, i) => { const x = X(c.start + p[0] - c.in); if (x > b.x0 - 2 && x < b.x1 + 2) o.push({ k: 'env', i, x, y: gainY(b, c.gain + p[1]), r: touch ? 8 : 5 }); });
@@ -2158,6 +2274,8 @@ function drawOver() {
       g.fillStyle = k.k === 'gain' ? '#17171d' : '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(k.x, k.y, on ? k.r + 2 : k.r, 0, 7); g.fill(); if (k.k === 'gain') { g.stroke(); g.fillStyle = '#fff'; const s = k.r * 0.45; g.beginPath(); g.moveTo(k.x, k.y - k.r * 0.72); g.lineTo(k.x + s, k.y - 1.5); g.lineTo(k.x - s, k.y - 1.5); g.moveTo(k.x, k.y + k.r * 0.72); g.lineTo(k.x + s, k.y + 1.5); g.lineTo(k.x - s, k.y + 1.5); g.fill(); } else { g.strokeStyle = col; g.stroke(); }
     }
   }
+  for (const x of new Set([cross(), touch || drag ? null : D.cross.get(hoverX)])) if (x) { const e = crossEnds(x, touch); for (const i of [0, 1]) { const hx = e.xs[i], on = drag && drag.k === (i ? 'crossR' : 'crossL'), ww = touch ? 15 : 4; g.fillStyle = on || cross() === x ? '#ffffff' : '#ffffffa0'; g.beginPath(); g.roundRect(hx - ww / 2, e.y - e.h / 2, ww, e.h, ww / 2); g.fill(); if (touch) { g.fillStyle = '#17171d'; for (const dx of [-2.5, 1]) g.fillRect(hx + dx, e.y - 8, 1.6, 16); } } }
+  for (const [p, n] of openCuts(touch)) { const z = pill(p, n, null, touch); if (z) { g.globalAlpha = touch || hoverX === '+' + n.id ? 1 : 0.8; drawPill(g, z, hoverX === '+' + n.id ? '#ff4d64' : '#17171d', '#ffffff'); g.globalAlpha = 1; } }
   if (snapX !== null) { g.strokeStyle = '#ffd166'; g.setLineDash([4, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(snapX), RUL); g.lineTo(X(snapX), h); g.stroke(); g.setLineDash([]); }
   const px = X(pos); if (px > -20 && px < w + 20) { g.fillStyle = MIC.on ? '#ff2d48' : '#ff4d64'; g.shadowColor = '#ff4d64'; g.shadowBlur = 6; g.fillRect(px - 0.75, 12, 1.5, h); g.shadowBlur = 0; const r = touch ? 11 : 7; g.beginPath(); g.roundRect(px - r, RUL - 12 - r, r * 2, r * 1.5, 4); g.moveTo(px - r, RUL - 12 + r * 0.3); g.lineTo(px + r, RUL - 12 + r * 0.3); g.lineTo(px, RUL - 12 + r * 1.35); g.fill(); }
   if (tip) { g.font = '600 12px system-ui'; const tw = g.measureText(tip.s).width + 16, x = clamp(tip.x - tw / 2, 4, w - tw - 4), y = clamp(tip.y - (touch ? 58 : 34), 2, h - 26); g.fillStyle = '#000000d8'; g.beginPath(); g.roundRect(x, y, tw, 24, 7); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(tip.s, x + 8, y + 12.5); }
@@ -2191,7 +2309,8 @@ function miniHead() {
 }
 
 /* ---------- Gesten auf der Zeitleiste ---------- */
-let drag = null, hover = null, tip = null, snapX = null, glide = 0; const fingers = new Map();
+let drag = null, hover = null, hoverX = '', tip = null,      // hoverX: Crossfade unter der Maus, mit + davor der Knopf zum Setzen
+  snapX = null, glide = 0; const fingers = new Map();
 const xy = e => { const r = tl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const zc = (as, x) => S.zero && as.data ? zeroCross(as.data, x * SR) / SR : x;              // Quellzeit auf den nächsten Nulldurchgang
 function snapT(t, skip, noRange) {
@@ -2209,6 +2328,16 @@ function hitGrip(c, x, y, touch) {
   if (!best && !touch && x > b.x0 && x < b.x1 && y > b.y + 16 && Math.abs(y - gainY(b, levelAt(c, c.in + timeAt(x) - c.start))) < 5) best = { k: 'gain' };
   return best && { ...best, c };
 }
+/* Crossfades: zuerst, was obenauf liegt (Dauer, Griffe, Knopf zum Setzen), mit body der ganze Kasten */
+function hitCross(x, y, touch, body) {
+  const t = P.tracks[Math.floor((y - RUL) / TH())]; if (!t) return null; derive(); const m = touch ? 9 : 2, inside = z => z && x > z.x - m && x < z.x + z.w + m && y > z.y - m && y < z.y + z.h + m;
+  for (const v of D.cross.values()) {
+    if (v.n.track !== t.id) continue; const b = box(v.n), a = X(v.from), e = X(v.to); if (body) { if (x > a && x < e && y > b.y + 17) return { k: 'cross', v, u: clipAt(x, y) }; continue; }
+    const z = pill(v.p, v.n, v, touch), on = cross() === v; if (inside(z)) return { k: 'cross', v }; if ((touch ? !on : !on && e - a < 16) || y < b.y + (touch ? 9 : 17) || (z && y > z.y)) continue;
+    const d = crossEnds(v, touch).xs.map(h => Math.abs(x - h)), i = d[1] < d[0] ? 1 : 0; if (d[i] < (touch ? 20 : 6)) return { k: i ? 'crossR' : 'crossL', v };
+  }
+  if (!body) for (const [p, n] of openCuts(touch)) if (n.track === t.id && inside(pill(p, n, null, touch))) return { k: 'add', n }; return null;
+}
 function hit(x, y, touch) {
   if (y < RUL) {
     if (range) for (const i of [0, 1]) {                              // Marke I oder O. Steht der Abspielkopf genau dort, bleibt seine Spitze frei
@@ -2219,15 +2348,15 @@ function hit(x, y, touch) {
     for (const m of P.markers) if (y < (touch ? 22 : 16) && x > X(m.t) - 6 && x < X(m.t) + (touch ? 46 : 40)) return { k: 'mark', m };
     return { k: 'ruler' };
   }
-  const c = clip(), s = c && hitGrip(c, x, y, touch); if (s) return s;
+  const o = hitCross(x, y, touch); if (o) return o; const c = clip(), s = c && hitGrip(c, x, y, touch); if (s) return s;
   if (range && !touch) for (const i of [0, 1]) if (Math.abs(x - X(range[i])) < 4) return { k: 'edge', i };
-  const u = clipAt(x, y); if (u) { const k = !touch && u !== c && hitGrip(u, x, y, false); return k || { k: 'clip', c: u }; }
+  const v = hitCross(x, y, touch, true); if (v) return v; const u = clipAt(x, y); if (u) { const k = !touch && u !== c && hitGrip(u, x, y, false); return k || { k: 'clip', c: u }; }
   return { k: 'empty', track: P.tracks[Math.floor((y - RUL) / TH())] };
 }
 const live2 = () => { rev++; draw(); panelClip(); };                                            // während des Ziehens: neu rechnen und zeichnen, noch nicht speichern
 /* Rahmen für Züge, die das Projekt ändern: Abbrechen stellt den Stand davor her */
 function edit(k, label, c, move, done) {
-  const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; draw(); } };
+  const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); if (xLost) crossGone(); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; draw(); } };
 }
 function trimDrag(c, side) {
   const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c);
@@ -2251,10 +2380,20 @@ function envDrag(c, i) {
   const h = box(c).h - 22, p0 = c.env[i].slice(), y0 = gainY(box(c), c.gain + p0[1]);
   return edit('env', 'Pegelpunkt', c, (x, y) => { const e = c.env.map(p => p.slice()), lo = i ? e[i - 1][0] + 0.005 : c.in, hi = e[i + 1] ? e[i + 1][0] - 0.005 : c.in + c.dur; e[i] = [q(clamp(c.in + scroll + x / pps - c.start, lo, hi)), clamp(Math.round((p0[1] + (y0 - y) / h * 48) * 2) / 2, -60, 24)]; c.env = e; tip = { x, y, s: signed(c.gain + e[i][1]) + ' dB' }; });
 }
+/* Dauer des Crossfades vor Clip n an einem seiner Ränder ziehen. Der andere Rand geht gleich weit mit, soweit dort noch Ton ist */
+function crossDrag(n, k, x0) {
+  const s = k === 'crossR' ? 1 : -1, v0 = derive().cross.get(n.id), off = x0 - X(s > 0 ? v0.to : v0.from);
+  return edit(k, 'Crossfade-Dauer', n, (x, y) => {
+    const v = derive().cross.get(n.id); if (!v) return; const r = Math.max(0, s * (scroll + (x - off) / pps - v.t)), st = pps > 1500 ? 0.001 : 0.01, d = v.how === 'v' ? 2 * r : r + Math.min(r, s > 0 ? v.back : v.fwd);
+    n.xf = { ...n.xf, d: clamp(+(Math.round(d / st) * st).toFixed(3), XMIN, Math.max(XMIN, v.max)) }; tip = { x, y, s: `Crossfade ${num(n.xf.d, st < 0.01 ? 3 : 2)} s` };
+  }, () => { S.xf = n.xf.d; saveS(); });
+}
+/* Nur antippen. Wischt der Finger, wandert die Zeitleiste wie überall */
+const tapOnly = (x, touch, f) => ({ k: 'tap', claim: false, move(X1, Y1) { if (Math.abs(X1 - x) < 8) return; if (!touch) { this.off = true; return; } drag = panDrag(x, true); drag.x0 = x; drag.y0 = Y1; drag.move(X1, Y1); }, up() { if (!this.off) f(); }, cancel() {} });
 function moveDrag(c, x, y, copy) {
   const off = timeAt(x) - c.start; let me = c, first = true;
   const m = (x, y) => {
-    if (first) { first = false; if (copy) { me = { ...c, id: uid() }; P.clips.push(me); sel = me.id; } m.now = true; }
+    if (first) { first = false; if (copy) { me = { ...c, id: uid() }; P.clips.push(me); } sel = me.id; m.now = true; }
     let s = edgeT(x) - off; const a = snapT(s, me.id), b = snapT(s + me.dur, me.id); snapX = null;
     if (a.hit && (!b.hit || Math.abs(a.t - s) <= Math.abs(b.t - s - me.dur))) { s = a.t; snapX = a.t; } else if (b.hit) { s = b.t - me.dur; snapX = b.t; }
     me.start = q(Math.max(0, s)); me.track = selTrack = P.tracks[clamp(Math.floor((y - RUL) / TH()), 0, P.tracks.length - 1)].id; tip = { x, y, s: clock(me.start, 2) };
@@ -2279,18 +2418,21 @@ function begin(x, y, touch, e) {
     return { k: 'edge', i: h.i, claim: true, move(x) { edgeT(x); const s = snapT(scroll + x / pps - off, null, true), t = zeroAt(clamp(s.t, 0, total())); snapX = s.hit ? s.t : null; this.i = t > o ? 1 : 0; range = [Math.min(o, t), Math.max(o, t)]; tip = { x, y: RUL + 40, s: `${this.i ? 'Out' : 'In'} ${timecode(t)}` }; if (!live) scrub(t); refreshRange(); }, up() { end(); if (range[1] - range[0] < 0.01) range = was; refreshRange(this.i); rangeLive(); return true; }, cancel() { end(); range = was; refreshRange(); } };
   }
   if (h.k === 'ruler') { const t0 = timeAt(x); let mv = false; return { k: 'ruler', claim: !touch, move(X1) { if (!mv && Math.abs(X1 - x) < 5) return; mv = true; this.claim = true; const a = zeroAt(Math.min(snapT(t0).t, total())), s = snapT(edgeT(X1)), t = zeroAt(Math.min(s.t, total())); snapX = s.hit ? s.t : null; range = [Math.min(a, t), Math.max(a, t)]; refreshRange(); }, up() { snapX = null; if (!mv) seek(t0); else { if (range[1] - range[0] < 0.01) range = null; refreshRange(); rangeLive(); } draw(2); }, cancel() { snapX = null; } }; }
+  if (h.k === 'add') return tapOnly(x, touch, () => addCross(h.n));
+  if (h.k === 'crossL' || h.k === 'crossR') { if (cross() !== h.v) pickCross(h.v.n, true); return crossDrag(h.v.n, h.k, x); }
+  if (h.k === 'cross' && !h.u) return tapOnly(x, touch, () => pickCross(h.v.n));
   if (h.c) { newest = 'clip'; if (sel !== h.c.id) { sel = h.c.id; panelClip(); } selTrack = h.c.track; headSel(); buttons(); draw(); }
   if (h.k === 'trimL' || h.k === 'trimR') return trimDrag(h.c, h.k);
   if (h.k === 'fadeIn' || h.k === 'fadeOut') return fadeDrag(h.c, h.k);
   if (h.k === 'gain') return gainDrag(h.c, y);
   if (h.k === 'env') return envDrag(h.c, h.i);
-  if (h.k === 'clip') {
-    const tap = () => { seek(timeAt(x)); return true; };
-    if (!touch) { const d = moveDrag(h.c, x, y, e.altKey), up = d.up; d.up = () => up.call(d) || tap(); return d; }
-    const t = setTimeout(() => { if (drag !== me) return; const d = moveDrag(h.c, x, y); d.x0 = x; d.y0 = y; drag = d; if (navigator.vibrate) navigator.vibrate(12); tip = { x, y, s: 'Ziehen verschiebt den Clip' }; draw(2); }, 330);
+  if (h.k === 'clip' || h.k === 'cross') {             // im Kasten eines Crossfades: antippen wählt ihn, ziehen verschiebt den Clip darunter
+    const c = h.c || h.u, tap = () => { if (h.v) pickCross(h.v.n); seek(timeAt(x)); return true; };
+    if (!touch) { const d = moveDrag(c, x, y, e.altKey), up = d.up; d.up = () => up.call(d) || tap(); return d; }
+    const t = setTimeout(() => { if (drag !== me) return; const d = moveDrag(c, x, y); d.x0 = x; d.y0 = y; drag = d; if (navigator.vibrate) navigator.vibrate(12); tip = { x, y, s: 'Ziehen verschiebt den Clip' }; draw(2); }, 330);
     const me = { k: 'press', claim: false, move(X1, Y1) { if (Math.abs(X1 - x) > 7 && Math.abs(X1 - x) > Math.abs(Y1 - y)) { clearTimeout(t); drag = panDrag(x, true); drag.x0 = x; drag.y0 = y; drag.move(X1, Y1); } else if (Math.abs(Y1 - y) > 9) clearTimeout(t); }, up() { clearTimeout(t); tap(); }, cancel() { clearTimeout(t); } }; return me;
   }
-  if (h.track) { selTrack = h.track.id; headSel(); } if (sel) { sel = null; panelClip(); buttons(); draw(); }
+  if (h.track) { selTrack = h.track.id; headSel(); } if (sel || xsel) { sel = xsel = null; panelClip(); buttons(); draw(); }
   const p = panDrag(x, false); let mv = false; return { k: 'empty', claim: false, move(X1, Y1) { if (!mv && Math.abs(X1 - x) < 6) return; mv = this.claim = true; p.move(X1, Y1); }, up() { if (mv) p.up(); else seek(timeAt(x)); }, cancel() { p.cancel(); } };
 }
 tl.addEventListener('pointerdown', e => {
@@ -2301,12 +2443,12 @@ tl.addEventListener('pointerdown', e => {
 tl.addEventListener('pointermove', e => {
   const [x, y] = xy(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
   if (drag) { drag.ly = y; drag.move(x, y, e); return; }
-  if (e.pointerType !== 'mouse') return; const h = hit(x, y, false), c = h.c ? h.c.id : null; if (c !== hover) { hover = c; draw(2); }
-  tl.style.cursor = { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', env: 'move', clip: 'grab' }[h.k] || 'default';
+  if (e.pointerType !== 'mouse') return; const h = hit(x, y, false), u = h.c || h.u || (h.v || h.k === 'add' ? clipAt(x, y) : null), c = u ? u.id : null, v = h.v ? h.v.n.id : h.k === 'add' ? '+' + h.n.id : ''; if (c !== hover || v !== hoverX) { hover = c; hoverX = v; tl.title = h.k === 'add' ? 'Crossfade auf diesen Schnitt legen (F)' : h.k === 'cross' ? 'Crossfade: anklicken und die Dauer einstellen, Entf entfernt ihn' : ''; draw(2); }
+  tl.style.cursor = { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', env: 'move', clip: 'grab', add: 'pointer', cross: 'pointer', crossL: 'ew-resize', crossR: 'ew-resize' }[h.k] || 'default';
 });
 const lift = (e, cancel) => { fingers.delete(e.pointerId); const d = drag; if (!d) return; if (d.k === 'pinch' && fingers.size) { d.up(); drag = { k: 'rest', move() {}, up() {}, cancel() {} }; return; } drag = null; edgeV = 0; if (cancel) d.cancel && d.cancel(); else d.up(); };
 tl.addEventListener('pointerup', e => lift(e, false)); tl.addEventListener('pointercancel', e => lift(e, true));
-tl.addEventListener('pointerleave', () => { if (!drag && hover) { hover = null; draw(2); } });
+tl.addEventListener('pointerleave', () => { if (!drag && (hover || hoverX)) { hover = null; hoverX = ''; draw(2); } });
 tl.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || (drag && drag.claim))) e.preventDefault(); }, { passive: false });      // sonst scrollt die Seite mit
 tl.addEventListener('contextmenu', e => e.preventDefault());
 tl.addEventListener('dblclick', e => {
@@ -2314,6 +2456,7 @@ tl.addEventListener('dblclick', e => {
   if (h.k === 'env') commit('Pegelpunkt löschen', () => { c.env = c.env.filter((_, i) => i !== h.i); });
   else if (h.k === 'gain') addPoint(c, c.in + timeAt(x) - c.start);
   else if (h.k === 'fadeIn' || h.k === 'fadeOut') { const k = h.k === 'fadeIn' ? 'curveIn' : 'curveOut', l = Object.keys(CNAME); commit('Blendenkurve', () => { c[k] = l[(l.indexOf(c[k]) + 1) % l.length]; }); say('Kurve: ' + CNAME[c[k]]); }
+  else if (/^cross/.test(h.k)) { pickCross(h.v.n); if (!coarse.matches) { $('xfN').focus(); $('xfN').select(); } }
   else if (h.k === 'mark') { tab('mark'); const i = $('kList').querySelector(`[data-m="${h.m.id}"] input`); if (i) { i.focus(); i.select(); } }
 });
 tl.addEventListener('wheel', e => {
@@ -2327,7 +2470,7 @@ tl.addEventListener('wheel', e => {
 const zMin = () => Math.min(0.4, (tl.clientWidth || 800) / (total() * 1.06 + 1));      // auch sehr lange Dateien passen ganz ins Bild
 function zoom(f, x = clamp(X(pos), 0, tl.clientWidth)) { const t = scroll + x / pps; pps = clamp(pps * f, zMin(), 24000); scroll = Math.max(0, t - x / pps); draw(); }
 function fit(a = 0, b = total()) { const w = tl.clientWidth || 800; pps = clamp(w / Math.max(0.05, (b - a) * (a ? 1.12 : 1.06), a ? 0 : 4), zMin(), 24000); scroll = Math.max(0, a - (a ? (b - a) * 0.06 : 0)); draw(); }
-let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const c = clip(), r = useRange() ? range : c && [c.start, endOf(c)]; if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
+let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const c = clip(), v = cross(), r = useRange() && !(v && newest === 'clip') ? range : c ? [c.start, endOf(c)] : v && [v.from - (v.to - v.from), v.to + (v.to - v.from)]; if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
 const setAmp = v => { S.amp = clamp(v, 0.5, 24); if (Math.abs(S.amp - 1) < 0.06) S.amp = 1; saveS(); draw(); };
 { const m = $('mini'); let g = 0; const go = e => { const r = m.getBoundingClientRect(); scroll = Math.max(0, (e.clientX - r.left) / r.width * miniLen() - g); draw(); }; m.onpointerdown = e => { m.setPointerCapture(e.pointerId); const r = m.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * miniLen(), v = tl.clientWidth / pps; g = t > scroll && t < scroll + v ? t - scroll : v / 2; go(e); }; m.onpointermove = e => { if (e.buttons) go(e); }; }
 
@@ -2369,8 +2512,28 @@ function doSplit() {
 }
 /* Nach einem Schnitt wandern Abspielkopf und Bereich mit dem Ton */
 const moveHead = (a, d) => { range = spanCut(range, a, d); if (live) { if (nowPos() > a + d) live.jump = (live.jump || 0) - d; } else if (pos > a) pos = Math.max(a, pos - d); };
-function doDelete() { if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
+/* Crossfade auf den Schnitt vor Clip n legen. Blenden, die dort schon sind, löst er ab */
+function addCross(n) {
+  const [p] = derive().near.get(n.id) || []; if (!p || MIC.on) return; const as = assets.get(p.asset);
+  commit('Crossfade setzen', () => { meet(p, n, as ? as.dur : 0); p.fadeOut = n.fadeIn = 0; n.xf = { a: p.id, d: clamp(+S.xf || 0.5, XMIN, 30) }; }); pickCross(n); if (X(n.start) < 10 || X(n.start) > tl.clientWidth - 10) reveal(n.start);
+}
+/* quiet: Reiter nicht wechseln */
+function pickCross(n, quiet) { sel = null; xsel = n.id; selTrack = n.track; newest = 'clip'; headSel(); if (!quiet) tab('clip'); panelClip(); buttons(); draw(); }
+function dropCross(v = cross()) { if (v) commit('Crossfade entfernen', () => { delete v.n.xf; if (xsel === v.n.id) xsel = null; }); }
+const crossGone = () => say(xLost > 1 ? 'Die Crossfades dort sind weg: Die Clips berühren sich nicht mehr.' : 'Der Crossfade ist weg: Die Clips berühren sich nicht mehr.', { act: [['Rückgängig', undo]] });
+/* Taste F und Knopf: am gewählten Clip der Schnitt, der dem Abspielkopf näher ist, sonst der nächste im sichtbaren Ausschnitt. Ist dort schon einer, wird er gewählt */
+function crossNow() {
+  if (MIC.on) return; const c = clip(), t = live ? nowPos() : pos, d = derive(), out = scroll + tl.clientWidth / pps, cuts = c => d.near.get(c.id) || [], l = c ? [cuts(c)[0] && c, cuts(c)[1]].filter(Boolean) : P.clips.filter(n => cuts(n)[0] && n.start > scroll && n.start < out);
+  const n = l.sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t) || (b.track === selTrack) - (a.track === selTrack))[0];
+  if (n) return d.cross.has(n.id) ? pickCross(n) : addCross(n);
+  if (c && P.clips.some(x => x !== c && x.track === c.track && x.start < endOf(c) - TOUCH && endOf(x) > c.start + TOUCH)) return say('Hier überlappen sich die Clips, dort blendet Tun schon von selbst über. Für einen Crossfade auf dem Schnitt schieb sie aneinander.');
+  say(c || !P.clips.some(n => cuts(n)[0]) ? 'Ein Crossfade braucht zwei Clips, die auf derselben Spur aneinanderstossen. Schieb sie zusammen, sie rasten ein.' : 'Hier ist kein Schnitt zu sehen. Scroll zu der Stelle, oder tippe einen der beiden Clips an.');
+}
+/* Entf und «Entfernen» gelten dem Crossfade, wenn er zuletzt gewählt wurde */
+const onCross = () => !!cross() && newest === 'clip';
+function doDelete() { if (onCross()) return dropCross(); if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function doRipple() {
+  if (onCross()) return dropCross();
   if (useRange()) {
     const t = trackOf(selTrack) || P.tracks[0], [a, b] = [cutAt(range[0], t.id), cutAt(range[1], t.id)];
     commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? x.id === t.id : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; if (!clip()) sel = null; });
@@ -2402,6 +2565,14 @@ function pasteClip(at = pos, src = board) { if (!src || !assets.has(src.asset)) 
 function duplicate() { const c = clip(); if (c) { selTrack = c.track; pasteClip(endOf(c), c); } }
 
 /* ---------- Spurköpfe ---------- */
+function dropTrack(id) { if (P.tracks.length < 2) return say('Eine Spur braucht es mindestens.'); commit('Spur entfernen', () => { P.clips = P.clips.filter(c => c.track !== id); P.tracks = P.tracks.filter(x => x.id !== id); selTrack = P.tracks[0].id; if (!clip()) sel = null; }); }
+/* Farbe der Spur: zwölf zur Auswahl oder eine eigene. colorOf: für welche Spur das Feld gerade offen ist */
+const HUES = ['Rot', 'Blau', 'Grün', 'Orange', 'Violett', 'Pink', 'Gelb', 'Hellgrün', 'Türkis', 'Koralle', 'Sand', 'Grau']; let colorOf = '';
+$('colSw').innerHTML = COLORS.map((c, i) => `<button type="button" role="radio" data-c="${c}" style="--s:${c}" title="${HUES[i]}" aria-label="${HUES[i]}"></button>`).join('');
+function colorShow() { const t = trackOf(colorOf); if (!t) return; $('colT').textContent = `Farbe von «${t.name || 'Spur'}»`; $('colSw').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.c === t.color)); if (document.activeElement !== $('colOwn')) $('colOwn').value = t.color; $('colOwn').parentElement.classList.toggle('on', !COLORS.includes(t.color)); }
+function colorAsk(id, b) { colorOf = id; $('colPop').anchor = b; $('colDark').classList.add('hidden'); $('colDel').disabled = P.tracks.length < 2; colorShow(); }
+function setColor(hex, key) { const t = trackOf(colorOf), c = onDark(hex.toLowerCase()); if (!t) return; $('colDark').classList.toggle('hidden', c === hex.toLowerCase()); if (c !== t.color) { commit('Spurfarbe', () => { t.color = c; }, key, true); heads(); panelDuck(); } colorShow(); }
+$('colSw').onclick = e => { const b = e.target.closest('button'); if (b) setColor(b.dataset.c); }; $('colOwn').oninput = () => setColor($('colOwn').value, 'farbe' + colorOf); $('colDel').onclick = () => { $('colPop').hidePopover(); dropTrack(colorOf); };
 const headEls = new Map();
 function heads() {
   for (const [id, el] of headEls) if (!trackOf(id)) { el.remove(); headEls.delete(id); }
@@ -2409,13 +2580,13 @@ function heads() {
   for (const t of P.tracks) {
     let el = headEls.get(t.id);
     if (!el) {
-      el = document.createElement('div'); el.className = 'th'; el.innerHTML = `<div class="r"><input type="text" class="nm" aria-label="Spurname"><button data-a="del" title="Spur entfernen" aria-label="Spur entfernen">×</button></div><div class="r m"><button data-a="mute" title="Stumm">M</button><button data-a="solo" title="Solo: nur diese Spur">S</button><select aria-label="Rolle der Spur" title="Stimme löst das Ducking aus, Atmo wird abgesenkt">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select></div><div class="r v"><span class="ic" title="Spurpegel">Vol</span><input type="range" data-a="vol" min="-36" max="12" step="0.5" aria-label="Spurpegel in dB"><small></small></div><div class="r p"><span class="ic" title="Panorama">Pan</span><input type="range" data-a="pan" min="-1" max="1" step="0.05" aria-label="Panorama"><small></small></div>`;
+      el = document.createElement('div'); el.className = 'th'; el.innerHTML = `<div class="r"><input type="text" class="nm" aria-label="Spurname"><button data-a="del" title="Spur entfernen" aria-label="Spur entfernen">×</button></div><div class="r m"><button data-a="color" class="cb" popovertarget="colPop" title="Farbe der Spur" aria-label="Farbe der Spur"><i></i></button><button data-a="mute" title="Stumm">M</button><button data-a="solo" title="Solo: nur diese Spur">S</button><select aria-label="Rolle der Spur" title="Stimme löst das Ducking aus, Atmo wird abgesenkt">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select></div><div class="r v"><span class="ic" title="Spurpegel">Vol</span><input type="range" data-a="vol" min="-36" max="12" step="0.5" aria-label="Spurpegel in dB"><small></small></div><div class="r p"><span class="ic" title="Panorama">Pan</span><input type="range" data-a="pan" min="-1" max="1" step="0.05" aria-label="Panorama"><small></small></div>`;
       const me = () => trackOf(t.id); el.addEventListener('pointerdown', () => { selTrack = t.id; headSel(); draw(1); });
       const nm = el.querySelector('.nm'); nm.onchange = () => { const v = nm.value.trim(); if (v && v !== me().name) commit('Spur umbenennen', () => { me().name = v; }); else nm.value = me().name; };
       nm.onfocus = () => { if (coarse.matches) setTimeout(() => nm.select()); }; nm.onkeydown = e => { if (e.key === 'Escape') nm.value = me().name; if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); nm.blur(); } };
       el.querySelector('select').onchange = e => commit('Spurrolle', () => { me().role = e.target.value; });
       el.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => { const k = r.dataset.a, v = Math.abs(+r.value) < (k === 'pan' ? 0.06 : 0.3) ? 0 : +r.value; commit(k === 'vol' ? 'Spurpegel' : 'Panorama', () => { me()[k] = v; }, k + t.id); }; r.ondblclick = () => commit('Regler zurücksetzen', () => { me()[r.dataset.a] = 0; }); });
-      el.querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a !== 'del') return commit(a === 'mute' ? 'Stumm' : 'Solo', () => { me()[a] = !me()[a]; }); if (P.tracks.length < 2) return say('Eine Spur braucht es mindestens.'); commit('Spur entfernen', () => { P.clips = P.clips.filter(c => c.track !== t.id); P.tracks = P.tracks.filter(x => x.id !== t.id); selTrack = P.tracks[0].id; if (!clip()) sel = null; }); });
+      el.querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'color') colorAsk(t.id, b); else if (a === 'del') dropTrack(t.id); else commit(a === 'mute' ? 'Stumm' : 'Solo', () => { me()[a] = !me()[a]; }); });
       headEls.set(t.id, el);
     }
     const [vol, pan] = el.querySelectorAll('input[type=range]'), out = el.querySelectorAll('small'), nm = el.querySelector('.nm'); el.style.setProperty('--c', hue(t)); if (document.activeElement !== nm) nm.value = t.name;
@@ -2432,13 +2603,35 @@ function tab(k) { S.tab = k; saveS(); if (!narrow.matches && k === 'text') k = S
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab(b.dataset.p); if (S.tab === 'keep' && !$('toast').classList.contains('err')) say(''); } };
 const setVal = (el, v) => { if (document.activeElement !== el) el.value = v; };
 function panelClip() {
-  const c = clip(); $('clipBox').classList.toggle('hidden', !c); $('noClip').classList.toggle('hidden', !!c); if (!c) return; const as = assets.get(c.asset);
+  const c = clip(), v = cross(); $('clipBox').classList.toggle('hidden', !c); $('xfBox').classList.toggle('hidden', !v); $('noClip').classList.toggle('hidden', !!(c || v)); if (v) panelCross(v); if (!c) return; const as = assets.get(c.asset);
+  const [l, r] = derive().near.get(c.id) || []; $('cXs').classList.toggle('hidden', !l && !r); for (const [id, on, n, t] of [['cXL', l, c, 'davor'], ['cXR', r, r, 'danach']]) { const x = on && D.cross.get(n.id); $(id).classList.toggle('hidden', !on); $(id).setAttribute('aria-pressed', !!x); $(id).lastElementChild.textContent = `Crossfade ${t}${x ? `: ${num(x.to - x.from, 2)} s` : ''}`; }
   $('cName').textContent = as.name; $('cLen').textContent = `${num(c.dur, 2)} s · in der Quelle ${clock(c.in, 1)} bis ${clock(c.in + c.dur, 1)}`; setVal($('cGain'), +c.gain.toFixed(1)); setVal($('cIn'), +c.fadeIn.toFixed(2)); setVal($('cOut'), +c.fadeOut.toFixed(2)); $('cInK').value = c.curveIn; $('cOutK').value = c.curveOut; $('cCh').value = c.ch; $('cCh').disabled = as.peaks.nch < 2 || as.peaks.twin;
   const w = []; if (as.peaks.nclip > 2) w.push(`Die Aufnahme ist an ${as.peaks.nclip} Stellen übersteuert (rote Striche oben am Clip).`); if (as.peaks.nch > 1 && !as.peaks.twin && as.peaks.mono < -4.5) w.push(`In Mono verliert dieser Ton ${num(-as.peaks.mono, 0)} dB, weil sich links und rechts teilweise auslöschen. Wähle «nur links» oder «nur rechts».`); $('cWarn').textContent = w.join(' '); $('cWarn').classList.toggle('hidden', !w.length);
 }
+/* Der gewählte Crossfade: Dauer, und warum er allenfalls kürzer ist oder nicht mittig liegt */
+const XTOP = 30, xTop = v => Math.max(XMIN * 1.5, Math.min(v.max, XTOP)), xPos = (d, top) => 1000 * Math.log(Math.max(d, XMIN) / XMIN) / Math.log(top / XMIN);
+function panelCross(v) {
+  const name = c => (assets.get(c.asset) || {}).name || 'Ton', A = name(v.p), B = name(v.n), d = v.to - v.from, top = xTop(v), w = [];
+  $('xfWho').textContent = A === B ? `in «${A}» bei ${clock(v.t, 1)}` : `von «${A}» zu «${B}»`; setVal($('xfD'), Math.round(xPos(d, top))); setVal($('xfN'), +d.toFixed(2)); $('xfN').max = +top.toFixed(2);
+  if (v.how === 'v') w.push('Beide Aufnahmen hören genau am Schnitt auf, zum Überblenden fehlt Ton. Tun blendet darum aus und wieder ein. Kürze einen der beiden Clips am Rand, dann wird daraus ein Crossfade.');
+  else {
+    /* Warum auf einer Seite nicht mehr geht: Dem einen Clip fehlt Ton über den Schnitt hinaus, oder der andere ist zu kurz */
+    const l = A === B ? 'der linke Clip' : `«${A}»`, r = A === B ? 'der rechte Clip' : `«${B}»`, half = v.n.xf.d / 2 - 0.005, few = x => x < 0.005 ? 'keinen' : 'kaum', b = v.t - v.from, f = v.to - v.t, why = [];
+    if (v.back < half) why.push(v.n.in > v.back + 0.005 ? `${l} ist dafür zu kurz` : `${r} hat vor dem Schnitt ${few(v.back)} Ton mehr`); if (v.fwd < half) why.push(srcLen(v.p.asset) - v.p.in - v.p.dur > v.fwd + 0.005 ? `${r} ist dafür zu kurz` : `${l} hat nach dem Schnitt ${few(v.fwd)} Ton mehr`);
+    if (flows(v.p, v.n)) w.push('Hier läuft dieselbe Aufnahme ungeschnitten weiter. Der Crossfade ist darum nicht zu hören.');
+    if (v.p.asset === v.n.asset && v.n.in > v.p.in + v.p.dur + 0.01 && d > 0.12) w.push('Dabei klingt leise mit, was du hier herausgeschnitten hast. Für Schnitte im Gespräch genügen meist 0.05 s.');
+    if (v.n.xf.d > v.max + 0.004) w.push(`Länger als ${num(v.max, 2)} s geht es hier nicht${why.length ? ': ' + why.join(', ') : ''}.`); else if (why.length && Math.abs(b - f) > 0.01) w.push(`${why[0][0].toUpperCase() + why[0].slice(1)}, darum liegt der Crossfade ${Math.min(b, f) < 0.005 ? '' : 'mehrheitlich '}${b < f ? 'nach' : 'vor'} dem Schnitt.`);
+  }
+  $('xfNote').textContent = w.join(' ') || 'Die Clips bleiben liegen. Den Ton dafür holt Tun aus dem weggeschnittenen Rest der beiden Aufnahmen.'; $('xfNote').className = w.length ? 'note' : 'hint';
+}
+function crossDur(d) { const v = cross(); if (!v || !(d >= XMIN)) return; d = Math.min(d, v.max); commit('Crossfade-Dauer', () => { v.n.xf = { ...v.n.xf, d }; }, 'xf' + v.n.id); S.xf = d; saveS(); }
+$('xfD').oninput = () => { const v = cross(); if (!v) return; const top = xTop(v), d = XMIN * (top / XMIN) ** ($('xfD').value / 1000), st = d < 1 ? 0.01 : d < 5 ? 0.05 : 0.1; crossDur(+$('xfD').value >= 1000 ? top : Math.max(XMIN, +(Math.round(d / st) * st).toFixed(2))); };
+$('xfN').oninput = () => crossDur(+$('xfN').value); $('xfN').onblur = () => panelClip(); $('xfN').onkeydown = e => { if (e.key === 'Enter') $('xfN').blur(); }; $('xfDel').onclick = () => dropCross(); $('xfHear').onclick = () => { const v = cross(); if (v) play(Math.max(0, v.from - 1.5), { to: Math.min(total(), v.to + 1.5), back: pos }); };
+$('cXL').onclick = () => { const c = clip(); if (c) D.cross.has(c.id) ? pickCross(c) : addCross(c); }; $('cXR').onclick = () => { const c = clip(), n = c && derive().near.get(c.id)[1]; if (n) D.cross.has(n.id) ? pickCross(n) : addCross(n); };
 for (const id of ['cInK', 'cOutK']) $(id).innerHTML = Object.entries(CNAME).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
 const onClip = (label, fn, key) => () => { const c = clip(); if (c) commit(label, () => fn(c), key && key + c.id); };
-$('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').value || 0, -48, 24); }, 'gain'); $('cIn').oninput = onClip('Einblenden', c => { c.fadeIn = clamp(+$('cIn').value || 0, 0, c.dur - c.fadeOut); }, 'in'); $('cOut').oninput = onClip('Ausblenden', c => { c.fadeOut = clamp(+$('cOut').value || 0, 0, c.dur - c.fadeIn); }, 'out');
+$('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').value || 0, -48, 24); }, 'gain'); $('cIn').oninput = onClip('Einblenden', c => { c.fadeIn = clamp(+$('cIn').value || 0, 0, c.dur - c.fadeOut); if (c.fadeIn) delete c.xf; }, 'in');      // eine eigene Blende löst den Crossfade dort ab
+ $('cOut').oninput = onClip('Ausblenden', c => { c.fadeOut = clamp(+$('cOut').value || 0, 0, c.dur - c.fadeIn); if (c.fadeOut) for (const n of P.clips) if (n.xf && n.xf.a === c.id) delete n.xf; }, 'out');
 $('cInK').onchange = onClip('Blendenkurve', c => { c.curveIn = $('cInK').value; }); $('cOutK').onchange = onClip('Blendenkurve', c => { c.curveOut = $('cOutK').value; }); $('cCh').onchange = onClip('Kanäle', c => { c.ch = $('cCh').value; }); $('cPoint').onclick = () => { const c = clip(); if (!c) return; if (pos < c.start || pos > endOf(c)) return say('Den Abspielkopf zuerst in den Clip setzen.'); addPoint(c, c.in + pos - c.start); };
 $('cPeak').onclick = onClip('Spitze auf −3 dB', c => { const as = assets.get(c.asset); let p = 0; for (const k of c.ch === 'st' ? [0, 1] : [{ l: 0, r: 1, m: 2 }[c.ch]]) { readPk(as, k, c.in * SR, (c.in + c.dur) * SR); p = Math.max(p, -rMn, rMx); } if (!p) return false; c.gain = clamp(+(-3 - a2db(p)).toFixed(1), -48, 24); });
 $('cLoud').onclick = async () => {
@@ -2470,8 +2663,8 @@ $('kAdd').onclick = setMark; $('kReg').onclick = addRegion; $('kKeep').onclick =
 /* side: welcher Rand sich geändert hat (0 In, 1 Out), dorthin scrollt der Text */
 function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(true); }
 function buttons() {
-  document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
-  $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !any && !pick; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = $('ioClip').disabled = !P.clips.length || MIC.on;
+  document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range || !!cross(); for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
+  $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !c && !range && !pick; $('bXf').disabled = P.clips.length < 2 || MIC.on; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = $('ioClip').disabled = !P.clips.length || MIC.on;
 }
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
 
@@ -2540,7 +2733,7 @@ async function soundFrom(id, m, p) {
   if (k) { a.peaks = k.peaks; a.dur = k.dur; a.ready = new Promise(ok => a.done = ok); return a; }                                                          // Wellenform sofort zeigen, Ton im Hintergrund auspacken
   try { const x = await decode(b); a.peaks = await analyse(x); attach(a, a.peaks.twin ? toBuffer([x.getChannelData(0)]) : x); a.ready = Promise.resolve(); put('peaks', { peaks: a.peaks, dur: a.dur }, id); return a; } catch (e) { return gone(id, m || metaOf({ ...a, dur: 0, peaks: noPeaks(0, 1) }), p); }
 }
-function clearDesk() { showTok++; stop(); clipHush(); if (drag && drag.cancel) drag.cancel(); drag = null; getSelection().removeAllRanges(); showPick(null); document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch (e) {} }); if (!ASR) { $('asr').classList.add('hidden'); $('asr').textContent = ''; } undoS = []; redoS = []; sel = null; range = null; pos = 0; away = false; newest = ''; scroll = 0; }
+function clearDesk() { showTok++; stop(); clipHush(); if (drag && drag.cancel) drag.cancel(); drag = null; getSelection().removeAllRanges(); showPick(null); document.querySelectorAll('[popover]').forEach(p => { try { p.hidePopover(); } catch (e) {} }); if (!ASR) { $('asr').classList.add('hidden'); $('asr').textContent = ''; } undoS = []; redoS = []; sel = xsel = null; range = null; pos = 0; away = false; newest = ''; scroll = 0; }
 /* rec: Projekt wie gesichert. o.A und o.T: Töne und Texte, die schon im Arbeitsspeicher sind */
 async function showProject(rec, o = {}) {
   const p = migrate(rec.P), src = new Map((rec.src || []).map(s => [s.id, s])), A = new Map(), T = new Map(o.T || []);
@@ -2699,7 +2892,7 @@ async function saveNow() {
 /* ---------- Öffnen ---------- */
 let OP = null, missOk = null;                  // OP: laufendes Öffnen {off: abgebrochen, last: wird gerade eingeordnet, end()}
 const oView = v => { for (const k of ['list', 'work', 'miss']) $('o-' + k).classList.toggle('hidden', k !== v); $('oTitle').textContent = v === 'miss' ? 'Audiodateien fehlen' : 'Projekt öffnen'; }, oWork = (t, f) => { $('oWhat').textContent = t; $('o-work').querySelector('i').style.width = (f * 100).toFixed(1) + '%'; }, oFail = t => { $('oErr').textContent = t; $('oErr').classList.toggle('hidden', !t); };
-const strip = p => { const L = Math.max(1, ...p.clips.map(endOf)), h = 30 / Math.max(3, p.tracks.length); return `<svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">${p.clips.slice(0, 500).map(c => { const i = Math.max(0, p.tracks.findIndex(t => t.id === c.track)); return `<rect x="${(c.start / L * 120).toFixed(1)}" y="${(i * h + 1).toFixed(1)}" width="${Math.max(1, c.dur / L * 120 - 0.6).toFixed(1)}" height="${(h - 2).toFixed(1)}" rx="1.5" fill="${COLORS[i % COLORS.length]}"/>`; }).join('')}</svg>`; };
+const strip = p => { const L = Math.max(1, ...p.clips.map(endOf)), h = 30 / Math.max(3, p.tracks.length); return `<svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">${p.clips.slice(0, 500).map(c => { const i = Math.max(0, p.tracks.findIndex(t => t.id === c.track)); return `<rect x="${(c.start / L * 120).toFixed(1)}" y="${(i * h + 1).toFixed(1)}" width="${Math.max(1, c.dur / L * 120 - 0.6).toFixed(1)}" height="${(h - 2).toFixed(1)}" rx="1.5" fill="${(p.tracks[i] || {}).color || COLORS[i % COLORS.length]}"/>`; }).join('')}</svg>`; };
 async function openAsk() { const no = stopper(); if (no) return say(no); if (live) stop(); oFail(''); oView('list'); $('oFind').value = ''; await flush(); await openList(); if (!$('oDlg').open) $('oDlg').showModal(); }
 async function openList() {
   const l = $('oList'), f = $('oFind'), all = (await records().catch(() => [])).sort((a, b) => b.at - a.at), busyIds = await openElsewhere(); f.classList.toggle('hidden', all.length < 7 && !f.value); if (l.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
@@ -2852,7 +3045,7 @@ const DULL = /^(interview|aufnahme|audio|cut|final|master|mix|export|test|ton|ot
 const fileNames = name => { const l = name.normalize('NFC').split(/[^\p{L}]+/u).filter(w => w.length > 3 && !DULL.test(w)), big = l.filter(w => /^\p{Lu}\p{Ll}/u.test(w)); return big.length ? big : l.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()); };
 const langSel = () => `<select data-a="lang" aria-label="Sprache">${Object.entries(LANG).map(([k, l]) => `<option value="${k}"${S.lang === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>${LANG[S.lang][1] === 'whisper' ? `<select data-a="size" aria-label="Sprachmodell">${Object.entries(SIZES).map(([k, l]) => `<option value="${k}"${S.size === k ? ' selected' : ''}>${l[0]}</option>`).join('')}</select>` : ''}`;
 function layoutText(force) {
-  const sig = JSON.stringify([S.gone, S.lang, S.size, !!ASR, P.who, P.tracks.map(t => [t.id, t.role]), P.clips.map(c => [c.id, c.start, c.in, c.dur, c.track])]);
+  const sig = JSON.stringify([S.gone, S.lang, S.size, !!ASR, P.who, P.tracks.map(t => [t.id, t.role, t.color]), P.clips.map(c => [c.id, c.start, c.in, c.dur, c.track])]);
   if (!force && sig === textSig && layoutText.t === texts) return; textSig = sig; layoutText.t = texts;
   const who = whoOn(); TK = []; TW = []; PA = []; RN = textRuns(); marked = []; pick = null; hotI = -1; $('selBar').classList.add('hidden');
   const el = $('txt'), keep = el.scrollTop; let h = '';
@@ -2940,7 +3133,7 @@ function bringBack(t) {
   const A = P.clips.find(c => c.id === t.A), B = P.clips.find(c => c.id === t.B); if (!A || !B) return; const d = q(B.in - A.in - A.dur);
   commit('Stelle zurückholen', () => {
     const z = rippleScope(P, A.track, S.ripple === 'track' ? 'track' : 'voice'); range = spanGap(range, B.start, d); openGap(P, [...z.take, ...z.shift], B.start, d); if (pos > endOf(A)) pos = q(pos + d);
-    if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; P.clips.splice(P.clips.indexOf(B), 1); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
+    if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; handOn(P, B.id, A.id); P.clips.splice(P.clips.indexOf(B), 1); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
   }); say(`${num(d, 2)} s zurückgeholt`);
 }
 /* Auswahl im Text (Maus, Tastatur oder Griffe am Handy) in Teile übersetzen */
@@ -3347,8 +3540,8 @@ async function keepLoad(first) {
 const keepWrite = (rec, blob) => { const w = tone => tx(['clips', 'tones'], 'readwrite', (c, t) => { t.put(tone, rec.id); return c.put(rec); }); return w({ blob }).catch(async e => { if (e && e.name === 'QuotaExceededError') throw e; return w({ raw: await blob.arrayBuffer(), type: blob.type }); }); };
 async function toneOf(rec) { const r = await tx('tones', 'readonly', s => s.get(rec.id)); if (!r) throw new Error('Der Ton dieses Clips ist nicht mehr da.'); return r.blob || new Blob([r.raw], { type: r.type }); }
 
-/* Was wird gespeichert? Ein Auftrag: {a, b, only (nur diese Spur), label (Name der Region), name} */
-const clipJob = c => ({ a: c.start, b: endOf(c), only: c.track });
+/* Was wird gespeichert? Ein Auftrag: {a, b, only (nur diese Spur), bare (Clip mit Crossfade: nur er selbst, ohne den Nachbarn), label (Name der Region), name} */
+const clipJob = c => { const f = derive().fades.get(c.id) || {}; return { a: c.start, b: endOf(c), only: c.track, bare: f.xI || f.xO ? c.id : undefined }; };
 const rangeJob = () => { const m = regions().find(m => Math.abs(m.t - range[0]) < 0.02 && Math.abs(m.end - range[1]) < 0.02); return { a: range[0], b: range[1], label: m && m.name }; };
 const markJob = m => ({ a: m.t, b: m.end || Math.min(total(), ...P.markers.map(x => x.t).filter(t => t > m.t + 0.05)), label: m.name });      // Marker ohne Ende: bis zum nächsten
 const clipsIn = (j, id) => P.clips.filter(c => c.track === id && c.start < j.b - EPS && endOf(c) > j.a + EPS), overlap = (j, c) => Math.min(j.b, endOf(c)) - Math.max(j.a, c.start);
@@ -3369,13 +3562,13 @@ function keepAsk(jobs) {
   $('kpErr').classList.add('hidden'); $('kpProg').classList.add('hidden'); $('kpGo').disabled = false; keepInfo(); $('kpDlg').showModal(); if (one && !coarse.matches) { $('kpName').focus(); $('kpName').select(); } else $('kpGo').focus();
 }
 /* Auftrag mit der gewählten Spur. Liegt auf ihr nichts (bei mehreren Regionen möglich), bleibt es beim ganzen Ton */
-const chosen = j => { const id = $('kpTr').value; return { ...j, only: j.tracks.length > 1 && j.tracks.some(t => t.id === id) ? id : undefined }; }, some = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const chosen = j => { const id = $('kpTr').value, many = j.tracks.length > 1, only = many && j.tracks.some(t => t.id === id) ? id : undefined; return { ...j, only, bare: many && only !== j.only ? undefined : j.bare }; }, some = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function keepInfo() {
   let d = 0, w = 0, m = 0; const who = new Set(); for (const j of ask.map(chosen)) { const T = spokenWords(j.a, j.b, j.only); d += j.b - j.a; w += T.words.length; m += marksOf(j).length; (T.who || []).forEach(n => who.add(n)); }
   $('kpInfo').innerHTML = [`<b>${d < 60 ? num(d, 1) + ' s' : clock(d, 0)}</b>`, w ? some(w, 'Wort', 'Wörter') : 'ohne Text', ...[...who].map(esc), ...(m ? [some(m, 'Marker', 'Marker')] : [])].join(' · ');
 }
 const marksOf = j => marksIn(j.a, j.b).filter(m => m.t > EPS || m.end);      // der Marker am Anfang gibt nur den Namen
-$('kpTr').onchange = keepInfo; $('kpHear').onclick = () => { if (live) return stop(); const j = chosen(ask[0]); play(j.a, { to: j.b, back: pos, only: j.only }); };
+$('kpTr').onchange = keepInfo; $('kpHear').onclick = () => { if (live) return stop(); const j = chosen(ask[0]); play(j.a, { to: j.b, back: pos, only: j.only, bare: j.bare }); };
 $('kpForm').onsubmit = async e => {
   e.preventDefault(); if (exporting || !ask) return; const jobs = ask.map(chosen), bar = $('kpProg').querySelector('i'), got = []; if (jobs.length === 1) jobs[0].name = $('kpName').value.trim() || jobs[0].name;
   stop(); $('kpGo').disabled = true; $('kpErr').classList.add('hidden'); bar.style.width = '0'; $('kpProg').classList.remove('hidden');
@@ -3388,7 +3581,7 @@ const keepShut = () => { if (exporting) exporting.off = true; if (live && live.o
 /* Rechnen und ablegen. Mono, wenn nichts Stereo ist. Nebenbei entsteht die kleine Wellenform */
 async function keepSave(j, tell) {
   const wide = P.tracks.some(t => (j.only ? t.id === j.only : derive().on.get(t.id)) && clipsIn(j, t.id).some(c => t.pan || (c.ch === 'st' && assets.get(c.asset).peaks.nch > 1 && !assets.get(c.asset).peaks.twin))), nch = wide ? 2 : 1, dur = q(j.b - j.a), all = Math.round(dur * SR), wave = new Uint8Array(240), c = mainClip(j), T = spokenWords(j.a, j.b, j.only);
-  const r = await render(j.a, j.b, j.name, tell, { fmt: 'wav', bits: 24, lufs: 0, nch }, { marks: [], async *chunks() { let at = 0; for await (const x of chunks(j.a, j.b, nch, { only: j.only, soft: true })) { for (const d of x[0]) for (let i = 0; i < d.length; i += 2) { const k = Math.min(239, Math.floor((at + i) / all * 240)), v = Math.min(255, Math.abs(d[i]) * 255); if (v > wave[k]) wave[k] = v; } at += x[0][0].length; yield x; } } });
+  const r = await render(j.a, j.b, j.name, tell, { fmt: 'wav', bits: 24, lufs: 0, nch }, { marks: [], async *chunks() { let at = 0; for await (const x of chunks(j.a, j.b, nch, { only: j.only, bare: j.bare, soft: true })) { for (const d of x[0]) for (let i = 0; i < d.length; i += 2) { const k = Math.min(239, Math.floor((at + i) / all * 240)), v = Math.min(255, Math.abs(d[i]) * 255); if (v > wave[k]) wave[k] = v; } at += x[0][0].length; yield x; } } });
   const rec = { id: uid(), v: 1, at: Date.now(), name: j.name, dur, nch, size: r.blob.size, I: r.I, tp: r.tp, wave, marks: marksOf(j), ...(T.words.length ? { text: T } : {}), from: { asset: c.asset, name: assets.get(c.asset).name, t: q(Math.max(c.in, c.in + j.a - c.start)) } };
   await keepWrite(rec, r.blob); KEEP.unshift(rec); return rec;
 }
@@ -3462,7 +3655,7 @@ $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { cons
 addEventListener('dragover', e => { e.preventDefault(); if (/Files|x-tun-clip/.test([...e.dataTransfer.types].join())) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('dragend', () => document.body.classList.remove('drop'));
 addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], dirs = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (missOk) return missOk(dirs.some(d => d.isDirectory) ? await filesIn(dirs) : f); if (dirs.some(d => d.isDirectory)) { const all = await filesIn(dirs); if (!lost().length || all.some(isTun)) return openFiles(all); if ((await relink(all.map(candidate), true)).length === all.length) say('In diesem Ordner liegt keiner der fehlenden Töne.', { err: true }); return; } if (f.length && $('oDlg').open && !OP) return openFiles(f); const k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
 const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => { scroll = 0; seek(0); draw(); };
-$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
+$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
 $('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 3; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
 $('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos); };
@@ -3481,17 +3674,17 @@ addEventListener('keydown', e => {
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); return; }
-  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); if (xLost) crossGone(); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l') go(() => { const r = live && live.dir > 0 ? RATES[Math.min(RATES.length - 1, RATES.indexOf(live.rate) + 1)] : 1; play(pos, { rate: r }); if (r > 1) say(`Tempo ${num(r)}×`); });
   else if (k === 'j') go(() => reverse(live && live.dir < 0 ? Math.min(3, live.rate + 1) : 1));
   else if (k === 'k') go(() => e.shiftKey ? around() : MIC.on ? 0 : stop());
-  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
+  else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
   else if (k === '+' || k === '=') go(() => zoom(1.5)); else if (k === '-') go(() => zoom(1 / 1.5)); else if (k === '0') go(() => fit()); else if (k === 'home') go(home); else if (k === 'end') go(() => seek(total(), { show: true }));
   else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!inText && t.tagName !== 'BUTTON') go(() => jump(k === 'arrowup' ? -1 : 1)); }
-  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
+  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
 const relayout = () => { if (narrow.matches) { $('tools').append($('bHelp')); $('tools').prepend($('segIO')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
