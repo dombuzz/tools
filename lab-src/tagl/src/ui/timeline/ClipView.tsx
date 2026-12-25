@@ -2,7 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { captionIssues, captionOverrideLabel } from '../../model/captions';
 import { clipReverse, clipSpeed } from '../../model/clipTime';
 import { framesToTimecode } from '../../model/timecode';
-import { holdsPitch, isSound, isTimed, sourceIdOf, type TimedClip } from '../../model/clipKinds';
+import { clipLabel, holdsPitch, isSound, isTimed, sourceIdOf, type TimedClip } from '../../model/clipKinds';
 import { ANIM_PROPS, type Asset, type Clip } from '../../model/types';
 import { getRuntime, useRuntimeVersion } from '../../engine/mediaRegistry';
 import { makePeaks, peaksFor, sourceVersion, useMixPeaks } from '../../engine/nestedMix';
@@ -123,7 +123,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
   // Weit herausgezoomt: nur der Block, ohne Beschriftung, Wellenform und Griffe
   if (width < 7 && !edgeL && !edgeR) return <div data-clip={clip.id} className={cls} style={{ left: clip.start * ppf, width, height }} />;
   const thumb = clip.kind === 'video' || clip.kind === 'image' ? getRuntime(clip.assetId)?.thumb : undefined;
-  const label = clip.kind === 'lowerThird' ? `${clip.name}: ${clip.lowerThird.title}` : clip.kind === 'text' ? clip.text.text.split('\n')[0] : clip.kind === 'caption' ? clip.caption.text.split('\n')[0] : clip.name;
+  const label = clipLabel(clip);
   const capWarn = clip.kind === 'caption' ? captionIssues(clip.caption.text, clip.duration, fps) : [];
   const timed = isTimed(clip);
   const speed = timed ? clipSpeed(clip) : 1;

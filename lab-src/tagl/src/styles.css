@@ -122,8 +122,16 @@ kbd { font-family: var(--mono); background: var(--sunk); border: 1px solid var(-
 .field-row { display: grid; grid-template-columns: 82px 1fr auto; gap: 6px; align-items: center; margin-bottom: 5px; }
 .field-row > input:not([type]), .field-row > input[type='text'], .field-row > select, .field-row > textarea { grid-column: 2 / span 2; }
 .field-row input[type='color'] { width: 36px; height: 22px; padding: 0; border: 1px solid var(--line-2); background: none; }
-.field-row.interchange { grid-template-columns: 82px 1fr auto auto; }
-.field-row.interchange > select { grid-column: 2; }
+.interchange .field-row { grid-template-columns: 82px 1fr auto auto; }
+.interchange .field-row > select { grid-column: 2; min-width: 0; }
+.interchange > .check-inline, .losses { margin-left: 88px; }
+.losses { margin-bottom: 7px; font-size: 12px; }
+.losses summary { cursor: pointer; color: var(--lbl); }
+.losses > section, .losses > p { margin: 6px 0 0; }
+.losses h5 { margin: 6px 0 2px; font-size: 11px; font-weight: 600; color: var(--dim); }
+.losses ul, .losses ol { margin: 0; padding: 0; list-style: none; user-select: text; }
+.losses ul > li { padding: 1px 0; }
+.losses ol { max-height: 150px; overflow: auto; margin: 2px 0 4px; padding-left: 12px; color: var(--dim); }
 .meta { color: var(--dim); font-size: 11px; margin-top: 2px; word-break: break-all; }
 
 /* ---- Timeline ---- */

@@ -9,6 +9,10 @@ export type TimedClip = MediaClip | SequenceClip;
 /** Läuft durch eine Quelle (Medium oder Sequenz): kennt Quellzeit, Tempo und Richtung */
 export const isTimed = (c: Clip): c is TimedClip => c.kind === 'video' || c.kind === 'audio' || c.kind === 'sequence';
 
+/** Wie der Clip in der Timeline heisst: Titel und Untertitel nach ihrer ersten Zeile */
+export const clipLabel = (c: Clip): string =>
+  c.kind === 'lowerThird' ? `${c.name}: ${c.lowerThird.title}` : c.kind === 'text' ? c.text.text.split('\n')[0] : c.kind === 'caption' ? c.caption.text.split('\n')[0] : c.name;
+
 /** Passt ein Clip auf diese Spur? */
 export function canPlace(trackKind: TrackKind, clipKind: ClipKind, sound = false): boolean {
   switch (trackKind) {

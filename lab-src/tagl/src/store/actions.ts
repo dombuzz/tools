@@ -722,29 +722,34 @@ export function leaveGroupAction(trackId: string) {
 
 /* ------------------------------------------------------------ Austauschformate */
 
-import { exportEdlForTrack, exportOtio } from '../model/interchange';
+import { exportEdlForTrack, exportOtio, type EdlOptions } from '../model/interchange';
+import { countLosses, type Loss } from '../model/losses';
 
-/** EDL (CMX3600) einer Spur herunterladen. startHour 1 = Record-Timecode ab 01:00:00:00. */
-export function exportEdlFile(trackId: string, startHour = 1): boolean {
-  const f = exportEdlForTrack(project(), trackId, { startHour });
+const lossText = (l: readonly Loss[]) => {
+  const near = countLosses(l, 'near'), left = countLosses(l, 'left');
+  return `${near ? `, ${near} angenähert` : ''}${left ? `, ${left} nicht enthalten` : ''}${near || left ? ' (Liste im Export-Dialog)' : ''}`;
+};
+/** EDL (CMX3600) einer Spur herunterladen, Record-Timecode ab 01:00:00:00 */
+export function exportEdlFile(trackId: string, opts: Pick<EdlOptions, 'flat' | 'layer'> = {}): boolean {
+  const f = exportEdlForTrack(project(), trackId, opts);
   if (!f || f.events === 0) {
-    toast('Diese Spur enthält keine exportierbaren Clips', 'error');
+    toast('Auf dieser Spur liegt nichts, was in eine EDL passt', 'error');
     return false;
   }
   downloadBlob(new Blob([f.text], { type: 'text/plain' }), f.filename);
-  toast(`${f.filename}: ${f.events} Ereignisse${f.skipped ? `, ${f.skipped} Clip(s) nicht übertragbar` : ''}`);
+  toast(`${f.filename}: ${f.events} Ereignisse${lossText(f.losses)}${f.layers > 1 && !opts.layer ? `. Die Spur hat ${f.layers} Ebenen, die übrigen gibt es im Export-Dialog` : ''}`);
   return true;
 }
 
-/** OpenTimelineIO (.otio) des ganzen Projekts herunterladen. */
+/** OpenTimelineIO (.otio) der offenen Sequenz herunterladen, samt allen darin verschachtelten */
 export function exportOtioFile(): boolean {
   const o = exportOtio(project());
   if (o.clips === 0) {
-    toast('Keine exportierbaren Clips im Projekt', 'error');
+    toast('In dieser Sequenz liegt nichts, was in eine Schnittliste passt', 'error');
     return false;
   }
   downloadBlob(new Blob([o.text], { type: 'application/json' }), o.filename);
-  toast(`${o.filename}: ${o.tracks} Spuren, ${o.clips} Clips${o.skipped ? `, ${o.skipped} nicht übertragbar (Titel, Untertitel, Sequenzen …)` : ''}`);
+  toast(`${o.filename}: ${o.tracks} Spuren, ${o.clips} Clips${o.stacks ? ' (samt denen in Sequenzen)' : ''}${lossText(o.losses)}`);
   return true;
 }
 

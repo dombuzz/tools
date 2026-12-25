@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from '../defaults';
 import { addClipFromRange, addTrack, setTransition } from '../ops';
-import { exportEdlForTrack, exportEdls, exportOtio, reelNames, sourceRange } from '../interchange';
+import { exportEdlForTrack, exportEdls, exportOtio, reelNames } from '../interchange';
+import type { Loss } from '../losses';
 import type { Asset, MediaClip, Project } from '../types';
+import { readEdl } from './readCutLists';
 
 function setup() {
   const p = createProject();
@@ -14,6 +16,8 @@ function setup() {
   const at = p.tracks.find((t) => t.kind === 'audio')?.id ?? addTrack(p, 'audio');
   return { p, vt, at };
 }
+/** Art und Anzahl dessen, was fehlt oder angenähert ist */
+const briefly = (l: readonly Loss[]) => l.map((x) => `${x.what} ${x.count}`);
 const add = (p: Project, assetId: string, trackId: string, i: number, o: number, start: number) =>
   addClipFromRange(p, { assetId, trackId, sourceInFrame: i, sourceOutFrame: o, timelineStartFrame: start, mode: 'video' }) as MediaClip;
 
@@ -60,21 +64,46 @@ describe('EDL (CMX3600)', () => {
     const c = add(p, 'v1', vt, 0, 100, 0);
     p.clips[c.id].duration = 50;
     (p.clips[c.id] as MediaClip).speed = 2;
-    expect(sourceRange(p.clips[c.id] as MediaClip)).toEqual({ in: 0, out: 100 });
-    expect(exportEdlForTrack(p, vt)!.text).toMatch(/^M2   INTERVIE\s+50\.0 +00:00:00:00$/m);
+    expect(exportEdlForTrack(p, vt)!.text).toMatch(/^001  INTERVIE V\s+C\s+00:00:00:00 00:00:04:00 01:00:00:00 01:00:02:00\r\nM2   INTERVIE\s+050\.0 +00:00:00:00$/m);
     (p.clips[c.id] as MediaClip).reverse = true;
-    expect(exportEdlForTrack(p, vt)!.text).toMatch(/^M2   INTERVIE\s+-50\.0/m);
+    expect(exportEdlForTrack(p, vt)!.text).toMatch(/^M2   INTERVIE\s+-050\.0/m);
   });
-  it('Dissolve: Ausgangs-Ereignis plus D-Ereignis mit Dauer', () => {
+  it('Dissolve: Ausgangs-Ereignis plus D-Ereignis, das vor dem Schnitt beginnt und beide Clips nennt', () => {
     const { p, vt } = setup();
-    const a = add(p, 'v1', vt, 0, 100, 0);
+    add(p, 'v1', vt, 0, 100, 0);
     const b = add(p, 'v2', vt, 50, 150, 100);
     expect(setTransition(p, b.id, 'in', { kind: 'dissolve', duration: 20 })).toBe(true);
     const lines = exportEdlForTrack(p, vt)!.text.split('\r\n').filter((l) => /^\d{3}  /.test(l));
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toMatch(/^002  INTERVIE V\s+C\s+00:00:04:00 00:00:04:00 01:00:04:00 01:00:04:00$/);
-    expect(lines[2]).toMatch(/^002  INTERVI2 V\s+D\s+020\s+00:00:02:00 00:00:06:00 01:00:04:00 01:00:08:00$/);
-    void a;
+    expect(lines[0]).toMatch(/^001  INTERVIE V\s+C\s+00:00:00:00 00:00:03:15 01:00:00:00 01:00:03:15$/);
+    expect(lines[1]).toMatch(/^002  INTERVIE V\s+C\s+00:00:03:15 00:00:03:15 01:00:03:15 01:00:03:15$/);
+    expect(lines[2]).toMatch(/^002  INTERVI2 V\s+D\s+020\s+00:00:01:15 00:00:06:00 01:00:03:15 01:00:08:00$/);
+    expect(exportEdlForTrack(p, vt)!.text).toContain('* FROM CLIP NAME: Interview Süd.mp4\r\n* TO CLIP NAME: Interview Süd.mov\r\n');
+    expect(exportEdlForTrack(p, vt)!.losses).toEqual([]);
+  });
+  it('Dissolve ohne Material vor dem Clip: beginnt am Schnitt, und das steht in der Liste', () => {
+    const { p, vt } = setup();
+    add(p, 'v1', vt, 0, 100, 0);
+    const b = add(p, 'v2', vt, 4, 104, 100);
+    setTransition(p, b.id, 'in', { kind: 'dissolve', duration: 20 });
+    const f = exportEdlForTrack(p, vt)!;
+    expect(f.text).toMatch(/^002  INTERVI2 V\s+D\s+020\s+00:00:00:04 00:00:04:04 01:00:04:00 01:00:08:00$/m);
+    expect(briefly(f.losses)).toEqual(['late 1']);
+    expect(f.losses[0].places).toEqual(['00:00:04:00 «Interview Süd»']);
+    // Geht dem ersten Clip das Material aus, hält Tagl sein letztes Bild an
+    p.clips[b.id] = { ...(p.clips[b.id] as MediaClip), srcIn: 50 };
+    (Object.values(p.clips).find((c) => c.start === 0) as MediaClip).srcIn = 395;
+    expect(briefly(exportEdlForTrack(p, vt)!.losses)).toEqual(['freeze 1']);
+  });
+  it('zwei Überblendungen dicht hintereinander: kein Ereignis wird kürzer als seine eigene', () => {
+    const { p, vt } = setup();
+    add(p, 'v1', vt, 0, 100, 0);
+    const b = add(p, 'v2', vt, 100, 116, 100), c = add(p, 'v1', vt, 200, 260, 116);
+    setTransition(p, b.id, 'in', { kind: 'dissolve', duration: 20 });
+    setTransition(p, c.id, 'in', { kind: 'dissolve', duration: 20 });
+    const f = exportEdlForTrack(p, vt)!;
+    for (const e of readEdl(f.text, 25)) if (e.dissolve) expect(e.rec[1] - e.rec[0]).toBeGreaterThanOrEqual(e.dissolve);
+    expect(briefly(f.losses)).toEqual(['late 1']);
   });
   it('GPU-Übergänge: in der EDL als D mit Kommentar, in OTIO als eigene Art', () => {
     const { p, vt } = setup();
@@ -107,10 +136,10 @@ describe('EDL (CMX3600)', () => {
     const g = p.tracks.find((t) => t.kind === 'graphic')!;
     const c = add(p, 'v1', vt, 0, 25, 0);
     p.clips[c.id].trackId = g.id;
-    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 1, skipped: 0 });
+    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 1, losses: [] });
     expect(exportOtio(p)).toMatchObject({ clips: 1, tracks: 1 });
     p.clips[c.id].disabled = true;
-    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 0, skipped: 1 });
+    expect(exportEdlForTrack(p, g.id)).toMatchObject({ events: 0, losses: [{ what: 'disabled', count: 1, label: 'deaktivierter Clip', places: ['00:00:00:00 «Interview Süd»'] }] });
     p.markers = [{ id: 'm', frame: 12, name: 'Szene', color: 'red' }];
     const o = JSON.parse(exportOtio(p).text);
     expect(o.tracks.children[0].children[0].enabled).toBe(false);
@@ -133,8 +162,8 @@ describe('OpenTimelineIO', () => {
     const c1 = tr.children[1];
     expect(c1.source_range.start_time.value).toBe(25);
     expect(c1.source_range.duration.value).toBe(50);
-    expect(c1.media_reference.target_url).toBe('Interview Süd.mp4');
-    expect(c1.media_reference.available_range.duration.value).toBe(500);
+    expect(c1.active_media_reference_key).toBe('DEFAULT_MEDIA');
+    expect(c1.media_references.DEFAULT_MEDIA).toMatchObject({ target_url: 'Interview Süd.mp4', available_range: { duration: { value: 500 } } });
     // Summe der Kinderlängen = Ende des letzten Clips
     const total = tr.children.reduce((s: number, c: { source_range: { duration: { value: number } } }) => s + c.source_range.duration.value, 0);
     expect(total).toBe(85);
@@ -155,7 +184,7 @@ describe('OpenTimelineIO', () => {
     const ch = doc.tracks.children[0].children;
     expect(ch.map((c: { OTIO_SCHEMA: string }) => c.OTIO_SCHEMA)).toEqual(['Clip.2', 'Transition.1', 'Clip.2']);
     expect(ch[0].effects[0]).toMatchObject({ OTIO_SCHEMA: 'LinearTimeWarp.1', time_scalar: 2 });
-    expect(ch[0].source_range.duration.value).toBe(100);
+    expect(ch[0].source_range).toMatchObject({ start_time: { value: 0 }, duration: { value: 50 } }); // Länge in der Spur, das Tempo ändert sie nicht
     expect(ch[1].in_offset.value + ch[1].out_offset.value).toBe(11);
     expect(ch[2].effects[0].time_scalar).toBe(-1);
   });
