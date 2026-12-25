@@ -37,6 +37,11 @@ function isTyping(t: EventTarget | null) {
   if (el.tagName === 'INPUT') return !['range', 'checkbox', 'radio', 'button', 'color', 'file'].includes((el as HTMLInputElement).type);
   return el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
 }
+/** Regler, eingebaute und eigene (Fader, Drehknöpfe). Ohne instanceof: Das Programmfenster hat eigene Klassen */
+function isSlider(t: EventTarget | null) {
+  const el = t as Element | null;
+  return !!el?.getAttribute && (el.getAttribute('role') === 'slider' || (el.tagName === 'INPUT' && el.getAttribute('type') === 'range'));
+}
 const modalOpen = () => {
   const u = useUI.getState();
   return !!u.dialog || u.showExport || u.showHelp || u.showPalette || useRecovery.getState().offers.length > 0;
@@ -63,7 +68,7 @@ export function bindShortcuts(win: Window): () => void {
       return void toggleProgramFullscreen();
     }
     // Mit Tab angesteuerte Regler behalten ihre Pfeiltasten
-    if ((e.target as HTMLInputElement).type === 'range' && /^(Arrow|Home|End|Page)/.test(e.key) && !e.ctrlKey && !e.altKey) return;
+    if (isSlider(e.target) && /^(Arrow|Home|End|Page)/.test(e.key) && !e.ctrlKey && !e.altKey) return;
 
     if (lower === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) kHeld = true;
     // K halten und L/J tippen: Einzelbild, halten: Zeitlupe
@@ -101,6 +106,11 @@ export function bindShortcuts(win: Window): () => void {
     const el = e.target as HTMLElement;
     if (el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && ['range', 'checkbox', 'radio', 'color'].includes(el.type))) setTimeout(() => el.blur(), 0);
   };
+  // dasselbe für Fader und Drehknöpfe, die kein change melden: Sonst verstellte der nächste Pfeil den Pegel und spränge zugleich
+  const letGo = () => {
+    const el = win.document.activeElement;
+    if (isSlider(el)) setTimeout(() => (el as HTMLElement).blur(), 0);
+  };
   const blurWin = () => (kHeld = false);
   const pointer = () => (byPointer = true);
   win.addEventListener('keydown', down);
@@ -108,12 +118,14 @@ export function bindShortcuts(win: Window): () => void {
   win.addEventListener('blur', blurWin);
   win.document.addEventListener('change', release);
   win.addEventListener('pointerdown', pointer, true);
+  win.addEventListener('pointerup', letGo, true);
   return () => {
     win.removeEventListener('keydown', down);
     win.removeEventListener('keyup', up);
     win.removeEventListener('blur', blurWin);
     win.document?.removeEventListener('change', release);
     win.removeEventListener('pointerdown', pointer, true);
+    win.removeEventListener('pointerup', letGo, true);
   };
 }
 

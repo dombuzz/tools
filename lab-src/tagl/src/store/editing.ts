@@ -610,14 +610,24 @@ export const updateMarker = (id: string, patch: Parameters<typeof marks.updateMa
 
 /* ----------------------------------------------------------------- Navigation */
 
-/** ↑ / ↓: voriger/nächster Schnitt auf den Zielspuren; `any` (Umschalt) = auf allen Spuren */
+/** Wo der letzte Sprung gelandet ist. Während der Wiedergabe ist der Playhead beim nächsten Druck schon weiter: Rasch nacheinander zählt
+ *  darum diese Stelle, sonst käme man nie über einen Schnitt zurück (gleich wie in Tun). */
+let landed = { frame: 0, at: -Infinity };
+function editOrigin(dir: -1 | 1): number {
+  const { frame, playing, rate } = useTransport.getState(), ago = performance.now() - landed.at, fps = P().fps;
+  if (!playing || ago > 900 || Math.abs(frame - landed.frame - (rate * fps * ago) / 1000) > fps) return frame; // schon länger her oder inzwischen woanders
+  return dir > 0 ? Math.max(frame, landed.frame) : Math.min(frame, landed.frame);
+}
+/** ↑ / ↓: nächster/voriger Schnitt auf den Zielspuren; `any` (Umschalt) = auf allen Spuren */
 export function goToEdit(dir: -1 | 1, any = false): void {
   if (sourceActive()) return goToMark(dir < 0 ? 'in' : 'out');
   const t = any || !targetedTracks(P()).length ? allTracks() : targetedTracks(P()).map((x) => x.id);
   const pts = seq.editPointsOn(P(), t);
-  const f = head();
+  const f = editOrigin(dir);
   const to = dir > 0 ? pts.find((x) => x > f) : [...pts].reverse().find((x) => x < f) ?? (f > 0 ? 0 : undefined);
-  if (to !== undefined) engine.seek(to);
+  if (to === undefined) return;
+  engine.seek(to);
+  landed = { frame: to, at: performance.now() };
 }
 export function goToClipEdge(which: 'start' | 'end'): void {
   const list = selected();
@@ -633,7 +643,7 @@ export function selectAtPlayhead(): void {
   if (ids.length) UI().select(ids);
   else toast('Am Playhead liegt auf den Zielspuren kein Clip');
 }
-/** Strg+↓ / Strg+↑: nächsten/vorigen Clip auf derselben Spur wählen */
+/** Strg+↑ / Strg+↓: nächsten/vorigen Clip auf derselben Spur wählen */
 export function selectNeighbor(dir: -1 | 1): void {
   const p = P();
   const cur = selected()[0] ?? clipAtPlayhead();

@@ -30,12 +30,17 @@ describe('Tastenbelegung', () => {
       [',', 'Comma', '', 'source.insert'], ['.', 'Period', '', 'source.overwrite'], [';', 'Semicolon', '', 'seq.lift'], ["'", 'Quote', '', 'seq.extract'],
       ['v', 'KeyV', 'c', 'edit.paste'], ['V', 'KeyV', 'cs', 'edit.pasteInsert'], ['Delete', 'Delete', 's', 'edit.rippleDelete'], ['r', 'KeyR', 'c', 'clip.speed'], ['g', 'KeyG', '', 'clip.gain'],
       ['E', 'KeyE', 's', 'clip.enable'], ['l', 'KeyL', 'c', 'clip.link'], ['f', 'KeyF', '', 'seq.matchFrame'], ['s', 'KeyS', '', 'view.snapping'], ['m', 'KeyM', 'c', 'project.export'],
-      ['ArrowUp', 'ArrowUp', '', 'transport.prevEdit'], ['ArrowLeft', 'ArrowLeft', 's', 'transport.back5'], ['ArrowRight', 'ArrowRight', 'c', 'trim.fwd'], ['ArrowLeft', 'ArrowLeft', 'a', 'nudge.left'],
+      ['ArrowLeft', 'ArrowLeft', 's', 'transport.back5'], ['ArrowRight', 'ArrowRight', 'c', 'trim.fwd'], ['ArrowLeft', 'ArrowLeft', 'a', 'nudge.left'],
       ['=', 'Equal', '', 'view.zoomIn'], ['-', 'Minus', '', 'view.zoomOut'], ['\\', 'Backslash', '', 'view.zoomFit'], ['+', 'Equal', 's', 'view.tracksExpand'], ['_', 'Minus', 's', 'view.tracksCollapse'],
       [' ', 'Space', '', 'transport.toggle'], [' ', 'Space', 'c', 'transport.toOut'], [' ', 'Space', 'cs', 'transport.inOut'], ['`', 'Backquote', '', 'panel.maximize'],
     ];
     for (const [key, code, mods, id] of want) expect(hit(key, code, mods), `${mods} ${key}`).toBe(id);
     for (const t of TOOLS) expect(commands.get(`tool.${t.id}`)?.key).toBe(t.key);
+  });
+  it('Pfeil auf heisst vorwärts, Pfeil ab zurück: anders als in Premiere, gleich wie in Tun', () => {
+    const want: [string, string, string][] = [['', 'transport.nextEdit', 'transport.prevEdit'], ['s', 'transport.nextEditAny', 'transport.prevEditAny'], ['c', 'select.next', 'select.prev'], ['ca', 'seq.nextCaption', 'seq.prevCaption']];
+    for (const [mods, up, down] of want) expect([hit('ArrowUp', 'ArrowUp', mods), hit('ArrowDown', 'ArrowDown', mods)], mods).toEqual([up, down]);
+    expect([hit('ArrowUp', 'ArrowUp', 'a'), hit('ArrowDown', 'ArrowDown', 'a')]).toEqual(['nudge.up', 'nudge.down']); // Alt bewegt über die Spuren: bleibt
   });
   it('Schweizer und deutsche Tastatur: Umlaute, tote Tasten, AltGr', () => {
     expect(hit('ö', 'Semicolon')).toBe('seq.lift');

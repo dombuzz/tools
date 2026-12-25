@@ -2,7 +2,7 @@
  * Die Befehle des Editors. Jede Aktion hat eine ID, ein Parameter-Schema und (optional) ein Kürzel; Tastatur, Kontextmenüs,
  * Befehlssuche, Hilfe, Tests und die Steuerschnittstelle `globalThis.__nleCommands` laufen alle über `commands.run/exec`.
  * Kürzel: Standardbelegung von Adobe Premiere Pro (Windows). Abweichungen gibt es nur, wo der Browser eine Kombination
- * nicht hergibt (Strg+N/T/W, Strg+Umschalt+T/N) oder die Funktion hier nicht existiert.
+ * nicht hergibt (Strg+N/T/W, Strg+Umschalt+T/N), die Funktion hier nicht existiert, und bei der Richtung von ↑ und ↓ (`AHEAD`, `BACK`).
  */
 import { engine } from '../engine/playback';
 import { sourcePlayer } from '../engine/sourcePlayer';
@@ -35,6 +35,9 @@ import { TRACK_H_MAX, TRACK_H_MIN, useUI, type PanelId } from './uiStore';
 
 export const commands = new CommandRegistry();
 const reg = commands.register.bind(commands);
+
+/** Pfeiltasten entlang der Zeit: ↑ vorwärts, ↓ zurück, gleich wie in Tun (Wunsch der Redaktion). Premiere hat es umgekehrt: dafür nur diese zwei Werte tauschen */
+const AHEAD = 'ArrowUp', BACK = 'ArrowDown';
 
 const P = () => useProject.getState().project;
 const UI = () => useUI.getState();
@@ -109,8 +112,8 @@ reg({ id: 'seq.matchFrame', label: 'Match Frame (Bild in der Quelle zeigen)', gr
 reg({ id: 'seq.reverseMatchFrame', label: 'Quellbild in der Sequenz suchen', group: 'Sequenz', key: 'Umschalt+r', run: () => E.reverseMatchFrame() });
 reg({ id: 'seq.addCaptionTrack', label: 'Untertitelspur hinzufügen', group: 'Sequenz', key: 'Strg+Alt+a', run: () => A.addTrack('caption') });
 reg({ id: 'seq.addCaption', label: 'Untertitel am Playhead einfügen', group: 'Sequenz', key: 'Strg+Alt+c', run: () => A.addCaptionAtPlayhead() });
-reg({ id: 'seq.nextCaption', label: 'Nächster Untertitel', group: 'Sequenz', key: 'Strg+Alt+ArrowDown', run: () => A.goToCaption(1) });
-reg({ id: 'seq.prevCaption', label: 'Voriger Untertitel', group: 'Sequenz', key: 'Strg+Alt+ArrowUp', run: () => A.goToCaption(-1) });
+reg({ id: 'seq.nextCaption', label: 'Nächster Untertitel', group: 'Sequenz', key: `Strg+Alt+${AHEAD}`, run: () => A.goToCaption(1) });
+reg({ id: 'seq.prevCaption', label: 'Voriger Untertitel', group: 'Sequenz', key: `Strg+Alt+${BACK}`, run: () => A.goToCaption(-1) });
 reg({ id: 'track.addVideo', label: 'Videospur hinzufügen', group: 'Sequenz', run: () => A.addTrack('video') });
 reg({ id: 'track.addAudio', label: 'Audiospur hinzufügen', group: 'Sequenz', run: () => A.addTrack('audio') });
 reg({ id: 'track.addGraphic', label: 'Grafikspur hinzufügen', group: 'Sequenz', run: () => A.addTrack('graphic') });
@@ -192,10 +195,10 @@ reg({ id: 'transport.back5', label: '5 Frames zurück', group: 'Wiedergabe', key
 reg({ id: 'transport.forward5', label: '5 Frames vor', group: 'Wiedergabe', key: 'Umschalt+ArrowRight', run: () => step(5) });
 reg({ id: 'transport.step', label: 'Frames vor/zurück', group: 'Wiedergabe', params: { frames: { type: 'integer', min: -100000, max: 100000 } }, run: (p: { frames: number }) => engine.step(p.frames) });
 reg({ id: 'transport.seek', label: 'Zu Frame springen', group: 'Wiedergabe', params: { frame: { type: 'integer', min: 0 } }, run: (p: { frame: number }) => engine.seek(p.frame) });
-reg({ id: 'transport.prevEdit', label: 'Zum vorigen Schnitt (Zielspuren)', group: 'Wiedergabe', key: 'ArrowUp', run: () => E.goToEdit(-1) });
-reg({ id: 'transport.nextEdit', label: 'Zum nächsten Schnitt (Zielspuren)', group: 'Wiedergabe', key: 'ArrowDown', run: () => E.goToEdit(1) });
-reg({ id: 'transport.prevEditAny', label: 'Zum vorigen Schnitt auf beliebiger Spur', group: 'Wiedergabe', key: 'Umschalt+ArrowUp', run: () => E.goToEdit(-1, true) });
-reg({ id: 'transport.nextEditAny', label: 'Zum nächsten Schnitt auf beliebiger Spur', group: 'Wiedergabe', key: 'Umschalt+ArrowDown', run: () => E.goToEdit(1, true) });
+reg({ id: 'transport.prevEdit', label: 'Zum vorigen Schnitt (Zielspuren)', group: 'Wiedergabe', key: BACK, run: () => E.goToEdit(-1) });
+reg({ id: 'transport.nextEdit', label: 'Zum nächsten Schnitt (Zielspuren)', group: 'Wiedergabe', key: AHEAD, run: () => E.goToEdit(1) });
+reg({ id: 'transport.prevEditAny', label: 'Zum vorigen Schnitt auf beliebiger Spur', group: 'Wiedergabe', key: `Umschalt+${BACK}`, run: () => E.goToEdit(-1, true) });
+reg({ id: 'transport.nextEditAny', label: 'Zum nächsten Schnitt auf beliebiger Spur', group: 'Wiedergabe', key: `Umschalt+${AHEAD}`, run: () => E.goToEdit(1, true) });
 reg({ id: 'transport.home', label: 'Zum Anfang', group: 'Wiedergabe', key: 'Home', run: () => (src() ? (sourcePlayer.pause(), sourcePlayer.seekFrame(0)) : engine.seek(0)) });
 reg({ id: 'transport.end', label: 'Zum Ende', group: 'Wiedergabe', key: 'End', run: () => (src() ? (sourcePlayer.pause(), sourcePlayer.seekFrame((sourcePlayer.frames() ?? 1) - 1)) : engine.seek(projectDuration(P()))) });
 reg({ id: 'transport.clipStart', label: 'Zum Anfang des gewählten Clips', group: 'Wiedergabe', key: 'Umschalt+Home', run: () => E.goToClipEdge('start') });
@@ -208,8 +211,8 @@ reg({ id: 'transport.scrubAudio', label: 'Ton beim Scrubben an/aus', group: 'Wie
 
 /* ---- Auswahl in der Timeline ---- */
 reg({ id: 'select.atPlayhead', label: 'Clip am Playhead auswählen', group: 'Timeline', key: 'd', run: () => E.selectAtPlayhead() });
-reg({ id: 'select.next', label: 'Nächsten Clip auswählen', group: 'Timeline', key: 'Strg+ArrowDown', run: () => E.selectNeighbor(1) });
-reg({ id: 'select.prev', label: 'Vorigen Clip auswählen', group: 'Timeline', key: 'Strg+ArrowUp', run: () => E.selectNeighbor(-1) });
+reg({ id: 'select.next', label: 'Nächsten Clip auswählen', group: 'Timeline', key: `Strg+${AHEAD}`, run: () => E.selectNeighbor(1) });
+reg({ id: 'select.prev', label: 'Vorigen Clip auswählen', group: 'Timeline', key: `Strg+${BACK}`, run: () => E.selectNeighbor(-1) });
 reg({ id: 'view.snapping', label: 'In Timeline einrasten an/aus', group: 'Timeline', key: 's', run: () => UI().toggleSnapping() });
 reg({ id: 'view.linkSel', label: 'Verknüpfte Auswahl an/aus', group: 'Timeline', run: () => UI().toggleLinkSel() });
 reg({ id: 'view.zoomIn', label: 'Timeline vergrössern', group: 'Timeline', key: '=', alias: ['+'], run: () => timelineApi.zoomBy(1.5) });
