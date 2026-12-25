@@ -5,6 +5,7 @@ import { isSound, isTimed } from '../../model/clipKinds';
 import { EASE_PRESETS, presetIdOf } from '../../model/keyframes';
 import { syncOffset } from '../../model/links';
 import { MARKER_COLORS } from '../../model/markers';
+import { hasSound } from '../../model/sound';
 import { CUT_TRANSITIONS, TRANSITION_LABELS } from '../../model/transitions';
 import type { MediaClip, Track, TransitionKind } from '../../model/types';
 import * as A from '../../store/actions';
@@ -99,6 +100,7 @@ export function clipMenu(id: string, frame: number, kf?: { prop: LineProp; index
   out.push(cmd('edit.cut'), cmd('edit.copy'), cmd('edit.pasteAttributes'), cmd('clip.resetAttributes'), SEP, cmd('edit.delete', 'Löschen'), cmd('edit.rippleDelete', 'Löschen und Lücke schliessen'), SEP);
   out.push({ ...cmd('clip.enable', 'Aktivieren'), checked: !c.disabled }, cmd('clip.link', c.link ? 'Verknüpfung aufheben' : 'Verknüpfen'), cmd('clip.group'), cmd('clip.ungroup'), SEP);
   if (isTimed(c)) out.push(cmd('clip.speed'));
+  if (isTimed(c) && hasSound(c) && c.speed !== 1) out.push({ ...cmd('clip.holdPitch', 'Tonhöhe halten'), checked: c.holdPitch === true });
   if (isSound(c) || c.gain > 0) out.push(cmd('clip.gain'));
   if (hasTranscript(c)) out.push(cmd('caption.fromText'));
   if (c.kind === 'video' && c.gain > 0) out.push({ label: 'Ton auf eigene Spur legen', run: () => void E.detachAudio([id]) });

@@ -7,11 +7,12 @@
  */
 import { captionLayer, mergeCaptionStyle } from '../model/captions';
 import { lowerThirdProgress } from '../model/lowerThird';
+import { MADE_RATE } from './madeAudio';
 import { normalizeBlend, resolveFx, type ResolvedFx } from '../model/color';
 import { groupPath } from '../model/groups';
 import type { BlendMode, Clip, LutAsset, LowerThirdContent, Project, TextContent, Transform } from '../model/types';
 import { evalKeyframes } from '../model/keyframes';
-import { isSound, isTimed, mixId } from '../model/clipKinds';
+import { holdId, holdsPitch, isSound, isTimed, mixId } from '../model/clipKinds';
 import { audioStartFrame, clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
 import { MAX_SEQUENCE_DEPTH } from '../model/nesting';
 import { clipEnd, projectDuration } from '../model/ops';
@@ -71,9 +72,9 @@ export interface NestedFrame {
 
 export interface AudioSource {
   clipId: string;
-  /** Medium, bei einer verschachtelten Sequenz `mixId` */
+  /** Medium, bei einer verschachtelten Sequenz `mixId`; mit gehaltener Tonhöhe `holdId` davon, dann ist `rate` 1 */
   assetId: string;
-  /** Startposition des Tons im Quellmedium (Sekunden); bei `reverse` das obere Ende des Frame-Intervalls */
+  /** Startposition des Tons in der Quelle (Sekunden); bei `reverse` das obere Ende des Frame-Intervalls */
   srcSeconds: number;
   /** Tempo des Clips (Faktor) */
   rate: number;
@@ -310,13 +311,13 @@ function evaluateWith(p: Project, frame: number, idx: AdjacencyIndex, active: Ma
       const dur = c.kind === 'sequence' ? seq!.frames / seq!.view.fps : p.assets[c.assetId]?.duration;
       const hasMaterial = pos >= 0 && (!dur || pos < dur); // Partner ohne Quellmaterial bleiben stumm
       const src = audioStartFrame(c, local) / p.fps; // Rückwärts beginnt der Ton am oberen Frame-Ende
+      const source = c.kind === 'sequence' ? mixId(c.sequenceId) : c.assetId, speed = clipSpeed(c);
       if (hasMaterial) {
         audio.push({
           clipId: c.id,
-          assetId: c.kind === 'sequence' ? mixId(c.sequenceId) : c.assetId,
+          // Mit gehaltener Tonhöhe ist die Quelle schon im Tempo des Clips. Ihre Zeit fällt auf ganze Samples, damit niemand dazwischen liest
+          ...(holdsPitch(c) ? { assetId: holdId(source, speed), srcSeconds: Math.round((src / speed) * MADE_RATE) / MADE_RATE, rate: 1 } : { assetId: source, srcSeconds: src, rate: speed }),
           trackId: t.id,
-          srcSeconds: src,
-          rate: clipSpeed(c),
           reverse: clipReverse(c),
           gain: resolveGain(c, Math.max(0, Math.min(local, c.duration - 1))) * fade * audioMix,
         });

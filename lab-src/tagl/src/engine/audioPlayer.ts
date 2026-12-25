@@ -9,10 +9,11 @@
  *  - Ändert sich das Projekt während der Wiedergabe, wird der Vorlauf neu abgesucht; Stimmen, deren Lage gleich bleibt,
  *    spielen ohne Unterbruch weiter.
  * Nicht dekodierbare Medien meldet `handles()` mit false – sie laufen weiter über Medienelemente (playback.ts).
- * Eine verschachtelte Sequenz ist eine Quelle wie ein Medium: Ihr fertiger Mix kommt aus nestedMix.ts, im Export ebenso.
+ * Eine verschachtelte Sequenz und ein Clip mit gehaltener Tonhöhe sind Quellen wie ein Medium: Ihr Ton kommt fertig gerechnet aus nestedMix.ts
+ * und pitchHold.ts, im Export ebenso.
  */
 import { effectiveTrackGain, hasAudio, isAutomated, trackGainAt } from '../model/audioMix';
-import { sequenceOfMix } from '../model/clipKinds';
+import { heldSource, sequenceOfMix } from '../model/clipKinds';
 import type { Project, Track } from '../model/types';
 import { audioGraph } from './audio';
 import { audioReaderState, readRange, reverseStream } from './audioSources';
@@ -77,9 +78,10 @@ class AudioPlayer {
   private scrubAt = 0;
   private cues = new Map<string, Cue>();
 
-  /** Spielt dieses Medium über den AudioContext? undefined = wird noch geprüft (gilt vorläufig als ja) */
+  /** Spielt diese Quelle über den AudioContext? undefined = wird noch geprüft (gilt vorläufig als ja) */
   handles(assetId: string): boolean {
-    return sequenceOfMix(assetId) !== null || audioReaderState(assetId) !== null;
+    const { source } = heldSource(assetId) ?? { source: assetId };
+    return sequenceOfMix(source) !== null || audioReaderState(source) !== null;
   }
 
   /** Zeit der Audiouhr, zu der ein Frame hörbar wird */
@@ -397,9 +399,11 @@ class AudioPlayer {
     for (const a of sources) {
       const t = p.tracks.find((x) => x.id === a.trackId);
       if (!t || a.gain <= 1e-4 || effectiveTrackGain(p, t) <= 1e-4) continue;
-      const reader = await sourceReader(p, a.assetId);
+      // Ein Schnipsel in eigenem Tempo klingt schon in der richtigen Höhe: Dafür muss nichts gerechnet werden
+      const held = heldSource(a.assetId);
+      const reader = await sourceReader(p, held?.source ?? a.assetId);
       if (!reader || id !== this.scrubRun) continue;
-      const from = Math.max(0, a.srcSeconds - (a.reverse ? SCRUB_S : 0));
+      const from = Math.max(0, a.srcSeconds * (held?.speed ?? 1) - (a.reverse ? SCRUB_S : 0));
       const pcm = await readRange(reader, from, from + SCRUB_S * a.rate);
       if (id !== this.scrubRun || !pcm[0]?.length) continue;
       const buf = ctx.createBuffer(pcm.length, pcm[0].length, reader.sampleRate);

@@ -172,7 +172,7 @@ class MediaPool {
     // <audio> spielt auch Videodateien ab, ohne deren Bild zu dekodieren
     const el = (use === 'picture' ? this.doc : document).createElement(use === 'sound' ? 'audio' : 'video') as HTMLVideoElement;
     el.muted = use === 'picture';
-    el.preservesPitch = false; // Tonhöhe folgt dem Tempo – wie im Export (playbackRate des AudioBufferSource)
+    el.preservesPitch = false; // Die Tonhöhe folgt dem Tempo, wie im Export (playbackRate des AudioBufferSource); mit «Tonhöhe halten» siehe playback.ts
     el.preload = 'auto';
     el.playsInline = true;
     el.src = rt.url;

@@ -111,12 +111,14 @@ function normalizeContent(p: Project) {
     if (isTimed(c)) {
       c.speed = normalizeSpeed(c.speed);
       c.reverse = c.reverse === true;
+      if (c.holdPitch !== true) delete c.holdPitch;
       const role = cleanRole(c.role);
       if (role) c.role = role;
       else delete c.role;
     } else {
       delete c.speed;
       delete c.reverse;
+      delete c.holdPitch;
       delete c.role;
     }
     c.fadeIn ??= 0;

@@ -700,6 +700,16 @@ export function setClipReverse(p: Project, id: string, reverse: boolean): boolea
   return true;
 }
 
+/** Bei anderem Tempo die Tonhöhe halten oder ihm folgen lassen. false = nichts geändert */
+export function setHoldPitch(p: Project, id: string, hold: boolean): boolean {
+  const c = p.clips[id];
+  if (!c || !isTimed(c) || (c.holdPitch === true) === hold) return false;
+  if (p.tracks.find((t) => t.id === c.trackId)?.locked) return false;
+  if (hold) c.holdPitch = true;
+  else delete c.holdPitch;
+  return true;
+}
+
 /** Oberes Ende des Quellbereichs in Frames – für Anzeige und Prüfungen */
 export const clipSourceOut = sourceOut;
 

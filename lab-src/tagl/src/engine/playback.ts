@@ -9,7 +9,7 @@
  * Soll-Position gesetzt und bei 'seeked' neu gezeichnet.
  */
 import { create } from 'zustand';
-import { sequenceOfMix } from '../model/clipKinds';
+import { heldSource, holdsPitch, sequenceOfMix } from '../model/clipKinds';
 import { clipReverse, clipSpeed, sourceFrame } from '../model/clipTime';
 import { clipsOnPath, isInner, motionOf, videosOf } from './videoUses';
 import { useProject } from '../store/projectStore';
@@ -51,7 +51,7 @@ const DRIFT_SOUND = 0.2;
 const LEAD = 0.05;
 /** Ist der Ton am Playhead noch nicht vorgeladen, wartet der Start höchstens so lange (ms); liegt dort eine verschachtelte Sequenz, muss er erst gerechnet werden */
 const CUE_WAIT_MS = 400;
-const CUE_WAIT_NESTED_MS = 3000;
+const CUE_WAIT_MADE_MS = 3000;
 /** Ein laufender Sprung wird abgewartet, auch wenn das Ziel inzwischen ein anderes ist – ausser er hängt länger als dies (ms). */
 const SEEK_TIMEOUT_MS = 1500;
 /** Fehlt ein Videobild, bleibt das bisherige Programmbild höchstens so lange stehen (ms) */
@@ -206,8 +206,8 @@ export class PlaybackEngine {
     this.held = null;
     if (rate > 0 && rate <= MAX_AUDIBLE_RATE && audioGraph.hasContext) {
       const p = useProject.getState().project;
-      const nested = this.evaluate(p, frame).audio.some((a) => sequenceOfMix(a.assetId) !== null);
-      const h: { until: number; cued: boolean } = { until: performance.now() + (nested ? CUE_WAIT_NESTED_MS : CUE_WAIT_MS), cued: false };
+      const made = this.evaluate(p, frame).audio.some((a) => heldSource(a.assetId) || sequenceOfMix(a.assetId) !== null);
+      const h: { until: number; cued: boolean } = { until: performance.now() + (made ? CUE_WAIT_MADE_MS : CUE_WAIT_MS), cued: false };
       this.held = h;
       const job = audioPlayer.cue(p, [frame]);
       if (job) void job.catch(() => {}).then(() => void (h.cued = true));
@@ -721,9 +721,9 @@ export class PlaybackEngine {
     for (const v of videosOf(state, p.fps)) want.set(v.clipId, { assetId: v.assetId, time: v.srcSeconds, fps: v.fps, gain: 0, hold: v.hold, use: 'picture' });
     for (const A of state.audio) {
       if (audioPlayer.handles(A.assetId)) continue;
-      const w = want.get(A.clipId);
+      const w = want.get(A.clipId), { source, speed } = heldSource(A.assetId) ?? { source: A.assetId, speed: 1 };
       if (w) Object.assign(w, { gain: A.gain, use: 'both' });
-      else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: A.assetId, time: A.srcSeconds, fps: p.fps, gain: A.gain, hold: false, use: 'sound' });
+      else if (!A.reverse && (forward || burst)) want.set(A.clipId, { assetId: source, time: A.srcSeconds * speed, fps: p.fps, gain: A.gain, hold: false, use: 'sound' });
     }
     if (burst && frame !== this.scrubbedFrame) void audioPlayer.scrub(p, state.audio.filter((a) => audioPlayer.handles(a.assetId)), frame);
     this.scrubbedFrame = frame;
@@ -743,6 +743,7 @@ export class PlaybackEngine {
       const el = it.el;
       const off = el.currentTime - target; // > 0 = zu weit
       if (playing) this.drift.set(clipId, off);
+      if (it.sound) el.preservesPitch = !!p.clips[clipId] && holdsPitch(p.clips[clipId]);
       const { speed, reverse: rev } = motionOf(clipsOnPath(p, clipId) ?? []);
       const eff = Math.min(16, Math.max(0.0625, rate * speed)); // Grenzen des Browsers
 

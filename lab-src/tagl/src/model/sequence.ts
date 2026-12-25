@@ -14,9 +14,9 @@ import { rippleGainKeys } from './automation';
 import { shiftMarkers } from './markers';
 import { newId } from './ids';
 import { assetHasAudio, audioTrackBelow, linkedPartners, relinkAfterSplit } from './links';
-import { fitsTrack, isSound, isTimed, sourceIdOf, type TimedClip } from './clipKinds';
+import { fitsTrack, holdsPitch, isSound, isTimed, sourceIdOf, type TimedClip } from './clipKinds';
 import { nestProblemOf } from './nesting';
-import { addClipFromRange, assetDurationFrames, clipEnd, clipsOnTrack, createClipFromRange, sourceFrames, splitClip, trimClip, trimLimits, type RangeArgs } from './ops';
+import { addClipFromRange, assetDurationFrames, clipEnd, clipsOnTrack, createClipFromRange, setHoldPitch, sourceFrames, splitClip, trimClip, trimLimits, type RangeArgs } from './ops';
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, normalizeSpeed, sourceSpan } from './clipTime';
 import { adjacent, handleRoom } from './trimEdits';
 import { isVisualTrack, offsetTrack, rippleTracks } from './tracks';
@@ -664,7 +664,7 @@ function setSpeedFor(p: Project, c: TimedClip, span: number, dur: number, speed 
  * Geschwindigkeit/Dauer (Strg+R): Tempo der Clips setzen. Mit `ripple` rückt nachfolgendes Material mit (länger oder
  * kürzer); ohne `ripple` begrenzt der nächste Clip die Länge, der Quellausschnitt wird dann kürzer.
  */
-export function setSpeed(p: Project, ids: readonly string[], speed: number, opts: { ripple?: boolean; reverse?: boolean } = {}): { changed: number; clamped: boolean; blocked: string | null } {
+export function setSpeed(p: Project, ids: readonly string[], speed: number, opts: { ripple?: boolean; reverse?: boolean; holdPitch?: boolean } = {}): { changed: number; clamped: boolean; blocked: string | null } {
   const next = normalizeSpeed(speed);
   const list = ids.map((id) => editable(p, id)).filter((c): c is TimedClip => !!c && isTimed(c));
   const res = { changed: 0, clamped: false, blocked: null as string | null };
@@ -680,6 +680,7 @@ export function setSpeed(p: Project, ids: readonly string[], speed: number, opts
       c.reverse = opts.reverse;
       touched.add(c.id);
     }
+    if (opts.holdPitch !== undefined) for (const c of u) if (setHoldPitch(p, c.id, opts.holdPitch)) touched.add(c.id);
     const factor = clipSpeed(u[0]) / next;
     if (u.some((c) => clipSpeed(c) !== next)) {
       if (!(opts.ripple && speedWithRipple(p, u, factor, res))) speedInPlace(p, u, next, res);
@@ -891,7 +892,7 @@ export function nudgeClips(p: Project, ids: readonly string[], frames: number, t
 export function isThroughEdit(l: Clip, r: Clip): boolean {
   if (l.trackId !== r.trackId || clipEnd(l) !== r.start || l.kind !== r.kind || !isTimed(l) || !isTimed(r)) return false;
   if (sourceIdOf(l) !== sourceIdOf(r) || clipSpeed(l) !== clipSpeed(r) || clipReverse(l) !== clipReverse(r)) return false;
-  if (l.transitionOut || r.transitionIn || l.fadeOut || r.fadeIn || !!l.disabled !== !!r.disabled) return false;
+  if (l.transitionOut || r.transitionIn || l.fadeOut || r.fadeIn || !!l.disabled !== !!r.disabled || holdsPitch(l) !== holdsPitch(r)) return false;
   const s = clipSpeed(l);
   return Math.abs(clipReverse(l) ? r.srcIn + r.duration * s - l.srcIn : l.srcIn + l.duration * s - r.srcIn) < 0.51;
 }

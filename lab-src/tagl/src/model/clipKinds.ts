@@ -1,4 +1,5 @@
 /** Einteilung der Clip-Arten: Was liegt auf einer Audiospur, was läuft durch eine Quelle? */
+import { clipSpeed } from './clipTime';
 import type { Clip, ClipKind, MediaClip, SequenceClip, TrackKind } from './types';
 
 /** Nur zu hören: Ton-Clip oder Tonhälfte einer verschachtelten Sequenz */
@@ -27,5 +28,18 @@ export const fitsTrack = (trackKind: TrackKind, c: { kind: ClipKind; sound?: boo
 export const mixId = (sequenceId: string): string => `seq:${sequenceId}`;
 /** Umkehrung von `mixId`; null = gewöhnliches Medium */
 export const sequenceOfMix = (assetId: string): string | null => (assetId.startsWith('seq:') ? assetId.slice(4) : null);
+/**
+ * Eine Tonquelle (Medium oder `mixId`) bei anderem Tempo, aber gleicher Tonhöhe. Ihre Zeit ist die gespielte: Sekunde 1 ist das, was nach einer
+ * Sekunde klingt. Gelesen wird sie deshalb immer mit Tempo 1.
+ */
+export const holdId = (source: string, speed: number): string => `hold:${speed}:${source}`;
+/** Umkehrung von `holdId`; null = nicht gehalten */
+export function heldSource(id: string): { source: string; speed: number } | null {
+  if (!id.startsWith('hold:')) return null;
+  const at = id.indexOf(':', 5);
+  return { source: id.slice(at + 1), speed: Number(id.slice(5, at)) };
+}
+/** Bleibt die Tonhöhe dieses Clips trotz anderem Tempo gleich? */
+export const holdsPitch = (c: Clip): boolean => isTimed(c) && c.holdPitch === true && clipSpeed(c) !== 1;
 /** Quelle eines Clips: Medium oder Sequenz; undefined = keine (Titel, Bild ohne Zeit zählt als Medium) */
 export const sourceIdOf = (c: Clip): string | undefined => ('assetId' in c ? c.assetId : c.kind === 'sequence' ? mixId(c.sequenceId) : undefined);

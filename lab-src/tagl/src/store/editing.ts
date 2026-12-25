@@ -909,7 +909,7 @@ export const canReplace = (id: string, payload: DragPayload): boolean => {
 /* ------------------------------------------------------------ Tempo und Pegel */
 
 /** Geschwindigkeit/Dauer (Dialog): Tempo als Faktor, optional rückwärts und mit Nachrücken */
-export function applySpeed(ids: string[], speed: number, opts: { reverse?: boolean; ripple?: boolean }): void {
+export function applySpeed(ids: string[], speed: number, opts: { reverse?: boolean; ripple?: boolean; holdPitch?: boolean }): void {
   let r = { changed: 0, clamped: false, blocked: null as string | null };
   commit('Geschwindigkeit/Dauer', (d) => void (r = seq.setSpeed(d, ids, speed, opts)));
   if (r.blocked) toast(blockedText(r.blocked, 'Lücke bleibt'), 'error');

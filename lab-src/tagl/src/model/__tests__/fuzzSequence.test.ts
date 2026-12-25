@@ -106,7 +106,7 @@ function run(seed: number, steps: number) {
           seq.moveClipsTo(p, unit.map((id) => ({ id, start: p.clips[id].start - base + at, trackId: p.clips[id].trackId })), { mode: pick(['insert', 'overwrite'] as const), closeOrigin: rand() < 0.5, onlyDest: false });
         } break;
         case 13: if (c) { what = 'copy'; const base = Math.min(...unit.map((id) => p.clips[id].start)); seq.placeCopies(p, unit.map((id) => ({ clip: p.clips[id], start: p.clips[id].start - base + at, trackId: p.clips[id].trackId })), { mode: pick(['insert', 'overwrite'] as const) }); } break;
-        case 14: if (c) { const s = pick([0.5, 1, 1.5, 2, 3]); what = `speed ${s}`; syncSafe = false; seq.setSpeed(p, unit, s, { ripple: rand() < 0.5, reverse: rand() < 0.2 ? true : undefined }); } break;
+        case 14: if (c) { const s = pick([0.5, 1, 1.5, 2, 3]); what = `speed ${s}`; syncSafe = false; seq.setSpeed(p, unit, s, { ripple: rand() < 0.5, reverse: rand() < 0.2 ? true : undefined, holdPitch: auto() < 0.5 ? auto() < 0.7 : undefined }); } break;
         case 15: if (c) { what = 'stretch'; syncSafe = false; seq.stretchEdges(p, seq.linkedEdges(p, { id: c.id, side: pick(['l', 'r'] as const) }), ri(-40, 40)); } break;
         case 16: if (c) { what = 'slip/slide'; if (rand() < 0.5) { syncSafe = false; seq.slipClips(p, unit, ri(-40, 40)); } else seq.slideClips(p, unit, ri(-40, 40)); } break;
         case 17: { what = 'gaps/join/marker'; addMarker(p, at); if (rand() < 0.3) seq.closeAllGaps(p); if (rand() < 0.3) seq.joinThroughEdits(p); if (c && rand() < 0.4) setTransition(p, c.id, 'in', { kind: 'dissolve', duration: ri(2, 30) }); break; }

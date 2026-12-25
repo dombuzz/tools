@@ -6,14 +6,12 @@
  * Die 12 ms, um die eine Mischkette verzögert (Kompressor-Platz und Limiter), schneidet `renderAudioMix` auf jeder Stufe weg. Bild und Ton
  * bleiben darum auch mehrfach verschachtelt auf das Sample beieinander.
  *
- * Gerechnet wird in Stücken fester Länge, sobald eines gebraucht wird, das nächste im Voraus; am stehenden Playhead rechnet audioPlayer.ts
- * schon einige Sekunden voraus. Jedes beginnt so weit vorher, dass Echo, Hall
- * und Kompressoren wie bei durchgehendem Rechnen klingen. Fertige Stücke bleiben liegen, bis sich am Ton der Sequenz etwas ändert;
- * ein neuer Titel darin rechnet nichts neu.
+ * Gerechnet wird in Stücken fester Länge (madeAudio.ts). Jedes beginnt so weit vorher, dass Echo, Hall und Kompressoren wie bei durchgehendem
+ * Rechnen klingen. Fertige Stücke bleiben liegen, bis sich am Ton der Sequenz etwas ändert; ein neuer Titel darin rechnet nichts neu.
  */
-import { AUDIO_CHANNELS, AUDIO_SAMPLE_RATE, planAudioMix, renderAudioMix } from '../export/audioRender';
+import { AUDIO_CHANNELS, planAudioMix, renderAudioMix } from '../export/audioRender';
 import { hasAudio } from '../model/audioMix';
-import { sequenceOfMix } from '../model/clipKinds';
+import { heldSource, holdId, sequenceOfMix } from '../model/clipKinds';
 import { isCompressing } from '../model/compressor';
 import { projectDuration } from '../model/ops';
 import { hasSound } from '../model/sound';
@@ -21,30 +19,20 @@ import { viewOf } from '../model/tabs';
 import type { Project } from '../model/types';
 import { create } from 'zustand';
 import { audioReader, type AudioReader } from './audioSources';
-import { LruCache } from './frameCache';
+import { MadeAudio } from './madeAudio';
 import { ensurePeaks, getRuntime, useRuntimeVersion } from './mediaRegistry';
+import { pitchHold } from './pitchHold';
 import type { Peaks } from './waveform';
 
 /** Länge eines Stücks in Sekunden: kurz genug, dass die Wiedergabe nicht lange auf das erste wartet */
 const CHUNK_S = 5;
-/** So viel (s) liefert der Leser aufs Mal */
-const BLOCK_S = 1;
 /** So viele Rückstellzeiten eines Kompressors vorher beginnen; danach ist vom Anfang nichts mehr zu merken */
 const RELEASES = 8;
 /** Auflösung der Wellenform */
 const PEAKS_PER_S = 100;
-/** Fertige Stücke aller Sequenzen zusammen */
-const CACHE_BYTES = 144 * 1024 * 1024;
 
-const chunks = new LruCache<Promise<Float32Array[]>>(CACHE_BYTES, 1000);
-let uid = 0;
-
-export class NestedMix implements AudioReader {
-  readonly sampleRate = AUDIO_SAMPLE_RATE;
+export class NestedMix extends MadeAudio {
   readonly channels = AUDIO_CHANNELS;
-  readonly start = 0;
-  /** unterscheidet Fassungen derselben Sequenz */
-  readonly id = `mix${++uid}`;
   readonly warnings = new Set<string>();
   /** Länge der Sequenz in Bildern */
   private readonly frames: number;
@@ -53,6 +41,7 @@ export class NestedMix implements AudioReader {
   private readonly settle: number;
 
   constructor(readonly view: Project, readonly key: string) {
+    super();
     this.frames = projectDuration(view);
     this.perChunk = Math.max(1, Math.round(CHUNK_S * view.fps));
     this.settle = Math.max(1, ...view.tracks.map((t) => (hasAudio(t) && isCompressing(t.compressor) ? RELEASES * t.compressor!.release : 0)));
@@ -65,27 +54,15 @@ export class NestedMix implements AudioReader {
     return this.at(this.frames);
   }
 
-  /** So lange (s) hat das letzte Stück gebraucht */
-  private cost = 0;
-  /** Stück `n` rechnen oder nehmen, was schon da ist */
-  private chunk(n: number): Promise<Float32Array[]> {
-    const key = `${this.id}|${n}`;
-    const have = chunks.get(key);
-    if (have) return have;
+  protected first = (n: number) => this.at(n * this.perChunk);
+  protected async make(n: number): Promise<Float32Array[]> {
     const from = n * this.perChunk;
-    const size = this.at(from + this.perChunk) - this.at(from);
-    const work = (async () => {
-      const t0 = performance.now();
-      // Ein Bild mehr als nötig: Die Pegel laufen von Bildmitte zu Bildmitte, der letzte halbe Schritt braucht das nächste
-      const plan = planAudioMix(this.view, Math.min(this.perChunk + 1, this.frames - from), undefined, from, this.settle);
-      const mix = await renderAudioMix(this.view, plan, new AbortController().signal, undefined, { ranges: true, shift: from / this.view.fps - this.at(from) / this.sampleRate });
-      for (const w of mix.warnings) this.warnings.add(w);
-      this.cost = (performance.now() - t0) / 1000;
-      return Array.from({ length: this.channels }, (_, c) => mix.channels?.[c].slice(0, size) ?? new Float32Array(size)); // ohne den Vorlauf ablegen
-    })();
-    chunks.set(key, work, size * this.channels * 4);
-    work.catch(() => chunks.drop(key));
-    return work;
+    const size = this.first(n + 1) - this.first(n);
+    // Ein Bild mehr als nötig: Die Pegel laufen von Bildmitte zu Bildmitte, der letzte halbe Schritt braucht das nächste
+    const plan = planAudioMix(this.view, Math.min(this.perChunk + 1, this.frames - from), undefined, from, this.settle);
+    const mix = await renderAudioMix(this.view, plan, new AbortController().signal, undefined, { ranges: true, shift: from / this.view.fps - this.at(from) / this.sampleRate });
+    for (const w of mix.warnings) this.warnings.add(w);
+    return Array.from({ length: this.channels }, (_, c) => mix.channels?.[c].slice(0, size) ?? new Float32Array(size)); // ohne den Vorlauf ablegen
   }
 
   /** Spitzenwerte für die Wellenform, sobald sie gerechnet sind */
@@ -112,35 +89,11 @@ export class NestedMix implements AudioReader {
     useMixPeaks.setState((s) => ({ v: s.v + 1 }));
   }
 
-  /** Stück, in dem ein Sample liegt */
-  private chunkOf(i: number): number {
+  protected chunkOf(i: number): number {
     let n = Math.floor(((i / this.sampleRate) * this.view.fps) / this.perChunk);
-    while (n > 0 && i < this.at(n * this.perChunk)) n--;
-    while (i >= this.at((n + 1) * this.perChunk) && (n + 1) * this.perChunk < this.frames) n++;
+    while (n > 0 && i < this.first(n)) n--;
+    while (i >= this.first(n + 1) && (n + 1) * this.perChunk < this.frames) n++;
     return n;
-  }
-
-  async prepare(t: number, speed: number, seconds?: number, stop?: () => boolean): Promise<void> {
-    const last = this.length - 1;
-    if (last < 0) return;
-    const of = (s: number) => this.chunkOf(Math.max(0, Math.min(last, Math.round(s * this.sampleRate))));
-    /** letztes nötiges Stück: Ohne Angabe so weit, dass das nächste fertig ist, bevor die Wiedergabe dort ankommt */
-    const end = () => of(t + speed * (seconds ?? Math.max(1, 2.5 * this.cost)));
-    for (let n = of(t); (end() - n) * speed >= 0 && !stop?.(); n += Math.sign(speed)) await this.chunk(n);
-  }
-
-  async *stream(t: number, end = Infinity): AsyncGenerator<Float32Array[], void, unknown> {
-    const last = Math.min(this.length, end * this.sampleRate);
-    let i = Math.max(0, Math.round(t * this.sampleRate));
-    while (i < last) {
-      const n = this.chunkOf(i);
-      const [a, b] = [this.at(n * this.perChunk), this.at((n + 1) * this.perChunk)];
-      const data = await this.chunk(n);
-      if (b < last) void this.chunk(n + 1).catch(() => {}); // fertig, bis die Wiedergabe dort ankommt
-      const to = Math.min(b, i + BLOCK_S * this.sampleRate);
-      yield data.map((d) => d.subarray(i - a, to - a));
-      i = to;
-    }
   }
 }
 
@@ -196,13 +149,20 @@ export function makePeaks(p: Project, assetId: string): void {
   void (id === null ? ensurePeaks(assetId) : nestedMix(p, id)?.ensurePeaks().catch(() => {}));
 }
 
-/** Leser für eine Tonquelle: Medium oder verschachtelte Sequenz (`mixId`) */
-export function sourceReader(p: Project, assetId: string): Promise<AudioReader | null> {
+/** Leser für eine Tonquelle: Medium, verschachtelte Sequenz (`mixId`) oder eines davon mit gehaltener Tonhöhe (`holdId`) */
+export async function sourceReader(p: Project, assetId: string): Promise<AudioReader | null> {
+  const held = heldSource(assetId);
+  if (held) {
+    const inner = await sourceReader(p, held.source);
+    return inner && pitchHold(inner, held.speed);
+  }
   const id = sequenceOfMix(assetId);
-  return id === null ? audioReader(assetId) : Promise.resolve(nestedMix(p, id));
+  return id === null ? audioReader(assetId) : nestedMix(p, id);
 }
 /** Kennung des Inhalts einer Tonquelle: ändert sich, wenn sich der Mix einer verschachtelten Sequenz ändert */
 export function sourceVersion(p: Project, assetId: string): string {
-  const id = sequenceOfMix(assetId);
-  return id === null ? assetId : (nestedMix(p, id)?.id ?? assetId);
+  const { source, speed } = heldSource(assetId) ?? { source: assetId, speed: 0 };
+  const id = sequenceOfMix(source);
+  const version = id === null ? source : (nestedMix(p, id)?.id ?? source);
+  return speed ? holdId(version, speed) : version;
 }

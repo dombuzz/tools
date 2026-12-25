@@ -251,6 +251,16 @@ export function setClipReverse(id: string, reverse: boolean) {
   });
 }
 
+/** Tonhöhe bei anderem Tempo halten; gilt auch für den verknüpften Ton oder das Bild dazu */
+export function setHoldPitch(ids: readonly string[], hold: boolean) {
+  commit(hold ? 'Tonhöhe halten' : 'Tonhöhe folgt dem Tempo', (d) => {
+    for (const id of ids) {
+      ops.setHoldPitch(d, id, hold);
+      if (useUI.getState().linkSel) for (const o of linkedPartners(d, id)) ops.setHoldPitch(d, o.id, hold);
+    }
+  });
+}
+
 export function updateTrack(trackId: string, patch: Partial<Project['tracks'][number]>, coalesce?: string) {
   commit('Spur ändern', (d) => {
     const t = d.tracks.find((x) => x.id === trackId);

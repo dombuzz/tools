@@ -8,6 +8,7 @@ import { isSound, isTimed, sourceIdOf, type TimedClip } from '../model/clipKinds
 import { SPEED_MAX, SPEED_MIN, clipReverse, clipSpeed, normalizeSpeed, sourceSpan } from '../model/clipTime';
 import { clampGain, dbOf, fmtDb, gainOf } from '../model/level';
 import { MARKER_COLORS } from '../model/markers';
+import { hasSound } from '../model/sound';
 import { titleOf } from '../model/tabs';
 import { framesToTimecode, parseTimecodeInput } from '../model/timecode';
 import { downloadBlob, importFiles } from '../store/actions';
@@ -62,6 +63,8 @@ function SpeedDialog({ ids }: { ids: string[] }) {
   const [speed, setSpeed] = useState(first ? String(Math.round(clipSpeed(first) * 10000) / 100) : '100');
   const [reverse, setReverse] = useState(first ? clipReverse(first) : false);
   const [ripple, setRipple] = useState(true);
+  const sound = clips.filter(hasSound);
+  const [hold, setHold] = useState(sound.length > 0 && sound.every((c) => c.holdPitch));
   if (!first) {
     return (
       <Modal title="Geschwindigkeit/Dauer" onClose={close} onOk={close}>
@@ -78,7 +81,7 @@ function SpeedDialog({ ids }: { ids: string[] }) {
     <Modal title="Geschwindigkeit/Dauer" onClose={close} onOk={() => {
       if (!ok) return;
       close();
-      E.applySpeed(clips.map((c) => c.id), normalizeSpeed(v), { reverse, ripple });
+      E.applySpeed(clips.map((c) => c.id), normalizeSpeed(v), { reverse, ripple, ...(sound.length ? { holdPitch: hold } : {}) });
     }}>
       <div className="form-row">
         <label htmlFor="sp">Geschwindigkeit</label>
@@ -87,10 +90,10 @@ function SpeedDialog({ ids }: { ids: string[] }) {
       </div>
       <DurationRow frames={dur} fps={p.fps} onChange={(f) => setSpeed(String(Math.round((span / f) * 10000) / 100))} />
       <label className="check-inline"><input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> Rückwärts</label>
+      {sound.length > 0 && <label className="check-inline"><input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} /> Tonhöhe halten</label>}
       <label className="check-inline"><input type="checkbox" checked={ripple} onChange={(e) => setRipple(e.target.checked)} /> Nachfolgende Clips verschieben (Ripple)</label>
       {!ok && <p className="warn-text">Zulässig sind {SPEED_MIN * 100} bis {SPEED_MAX * 100} %.</p>}
       {clips.length > 2 && <p className="dim small">Gilt für {clips.length} Clips; die Dauer gehört zum ersten.</p>}
-      <p className="dim small">Die Tonhöhe folgt dem Tempo.</p>
       <Actions disabled={!ok} />
     </Modal>
   );

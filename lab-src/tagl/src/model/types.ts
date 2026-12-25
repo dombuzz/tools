@@ -178,6 +178,8 @@ interface ClipCommon {
   speed?: number;
   /** Rückwärtslauf (nur video/audio/sequence); fehlend = false */
   reverse?: boolean;
+  /** Bei anderem Tempo die Tonhöhe halten (nur video/audio/sequence); fehlend = sie folgt dem Tempo */
+  holdPitch?: boolean;
   fadeIn: number;
   fadeOut: number;
   /** Linearer Pegel. Audio-Clips: Lautstärke. Video-Clips: eingebetteter Ton (nur ältere Projekte; 0 = reiner Bildclip) */

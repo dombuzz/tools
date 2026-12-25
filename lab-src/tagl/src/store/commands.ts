@@ -14,7 +14,7 @@ import { EASE_PRESETS } from '../model/keyframes';
 import { rangeOf } from '../model/markers';
 import { clipEnd, projectDuration } from '../model/ops';
 import type { Range } from '../model/params';
-import { ROLES, cleanRole } from '../model/sound';
+import { ROLES, cleanRole, hasSound } from '../model/sound';
 import { sequencesOf } from '../model/tabs';
 import { trackLabel } from '../model/tracks';
 import { CUT_TRANSITIONS, TRANSITION_LABELS } from '../model/transitions';
@@ -40,6 +40,8 @@ const P = () => useProject.getState().project;
 const UI = () => useUI.getState();
 const T = () => useTransport.getState();
 const hasSelection = () => UI().selection.length > 0;
+/** Gewählte Clips mit Ton */
+const soundClips = () => UI().selection.map((id) => useProject.getState().project.clips[id]).filter((c) => !!c && hasSound(c));
 const DELTA = { delta: { type: 'integer', min: -100000, max: 100000, doc: 'Frames; negativ = nach links' } } as const;
 const src = E.sourceActive;
 
@@ -67,6 +69,10 @@ reg({ id: 'edit.clearSelection', label: 'Auswahl aufheben', group: 'Bearbeiten',
 
 /* ---- Clip ---- */
 reg({ id: 'clip.speed', label: 'Geschwindigkeit/Dauer …', group: 'Clip', key: 'Strg+r', enabled: hasSelection, run: () => UI().set({ dialog: { kind: 'speed', ids: UI().selection } }) });
+reg({
+  id: 'clip.holdPitch', label: 'Tonhöhe halten (bei anderem Tempo)', group: 'Clip', enabled: () => soundClips().length > 0,
+  run: () => A.setHoldPitch(soundClips().map((c) => c.id), !soundClips().every((c) => c.holdPitch)),
+});
 reg({ id: 'clip.gain', label: 'Audioverstärkung …', group: 'Clip', key: 'g', enabled: hasSelection, run: () => UI().set({ dialog: { kind: 'gain', ids: UI().selection } }) });
 for (const [id, key, alias, d] of [
   ['volDown', '[', ['Strg+Alt+[', 'Alt+['], -1], ['volUp', ']', ['Strg+Alt+]', 'Alt+]'], 1],

@@ -23,22 +23,25 @@ function kernel(cut: number): Float32Array {
   kernels.set(cut, out);
   return out;
 }
-/** Ganzen Abschnitt in bester Güte auf eine andere Rate umrechnen (Filterkern statt Interpolation). Ausserhalb gilt Stille. */
-export function convertRate(data: Float32Array, from: number, to: number): Float32Array {
-  if (from === to) return data;
+/**
+ * Abschnitt in bester Güte auf eine andere Rate umrechnen (Filterkern statt Interpolation). Ausserhalb gilt Stille. `at` = Stelle in `data`
+ * (auch gebrochen) für das erste Sample, `count` = so viele Samples; ohne Angabe alles.
+ */
+export function convertRate(data: Float32Array, from: number, to: number, at = 0, count = Math.round((data.length * to) / from)): Float32Array {
+  if (from === to && !at && count === data.length) return data;
   const step = from / to;
   // Beim Herunterrechnen so tief filtern, dass nichts zurückgespiegelt wird; beim Hinaufrechnen knapp unter der halben Quellrate
   const cut = Math.min(1, to / from) * 0.97;
   const k = kernel(cut);
   const reach = HALF / cut;
-  const out = new Float32Array(Math.round(data.length / step));
-  for (let i = 0; i < out.length; i++) {
-    const x = i * step;
+  const out = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const x = at + i * step;
     let sum = 0;
     for (let j = Math.max(0, Math.ceil(x - reach)), end = Math.min(data.length - 1, Math.floor(x + reach)); j <= end; j++) {
-      const at = Math.abs(x - j) * PHASES;
-      const n = at | 0;
-      sum += data[j] * (k[n] + (k[n + 1] - k[n]) * (at - n));
+      const p = Math.abs(x - j) * PHASES;
+      const n = p | 0;
+      sum += data[j] * (k[n] + (k[n + 1] - k[n]) * (p - n));
     }
     out[i] = sum;
   }

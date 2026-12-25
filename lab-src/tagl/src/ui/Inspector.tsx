@@ -13,9 +13,9 @@ import { hasKeyframeAt } from '../model/keyframes';
 import { makeTextContent, FONT_FAMILIES, LOWER_THIRD_PRESETS } from '../model/defaults';
 import type { AnimProp, Clip, KeyProp, LowerThirdContent, LowerThirdTemplateId, TextContent, TransitionKind } from '../model/types';
 import { CUT_TRANSITIONS, TRANSITION_LABELS, defaultTransitionFrames, isGpu, maxTransitionFrames, neighbors } from '../model/transitions';
-import { nestGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
+import { nestGroupAction, setGroupAction, ungroupAction, importLut, removeLut, resetClipFx, setBlendMode, setClipFx, clearKeyframes, crossfadeSelected, seekKeyframe, setKeyframeCurve, setClipReverse, setClipSpeed, setClipTransition, setGainAtHead, setHoldPitch, setLinearLight, setTransform, toggleKeyframe, updateClip } from '../store/actions';
 import { applyTransition, cycleTrim, deleteSelection, detachAudio, duplicateSelection, trimSelected, unlinkSelection } from '../store/editing';
-import { hasEmbeddedAudio } from '../model/links';
+import { hasEmbeddedAudio, linkedPartners } from '../model/links';
 import { dbOf, gainOf } from '../model/level';
 import { isSound, isTimed, sourceIdOf } from '../model/clipKinds';
 import { ROLES, cleanRole, hasSound, roleLabel } from '../model/sound';
@@ -172,9 +172,12 @@ const SPEED_PRESETS = [0.5, 1, 2];
 
 function SpeedSection({ clip }: { clip: Clip }) {
   const fps = useProject((s) => s.project.fps);
+  // Beim Bild zählt der verknüpfte Ton
+  const sound = useProject((s) => hasSound(clip) || linkedPartners(s.project, clip.id).some(hasSound));
   if (!isTimed(clip)) return null;
   const speed = clipSpeed(clip);
   const rev = clipReverse(clip);
+  const hold = clip.holdPitch === true;
   return (
     <Section title="Geschwindigkeit">
       <div className="speed-presets">
@@ -187,10 +190,12 @@ function SpeedSection({ clip }: { clip: Clip }) {
       </div>
       <PropRow label="Tempo" value={speed * 100} min={SPEED_MIN * 100} max={SPEED_MAX * 100} sliderMax={400} step={5} decimals={1} unit="%" reset={100} onChange={(v) => setClipSpeed(clip.id, v / 100, `speed:${clip.id}`)} />
       <CheckRow label="Rückwärts" checked={rev} onChange={(v) => setClipReverse(clip.id, v)} />
+      {sound && <CheckRow label="Tonhöhe halten" checked={hold} onChange={(v) => setHoldPitch([clip.id], v)} />}
       <p className="hint">
         Länge {framesToSeconds(clip.duration, fps).toFixed(2)} s · Quelle {framesToSeconds(sourceSpan(clip), fps).toFixed(2)} s
-        {speed !== 1 ? ' · Tonhöhe folgt dem Tempo' : ''}
+        {sound && speed !== 1 && !hold ? ' · Tonhöhe folgt dem Tempo' : ''}
       </p>
+      {sound && hold && (speed < 0.5 || speed > 2) && <p className="hint">{speed < 0.5 ? 'Bei so tiefem Tempo klingt der Ton körnig.' : 'Bei so hohem Tempo fallen Silben und Schläge weg.'}</p>}
       {rev && isSound(clip) && !audioPlayer.handles(sourceIdOf(clip)!) && (
         <p className="hint warn">Dieser Ton lässt sich im Browser nicht stückweise lesen: rückwärts ist er in der Vorschau nicht zu hören, der Export enthält ihn.</p>
       )}

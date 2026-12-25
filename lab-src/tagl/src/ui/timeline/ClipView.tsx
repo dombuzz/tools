@@ -2,7 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { captionIssues, captionOverrideLabel } from '../../model/captions';
 import { clipReverse, clipSpeed } from '../../model/clipTime';
 import { framesToTimecode } from '../../model/timecode';
-import { isSound, isTimed, sourceIdOf, type TimedClip } from '../../model/clipKinds';
+import { holdsPitch, isSound, isTimed, sourceIdOf, type TimedClip } from '../../model/clipKinds';
 import { ANIM_PROPS, type Asset, type Clip } from '../../model/types';
 import { getRuntime, useRuntimeVersion } from '../../engine/mediaRegistry';
 import { makePeaks, peaksFor, sourceVersion, useMixPeaks } from '../../engine/nestedMix';
@@ -142,7 +142,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
       data-clip={clip.id}
       className={cls}
       style={{ left: clip.start * ppf, width, height }}
-      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.kind === 'caption' && clip.caption.style ? `\n${captionOverrideLabel(clip.caption.style)}` : ''}${clip.kind === 'sequence' ? '\nSequenz, Doppelklick öffnet sie' : ''}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
+      title={`${clip.name}${asset && asset.name !== clip.name ? ` (${asset.name})` : ''}\nAnfang ${framesToTimecode(clip.start, fps)} · Ende ${framesToTimecode(clip.start + clip.duration, fps)} · Dauer ${framesToTimecode(clip.duration, fps)}${clip.kind === 'caption' && clip.caption.style ? `\n${captionOverrideLabel(clip.caption.style)}` : ''}${clip.kind === 'sequence' ? '\nSequenz, Doppelklick öffnet sie' : ''}${heard && holdsPitch(clip) ? '\n♪ Tonhöhe gehalten' : ''}${clip.disabled ? '\ndeaktiviert' : ''}${offline ? '\nDatei fehlt' : ''}`}
     >
       {thumb && width > 20 && <div className="clip-thumb" style={{ width: Math.min(width, thumbW), backgroundImage: `url(${thumb})` }} />}
       {timed && heard && (asset || clip.kind === 'sequence') && <Waveform clip={clip} fps={fps} ppf={ppf} h={height - 4} view={view} />}
@@ -157,7 +157,7 @@ export const ClipView = memo(function ClipView({ clip, asset, ppf, fps, height, 
           {clip.kind === 'caption' && clip.caption.style && <span className="own-dot" />}
           {clip.link && <span className="linked">{label}</span>}
           {!clip.link && label}
-          {(speed !== 1 || rev) && <span className="spd"> [{rev ? '−' : ''}{Math.round(speed * 1000) / 10}%]</span>}
+          {(speed !== 1 || rev) && <span className="spd"> [{rev ? '−' : ''}{Math.round(speed * 1000) / 10}%{heard && holdsPitch(clip) ? ' ♪' : ''}]</span>}
         </div>
       )}
       {sync !== 0 && <div className="sync-badge" title={`Bild und Ton sind um ${Math.abs(sync)} Frame${Math.abs(sync) === 1 ? '' : 's'} gegeneinander verschoben – Rechtsklick: In Sync verschieben`}>{sync > 0 ? '+' : '−'}{Math.abs(sync)}</div>}

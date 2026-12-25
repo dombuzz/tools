@@ -14,7 +14,7 @@ export interface AudioReader {
   /** PCM je Kanal ab `t` (Sekunden), lückenlos; Lücken in der Datei werden mit Stille gefüllt */
   stream(t: number, end?: number): AsyncGenerator<Float32Array[], void, unknown>;
   /**
-   * Nur bei Ton, der erst gerechnet werden muss (nestedMix.ts): bereitstellen, was in den nächsten `seconds` ab `t` gespielt wird (ohne
+   * Nur bei Ton, der erst gerechnet werden muss (madeAudio.ts): bereitstellen, was in den nächsten `seconds` ab `t` gespielt wird (ohne
    * Angabe: genug, um loszuspielen). `speed` = Tempo, negativ rückwärts; `stop` bricht ab.
    */
   prepare?(t: number, speed: number, seconds?: number, stop?: () => boolean): Promise<void>;
@@ -86,11 +86,12 @@ export const audioReaderState = (assetId: string): AudioReader | null | undefine
 /** Länge des Bereichs [a, b) Sekunden in Samples */
 export const rangeLength = (r: AudioReader, a: number, b: number): number => Math.max(0, Math.round((b - a) * r.sampleRate));
 /** Bereich [a, b) Sekunden als zusammenhängendes PCM je Kanal; `out` = dort hineinschreiben */
-export async function readRange(r: AudioReader, a: number, b: number, out?: Float32Array[]): Promise<Float32Array[]> {
+export async function readRange(r: AudioReader, a: number, b: number, out?: Float32Array[], signal?: AbortSignal): Promise<Float32Array[]> {
   const n = rangeLength(r, a, b);
   out ??= Array.from({ length: r.channels }, () => new Float32Array(n));
   let at = 0;
   if (n) for await (const part of r.stream(a, b)) {
+    signal?.throwIfAborted();
     const k = Math.min(part[0].length, n - at);
     part.forEach((d, c) => out[c]?.set(k < d.length ? d.subarray(0, k) : d, at));
     at += k;
@@ -98,6 +99,17 @@ export async function readRange(r: AudioReader, a: number, b: number, out?: Floa
   }
   return out;
 }
+
+/** Fertig dekodierter Ton als Leser */
+export const bufferReader = (b: AudioBuffer): AudioReader => ({
+  sampleRate: b.sampleRate,
+  channels: b.numberOfChannels,
+  start: 0,
+  async *stream(t, end = Infinity) {
+    const from = Math.max(0, Math.round(t * b.sampleRate)), to = Math.min(b.length, Math.round(end * b.sampleRate));
+    if (to > from) yield pcmOf(b).map((d) => d.subarray(from, to));
+  },
+});
 
 /** Rückwärts ab `t`: Blöcke werden vorwärts gelesen und umgedreht geliefert */
 export async function* reverseStream(r: AudioReader, t: number, block = 0.5): AsyncGenerator<Float32Array[], void, unknown> {

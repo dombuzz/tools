@@ -12,14 +12,16 @@
  * Kleine Dateien werden am Stück dekodiert (decodeAudioData, bestes Resampling); aus grossen Videodateien liest der Export
  * nur die benötigten Bereiche (engine/audioSources.ts). Der Mix-Puffer belegt ~23 MB pro Minute (48 kHz, Stereo, Float32).
  *
- * Eine verschachtelte Sequenz ist eine Quelle wie jede andere: Ihr fertiger Mix (engine/nestedMix.ts) entsteht mit denselben Funktionen.
+ * Eine verschachtelte Sequenz ist eine Quelle wie jede andere: Ihr fertiger Mix (engine/nestedMix.ts) entsteht mit denselben Funktionen. Ebenso
+ * ein Clip mit gehaltener Tonhöhe (engine/pitchHold.ts). Beide liest die Wiedergabe genau gleich.
  */
 import { makeEvaluator } from '../engine/evaluate';
-import { audioReader, rangeLength, readRange, type AudioReader } from '../engine/audioSources';
+import { audioReader, bufferReader, rangeLength, readRange, type AudioReader } from '../engine/audioSources';
 import { getRuntime } from '../engine/mediaRegistry';
-import { nestedMix } from '../engine/nestedMix';
+import { nestedMix, sourceReader } from '../engine/nestedMix';
+import { pitchHold } from '../engine/pitchHold';
 import { convertRate } from '../engine/resample';
-import { sequenceOfMix } from '../model/clipKinds';
+import { heldSource, sequenceOfMix } from '../model/clipKinds';
 import type { Project } from '../model/types';
 import { effectiveTrackGain, isAutomated, mixTail } from '../model/audioMix';
 import { MixGraph, chainLatencyFrames, type TrackChannel } from '../engine/dsp';
@@ -137,7 +139,7 @@ async function decodeRanges(ctx: BaseAudioContext, reader: AudioReader, ranges: 
     if (!n) continue;
     let buf = ctx.createBuffer(reader.channels, n, reader.sampleRate);
     const pcm = Array.from({ length: reader.channels }, (_, c) => buf.getChannelData(c));
-    await readRange(reader, r.a, r.b, pcm); // gleich an Ort und Stelle, lange Bereiche liegen sonst zweimal im Speicher
+    await readRange(reader, r.a, r.b, pcm, signal); // gleich an Ort und Stelle, lange Bereiche liegen sonst zweimal im Speicher
     if (exact && reader.sampleRate !== ctx.sampleRate) {
       const other = pcm.map((d) => convertRate(d, reader.sampleRate, ctx.sampleRate));
       buf = ctx.createBuffer(other.length, other[0].length, ctx.sampleRate);
@@ -148,24 +150,36 @@ async function decodeRanges(ctx: BaseAudioContext, reader: AudioReader, ranges: 
   return out;
 }
 
+/** Datei am Stück dekodieren; null = zu gross oder nicht möglich */
+async function decodeWhole(ctx: BaseAudioContext, file: File): Promise<AudioBuffer | null> {
+  if (file.size > MAX_DECODE_BYTES) return null;
+  try {
+    return await ctx.decodeAudioData(await file.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
 /**
  * Ton eines Mediums dekodieren: klein = ganz, gross = nur die Bereiche. null = nicht möglich. `ranges` = immer nur die Bereiche: für
  * viele kurze Durchgänge, die sonst jedes Mal die ganze Datei dekodierten.
  */
 async function decodeAsset(ctx: BaseAudioContext, id: string, file: File, ranges: { a: number; b: number }[], signal: AbortSignal, onlyRanges = false): Promise<DecodedPart[] | null> {
   const whole = async (): Promise<DecodedPart[] | null> => {
-    try {
-      return [{ buf: await ctx.decodeAudioData(await file.arrayBuffer()), base: 0 }];
-    } catch {
-      return null;
-    }
+    const buf = await decodeWhole(ctx, file);
+    return buf && [{ buf, base: 0 }];
   };
   const byRange = async (): Promise<DecodedPart[] | null> => {
     const reader = await audioReader(id);
     return reader && decodeRanges(ctx, reader, ranges, signal, onlyRanges);
   };
-  if (onlyRanges || file.size > RANGE_BYTES) return (await byRange()) ?? (file.size <= MAX_DECODE_BYTES ? whole() : null);
-  return (await whole()) ?? byRange();
+  return onlyRanges || file.size > RANGE_BYTES ? (await byRange()) ?? whole() : (await whole()) ?? byRange();
+}
+/** Leser für eine Quelle, die gerechnet wird: verschachtelte Sequenz oder gehaltene Tonhöhe. Letztere geht auch, wenn sich das Medium nur am Stück dekodieren lässt */
+async function madeReader(ctx: BaseAudioContext, p: Project, id: string): Promise<AudioReader | null> {
+  const reader = await sourceReader(p, id), held = heldSource(id), file = held && getRuntime(held.source)?.file;
+  if (reader || !file) return reader;
+  const buf = await decodeWhole(ctx, file);
+  return buf && pitchHold(bufferReader(buf), held.speed);
 }
 
 export interface AudioMix {
@@ -215,24 +229,21 @@ export async function renderAudioMix(project: Project, plan: MixPlan, signal: Ab
   for (let i = 0; i < assetIds.length; i++) {
     signal.throwIfAborted();
     const id = assetIds[i];
-    const name = project.assets[id]?.name ?? id;
-    const rt = getRuntime(id);
-    const need = () => mergeRanges(segments.filter((s) => s.assetId === id).map((s) => segmentRange(s, project.fps)));
-    const sequence = sequenceOfMix(id);
-    if (sequence !== null) {
-      const inner = nestedMix(project, sequence);
-      if (inner) {
-        parts.set(id, await decodeRanges(ctx, inner, need(), signal, true));
-        for (const w of inner.warnings) if (!warnings.includes(w)) warnings.push(w);
-      }
-    } else if (!rt) warnings.push(`Ton von «${name}» fehlt (Medium offline).`);
+    /** das Medium oder die Sequenz dahinter */
+    const { source } = heldSource(id) ?? { source: id };
+    const sequence = sequenceOfMix(source), made = sequence !== null || source !== id;
+    const name = project.assets[source]?.name ?? source, rt = getRuntime(source);
+    if (sequence === null && !rt) warnings.push(`Ton von «${name}» fehlt (Medium offline).`);
     else {
-      const got = await decodeAsset(ctx, id, rt.file, need(), signal, opts.ranges);
+      const need = mergeRanges(segments.filter((s) => s.assetId === id).map((s) => segmentRange(s, project.fps)));
+      const reader = made ? await madeReader(ctx, project, id) : null;
+      const got = made ? reader && (await decodeRanges(ctx, reader, need, signal, true)) : await decodeAsset(ctx, id, rt!.file, need, signal, opts.ranges);
       if (got) parts.set(id, got);
-      else if (rt.file.size > MAX_DECODE_BYTES) warnings.push(`Ton von «${name}» ist zu gross zum Dekodieren (${Math.round(rt.file.size / 1048576)} MB) und fehlt im Export.`);
+      else if (rt && rt.file.size > MAX_DECODE_BYTES) warnings.push(`Ton von «${name}» ist zu gross zum Dekodieren (${Math.round(rt.file.size / 1048576)} MB) und fehlt im Export.`);
       // Videos ohne Tonspur landen auch hier – bei reinen Bildquellen unkritisch
-      else if (project.assets[id]?.kind === 'audio') warnings.push(`Ton von «${name}» konnte nicht dekodiert werden.`);
+      else if (project.assets[source]?.kind === 'audio') warnings.push(`Ton von «${name}» konnte nicht dekodiert werden.`);
     }
+    if (sequence !== null) for (const w of nestedMix(project, sequence)?.warnings ?? []) if (!warnings.includes(w)) warnings.push(w);
     onProgress?.(((i + 1) / assetIds.length) * 0.5);
   }
 
