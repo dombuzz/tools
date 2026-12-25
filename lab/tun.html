@@ -61,7 +61,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:16px;hei
 .seg button:last-child{border-radius:0 8px 8px 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sep{width:1px;height:24px;background:var(--line)}
-.play{min-width:52px}
+.play{min-width:52px;position:relative}
+.pace{position:absolute;top:-10px;right:-7px;padding:2px 5px;border-radius:var(--r-pill,99px);background:var(--accent);color:#fff;font-size:.68rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;pointer-events:none}
 #top{padding-right:40px}
 .tcw{display:inline-flex;align-items:center}
 #tc{font:600 1.28rem/1 var(--font-code,ui-monospace,monospace);font-variant-numeric:tabular-nums;width:11.4ch;padding:7px 8px;border-radius:8px 0 0 8px;text-align:right}
@@ -633,7 +634,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <h3>Tasten</h3>
   <dl class="keys">
     <dt><kbd>Leertaste</kbd></dt><dd>Abspielen, Pause</dd>
-    <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>rückwärts, Pause, vorwärts. Mehrmals drücken: schneller</dd>
+    <dt><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>rückwärts, Pause, vorwärts. Mehrmals drücken: schneller (1,5×, 2×, 3×), Stimmen behalten ihre Höhe</dd>
     <dt><kbd>Umschalt</kbd> <kbd>K</kbd></dt><dd>Schnitt anhören: rund um den Abspielkopf</dd>
     <dt><kbd>S</kbd></dt><dd>Teilen am Abspielkopf</dd>
     <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Anfang oder Ende des Clips bis zum Abspielkopf wegschneiden, Lücke schliesst sich</dd>
@@ -1736,6 +1737,70 @@ async function storeClips(plan, write, { tell = () => {}, off = () => false } = 
 }
 /* Wellenform für einen Ton, der fehlt: überall still */
 function noPeaks(dur, nch) { const levels = []; for (let size = PK, n = Math.ceil(dur * SR / PK) || 1; ; size *= 4, n = Math.ceil(n / 4)) { levels.push({ size, ch: Array.from({ length: nch > 1 ? 3 : 1 }, () => ({ mn: new Int16Array(n), mx: new Int16Array(n), rms: new Uint16Array(n) })), hue: new Uint8Array(n) }); if (n <= 256) break; } return { len: Math.round(dur * SR), nch, twin: false, levels, peak: 0, clips: [], nclip: 0, gate: -30, mono: 0, corr: 1 }; }
+/* ---------- Schneller ohne andere Tonhöhe (Abhören mit L und J) ----------
+   Dasselbe Verfahren wie «Tonhöhe halten» in Tagl (lab-src/tagl/src/engine/timeStretch.ts). Das Ergebnis ist aus Stücken der Quelle zusammengesetzt, je 40 ms, die selbst unverändert bleiben; dazwischen fällt etwas weg.
+   Wo ein Stück genau beginnt, ist in einem kleinen Bereich frei. Gewählt wird der Weg durch die Quelle, dessen Nahtstellen am besten zusammenpassen und der keinen Schlag oder Konsonanten verliert.
+   Gerechnet wird in Abschnitten von Stück a bis b. Ihre Enden liegen an festen Stellen der Quelle, darum schliessen sie nahtlos an, egal wie lang sie sind. v: Tempo */
+const FAST = { D: 12, H: 1920, V: 480, G: 72 };                            // in Samples: Raster der Suche, Stück, Überblendung an einer Naht, danach läuft das neue Stück allein
+const fastAt = (v, k) => k ? Math.max(0, Math.round(((k + 0.5) * v - 0.5) * FAST.H / FAST.D)) : 0;      // Anfang von Stück k nach der Uhr, im Raster: Seine Mitte liegt dort, wo die Quelle in der Mitte seiner Spielzeit steht
+const fastRoom = v => Math.round(4 * Math.max(15 * clamp(v, 1, 2.5), 28 - 40 * v));                     // so weit darf es davon abweichen
+/* Bereich der Quelle [von, bis) in Samples, den die Stücke a bis b brauchen. Er kann vor dem Anfang beginnen und hinter dem Ende aufhören (Stille) */
+const fastRange = (v, a, b) => { const { D, H, G } = FAST, J = fastRoom(v); return [(fastAt(v, a) - J - 68) * D, (fastAt(v, b) + J + 84) * D + H + G]; };
+/* src: je Kanal genau dieser Bereich. Gibt (b − a) · H Samples je Kanal */
+function fastChunk(v, a, b, src) {
+  const { H, V, G } = FAST, K = b - a, [base] = fastRange(v, a, b), at = fastPath(v, a, b, src, base), m = H - G - V, out = src.map(() => new Float32Array(K * H));
+  const copy = (o, i, n) => src.forEach((d, c) => out[c].set(d.subarray(i - base, i - base + n), o));
+  for (let k = 0; k < K; k++) {
+    const o = k * H, i = at[k], j = at[k + 1] - H; copy(o, i, m); copy(o + H - G, j + H - G, G); if (i === j) { copy(o + m, i + m, V); continue; }      // läuft einfach weiter
+    const p = i + m - base, n = j + m - base; let ab = 0, aa = 0, bb = 0; for (const d of src) for (let t = 0; t < V; t++) { const x = d[p + t], y = d[n + t]; ab += x * y; aa += x * x; bb += y * y; }
+    const like = aa && bb ? clamp(ab / Math.sqrt(aa * bb), 0, 1) : aa || bb ? 0 : 1;      // Naht: gleich laut, ob sich die beiden Seiten gleichen oder nicht
+    src.forEach((d, c) => { for (let t = 0; t < V; t++) { const w = 0.5 - 0.5 * Math.cos(Math.PI * (t + 0.5) / V), u = 1 - w; out[c][o + m + t] = (u * d[p + t] + w * d[n + t]) / Math.sqrt(u * u + w * w + 2 * like * u * w); } });
+  }
+  return out;
+}
+/* Einsätze: wo der Ton plötzlich viel lauter wird. Laufende Summe je Rasterschritt, ein deutlicher Einsatz zählt 1. Die Differenz zweier Stellen sagt also, wie viele dazwischen liegen */
+function fastHits(src, len) {
+  const D = FAST.D, sum = new Float64Array(len + 1), out = new Float64Array(len + 1); for (let i = 0; i < len; i++) { let e = 0; for (const d of src) for (let t = i * D; t < i * D + D; t++) e += d[t] * d[t]; sum[i + 1] = sum[i] + e; }
+  const mean = (a, b) => (sum[Math.min(len, b)] - sum[Math.max(0, a)]) / Math.max(1, Math.min(len, b) - Math.max(0, a)), floor = 1e-7 * D * src.length, usual = mean(0, len) + floor; let peak = 0, at = -1;
+  for (let i = 0; i <= len; i++) {
+    if (at >= 0 && (i === len || i - at > 48)) { const a = Math.max(0, at - 8), b = Math.min(len, at + 48); for (let t = a; t < b; t++) out[t + 1] += peak / (b - a); at = -1; peak = 0; }
+    const now = mean(i, i + 16) + floor, rise = 10 * Math.log10(now / (mean(i - 84, i - 4) + floor)); if (rise < 6) continue;
+    const x = Math.min(1, (rise - 6) / 12) * clamp(10 * Math.log10(now / usual) + 30, 0, 20) / 20; if (x > peak) { peak = x; at = i; }      // ab 6 dB, voll ab 18 dB. Was 30 dB unter dem Durchschnitt liegt, stört niemanden
+  }
+  for (let i = 0; i < len; i++) out[i + 1] += out[i]; return out;
+}
+/* Anfänge der Stücke a … b in Samples. Der erste und der letzte stehen fest */
+function fastPath(v, a, b, src, base) {
+  const { D, H } = FAST, h = H / D, J = fastRoom(v), W = -66, T = 80, K = b - a, wide = 2 * J + 1, len = Math.floor(src[0].length / D), low = new Float64Array(len), power = new Float64Array(len + 1);
+  src.forEach((d, c) => { const w = (c & 1 ? 0.5 : 1) / D; for (let i = 0; i < len; i++) { let s = 0; for (let t = i * D; t < i * D + D; t++) s += d[t]; low[i] += s * w; } });      // grobe Fassung für die Suche. Kanäle ungleich gewichtet, damit sich gegenphasiger Ton nicht aufhebt
+  for (let i = len - 1; i >= 0; i--) power[i] = power[i + 1] + low[i] ** 2 - (low[i + T] || 0) ** 2;      // Energie im Fenster ab i
+  const hits = fastHits(src, len), pull = Float64Array.from({ length: wide }, (_, j) => 0.2 * ((j - J) / J) ** 2), back = Array.from({ length: K + 1 }, () => new Int16Array(wide)), win = k => fastAt(v, a + k) - base / D + W - J;
+  let cost = new Float64Array(wide).fill(Infinity); cost[J] = 0;
+  for (let k = 1; k <= K; k++) {
+    /* für jeden möglichen Anfang j des Stücks den besten Vorgänger i. u, w: Fenster der Fortsetzung des vorigen und des Anfangs des neuen */
+    const u0 = win(k - 1) + h, w0 = win(k), next = new Float64Array(wide).fill(Infinity), lo = k === K ? J : 0, hi = k === K ? J : wide - 1; let level = 0; for (let i = 0; i < wide; i++) level += power[u0 + i] + power[w0 + i]; level = level / wide / 2 + 1e-7 * T;
+    for (let d = lo - (wide - 1); d <= hi; d++) {
+      let i = Math.max(0, lo - d), j = i + d, dot = 0; for (let t = 0; t < T; t++) dot += low[u0 + i + t] * low[w0 + j + t];
+      for (; i < wide && j <= hi; i++, j++) {
+        const u = u0 + i, w = w0 + j; let c = cost[i] + pull[j];
+        if (u !== w) { const x = Math.max(0, power[u] + power[w] - 2 * dot) / level; c += x * Math.sqrt(x) + 8 * Math.abs(hits[w + 40] - hits[u + 40]); }      // eine schlechte Naht wiegt schwerer als mehrere gute
+        if (c < next[j]) { next[j] = c; back[k][j] = i; } dot += low[u + T] * low[w + T] - low[u] * low[w];
+      }
+    }
+    cost = next;
+  }
+  const at = new Array(K + 1); for (let k = K, j = J; k >= 0; k--) { at[k] = fastAt(v, a + k) + j - J; j = back[k][j]; }
+  /* Die Nähte auf das Sample genau legen. Vor dem Ende kehrt der Weg in kleinen Schritten aufs Raster zurück */
+  const seam = at.map((x, k) => k > 0 && x !== at[k - 1] + h); let left = seam.filter(Boolean).length;
+  for (let k = 0, drift = 0; k <= K; k++) {
+    at[k] *= D; if (seam[k]) {
+      const room = Math.min(2 * D, Math.round(--left * D / 3)), near = e => clamp(e, -room, room), i = at[k - 1] + H + W * D - base, j = at[k] + W * D - base; let best = near(drift), top = 0;
+      for (let e = near(drift - D), end = near(drift + D); e <= end; e++) { let ab = 0, bb = 0; for (const d of src) for (let t = 0; t < T * D; t++) { const y = d[j + e + t]; ab += d[i + t] * y; bb += y * y; } const like = bb ? ab / Math.sqrt(bb) : 0; if (like > top) { top = like; best = e; } } drift = best;
+    }
+    at[k] += drift;
+  }
+  return at;
+}
 </script>
 <script id="job" type="text/plain">
 /* ============================================================================
@@ -2178,67 +2243,118 @@ function mix(a, out, from, to, when, rate = 1, only, bare) {
   return g;
 }
 const waiting = (a = 0, b = Infinity) => P.clips.filter(c => c.start < b && endOf(c) > a).map(c => assets.get(c.asset)).filter(a => a && !a.buf);
-/* Was gerade zu hören ist. Vor dem Beginn eines Stücks (d < 0): beim ersten dessen Anfang, in der Schleife noch der Schluss der letzten Runde */
-function nowPos() { if (!live) return pos; const d = (E.ac.currentTime - (E.ac.outputLatency || 0) - live.when) * live.rate * live.dir; return clamp(d < 0 && live.first ? live.from : d < 0 && live.wrap ? live.wrap + d : live.from + d, 0, Math.max(live.to, live.from)); }
-function launch(from, when, o) {
+/* Wo ein Lauf zur Zeit t der Tonuhr steht. Bis er übernimmt (at), gilt noch der vorige (prev): nach einer Änderung, beim Wechsel des Tempos und in der Schleife */
+const placeAt = (l, t) => t < l.at && l.prev ? placeAt(l.prev, t) : clamp(l.from + Math.max(0, t - l.when) * l.rate * l.dir, 0, Math.max(l.to, l.from));
+const soon = s => Math.ceil((E.ac.currentTime + s) * SR) / SR;
+/* Was gerade zu hören ist */
+function nowPos() { return live ? placeAt(live, E.ac.currentTime - (E.ac.outputLatency || 0)) : pos; }
+function launch(from, when, o, prev) {
   const a = E.ac, sum = new GainNode(a, { gain: 0 }); sum.connect(E.in); sum.gain.setValueAtTime(0, when); sum.gain.linearRampToValueAtTime(1, when + 0.008);
-  const l = { from, when, sum, rate: o.rate || 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, l.rate, o.only, o.bare); l.g.pump(from + 8 * l.rate); return l;
+  const l = { from, when, at: when, prev, sum, rate: 1, dir: 1, to: o.to, opt: o }; l.g = mix(a, sum, from, o.to, when, 1, o.only, o.bare); l.g.pump(from + 8); return l;
 }
-function quiet(l, when) { const s = l.sum; s.gain.cancelScheduledValues(when); s.gain.setValueAtTime(1, when); s.gain.linearRampToValueAtTime(0, when + 0.008); clearTimeout(l.t); setTimeout(() => { if (l.g) l.g.src.forEach(n => { try { n.stop(); } catch (e) {} }); s.disconnect(); }, (when - E.ac.currentTime) * 1000 + 60); }
-/* o: {to, back (danach an diese Stelle), loop: [a, b], inR (hält am Out), rate, only (nur diese Spur)} */
+/* Ausblenden und aufräumen, samt dem vorigen Lauf, falls der noch zu hören ist */
+function quiet(l, when) {
+  if (when < l.at) { l.dead = true; if (l.prev) quiet(l.prev, when); } const s = l.sum; s.gain.cancelScheduledValues(when); s.gain.setValueAtTime(when < l.at ? 0 : 1, when); s.gain.linearRampToValueAtTime(0, when + 0.008);
+  setTimeout(() => { l.dead = true; l.g.src.forEach(n => { try { n.stop(); } catch (e) {} }); s.disconnect(); }, (when - E.ac.currentTime) * 1000 + 60);
+}
+let turn = 0, shift = null;                    // turn: zählt Starts und Halte. shift: Lauf, der als Nächstes übernimmt, sobald er bereit ist
+/* o: {to, back (danach an diese Stelle), loop: [a, b], inR (hält am Out), rate, dir (−1: rückwärts), only (nur diese Spur)} */
 async function play(from = pos, o = {}) {
-  const a = audio(), end = total(); if (!MIC.on && end <= 0) return;
-  stop(); clipHush(); const w = waiting(from); if (w.length) { say('Der Ton wird noch geladen …', { stay: true }); await Promise.all(w.map(x => x.ready)); say(''); }
-  if (o.to === undefined) {
-    /* im Bereich. Steht der Abspielkopf ausserhalb, von dort weiter: mit Schleife bis in sie hinein, sonst bis zum Schluss */
-    if (range && !MIC.on && (!away || (S.loop && from < range[1] - 0.05))) { if (!away && (from < range[0] || from >= range[1] - 0.05)) from = range[0]; o.to = range[1]; o.inR = true; if (S.loop) o.loop = range.slice(); }
-    else { if (!MIC.on && from >= end - 0.05) from = 0; o.to = Math.max(end, from) + (MIC.on ? 7200 : 0); }
-  }
-  live = launch(from, Math.ceil((a.currentTime + 0.05) * SR) / SR, o); live.first = true; hold = [-90, -90]; playIcon(); requestAnimationFrame(tick);
+  audio(); if (!MIC.on && total() <= 0) return; const rew = o.dir < 0;
+  stop(); clipHush(); if (rew && from < 0.02) return;
+  const mine = turn, w = rew ? waiting(0, from) : waiting(from); if (w.length) { say('Der Ton wird noch geladen …', { stay: true }); await Promise.all(w.map(x => x.ready)); say(''); if (mine !== turn) return; }
+  from = aim(from, o); live = rew || o.rate > 1 ? tape(from, o) : launch(from, soon(0.05), o); hold = [-90, -90]; playIcon(); roll();
+}
+/* Bis wohin? Ergänzt o und gibt den Anfang zurück */
+function aim(from, o) {
+  if (o.dir < 0) o.to = 0; if (o.to !== undefined) return from; const end = total();
+  /* im Bereich. Steht der Abspielkopf ausserhalb, von dort weiter: mit Schleife bis in sie hinein, sonst bis zum Schluss */
+  if (range && !MIC.on && (!away || (S.loop && from < range[1] - 0.05))) { if (!away && (from < range[0] || from >= range[1] - 0.05)) from = range[0]; o.to = range[1]; o.inR = true; if (S.loop) o.loop = range.slice(); }
+  else { if (!MIC.on && from >= end - 0.05) from = 0; o.to = Math.max(end, from) + (MIC.on ? 7200 : 0); }
+  return from;
 }
 function stop(back) {
-  if (!live) return; pos = back === undefined ? nowPos() : back; const l = live; live = null; quiet(l, E.ac.currentTime + 0.002); if (l.rev) l.rev = false; playIcon(); showPos(); meters(); draw(2);
+  turn++; if (shift) shift.dead = true; shift = null; if (!live) return; pos = back === undefined ? nowPos() : back; const l = live; live = null; quiet(l, E.ac.currentTime + 0.002); playIcon(); showPos(); meters(); draw(2);
 }
 /* Änderung während der Wiedergabe: neuer Stand übernimmt nahtlos */
 let relT = 0;
 function relaunch() {
-  if (!live || live.dir < 0) return; const wait = 90 - (performance.now() - relT); clearTimeout(relaunch.t);
+  if (!live) return; if (shift || live.when === Infinity) { (shift || live).redo = true; return; } const wait = 90 - (performance.now() - relT); clearTimeout(relaunch.t);
   if (wait > 0) { relaunch.t = setTimeout(relaunch, wait); return; }
-  relT = performance.now(); const l = live, when = Math.ceil((E.ac.currentTime + 0.06) * SR) / SR, o = { ...l.opt }; let p = l.from + (when - l.when) * l.rate + (l.jump || 0);
-  if (!MIC.on && o.back === undefined) {                                   // In und Out können sich geändert haben. Liegt Out jetzt dahinter: Schleife von vorn, sonst weiter bis zum Schluss
+  relT = performance.now(); const l = live, when = soon(l.tape ? TAPE.lead : 0.06), o = { ...l.opt }; let p = placeAt(l, when) + (l.jump || 0);
+  if (l.dir > 0 && !MIC.on && o.back === undefined) {                      // In und Out können sich geändert haben. Liegt Out jetzt dahinter: Schleife von vorn, sonst weiter bis zum Schluss
     if (o.inR && !range) o.inR = false; if (o.inR && p > range[1] - 0.05) { if (S.loop) p = range[0]; else o.inR = false; }
     o.loop = o.inR && S.loop ? range.slice() : undefined; o.to = o.inR ? range[1] : Math.max(total(), p + 0.01);
   }
-  live = launch(Math.max(0, p), when, o); quiet(l, when);
+  p = Math.max(0, p); if (l.tape) takeOver(tape(p, o, when, true)); else { live = launch(p, when, o, l); quiet(l, when); }
 }
 /* In oder Out geändert, während etwas läuft: Schleife und Ende ziehen mit */
-function rangeLive() { if (live && live.dir > 0 && !MIC.on && live.opt.back === undefined && (live.opt.inR || (range && S.loop))) { live.opt = { ...live.opt, inR: true }; relaunch(); } }
+function rangeLive() { const l = shift || live; if (l && l.dir > 0 && !MIC.on && l.opt.back === undefined && (l.opt.inR || (range && S.loop))) { l.opt = { ...l.opt, inR: true }; relaunch(); } }
+let rolling = 0; const roll = () => { if (!rolling) rolling = requestAnimationFrame(tick); };      // immer nur ein Umlauf, auch wenn während der Wiedergabe neu gestartet wird
 function tick() {
-  if (!live) return; const l = live;
-  if (l.dir > 0) {
-    l.g.pump(l.from + (E.ac.currentTime - l.when) * l.rate + 8 * l.rate);
-    const raw = l.from + (E.ac.currentTime - l.when) * l.rate;
-    if (l.opt.loop && raw > l.to - 0.12 * l.rate) { const when = Math.ceil((l.when + (l.to - l.from) / l.rate) * SR) / SR; live = launch(l.opt.loop[0], when, { ...l.opt, to: l.opt.loop[1] }); live.wrap = l.to; quiet(l, when); }
-    else if (nowPos() >= l.to - 0.001) { stop(l.opt.back === undefined ? l.to : l.opt.back); follow(pos); return; }
-  }
-  pos = nowPos(); follow(pos); showPos(); meters(); hotWord(); draw(2); requestAnimationFrame(tick);
+  rolling = 0; if (!live) return; const l = live, t = E.ac.currentTime, raw = placeAt(l, t); if (l.prev && t - (E.ac.outputLatency || 0) > l.at) l.prev = null; if (!l.tape) l.g.pump(raw + 8);
+  if (l.opt.loop && t >= l.at && raw > l.to - (l.tape ? 0.6 : 0.12) * l.rate) {
+    const when = Math.ceil((l.when + (l.to - l.from) / l.rate) * SR) / SR, o = { ...l.opt, to: l.opt.loop[1] };
+    if (!l.tape) { live = launch(l.opt.loop[0], when, o, l); quiet(l, when); } else if (!shift) takeOver(tape(l.opt.loop[0], o, when));
+  } else if (!l.opt.loop && (l.dir > 0 ? nowPos() >= l.to - 0.001 : nowPos() < 0.001)) { stop(l.opt.back === undefined ? l.to : l.opt.back); follow(pos); return; }
+  pos = nowPos(); follow(pos); showPos(); meters(); hotWord(); draw(2); roll();
 }
 function follow(p) { const w = tl.clientWidth, x = X(p); if (!drag && (x > w * 0.92 || x < 0)) { scroll = Math.max(0, p - w * 0.08 / pps); draw(); } }
-/* J: rückwärts. Der Mix wird in Stücken gerechnet, umgedreht und nahtlos aneinandergereiht. */
-async function reverse(rate) {
-  const a = audio(); stop(); if (waiting().length || pos < 0.02) return; const sum = new GainNode(a); sum.connect(E.in);
-  const when = Math.ceil((a.currentTime + 0.12) * SR) / SR, l = live = { from: pos, when, sum, rate, dir: -1, to: 0, opt: {}, rev: true, g: { src: [] } }; playIcon(); requestAnimationFrame(tick);
-  for (let p = pos; p > 0 && l.rev;) {
-    const n = Math.min(p, 1.5), off = new OfflineAudioContext(2, Math.max(1, Math.round(n * SR)), SR); mix(off, off.destination, p - n, p, 0).pump(Infinity);
-    const b = await off.startRendering(); if (!l.rev) return; for (let c = 0; c < 2; c++) b.getChannelData(c).reverse();
-    const s = new AudioBufferSourceNode(a, { buffer: b, playbackRate: rate }); s.connect(sum); s.start(when + (l.from - p) / rate); l.g.src.push(s); p -= n;
-    while (l.rev && (l.from - p) / rate - (a.currentTime - when) > 2.5) await new Promise(r => setTimeout(r, 200));
-  }
-  while (l.rev && nowPos() > 0.001) await new Promise(r => setTimeout(r, 30)); if (live === l) stop(0);
+/* ---------- Schnell und rückwärts (L und J) ----------
+   Dafür entsteht die Mischung im Voraus in Abschnitten: im normalen Tempo gerechnet, für rückwärts umgedreht und für schneller gestrafft (fastChunk im Kern, in einem eigenen Prozess). So behalten Stimmen ihre Höhe.
+   lead: so viele Sekunden braucht ein Lauf, bis sein erster Abschnitt bereit ist, an diesem Gerät gemessen. ask: offene Aufträge an den Prozess. has: die letzten Abschnitte, für Schleifen */
+const RATES = [1, 1.5, 2, 3], TAPE = { w: null, n: 0, ask: new Map(), has: new Map(), lead: 0.15 };
+/* Ohne Auftrag: nur den Prozess bereitstellen */
+function faster(v, a, b, src) {
+  if (!TAPE.w) { TAPE.w = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\nonmessage = ({ data: [i, v, a, b, src] }) => { const r = fastChunk(v, a, b, src); postMessage([i, r], r.map(d => d.buffer)); };'], { type: 'text/javascript' }))); TAPE.w.onmessage = ({ data: [i, r] }) => { TAPE.ask.get(i)(r); TAPE.ask.delete(i); }; }
+  return src && new Promise(ok => { TAPE.ask.set(++TAPE.n, ok); TAPE.w.postMessage([TAPE.n, v, a, b, src], src.map(d => d.buffer)); });
 }
-function playIcon() { for (const id of ['bPlay', 'kPlay']) { $(id).innerHTML = icon(live ? 'pause' : 'play', 0); $(id).setAttribute('aria-label', live ? 'Pause' : 'Abspielen'); } }
+/* Die Stücke a bis b eines Laufs (je 40 ms Spielzeit). null: abgebrochen */
+async function tapeCut(l, a, b) {
+  const { from, dir, rate: v } = l, key = [rev, from, dir, v, a, b].join(' '), old = TAPE.has.get(key); if (old) return old;
+  const [x, y] = v === 1 ? [a * FAST.H, b * FAST.H] : fastRange(v, a, b), lo = from + (dir > 0 ? x : -y) / SR, hi = lo + (y - x) / SR, all = !waiting(lo, hi).length, off = new OfflineAudioContext(2, y - x, SR);
+  if (hi > 0) mix(off, off.destination, Math.max(0, lo), hi, Math.max(0, -lo)).pump(Infinity);
+  const m = await off.startRendering(); if (l.dead) return null; const src = [0, 1].map(c => { const d = m.getChannelData(c).slice(); return dir < 0 ? d.reverse() : d; }), out = toBuffer(v === 1 ? src : await faster(v, a, b, src));
+  if (all) TAPE.has.set(key, out); while (TAPE.has.size > 12) TAPE.has.delete(TAPE.has.keys().next().value); return out;
+}
+/* Wie launch, aber schnell oder rückwärts. when: Beginn, ohne Angabe sobald der erste Abschnitt bereit ist. Der ist kurz, damit es rasch losgeht.
+   Wird er zu spät fertig, beginnt der Lauf später. Mit skip steigt er dafür mitten drin ein, weil unterdessen das Bisherige weiterlief */
+function tape(from, o, when = Infinity, skip) {
+  const a = E.ac, sum = new GainNode(a, { gain: 0 }), l = { from: q(from), when, at: when, sum, rate: o.rate || 1, dir: o.dir < 0 ? -1 : 1, to: o.to, opt: o, tape: true, g: { src: [] } }, len = Math.abs(l.to - l.from) / l.rate, t0 = performance.now(), T = k => k * FAST.H / SR;
+  const put = async (k, n) => {
+    const b = await tapeCut(l, k, k + n); if (k) await l.ready; if (l.dead) return; const x = soon(0.03);
+    if (!k) {
+      const dt = (performance.now() - t0) / 1000; if (dt > 0.005) TAPE.lead = clamp(Math.max(dt + 0.05, TAPE.lead * 0.8 + dt * 0.2), 0.08, 0.6);
+      if (when === Infinity || (!skip && when < x)) l.when = x; l.at = Math.max(l.when, x); sum.gain.setValueAtTime(0, l.at); sum.gain.linearRampToValueAtTime(1, l.at + 0.008);
+    } else l.when = q(l.when + Math.max(0, x - l.when - T(k)));                 // kommt das Gerät nicht nach: kurze Pause, nichts geht verloren
+    const at = q(l.when + T(k)), late = Math.max(0, q(x - at)), d = Math.min(b.duration, len - T(k)) - late; if (d <= 0) return;
+    const s = new AudioBufferSourceNode(a, { buffer: b }); s.connect(sum); s.start(at + late, late, d); l.g.src.push(s); s.onended = () => { s.disconnect(); l.g.src.splice(l.g.src.indexOf(s), 1); };      // Gespieltes freigeben: Ein langes Interview wären sonst Hunderte MB
+  };
+  sum.connect(E.in); l.ready = put(0, 12); l.ready.then(() => { if (l.redo && live === l) relaunch(); });
+  (async () => { for (let k = 12, n = 25; !l.dead && T(k) < len; k += n, n = 50) { await put(k, n); while (!l.dead && T(k + n) - (a.currentTime - l.when) > 2.5) await new Promise(ok => setTimeout(ok, 200)); } })();
+  return l;
+}
+/* l löst ab, was läuft, sobald sein erster Abschnitt bereit ist */
+function takeOver(l) {
+  const old = live, had = old.jump || 0; if (shift) { shift.dead = true; l.redo = shift.redo; } shift = l;
+  l.ready.then(() => { if (shift !== l) return; const p = live; shift = null; l.prev = p; l.jump = (p.jump || 0) - (p === old ? had : 0); live = l; quiet(p, l.at); if (l.rate * l.dir !== p.rate * p.dir) playIcon(); if (l.redo) relaunch(); });
+}
+/* Tempo und Richtung, die gelten oder gleich gelten werden */
+const pace = () => { const l = shift || live; return { rate: l ? l.rate : 1, dir: l ? l.dir : 1 }; };
+/* L vorwärts, J rückwärts: nochmals drücken heisst schneller. Die Gegenrichtung beginnt im normalen Tempo */
+function gear(dir) {
+  const now = pace(), more = !!live && now.dir === dir, rate = more ? RATES[Math.min(RATES.length - 1, RATES.indexOf(now.rate) + 1)] : 1; faster();
+  if (rate > 1) say(`${dir < 0 ? 'Rückwärts, ' : ''}Tempo ${num(rate)}×`); else if (/Tempo [\d.]+×$/.test($('toast').textContent)) say(''); if (more && rate === now.rate) return;
+  if (!live || live.when === Infinity || (dir > 0 && rate === 1)) return play(pos, { rate, dir });
+  /* vorwärts bleiben Ende und Schleife, ausser beim Anhören eines Schnitts */
+  const when = soon(TAPE.lead), { to, inR, loop, back } = (shift || live).opt, o = dir > 0 && back === undefined ? { rate, dir, to, inR, loop } : { rate, dir }; let p = placeAt(live, when) + (live.jump || 0);
+  if (dir < 0) { if (p < 0.02 || waiting(0, p).length) return play(pos, o); } else if (p > to - 0.05) { if (!loop) return; p = loop[0]; }
+  takeOver(tape(aim(p, o), o, when, true));
+}
+/* Am Knopf steht auch das Tempo, wenn es nicht das normale ist: Seit Stimmen ihre Höhe behalten, hört man es nicht mehr sofort */
+function playIcon() { const v = live ? live.rate * live.dir : 1, tag = v === 1 ? '' : `<span class="pace">${String(v).replace('-', '−')}×</span>`; for (const id of ['bPlay', 'kPlay']) { $(id).innerHTML = icon(live ? 'pause' : 'play', 0) + tag; $(id).setAttribute('aria-label', live ? 'Pause' : 'Abspielen'); } }
 const isAway = t => !!range && (t < range[0] - 0.001 || t > range[1] + 0.001);
-function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); away = isAway(t); if (live && !o.still) { const r = live.rate; play(t, { rate: r }); } pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
+function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); away = isAway(t); if (live && !o.still) play(t, pace()); pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
 function reveal(t) { const w = tl.clientWidth, x = X(t); if (x < 30 || x > w - 30) { scroll = Math.max(0, t - w * 0.35 / pps); draw(); } }
 const around = (t = pos) => play(Math.max(0, t - 1.6), { to: Math.min(total(), t + 1.8), back: t });      // Schnitt anhören
 /* Hörbares Ziehen am Abspielkopf: kurze Stücke an der aktuellen Stelle */
@@ -3691,7 +3807,7 @@ function micTick() {
 async function recStart() {
   if (!MIC.stream && !await micOpen()) return; if (live) stop(); range = null; refreshRange(); if (!P.clips.length) { pps = Math.max(4, tl.clientWidth / 30); scroll = 0; } Object.assign(MIC, { on: true, at: q(pos), track: selTrack, blobs: [], size: 0, n: 0, hold: [], held: 0, nch: 0, mn: [], mx: [], clip: 0, open: performance.now(), hot: 0 });
   tx('rec', 'readwrite', s => s.clear()).catch(() => {}); awake(1);
-  await play(MIC.at); const st = MIC.stream.getAudioTracks()[0].getSettings(), other = P.clips.some(c => endOf(c) > MIC.at && derive().on.get(c.track));
+  await play(MIC.at); if (!live) return; const st = MIC.stream.getAudioTracks()[0].getSettings(), other = P.clips.some(c => endOf(c) > MIC.at && derive().on.get(c.track));
   MIC.t0 = live.when + (other ? (E.ac.outputLatency || E.ac.baseLatency || 0) + (st.latency || 0) : 0);                 // wer zum Beitrag spricht, hört ihn etwas später: Versatz ausgleichen
   $('mRec').innerHTML = '■&nbsp;Aufnahme beenden'; $('mDev').disabled = $('mClose').disabled = true; buttons(); panelMarks(); if (narrow.matches) $('mic').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
@@ -4076,7 +4192,7 @@ const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => {
 $('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bVol').onclick = () => { volume(!S.vol); if (S.vol && P.clips.length && !P.clips.some(c => c.env.length)) say(coarse.matches ? 'Tippe auf die weisse Linie im Clip: Das setzt einen Keyframe, den du nach oben oder unten ziehst.' : 'Klick auf die weisse Linie im Clip setzt einen Keyframe. Zieh ihn nach oben oder unten, Entf löscht ihn.'); }; $('bVol').setAttribute('aria-pressed', S.vol); $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
 $('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 4; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
-$('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos); };
+$('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos, pace()); };
 $('bLevel').onclick = () => { tab('level'); $('pSide').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; $('big').onclick = () => { over = false; meters(); }; $('ear').onchange = () => { S.ear = $('ear').checked; saveS(); if (E.ear) E.ear.channelCount = S.ear ? 1 : 2; warnMix(); };
 $('bSnap').onclick = () => { S.snap = !S.snap; saveS(); $('bSnap').setAttribute('aria-pressed', S.snap); }; $('oGrid').onchange = () => { S.grid = $('oGrid').checked; saveS(); }; $('oZero').onchange = () => { S.zero = $('oZero').checked; saveS(); }; document.querySelectorAll('[name=oRip]').forEach(r => r.onchange = () => { S.ripple = r.value; saveS(); });
 for (const [id, k] of [['segView', 'view'], ['segStyle', 'style']]) { const f = () => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k])); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { S[k] = b.dataset.v; if (k === 'style' && !gramOn()) S.wave = S.style; saveS(); f(); draw(); } }; f(); }
@@ -4086,7 +4202,6 @@ const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
-const RATES = [1, 1.5, 2, 3];
 addEventListener('keydown', e => {
   const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k); if (cmd) e.preventDefault(); if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) return; if (t.type === 'range' && /^arrow|home|end/.test(k)) return;
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
@@ -4095,8 +4210,7 @@ addEventListener('keydown', e => {
   if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && c) return go(() => keyOf() ? setKey(up, true) : commit('Clip-Pegel', () => { c.gain = clamp(+(c.gain + up).toFixed(1), -48, 24); }, 'gain' + c.id)); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); if (xLost) crossGone(); return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
-  else if (k === 'l') go(() => { const r = live && live.dir > 0 ? RATES[Math.min(RATES.length - 1, RATES.indexOf(live.rate) + 1)] : 1; play(pos, { rate: r }); if (r > 1) say(`Tempo ${num(r)}×`); });
-  else if (k === 'j') go(() => reverse(live && live.dir < 0 ? Math.min(3, live.rate + 1) : 1));
+  else if (k === 'l' || k === 'j') go(() => gear(k === 'l' ? 1 : -1));
   else if (k === 'k') go(() => e.shiftKey ? around() : MIC.on ? 0 : stop());
   else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'v') go(() => $('bVol').click()); else if (k === 'p') go(() => e.shiftKey ? nextKey(1) : keyHere()); else if (k === 'g') go(() => $('segStyle').querySelector(`[data-v=${gramOn() ? S.wave : 'gram'}]`).click()); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
