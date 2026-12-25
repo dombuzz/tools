@@ -279,8 +279,17 @@ let db: Promise<JournalDb>;
 /** Übernommene Läufe: Sie bleiben, bis dieser hier normal endet. Stürzt der übernommene Stand gleich wieder ab, ist ein früherer noch da. */
 const taken: string[] = [];
 
-/** Journal starten und nachsehen, ob nach einem Absturz etwas zu retten ist */
-export function initCrashJournal({ restored, saveNow }: Persistence): void {
+/** Fertig, sobald keine Frage mehr offen ist */
+const answered = () => new Promise<void>((ok) => {
+  const look = () => !useRecovery.getState().offers.length;
+  if (look()) return ok();
+  const off = useRecovery.subscribe(() => { if (look()) { off(); ok(); } });
+});
+/**
+ * Journal starten und nachsehen, ob nach einem Absturz etwas zu retten ist. Das Ergebnis kommt, sobald feststeht, mit welchem Projekt es
+ * weitergeht: nichts zu retten oder die Frage beantwortet.
+ */
+export function initCrashJournal({ restored, saveNow }: Persistence): Promise<void> {
   const run = newId('run');
   db = openJournalDb();
   const journal = new Journal(db, run, useProject.getState().project);
@@ -298,7 +307,7 @@ export function initCrashJournal({ restored, saveNow }: Persistence): void {
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) quiet(() => localStorage.removeItem(LEFT + run)); });
 
-  void findOffers(journal, restored).then((offers) => useRecovery.setState({ offers })).catch(() => {});
+  return findOffers(journal, restored).then((offers) => useRecovery.setState({ offers })).catch(() => {}).then(answered);
 }
 
 async function findOffers(journal: Journal, restored: Persistence['restored']): Promise<Offer[]> {

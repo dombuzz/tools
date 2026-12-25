@@ -26,6 +26,11 @@ export function addMarker(p: Project, frame: number, name = ''): { id: string; c
   sort(p);
   return { id: m.id, created: true };
 }
+/** Marke aus einer Übergabe; `src` = Medium und ihre Kennung darin. Liegt dort schon eine andere, bleiben beide */
+export function linkMarker(p: Project, frame: number, name: string, src: Marker['src']) {
+  p.markers = [...(p.markers ?? []), { id: newId('mk'), frame, name, src }];
+  sort(p);
+}
 export function updateMarker(p: Project, id: string, patch: Partial<Omit<Marker, 'id'>>) {
   const m = p.markers?.find((x) => x.id === id);
   if (!m) return;
@@ -91,6 +96,7 @@ export function normalizeMarks(p: Project) {
       id: m.id, frame: Math.round(m.frame), name: typeof m.name === 'string' ? m.name : '',
       ...(typeof m.note === 'string' && m.note ? { note: m.note } : {}),
       ...(MARKER_COLORS.some((c) => c.id === m.color) && m.color !== 'green' ? { color: m.color } : {}),
+      ...(Array.isArray(m.src) && typeof m.src[1] === 'string' && p.assets[m.src[0]] ? { src: [m.src[0], m.src[1]] as Marker['src'] } : {}),
     }));
     sort(p);
   } else delete p.markers;

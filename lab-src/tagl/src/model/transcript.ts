@@ -6,7 +6,7 @@ import type { CaptionCue } from './captions';
 import { clipReverse, clipSpeed, sourceSpan } from './clipTime';
 import { newId } from './ids';
 import * as ops from './ops';
-import type { MediaClip, Project } from './types';
+import type { CaptionClip, MediaClip, Project } from './types';
 
 /** a/b Beginn und Ende (s), t Text, s Sprecher (Index in `who`), p Sicherheit der Erkennung 0…1 (fehlt = geprüft) */
 export interface Word { a: number; b: number; t: string; s?: number; p?: number }
@@ -48,15 +48,48 @@ export function groupWords(words: readonly Word[], r: CueRules = CUE_RULES): { a
   return out;
 }
 
-/** Untertitel für den Ausschnitt eines Clips, in Frames der Timeline. Rückwärts laufende Clips bekommen keine. */
-export function captionsForClip(c: { start: number; duration: number; srcIn: number; speed?: number; reverse?: boolean }, tr: Transcript, fps: number, r: CueRules = CUE_RULES): CaptionCue[] {
+/** Untertitel aus Wörtern eines Textes; `words` = welche (erstes, Anzahl) */
+export interface TextCue extends CaptionCue { words: [first: number, count: number] }
+const cueText = (ws: readonly Word[], tr: Transcript, r: CueRules = CUE_RULES) => {
+  const who = ws[0].s !== undefined ? tr.who?.[ws[0].s] : undefined;
+  return { text: breakLines(ws.map((w) => w.t), r), ...(who ? { speaker: who } : {}) };
+};
+/** Steht in diesem Untertitel noch genau das, was aus dem Text kam? */
+export function isUntouched({ text, speaker, words }: CaptionClip['caption'], tr: Transcript): boolean {
+  const ws = words ? tr.words.slice(words[0], words[0] + words[1]) : [];
+  if (!ws.length) return false;
+  const was = cueText(ws, tr);
+  return was.text === text && was.speaker === speaker;
+}
+
+/**
+ * Untertitel für den Ausschnitt eines Clips, in Frames der Timeline. Ein Wort gehört dazu, wenn seine Mitte darin liegt; ausgelassene
+ * (`skip`, Nummern) trennen ihre Nachbarn. Rückwärts laufende Clips bekommen keine.
+ */
+export function captionsForClip(c: { start: number; duration: number; srcIn: number; speed?: number; reverse?: boolean }, tr: Transcript, fps: number, r: CueRules = CUE_RULES, skip?: ReadonlySet<number>): TextCue[] {
   if (clipReverse(c)) return [];
   const sp = clipSpeed(c), from = c.srcIn / fps, to = (c.srcIn + sourceSpan(c)) / fps, end = c.start + c.duration;
   const at = (t: number) => c.start + Math.round(((t - from) * fps) / sp);
-  const cues = groupWords(tr.words.filter((w) => { const m = (w.a + w.b) / 2; return m >= from && m < to; }), r);
+  const runs: { first: number; ws: Word[] }[] = [];
+  let next = -1;
+  tr.words.forEach((w, i) => {
+    const m = (w.a + w.b) / 2;
+    if (m < from || m >= to || skip?.has(i)) return;
+    if (i === next) runs[runs.length - 1].ws.push(w);
+    else runs.push({ first: i, ws: [w] });
+    next = i + 1;
+  });
+  const cues = runs.flatMap(({ first, ws }) => {
+    let n = first;
+    return groupWords(ws, r).map((q) => {
+      const words: TextCue['words'] = [n, q.ws.length];
+      n += q.ws.length;
+      return { ...q, words };
+    });
+  });
   return cues.map((q, i) => {
-    const s = Math.max(c.start, at(q.a)), who = q.ws[0].s !== undefined ? tr.who?.[q.ws[0].s] : undefined;
-    return { id: `tr_${i}`, startFrame: s, endFrame: Math.max(s + 1, Math.min(end, at(q.b))), text: breakLines(q.ws.map((w) => w.t), r), ...(who ? { speaker: who } : {}) };
+    const s = Math.max(c.start, at(q.a));
+    return { id: `tr_${i}`, startFrame: s, endFrame: Math.max(s + 1, Math.min(end, at(Math.min(q.b, cues[i + 1]?.a ?? Infinity)))), ...cueText(q.ws, tr, r), words: q.words };
   }).filter((q) => q.startFrame < end);
 }
 
@@ -87,13 +120,17 @@ export function putCaptions(d: Project, clip: MediaClip): string[] {
   }
   const cues = captionsForClip(clip, text, d.fps);
   if (!cues.length) return [];
-  const tid = freeTrack(d, 'caption', clip.start, clip.duration);
-  const group = (clip.group ??= newId('group'));
+  return layCues(d, cues, freeTrack(d, 'caption', clip.start, clip.duration), clip.assetId, (clip.group ??= newId('group')));
+}
+
+/** Untertitel aus dem Text eines Mediums (`src`) auf eine Spur legen, die dort frei ist */
+export function layCues(d: Project, cues: readonly TextCue[], trackId: string, src: string, group?: string): string[] {
   return cues.map((q) => {
-    const c = ops.createCaptionClip(tid, d.fps, q.text, q.endFrame - q.startFrame);
+    const c = ops.createCaptionClip(trackId, d.fps, q.text, q.endFrame - q.startFrame);
     c.start = q.startFrame;
-    c.group = group;
-    c.caption.src = clip.assetId;
+    if (group) c.group = group;
+    c.caption.src = src;
+    c.caption.words = q.words;
     if (q.speaker) c.caption.speaker = q.speaker;
     d.clips[c.id] = c;
     return c.id;

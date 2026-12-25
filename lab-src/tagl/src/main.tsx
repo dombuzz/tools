@@ -11,9 +11,10 @@ import { applyFont, applyTheme } from './ui/theme';
 
 applyTheme();
 applyFont();
-initCrashJournal(initPersistence());
+const saved = initPersistence();
+const settled = initCrashJournal(saved);
 initProgramWindow();
-initHandoff();
+initHandoff(Promise.all([saved.restored, settled]));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

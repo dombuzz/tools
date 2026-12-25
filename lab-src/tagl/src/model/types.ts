@@ -210,8 +210,11 @@ export interface LowerThirdClip extends ClipCommon {
 /** Ein Untertitel-Cue als Clip auf einer Untertitel-Spur. Der Stil sitzt an der Spur (`Track.caption`); `style` überschreibt einzelne Werte nur für diesen Cue */
 export interface CaptionClip extends ClipCommon {
   kind: 'caption';
-  /** `src`: aus dem Text dieses Mediums entstanden (Asset-ID); beim Neubilden werden genau diese ersetzt */
-  caption: { text: string; speaker?: string; style?: CaptionOverride; src?: string };
+  /**
+   * `src`: aus dem Text dieses Mediums entstanden (Asset-ID); beim Neubilden werden genau diese ersetzt.
+   * `words`: aus welchen seiner Wörter (erstes, Anzahl). Passt der Wortlaut nicht mehr dazu, wurde er von Hand geändert.
+   */
+  caption: { text: string; speaker?: string; style?: CaptionOverride; src?: string; words?: [first: number, count: number] };
 }
 /**
  * Einstellungsebene: kein eigenes Bild, wendet `fx` (und Mischmodus/Deckkraft) auf alles darunter an –
@@ -250,6 +253,7 @@ export interface TrackGroup {
 
 import type { CaptionOverride, CaptionStyle } from './captions';
 import type { Transcript } from './transcript';
+import type { HandoffInfo } from './handoff';
 
 export interface Track {
   id: string;
@@ -310,6 +314,8 @@ export interface Marker {
   name: string;
   note?: string;
   color?: MarkerColor;
+  /** Aus einer Übergabe: Medium und Kennung der Marke darin (model/handoff.ts) */
+  src?: [asset: string, mark: string];
 }
 
 /** Kanal-Kompressor (model/compressor.ts); Einheiten wie beim DynamicsCompressorNode */
@@ -375,6 +381,8 @@ export interface Asset {
   transcript?: Transcript;
   /** Kam ohne Datei aus Tun: Der Inhalt liegt im Browser (IndexedDB), nicht auf der Platte */
   kept?: boolean;
+  /** Welcher O-Ton aus Tun das ist: So findet ihn eine erneute Übergabe wieder (model/handoff.ts) */
+  handoff?: HandoffInfo;
 }
 
 /** 'srgb' = auf den kodierten Werten wie bisher, 'linear' = mit Licht (Linear-Light); Näheres in model/color.ts */

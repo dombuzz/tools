@@ -79,17 +79,21 @@ export function activate(p: Project, id: string): void {
   delete next.closed;
   p.activeSequenceId = id;
 }
-/** Etwas in jeder Sequenz tun, als wäre sie offen; danach ist wieder dieselbe offen wie vorher */
-export function inEachSequence(p: Project, run: (p: Project) => void): void {
-  const list = sequencesOf(p).map((s) => ({ id: s.id, closed: s.closed }));
+/** Etwas in einer Sequenz tun, als wäre sie offen; danach ist wieder dieselbe offen wie vorher, und ihr Tab bleibt offen oder zu */
+export function inSequence<T>(p: Project, id: string, run: () => T): T {
   const first = activeSequence(p).id;
-  run(p);
-  for (const { id, closed } of list) if (id !== first) {
-    activate(p, id);
-    run(p);
-    if (closed) p.sequences!.find((s) => s.id === id)!.closed = true;
-  }
+  const { closed } = sequencesOf(p).find((s) => s.id === id) ?? {};
+  activate(p, id);
+  const result = run();
+  if (closed) p.sequences!.find((s) => s.id === id)!.closed = true;
   activate(p, first);
+  return result;
+}
+/** Dasselbe in jeder Sequenz, die offene zuerst */
+export function inEachSequence(p: Project, run: (p: Project) => void): void {
+  const first = activeSequence(p).id;
+  const ids = sequencesOf(p).map((s) => s.id);
+  for (const id of [first, ...ids.filter((x) => x !== first)]) inSequence(p, id, () => run(p));
 }
 
 const free = (p: Project, name: (n: number) => string): string => {

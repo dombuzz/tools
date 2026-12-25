@@ -553,7 +553,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div id="xProg" class="hidden"><div class="barw"><i></i></div><span class="hint"></span></div>
   <div id="xDone"></div>
   <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button type="button" id="xStop" class="hidden">Abbrechen</button><button type="button" id="xTagl">An Tagl</button><button class="pri" id="xGo" autofocus>Exportieren</button></div>
-  <p class="hint">«An Tagl» setzt Ton, Text und Marker ohne Umweg über eine Datei im Videoschnitt ein, immer mit −23 LUFS.</p>
+  <p class="hint">«An Tagl» setzt Ton, Text und Marker ohne Umweg über eine Datei im Videoschnitt ein, immer mit −23 LUFS. Hast du denselben O-Ton schon übergeben, ersetzt Tagl ihn an seiner Stelle.</p>
 </form></dialog>
 
 <dialog id="kpDlg" aria-labelledby="kpTitle"><form method="dialog" class="in" id="kpForm">
@@ -1625,8 +1625,45 @@ function readProject(j) {
   for (const [id, T] of Object.entries(j.texts || {})) if (used.has(id) && T && Array.isArray(T.words)) texts.set(id, { words: SANE.words(T.words, who ? who.names.length : 0), est: T.est === true, ...(ok(T.lang) ? { lang: T.lang } : {}) });
   const s = j.set || {}, set = {}; for (const [k, l] of Object.entries({ fmt: ['wav', 'mp3', 'm4a', 'ogg'], bits: [24, 16], kbps: [128, 192, 320], lufs: [-23, -16, 0], nch: [2, 1] })) if (l.includes(s[k])) set[k] = s[k];
   const io = arr(j.io).map(x => num(x, 0, DAY, 0));
-  return { id: ok(j.id) ? j.id : '', name: str(j.name, 100).trim(), made: num(j.made, 0, 1e14, 0), saved: num(j.saved, 0, 1e14, 0), out: str(j.out, 200), io: io.length === 2 && io[1] > io[0] ? io : null, set, texts, src: [...src.values()].filter(x => used.has(x.id)),
+  return { id: ok(j.id) ? j.id : '', name: str(j.name, 100).trim(), made: num(j.made, 0, 1e14, 0), saved: num(j.saved, 0, 1e14, 0), out: str(j.out, 200), io: io.length === 2 && io[1] > io[0] ? io : null, set, given: cleanHand(j.given), texts, src: [...src.values()].filter(x => used.has(x.id)),
     P: { v: 2, tracks, clips, markers, duck: { on: d.on !== false, db: num(d.db, 0, 36, 12), attack: num(d.attack, 0.01, 3, 0.3), release: num(d.release, 0.05, 6, 0.8), hold: num(d.hold, 0, 4, 1.2) }, ...(who ? { who } : {}) } };
+}
+/* ---------- Derselbe O-Ton nochmals an Tagl ---------- */
+/* Tagl ersetzt einen O-Ton, wenn er mit derselben Kennung nochmals kommt. Darum merkt sich das Projekt in «given», was es übergeben hat:
+   {id, ref ('all' für alles, 'r:<Nummer>' für eine Region, sonst leer), parts, at (wann)}, das jüngste zuletzt.
+   parts: aus welchen Stellen der Aufnahmen er besteht, [Ton, Stelle darin, Dauer, Stelle im O-Ton]. Damit bleibt in Tagl auch ein gekürzter Clip beim selben Wort. */
+/* Stücke der Clips zwischen from und to. Was über eine nur geteilte Stelle weiterläuft, ist ein Stück */
+function piecesOf(clips, from, to) {
+  const out = []; for (const c of [...clips].sort(inOrder)) {
+    const a = Math.max(from, c.start), d = Math.min(to, endOf(c)) - a, src = c.in + a - c.start, at = a - from; if (d < 2e-3) continue;
+    const l = out.findLast(x => x[0] === c.asset && Math.abs(x[1] + x[2] - src) < 2e-3 && Math.abs(x[3] + x[2] - at) < 2e-3); if (l) l[2] = src + d - l[1]; else out.push([c.asset, src, d, at]);
+  }
+  return out.map(([id, ...t]) => [id, ...t.map(v => +v.toFixed(4))]);
+}
+/* Material zweier O-Töne in Sekunden: [gemeinsam, im ersten, im zweiten]. Zweimal dieselbe Stelle zählt einmal */
+function shareOf(A, B) {
+  const spans = P => { const m = new Map(); for (const [id, a, d] of [...P].sort((x, y) => x[1] - y[1])) { const l = m.get(id) || m.set(id, []).get(id), e = l[l.length - 1]; if (e && a <= e[1]) e[1] = Math.max(e[1], a + d); else l.push([a, a + d]); } return m; };
+  const a = spans(A), b = spans(B), len = m => [...m.values()].flat().reduce((s, [x, y]) => s + y - x, 0); let both = 0;
+  for (const [id, l] of a) for (const [x, y] of l) for (const [u, v] of b.get(id) || []) both += Math.max(0, Math.min(y, v) - Math.max(x, u)); return [both, len(a), len(b)];
+}
+/* Welcher frühere O-Ton ist das? Derselbe ist es, wenn mindestens die Hälfte von beiden zusammen gemeinsam ist. Bei «alles» und bei derselben Region genügt die Hälfte des kürzeren:
+   Dort kann auch viel dazugekommen sein. Bei Gleichstand gilt der jüngste. used: in dieser Übergabe schon vergeben */
+function sameHand(given, ref, parts, used = new Set()) {
+  let best = null, top = 0; for (const g of given) {
+    if (used.has(g.id)) continue; const [both, a, b] = shareOf(g.parts, parts), near = both / (a + b - both), same = !!ref && g.ref === ref; if (!(near >= 0.5 || (same && both >= Math.min(a, b) / 2 && both > 0))) continue;
+    if (near + same >= top) { top = near + same; best = g; }
+  }
+  return best;
+}
+const noteHand = (given, l) => [...given.filter(g => !l.some(x => x.id === g.id)), ...l].slice(-200);
+const cleanHand = l => SANE.arr(l).filter(g => g && SANE.ok(g.id)).slice(-200).map(g => ({ id: g.id, ref: /^(all|r:[\w-]{1,60})$/.test(g.ref) ? g.ref : '', at: SANE.num(g.at, 0, 1e14, 0), parts: SANE.arr(g.parts).slice(0, 5000).filter(x => Array.isArray(x) && SANE.ok(x[0]) && x.length === 4 && x.slice(1).every(Number.isFinite) && x[2] > 0) })).filter(g => g.parts.length);
+/* Antwort von Tagl als Satz. r: {n, name (Projekt), replaced, added, clips: [{how, why, sequence, short, older}], error, text}. Ältere Fassungen von Tagl schicken nur n und name */
+function taglSays(r) {
+  if (!r.n) return r.text || 'Tagl hat den Ton nicht übernommen.'; const l = r.clips || [], one = r.n === 1 && l[0] || {}, pr = `im Projekt «${r.name || 'Projekt'}»`, older = [...new Set(l.flatMap(c => c.older || []))], names = older.map(n => `«${n}»`).join(', ');
+  const why = { deleted: 'Er ist neu, weil der bisherige Clip dort gelöscht ist.', many: 'Er ist neu, weil der bisherige dort mehrfach vorkommt.', locked: 'Er ist neu, weil die Spur des bisherigen gesperrt ist.' }[one.why];
+  return [r.n > 1 ? r.replaced ? `${r.n} O-Töne sind in Tagl, ${pr}: ${r.replaced} ersetzt${r.added ? `, ${r.added} neu am Abspielkopf` : ''}.` : `${r.n} O-Töne liegen jetzt in Tagl, ${pr} am Abspielkopf.`
+    : one.how === 'replaced' ? `Der O-Ton ist in Tagl ersetzt, ${pr}${one.sequence ? `, Sequenz «${one.sequence}»` : ''}.` : `Der O-Ton liegt jetzt in Tagl, ${pr} am Abspielkopf.`,
+  one.short && 'Er endet dort am nächsten Clip.', why || (older.length && `Eine frühere Fassung liegt noch in ${names}.`), r.text].filter(Boolean).join(' ');
 }
 /* ---------- Clip-Ablage als Archiv ---------- */
 /* Aufbau wie bei der Weitergabe eines Projekts: ein ZIP mit einem Ordner, darin jeder Ton als WAV mit 24 Bit und Name.tun mit den Angaben (JSON, format «tun-ablage»).
@@ -2955,23 +2992,23 @@ function buttons() {
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
 
 /* ---------- Projekte ---------- */
-/* Jedes Projekt sichert sich laufend selbst: in «state» unter «p:<Nummer>» als {v, id, name, made, at, P, out (Name für den Export), io, set (Wahl beim Export),
+/* Jedes Projekt sichert sich laufend selbst: in «state» unter «p:<Nummer>» als {v, id, name, made, at, P, out (Name für den Export), io, set (Wahl beim Export), given (was schon an Tagl ging),
    src (Angaben zu den Tönen), to und last (Datei oder Ordner, in den zuletzt gespeichert wurde), dirty}. Töne können zu mehreren Projekten gehören («assets»),
    Texte gehören zu genau einem («texts» unter «<Projekt> <Ton>»).
    Als Datei: «Name.tun», JSON ohne Ton. Auf Wunsch liegen die Originaltöne als einzelne Dateien daneben, in einem Ordner oder als ZIP verpackt.
    Fehlt ein Ton, bleibt der Clip stehen (a.off) und lässt sich später wieder verknüpfen. */
-const SET = ['fmt', 'bits', 'kbps', 'lufs', 'nch'], pkey = id => 'p:' + id, tkey = (a, p = PR.id) => p + ' ' + a, newPR = () => ({ id: uid(), name: '', made: Date.now() });
+const SET = ['fmt', 'bits', 'kbps', 'lufs', 'nch'], pkey = id => 'p:' + id, tkey = (a, p = PR.id) => p + ' ' + a, newPR = () => ({ id: uid(), name: '', made: Date.now(), given: [] });
 let PR = newPR(), LOCK = null, showTok = 0, loadingN = 0;
 const soundsIn = p => [...new Set(p.clips.map(c => c.asset))], myAssets = () => soundsIn(P).map(id => assets.get(id)).filter(Boolean), lost = () => myAssets().filter(a => a.off);
 const metaOf = a => ({ id: a.id, name: a.name, file: a.file || '', type: a.blob ? a.blob.type : a.type || '', size: a.size || 0, fp: a.fp || '', dur: a.dur, nch: a.peaks.nch > 1 && !a.peaks.twin ? 2 : 1, own: !!a.own, bytes: a.blob ? a.blob.size : a.bytes || 0 });
-const recNow = () => ({ v: 1, id: PR.id, name: PR.name, made: PR.made, at: PR.at || PR.made, P, out: outName, io: range, set: Object.fromEntries(SET.map(k => [k, S[k]])), src: myAssets().map(metaOf), to: PR.to, last: PR.last, dirty: !!PR.dirty });
+const recNow = () => ({ v: 1, id: PR.id, name: PR.name, made: PR.made, at: PR.at || PR.made, P, out: outName, io: range, given: PR.given, set: Object.fromEntries(SET.map(k => [k, S[k]])), src: myAssets().map(metaOf), to: PR.to, last: PR.last, dirty: !!PR.dirty });
 /* Ohne eigenen Namen heisst ein Projekt wie sein erster O-Ton */
 const leadName = (p, nameOf) => { const cs = [...p.clips].sort((a, b) => a.start - b.start), role = new Map(p.tracks.map(t => [t.id, t.role])), c = cs.find(c => role.get(c.track) === 'voice') || cs[0]; return (c && nameOf(c.asset)) || ''; };
 const myTitle = () => PR.name || leadName(P, id => (assets.get(id) || {}).name), titleOf = r => r.name || leadName(r.P, id => ((r.src || []).find(s => s.id === id) || {}).name) || 'Ohne Namen';
 const records = async () => (await tx('state', 'readonly', s => s.getAll(IDBKeyRange.bound('p:', 'p:\uffff')))).filter(r => r && r.P);
 
 /* Sichern: kurz nach jeder Änderung, vor dem Wechsel und wenn die Seite in den Hintergrund geht. Leere Projekte ohne Namen bleiben nicht liegen */
-/* quiet: nur In und Out haben sich geändert */
+/* quiet: nur In und Out oder «given» haben sich geändert */
 function save(quiet) { if (PR.off) return; if (!quiet) { PR.at = Date.now(); PR.dirty = true; } clearTimeout(saveT); saveT = setTimeout(flush, 300); projShow(); }
 /* Sofort sichern. Läuft gerade schon eine Sicherung, auf sie warten: Danach übernimmt vielleicht ein anderer Tab */
 let storing = null; async function flush() { if (saveT) { clearTimeout(saveT); saveT = 0; await store(); } else if (storing) await storing; return !PR.fail; }
@@ -3026,7 +3063,7 @@ function clearDesk() { showTok++; stop(); clipHush(); if (drag && drag.cancel) d
 async function showProject(rec, o = {}) {
   const p = migrate(rec.P), src = new Map((rec.src || []).map(s => [s.id, s])), A = new Map(), T = new Map(o.T || []);
   for (const id of soundsIn(p)) { A.set(id, (o.A && o.A.get(id)) || await soundFrom(id, src.get(id), p)); if (!o.T) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, rec.id))).catch(() => null); if (t) T.set(id, t); } }
-  clearDesk(); const me = showTok; PR = { id: rec.id, name: rec.name || '', made: rec.made, at: rec.at, to: rec.to, last: rec.last, dirty: rec.dirty }; P = p; texts = T; assets.clear(); for (const [id, a] of A) assets.set(id, a);
+  clearDesk(); const me = showTok; PR = { id: rec.id, name: rec.name || '', made: rec.made, at: rec.at, to: rec.to, last: rec.last, dirty: rec.dirty, given: rec.given || [] }; P = p; texts = T; assets.clear(); for (const [id, a] of A) assets.set(id, a);
   for (const k of SET) if (rec.set && rec.set[k] !== undefined) S[k] = rec.set[k]; saveS(); outName = rec.out || ''; selTrack = P.tracks[0].id; rev++; fit(); range = Array.isArray(rec.io) && rec.io[0] < rec.io[1] && rec.io[1] <= total() + 0.01 ? rec.io : null; away = isAway(pos);
   lastSet(); refresh(); projShow(); queueMeasure(); say('');
   (async () => {
@@ -3053,7 +3090,7 @@ async function newProject(o = {}) {
 }
 /* Unter neuem Namen weiter: Das bisherige Projekt bleibt, wie es ist */
 async function fork(name) {
-  await flush(); const T = [...texts], old = myTitle(); PR = { ...newPR(), name }; await claim(PR.id); await tx('texts', 'readwrite', s => { for (const [id, t] of T) s.put(t, tkey(id)); }).catch(warnSave); lastSet(); save(); return old;
+  await flush(); const T = [...texts], old = myTitle(); PR = { ...newPR(), name, given: PR.given }; await claim(PR.id); await tx('texts', 'readwrite', s => { for (const [id, t] of T) s.put(t, tkey(id)); }).catch(warnSave); lastSet(); save(); return old;
 }
 
 /* ---------- Start ---------- */
@@ -3108,7 +3145,7 @@ async function sideFiles() {
 /* Inhalt der Projektdatei. r: gesichertes Projekt, T: seine Texte, side: Dateien daneben */
 function projText(r, T, name, side = []) {
   const by = new Map(side.flatMap(f => f.ids.map(id => [id, f]))), ids = new Set(soundsIn(r.P));
-  return JSON.stringify({ format: 'tun-projekt', v: 1, app: 'tools.dombuzz.ch/lab/tun', id: r.id, name, made: r.made, saved: Date.now(), out: r.out, io: r.io, set: r.set, files: (r.src || []).map(({ bytes, ...s }) => { const f = by.get(s.id); return f ? { ...s, as: f.as, asSize: f.blob.size, asFp: f.fp } : s; }), P: r.P, texts: Object.fromEntries([...T].filter(([id]) => ids.has(id))) });
+  return JSON.stringify({ format: 'tun-projekt', v: 1, app: 'tools.dombuzz.ch/lab/tun', id: r.id, name, made: r.made, saved: Date.now(), out: r.out, io: r.io, set: r.set, given: r.given, files: (r.src || []).map(({ bytes, ...s }) => { const f = by.get(s.id); return f ? { ...s, as: f.as, asSize: f.blob.size, asFp: f.fp } : s; }), P: r.P, texts: Object.fromEntries([...T].filter(([id]) => ids.has(id))) });
 }
 const tunBlob = t => new Blob([t], { type: 'application/octet-stream' });
 async function printAll() { let n = 0; for (const a of myAssets()) if (!a.fp && a.blob) { a.fp = await printOf(a.blob).catch(() => ''); n++; } if (n) save(); }
@@ -3265,9 +3302,9 @@ async function openFiles(files, to) {
     }
     if (!await leaveOk()) { oView('list'); return; } halt();
     /* Einordnen und sichern */
-    oWork('Projekt wird gesichert …', 0.97); for (const s of need) if (hereIds.has(s.id)) map.set(s.id, uid()); const to1 = id => map.get(id) || id, P1 = R.P; for (const c of P1.clips) c.asset = to1(c.asset); const T = new Map([...R.texts].map(([id, t]) => [to1(id), t])), src = R.src.map(s => { const a = gotA.get(to1(s.id)), { as, asSize, asFp, ...m } = s; return a ? metaOf(a) : { ...m, id: to1(s.id) }; });
+    oWork('Projekt wird gesichert …', 0.97); for (const s of need) if (hereIds.has(s.id)) map.set(s.id, uid()); const to1 = id => map.get(id) || id, P1 = R.P; for (const c of P1.clips) c.asset = to1(c.asset); for (const g of R.given) for (const x of g.parts) x[0] = to1(x[0]); const T = new Map([...R.texts].map(([id, t]) => [to1(id), t])), src = R.src.map(s => { const a = gotA.get(to1(s.id)), { as, asSize, asFp, ...m } = s; return a ? metaOf(a) : { ...m, id: to1(s.id) }; });
     for (const a of gotA.values()) { await keepSound(a); halt(); } me.last = true; const all = await records(), id = !R.id || have ? uid() : R.id; let title = name || leadName(P1, id => (src.find(s => s.id === id) || {}).name) || 'Ohne Namen'; const base = title; for (let i = 2; all.some(r => titleOf(r) === title); i++) title = `${base} (${i})`;
-    const rec = { v: 1, id, name: title, made: R.made || Date.now(), at: Date.now(), P: P1, out: R.out, io: R.io, set: R.set, src, ...(to && title === base ? { to, last: { name: to.h.name, at: R.saved || Date.now() } } : {}) };
+    const rec = { v: 1, id, name: title, made: R.made || Date.now(), at: Date.now(), P: P1, out: R.out, io: R.io, set: R.set, given: R.given, src, ...(to && title === base ? { to, last: { name: to.h.name, at: R.saved || Date.now() } } : {}) };
     await tx(['state', 'texts'], 'readwrite', (s, t) => { for (const [a, x] of T) t.put(x, tkey(a, id)); return s.put(rec, pkey(id)); }).catch(warnSave); await claim(id); await showProject(rec, { A: gotA, T }); $('oDlg').close(); persistOnce();
     say(title === base ? `«${title}» ist offen.` : `Als «${title}» geöffnet: «${base}» gibt es in diesem Browser schon${have ? ' in einer anderen Fassung' : ''}.`, title === base ? {} : { stay: true });
   } catch (e) { if (!me.off) { show(); oView('list'); oFail(e.message || e.name); openList(); } }
@@ -3692,7 +3729,7 @@ const EXT = { wav: 'wav', mp3: 'mp3', m4a: 'm4a', ogg: 'ogg' };
 /* Name des Projekts. Hat es keinen eigenen oder heisst es wie ein Original, dann Name des Originals und _cut */
 function autoName() { const same = [...assets.values()].some(a => a.name.toLowerCase() === PR.name.toLowerCase()); if (PR.name && !same) return PR.name; const n = myTitle() || 'Beitrag', m = n.match(/^(.*)_cut(\d*)$/); return m ? `${m[1]}_cut${(+m[2] || 1) + 1}` : n + '_cut'; }
 const safe = n => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim() || 'Beitrag_cut';
-const regions = () => P.markers.filter(m => m.end).sort((a, b) => a.t - b.t);
+const regions = () => P.markers.filter(m => m.end).sort((a, b) => a.t - b.t), regionAt = r => regions().find(m => Math.abs(m.t - r[0]) < 0.02 && Math.abs(m.end - r[1]) < 0.02);
 function xOpen() { if (!P.clips.length) return; stop(); $('xName').value = outName || autoName(); const r = regions(), s = $('xRange'); s.innerHTML = `<option value="all">Alles (${clock(total(), 0)})</option>${range ? `<option value="sel">Markierter Bereich (${num(range[1] - range[0], 1)} s)</option>` : ''}${r.length ? `<option value="reg">Jede Region einzeln (${r.length} ${r.length === 1 ? 'Datei' : 'Dateien'})</option>` : ''}`; s.value = range && newest === 'io' && !away ? 'sel' : 'all';      // den Bereich nur vorschlagen, wenn er gerade erst gesetzt wurde: Sonst ginge leicht ein Bruchstück statt des Beitrags hinaus
   $('xRangeR').classList.toggle('hidden', s.options.length < 2); $('xDone').textContent = ''; xShow(); $('xDlg').showModal(); if (!mixInfo) queueMeasure(0); }
 const span = () => $('xRange').value === 'sel' && range ? range : [0, total()];
@@ -3703,7 +3740,7 @@ function xShow() {
   $('xInfo').innerHTML = `<b>${clock(d, 1)}</b> · rund <b>${mb < 10 ? num(mb) : Math.round(mb)} MB</b>${i ? ` · jetzt <b>${num(i.I)} LUFS</b>${S.lufs ? Math.abs(g) < 0.1 ? ', passt schon' : `, wird <b>${num(Math.abs(g))} dB ${g > 0 ? 'lauter' : 'leiser'}</b>` : ''}` : ''}${i && i.tp + g > lim ? `<p class="note">${S.lufs || i.tp > 0 ? `Spitzen über ${num(lim, 0)} dBTP werden sanft begrenzt, damit nichts übersteuert.` : ''}${!S.lufs && i.tp <= 0 ? `Die höchste Spitze liegt bei ${num(i.tp)} dBTP.` : ''}</p>` : ''}${S.nch === 1 && P.clips.some(c => c.ch === 'st' && assets.get(c.asset).peaks.mono < -4.5) ? '<p class="note">In Mono löschen sich bei einem Clip links und rechts teilweise aus. Wähle beim Clip «nur links» oder «nur rechts».</p>' : ''}${lost().length ? `<p class="note">${lost().length === 1 ? 'Ein Ton fehlt' : lost().length + ' Töne fehlen'} in diesem Projekt und ${lost().length === 1 ? 'bleibt' : 'bleiben'} im Export stumm.</p>` : ''}`;
 }
 /* Marker und Regionen in einem Ausschnitt, Zeiten ab dessen Anfang. Eine Region, die genau den Ausschnitt umfasst, zählt nicht */
-const marksIn = (from, to) => P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
+const marksIn = (from, to) => P.markers.filter(m => m.t >= from - EPS && m.t < to && (m.t > from + EPS || !m.end || m.end < to - 0.01)).sort((a, b) => a.t - b.t).map(m => ({ id: m.id, t: m.t - from, name: m.name, ...(m.end ? { end: Math.min(to, m.end) - from } : {}) }));
 /* Ein Abschnitt als Datei: messen, Verstärkung bestimmen, begrenzen, schreiben. Bei MP3, AAC und OGG wird die fertige Datei nachgemessen. F: Format, sonst wie im Dialog gewählt.
    Ausschnitte bekommen an beiden Rändern 8 ms Blende, der ganze Beitrag nicht (seine Clips haben schon welche). src: andere Quelle als das Projekt, {chunks(nch), marks} */
 async function render(from, to, title, tell, F = S, src) {
@@ -3773,31 +3810,39 @@ function spokenWords(from, to, only) {
   return { lang, est, words: out.sort((x, y) => x.a - y.a).map(w => w.s === undefined ? w : { ...w, s: who.indexOf(w.s) }), ...(who.length ? { who: who.map(s => P.who.names[s]) } : {}) };
 }
 const handPut = rec => new Promise((ok, no) => { const rq = indexedDB.open('dbz-handoff', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('h'); rq.onerror = () => no(rq.error); rq.onsuccess = () => { const d = rq.result, t = d.transaction('h', 'readwrite'); t.objectStore('h').put(rec, 'clip'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
-/* Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen */
-const TAGL = { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }, handClip = (name, dur, r, text, marks) => ({ id: uid(), name, audio: r.blob, dur, lufs: r.I, ...(text && text.words.length ? { text } : {}), markers: marks.filter(m => m.t > EPS && m.t < dur - EPS).map(m => ({ t: m.t, name: m.name })) });
-/* jobs: [[von, bis, Name], …] aus dem Projekt */
+/* Immer WAV mit −23 LUFS, damit alle O-Töne gleich laut ankommen. id: bleibt dieselbe, wenn derselbe O-Ton nochmals kommt, dann ersetzt ihn Tagl */
+const TAGL = { fmt: 'wav', bits: 24, lufs: -23, nch: 2 }, handClip = (id, name, dur, r, text, marks) => ({ id, name, audio: r.blob, dur, lufs: r.I, ...(text && text.words.length ? { text } : {}), markers: marks.map((m, i) => ({ id: m.id || String(i), t: m.t, name: m.name })).filter(m => m.t > EPS && m.t < dur - EPS) });
+/* Clips, an denen ein O-Ton wiederzuerkennen ist: die hörbaren zwischen a und b. Was auf Spuren für Atmo und Musik liegt, zählt nur, wenn sonst nichts da ist */
+const leadClips = (a, b) => { const of = f => { const on = new Set(P.tracks.filter(t => derive().on.get(t.id) && f(t)).map(t => t.id)); return P.clips.filter(c => on.has(c.track) && c.start < b - EPS && endOf(c) > a + EPS); }, l = of(t => t.role !== 'bed'); return l.length ? l : of(() => true); };
+const refOf = r => { const m = regionAt(r); return m ? 'r:' + m.id : ''; };
+/* jobs: [[von, bis, Name, Bezug (siehe «given»)], …] aus dem Projekt */
 async function toTagl(jobs, tell) {
-  const clips = []; for (const [i, [a, b, name]] of jobs.entries()) clips.push(handClip(name, b - a, await render(a, b, name, f => tell((i + f) / jobs.length), TAGL), spokenWords(a, b), marksIn(a, b))); return giveTagl(clips);
+  const used = new Set(), clips = [], refs = []; for (const [i, [a, b, name, ref = '']] of jobs.entries()) {
+    const parts = piecesOf(leadClips(a, b), a, b), old = sameHand(PR.given, ref, parts, used), id = old ? old.id : uid(), T = spokenWords(a, b), marks = marksIn(a, b); used.add(id); refs.push(ref);
+    clips.push({ ...handClip(id, name, b - a, await render(a, b, name, f => tell((i + f) / jobs.length), TAGL), T, marks), parts });
+  }
+  return giveTagl(clips, refs);
 }
-/* Antwort: {n, name} vom offenen Tagl-Tab oder null, wenn keiner offen ist */
-async function giveTagl(clips) {
-  await handPut({ v: 1, from: 'tun', at: Date.now(), clips }); const id = uid(), ch = new BroadcastChannel('dbz-handoff'), here = [];
-  return new Promise(ok => {
-    const end = v => { ch.close(); ok(v); };
-    ch.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.t === 'here') here.push(m); if (m.t === 'done') end(m); };
-    ch.postMessage({ t: 'ask', id }); setTimeout(() => { const best = here.sort((x, y) => y.seen - x.seen)[0]; if (!best) return end(null); ch.postMessage({ t: 'give', id, tab: best.tab }); setTimeout(() => end({ n: 0 }), 60000); }, 300);
-  });
+/* Ergebnis: die Antwort des offenen Tagl-Tabs (siehe taglSays), {n: 0} ohne Antwort, oder {open} wenn keiner offen ist: ein Versprechen auf die Antwort des Tabs, der sich gleich öffnet.
+   again() übergibt dieselben O-Töne nochmals als neue */
+async function giveTagl(clips, refs = []) {
+  const id = uid(), at = Date.now(), ch = new BroadcastChannel('dbz-handoff'), here = [], pause = ms => new Promise(ok => setTimeout(ok, ms)), again = () => giveTagl(clips.map(c => ({ ...c, id: uid() })), refs);
+  await handPut({ v: 1, from: 'tun', at, id, clips }); const l = clips.flatMap((c, i) => c.parts && c.parts.length ? [{ id: c.id, ref: refs[i] || '', at, parts: c.parts }] : []); if (l.length) { PR.given = noteHand(PR.given, l); save(true); }
+  const done = new Promise(ok => { ch.onmessage = ({ data: m }) => { if (m.id !== id) return; if (m.t === 'here') here.push(m); if (m.t === 'done') { ch.close(); ok({ ...m, again }); } }; });
+  ch.postMessage({ t: 'ask', id }); await pause(300); const best = here.sort((x, y) => y.seen - x.seen)[0]; if (!best) return { open: done };
+  ch.postMessage({ t: 'give', id, tab: best.tab }); return Promise.race([done, pause(60000).then(() => ({ n: 0 }))]);
 }
 const openTagl = () => open('/lab/tagl?hand=clip', '_blank');
 /* Ergebnis melden: out(Text, Knopf?) */
 function gaveTagl(r, out) {
-  if (r && r.n) return out(`${r.n === 1 ? 'Der O-Ton liegt' : r.n + ' O-Töne liegen'} jetzt in Tagl, im Projekt «${r.name || 'Projekt'}» am Abspielkopf.`);
-  if (r) return out('Tagl hat den Ton nicht übernommen.', ['In neuem Tab öffnen', openTagl]);
-  openTagl() ? out('Tagl öffnet sich mit dem O-Ton.') : out('Der O-Ton ist bereit. Der Browser hat das neue Fenster blockiert.', ['Tagl öffnen', openTagl]);
+  if (r.open) { r.open.then(x => gaveTagl(x, out)); return openTagl() ? out('Tagl öffnet sich mit dem O-Ton.') : out('Der O-Ton ist bereit. Der Browser hat das neue Fenster blockiert.', ['Tagl öffnen', openTagl]); }
+  if (r.n) return out(taglSays(r), r.replaced ? ['Zusätzlich einsetzen', () => r.again().then(x => gaveTagl(x, out))] : null);
+  out(taglSays(r), !r.error || r.error === 'newer' || r.error === 'failed' ? ['In neuem Tab öffnen', openTagl] : null);      // sonst liegt nichts mehr bereit
 }
 $('xTagl').onclick = () => {
-  const n = $('xName').value.trim() || autoName(), base = n === autoName() ? n.replace(/_cut\d*$/, '') : n, jobs = $('xRange').value === 'reg' ? regions().map((m, i) => [m.t, m.end, m.name || `${base} ${i + 1}`]) : [[...span(), base]];
-  busy(() => toTagl(jobs, f => xBar(f, 'Der O-Ton wird für Tagl vorbereitet'))).then(r => { gaveTagl(r, (t, act) => { const p = xNote(t, ''); if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.style.marginLeft = '10px'; b.textContent = act[0]; b.onclick = act[1]; p.append(b); } }); dispatchEvent(new Event('dbz-success')); }, x => { if (x.message !== 'STOP') xNote('Übergabe fehlgeschlagen: ' + x.message); });
+  const n = $('xName').value.trim() || autoName(), base = n === autoName() ? n.replace(/_cut\d*$/, '') : n, v = $('xRange').value, jobs = v === 'reg' ? regions().map((m, i) => [m.t, m.end, m.name || `${base} ${i + 1}`, 'r:' + m.id]) : [[...span(), base, v === 'sel' && range ? refOf(range) : 'all']];
+  let p = null; const out = (t, act) => { if (!p || !p.isConnected) p = xNote('', ''); p.textContent = t; if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.style.marginLeft = '10px'; b.textContent = act[0]; b.onclick = () => { b.disabled = true; act[1](); }; p.append(b); } };
+  busy(() => toTagl(jobs, f => xBar(f, 'Der O-Ton wird für Tagl vorbereitet'))).then(r => { gaveTagl(r, out); dispatchEvent(new Event('dbz-success')); }, x => { if (x.message !== 'STOP') xNote('Übergabe fehlgeschlagen: ' + x.message); });
 };
 /* Markierte Wörter als Ausschnitt: vom ersten bis zum letzten, was dazwischen liegt, kommt mit */
 function pickJob() {
@@ -3809,7 +3854,7 @@ function sendTagl(fn) {
   stop(); clipHush(); say('Der O-Ton wird für Tagl vorbereitet …', { stay: true });
   busy(fn).then(r => { gaveTagl(r, (t, act) => say(t, act ? { act: [act], stay: true } : {})); dispatchEvent(new Event('dbz-success')); }, x => say('Übergabe fehlgeschlagen: ' + x.message, { err: true }));
 }
-function pickTagl() { if (!pick || pick.pause || !loaded() || exporting) return; const { a, b, name } = pickJob(); sendTagl(() => toTagl([[a, b, name]], () => {})); }
+function pickTagl() { if (!pick || pick.pause || !loaded() || exporting) return; const { a, b, name } = pickJob(); sendTagl(() => toTagl([[a, b, name, refOf([a, b])]], () => {})); }
 
 /* ---------- Clip-Ablage ---------- */
 /* Gespeicherte Ausschnitte (Keeper) für später und für andere Beiträge. Sie gehören zu keinem Projekt, «Neu» lässt sie stehen.
@@ -3829,7 +3874,7 @@ async function toneOf(rec) { const r = await tx('tones', 'readonly', s => s.get(
 
 /* Was wird gespeichert? Ein Auftrag: {a, b, only (nur diese Spur), bare (Clip mit Crossfade: nur er selbst, ohne den Nachbarn), label (Name der Region), name} */
 const clipJob = c => { const f = derive().fades.get(c.id) || {}; return { a: c.start, b: endOf(c), only: c.track, bare: f.xI || f.xO ? c.id : undefined }; };
-const rangeJob = () => { const m = regions().find(m => Math.abs(m.t - range[0]) < 0.02 && Math.abs(m.end - range[1]) < 0.02); return { a: range[0], b: range[1], label: m && m.name }; };
+const rangeJob = () => { const m = regionAt(range); return { a: range[0], b: range[1], label: m && m.name }; };
 const markJob = m => ({ a: m.t, b: m.end || Math.min(total(), ...P.markers.map(x => x.t).filter(t => t > m.t + 0.05)), label: m.name });      // Marker ohne Ende: bis zum nächsten
 const clipsIn = (j, id) => P.clips.filter(c => c.track === id && c.start < j.b - EPS && endOf(c) > j.a + EPS), overlap = (j, c) => Math.min(j.b, endOf(c)) - Math.max(j.a, c.start);
 /* Clip, von dem am meisten drin ist: Er gibt den Namen und die Herkunft. Atmo zählt kaum */
@@ -3854,7 +3899,7 @@ function keepInfo() {
   let d = 0, w = 0, m = 0; const who = new Set(); for (const j of ask.map(chosen)) { const T = spokenWords(j.a, j.b, j.only); d += j.b - j.a; w += T.words.length; m += marksOf(j).length; (T.who || []).forEach(n => who.add(n)); }
   $('kpInfo').innerHTML = [`<b>${d < 60 ? num(d, 1) + ' s' : clock(d, 0)}</b>`, w ? some(w, 'Wort', 'Wörter') : 'ohne Text', ...[...who].map(esc), ...(m ? [some(m, 'Marker', 'Marker')] : [])].join(' · ');
 }
-const marksOf = j => marksIn(j.a, j.b).filter(m => m.t > EPS || m.end);      // der Marker am Anfang gibt nur den Namen
+const marksOf = j => marksIn(j.a, j.b).filter(m => m.t > EPS || m.end).map(({ id, ...m }) => m);      // der Marker am Anfang gibt nur den Namen
 $('kpTr').onchange = keepInfo; $('kpHear').onclick = () => { if (live) return stop(); const j = chosen(ask[0]); play(j.a, { to: j.b, back: pos, only: j.only, bare: j.bare }); };
 $('kpForm').onsubmit = async e => {
   e.preventDefault(); if (exporting || !ask) return; const jobs = ask.map(chosen), bar = $('kpProg').querySelector('i'), got = []; if (jobs.length === 1) jobs[0].name = $('kpName').value.trim() || jobs[0].name;
@@ -3897,7 +3942,7 @@ function keepWave(r, p = 0) {
 $('kpFind').oninput = keepShow; const recOf = e => { const el = e.target.closest('.kp'); return el && KEEP.find(r => r.id === el.dataset.id); };
 $('kpList').onclick = e => {
   const r = recOf(e), b = e.target.closest('button'); if (!r) return; if (e.target.classList.contains('tx')) return e.target.classList.toggle('all'); if (e.target.tagName === 'CANVAS') { const o = e.target.getBoundingClientRect(); return keepHear(r, clamp((e.clientX - o.left) / o.width, 0, 0.98) * r.dur); } if (!b) return;
-  const a = b.dataset.a; if (b.className === 'ear') keepHear(r); else if (a === 'put') keepPut(r); else if (a === 'wav' || a === 'mp3') keepFile(r, a); else if (a === 'tagl') { if (!exporting) sendTagl(async () => giveTagl([handClip(r.name, r.dur, await render(0, r.dur, r.name, () => {}, loudOk(r, TAGL), await keepSrc(r)), r.text, r.marks)])); } else if (a === 'del') keepDrop(r);
+  const a = b.dataset.a; if (b.className === 'ear') keepHear(r); else if (a === 'put') keepPut(r); else if (a === 'wav' || a === 'mp3') keepFile(r, a); else if (a === 'tagl') { if (!exporting) sendTagl(async () => giveTagl([handClip(r.id, r.name, r.dur, await render(0, r.dur, r.name, () => {}, loudOk(r, TAGL), await keepSrc(r)), r.text, r.marks)])); } else if (a === 'del') keepDrop(r);
 };
 $('kpList').addEventListener('dragstart', e => { const r = recOf(e); if (r && e.target.tagName === 'CANVAS') { e.dataTransfer.setData('application/x-tun-clip', r.id); e.dataTransfer.effectAllowed = 'copy'; } });
 /* Anhören. at: ab dieser Sekunde. Nochmals drücken hält an */
