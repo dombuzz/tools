@@ -651,7 +651,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>Ctrl</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>E</kbd></dt><dd>Projekt speichern (mit <kbd>Umschalt</kbd>: unter …), Projekt öffnen, Exportieren</dd>
     <dt><kbd>Z</kbd></dt><dd>Auf Clip oder Bereich zoomen, nochmals: zurück</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom, alles zeigen</dd>
-    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum vorigen oder nächsten Schnitt oder Marker</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum nächsten, zum vorigen Schnitt: Anfang oder Ende eines Clips, auf allen Spuren</dd>
     <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0,1 Sekunden, mit <kbd>Umschalt</kbd> 1 Sekunde, mit <kbd>Alt</kbd> Clip um 10 ms verschieben</dd>
     <dt><kbd>N</kbd></dt><dd>Einrasten ein, aus</dd>
     <dt><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>Clip kopieren, ausschneiden, einfügen, verdoppeln</dd>
@@ -689,6 +689,11 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const q = t => Math.round(t * SR) / SR;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const endOf = c => q(c.start + c.dur);
+/* Nächste Schnittstelle ab t: Anfang oder Ende eines Clips, auf allen Spuren. d > 0 vorwärts, d < 0 zurück, dort kommt zuletzt noch der Anfang der Zeitleiste */
+function nextCut(clips, t, d) {
+  let r; for (const c of clips) for (const x of [c.start, endOf(c)]) if (d > 0 ? x > t + 0.002 && !(x >= r) : x < t - 0.002 && !(x <= r)) r = x;
+  return r === undefined && d < 0 && t > 0.002 ? 0 : r;
+}
 /* Farben zur Auswahl für die Spuren. Neue Spuren bekommen der Reihe nach die erste, die noch frei ist */
 const COLORS = ['#ff4d64', '#4da3ff', '#35c99a', '#ffb347', '#b283ff', '#f06bc4', '#ffe14d', '#a4dc4c', '#2fd3e6', '#ff8557', '#c9a27c', '#b9bdcb'];
 const freeColor = used => COLORS.find(c => !used.includes(c)) || COLORS[used.length % COLORS.length];
@@ -2354,7 +2359,7 @@ function gear(dir) {
 /* Am Knopf steht auch das Tempo, wenn es nicht das normale ist: Seit Stimmen ihre Höhe behalten, hört man es nicht mehr sofort */
 function playIcon() { const v = live ? live.rate * live.dir : 1, tag = v === 1 ? '' : `<span class="pace">${String(v).replace('-', '−')}×</span>`; for (const id of ['bPlay', 'kPlay']) { $(id).innerHTML = icon(live ? 'pause' : 'play', 0) + tag; $(id).setAttribute('aria-label', live ? 'Pause' : 'Abspielen'); } }
 const isAway = t => !!range && (t < range[0] - 0.001 || t > range[1] + 0.001);
-function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); away = isAway(t); if (live && !o.still) play(t, pace()); pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
+function seek(t, o = {}) { if (MIC.on) return; t = clamp(t, 0, Math.max(total(), t)); away = isAway(t) || !!(o.on && range && t > range[1] - 0.05); if (live && !o.still) play(t, pace()); pos = t; showPos(); hotWord(); if (o.show) reveal(t); draw(2); }
 function reveal(t) { const w = tl.clientWidth, x = X(t); if (x < 30 || x > w - 30) { scroll = Math.max(0, t - w * 0.35 / pps); draw(); } }
 const around = (t = pos) => play(Math.max(0, t - 1.6), { to: Math.min(total(), t + 1.8), back: t });      // Schnitt anhören
 /* Hörbares Ziehen am Abspielkopf: kurze Stücke an der aktuellen Stelle */
@@ -2990,8 +2995,13 @@ function setMark() {
   const n = P.markers.filter(m => !m.end).length + 1; commit('Marker setzen', () => { P.markers.push({ id: uid(), t: q(live ? nowPos() : pos), name: 'Marker ' + n }); });
 }
 function addRegion() { if (!range) return say('Zuerst In und Out setzen (Tasten I und O) oder im Zeitlineal einen Bereich ziehen.'); const n = P.markers.filter(m => m.end).length + 1; commit('Region setzen', () => { P.markers.push({ id: uid(), t: q(range[0]), end: q(range[1]), name: 'Region ' + n }); }); }
-function stops() { const s = new Set([0, total()]); for (const c of P.clips) { s.add(c.start); s.add(endOf(c)); } for (const m of P.markers) s.add(m.t); if (range) range.forEach(t => s.add(t)); return [...s].sort((a, b) => a - b); }
-const jump = d => { const s = stops(), t = d > 0 ? s.find(x => x > pos + 0.002) : s.reverse().find(x => x < pos - 0.002); if (t !== undefined) seek(t, { show: true }); };
+/* Pfeiltasten: ↑ zum nächsten, ↓ zum vorigen Schnitt, immer zu Anfang oder Ende eines Clips (Marker: Umschalt+M).
+   Während der Wiedergabe ist der Abspielkopf beim nächsten Druck schon weiter. Rasch nacheinander zählt darum die Stelle, an der man
+   gelandet ist, sonst käme man mit ↓ nie über einen Schnitt zurück. Danach läuft es von dort weiter, auch über Out hinaus; am Schluss hält es an */
+const jump = d => {
+  const run = shift || live, m = run && run === jump.run && performance.now() - jump.at < 900 ? jump.t : pos, t = nextCut(P.clips, d > 0 ? Math.max(pos, m) : Math.min(pos, m), d);
+  if (t === undefined) return; const on = !!run && pace().dir > 0; if (on && t > total() - 0.05) stop(); seek(t, { show: true, on }); jump.run = shift || live; jump.at = performance.now(); jump.t = t;
+};
 let board = null;
 function copyClip(cut) { const c = clip(); if (!c) return; board = { ...c }; say(cut ? 'Clip ausgeschnitten' : 'Clip kopiert'); if (cut) commit('Clip ausschneiden', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function pasteClip(at = pos, src = board) { if (!src || !assets.has(src.asset)) return; commit('Clip einfügen', () => { const t = trackOf(selTrack) ? selTrack : P.tracks[0].id, c = { ...src, id: uid(), track: t }; c.start = freeStart(P, t, at, c.dur); P.clips.push(c); sel = c.id; }); }
@@ -4202,8 +4212,11 @@ const helpOpen = () => { const c = navigator.hardwareConcurrency || 1, n = clamp
 $('bHelp').onclick = helpOpen; $('hClose').onclick = () => $('hDlg').close(); $('hDlg').onclick = e => { if (e.target === $('hDlg')) $('hDlg').close(); };
 $('bOpt').onclick = () => { $('optPop').anchor = $('bOpt'); };
 document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle', e => { if (e.newState !== 'open' || !p.anchor) return; const r = p.anchor.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; p.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + 'px'; }));
+/* Mit der Maus gewählt oder Zahl mit Enter bestätigt: Das Feld gibt den Fokus wieder ab, sonst verstellen ↑ und ↓ danach unbemerkt die Rolle der Spur oder den Pegel, statt zu springen */
+let mouseLast = false; addEventListener('pointerdown', () => { mouseLast = true; }, true); addEventListener('keydown', () => { mouseLast = false; }, true);
+addEventListener('change', e => { if (mouseLast && e.target.matches('select') && !e.target.closest('dialog')) e.target.blur(); });
 addEventListener('keydown', e => {
-  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k); if (cmd) e.preventDefault(); if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) return; if (t.type === 'range' && /^arrow|home|end/.test(k)) return;
+  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k); if (cmd) e.preventDefault(); if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) { if (k === 'enter' && t.type === 'number') t.blur(); return; } if (t.type === 'range' && /^(arrow(left|right)|home|end)$/.test(k)) return;      // ↑ und ↓ springen auch dann, wenn ein Regler den Fokus hat
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); return; }
@@ -4215,7 +4228,7 @@ addEventListener('keydown', e => {
   else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'v') go(() => $('bVol').click()); else if (k === 'p') go(() => e.shiftKey ? nextKey(1) : keyHere()); else if (k === 'g') go(() => $('segStyle').querySelector(`[data-v=${gramOn() ? S.wave : 'gram'}]`).click()); else if (k === 'x') go(clipIO); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
   else if (k === '+' || k === '=') go(() => zoom(1.5)); else if (k === '-') go(() => zoom(1 / 1.5)); else if (k === '0') go(() => fit()); else if (k === 'home') go(home); else if (k === 'end') go(() => seek(total(), { show: true }));
-  else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!inText && t.tagName !== 'BUTTON') go(() => jump(k === 'arrowup' ? -1 : 1)); }
+  else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!(inText && e.shiftKey)) go(() => jump(k === 'arrowup' ? 1 : -1)); }
   else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = kf = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
 const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
