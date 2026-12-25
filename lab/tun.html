@@ -652,7 +652,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>Z</kbd></dt><dd>Auf Clip oder Bereich zoomen, nochmals: zurück</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom, alles zeigen</dd>
     <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum nächsten, zum vorigen Schnitt: Anfang oder Ende eines Clips, auf allen Spuren</dd>
-    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0,1 Sekunden, mit <kbd>Umschalt</kbd> 1 Sekunde, mit <kbd>Alt</kbd> Clip um 10 ms verschieben</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0,1 Sekunden, mit <kbd>Umschalt</kbd> 1 Sekunde</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Gewählten Clip um 1 Frame verschieben (1/25 Sekunde), mit <kbd>Umschalt</kbd> um 5. Mit <kbd>Alt</kbd> statt <kbd>Ctrl</kbd>: um 10 ms</dd>
     <dt><kbd>N</kbd></dt><dd>Einrasten ein, aus</dd>
     <dt><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>Clip kopieren, ausschneiden, einfügen, verdoppeln</dd>
     <dt><kbd>1</kbd> bis <kbd>6</kbd></dt><dd>Mit «Personen»: Absatz oder markierte Wörter zuordnen. Nach dem Klick auf ein Wort gilt es ab dort</dd>
@@ -3002,6 +3003,15 @@ const jump = d => {
   const run = shift || live, m = run && run === jump.run && performance.now() - jump.at < 900 ? jump.t : pos, t = nextCut(P.clips, d > 0 ? Math.max(pos, m) : Math.min(pos, m), d);
   if (t === undefined) return; const on = !!run && pace().dir > 0; if (on && t > total() - 0.05) stop(); seek(t, { show: true, on }); jump.run = shift || live; jump.at = performance.now(); jump.t = t;
 };
+const FRAME = 1 / 25;                         // 1 Frame, wie in der Anzeige «Frames» und in Tagl
+/* Gewählten Clip um ganze Frames schieben (Strg+← und Strg+→, mit Umschalt 5). 1/25 Sekunde sieht man oft nicht, darum zählt die Meldung mit.
+   Rückt er in den Nachbarn hinein, blendet Tun über; geht dabei ein Crossfade auf dem Schnitt verloren, bleibt dieser Hinweis stehen */
+function shiftClip(n) {
+  const c = clip(); if (!c) return say('Zuerst einen Clip wählen.'); const to = q(Math.max(0, c.start + n * FRAME)); if (to === c.start) return say('Der Clip liegt schon ganz am Anfang.');
+  const s = shiftClip, now = performance.now(); if (s.id !== c.id || s.to !== c.start || now - s.at > 1500) { s.from = c.start; s.gone = 0; }
+  commit('Clip schieben', () => { c.start = to; }, 'nudge' + c.id); s.id = c.id; s.to = to; s.at = now; if (xLost) { s.gone = 1; crossGone(); } if (s.gone) return;
+  const k = Math.round((to - s.from) / FRAME); say(!to ? 'Clip ganz an den Anfang geschoben' : !k ? 'Clip wieder an der alten Stelle' : `Clip ${Math.abs(k)} Frame${Math.abs(k) > 1 ? 's' : ''} nach ${k < 0 ? 'links' : 'rechts'}`);
+}
 let board = null;
 function copyClip(cut) { const c = clip(); if (!c) return; board = { ...c }; say(cut ? 'Clip ausgeschnitten' : 'Clip kopiert'); if (cut) commit('Clip ausschneiden', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
 function pasteClip(at = pos, src = board) { if (!src || !assets.has(src.asset)) return; commit('Clip einfügen', () => { const t = trackOf(selTrack) ? selTrack : P.tracks[0].id, c = { ...src, id: uid(), track: t }; c.start = freeStart(P, t, at, c.dur); P.clips.push(c); sel = c.id; }); }
@@ -4216,11 +4226,13 @@ document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle',
 let mouseLast = false; addEventListener('pointerdown', () => { mouseLast = true; }, true); addEventListener('keydown', () => { mouseLast = false; }, true);
 addEventListener('change', e => { if (mouseLast && e.target.matches('select') && !e.target.closest('dialog')) e.target.blur(); });
 addEventListener('keydown', e => {
-  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k); if (cmd) e.preventDefault(); if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type))) { if (k === 'enter' && t.type === 'number') t.blur(); return; } if (t.type === 'range' && /^(arrow(left|right)|home|end)$/.test(k)) return;      // ↑ und ↓ springen auch dann, wenn ein Regler den Fokus hat
+  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k), side = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, typing = t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type)), grow = e.shiftKey && !getSelection().isCollapsed && !(clip() && newest === 'clip'); if (cmd) e.preventDefault();
+  if (side && (mod || e.altKey) && !typing && !grow) e.preventDefault();      // sonst blättert der Browser zurück (Alt+←, am Mac Cmd+←). grow: Mit Umschalt wächst die Markierung im Text, ausser ein Clip wurde danach gewählt
+  if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (typing) { if (k === 'enter' && t.type === 'number') t.blur(); return; } if (t.type === 'range' && !mod && !e.altKey && /^(arrow(left|right)|home|end)$/.test(k)) return;      // ↑ und ↓ springen auch dann, wenn ein Regler den Fokus hat
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
-  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); return; }
-  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && c) return go(() => keyOf() ? setKey(up, true) : commit('Clip-Pegel', () => { c.gain = clamp(+(c.gain + up).toFixed(1), -48, 24); }, 'gain' + c.id)); if (c && (k === 'arrowleft' || k === 'arrowright')) go(() => commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id)); if (xLost) crossGone(); return; }
+  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); else if (side && !e.altKey && !grow) shiftClip(side * (e.shiftKey ? 5 : 1)); return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && c) return go(() => keyOf() ? setKey(up, true) : commit('Clip-Pegel', () => { c.gain = clamp(+(c.gain + up).toFixed(1), -48, 24); }, 'gain' + c.id)); if (side && !grow) { if (!c) say('Zuerst einen Clip wählen.'); else { commit('Clip schieben', () => { c.start = q(Math.max(0, c.start + side * (e.shiftKey ? 0.1 : 0.01))); }, 'nudge' + c.id); if (xLost) crossGone(); } } return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l' || k === 'j') go(() => gear(k === 'l' ? 1 : -1));

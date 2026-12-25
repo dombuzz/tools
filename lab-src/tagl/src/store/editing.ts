@@ -160,7 +160,7 @@ export const applyEdges = (d: Project, refs: readonly seq.EdgeRef[], type: TrimT
 /** Alle Kanten, die ein Zug bewegt (für die Markierung in der Timeline) */
 export const shownEdges = (p: Project, e: { refs: seq.EdgeRef[]; type: TrimType; exact?: boolean }) => (e.type === 'ripple' && !e.exact ? seq.rippleUnit(p, e.refs) : e.refs);
 
-/** Gewählte Schnittpunkte um Frames verschieben (Strg+Pfeile). */
+/** Gewählte Schnittpunkte um Frames verschieben. */
 export function trimSelected(delta: number): number {
   const e = UI().edges;
   if (!e) {
@@ -171,6 +171,12 @@ export function trimSelected(delta: number): number {
   commit('Trimmen', (d) => void (n = applyEdges(d, e.refs, e.type, delta, e.exact)), `trim:${e.refs.map((r) => r.id + r.side).join()}`);
   if (!n) toast('Keine Verschiebung möglich (Nachbarclip oder Ende des Materials erreicht)');
   return n;
+}
+/** Strg+← / Strg+→: Ist ein Schnittpunkt gewählt, ihn trimmen, sonst die gewählten Clips schieben. Beides zugleich ist nie gewählt (`uiStore`). */
+export function shiftSelected(frames: number): void {
+  if (UI().edges) trimSelected(frames);
+  else if (UI().selection.length) nudgeSelection(frames);
+  else toast('Zuerst einen Clip oder einen Schnittpunkt wählen');
 }
 /** E: gewählten Schnittpunkt bis zum Playhead verlängern/kürzen. */
 export function extendSelected(): void {

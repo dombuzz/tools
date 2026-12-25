@@ -2,7 +2,8 @@
  * Die Befehle des Editors. Jede Aktion hat eine ID, ein Parameter-Schema und (optional) ein Kürzel; Tastatur, Kontextmenüs,
  * Befehlssuche, Hilfe, Tests und die Steuerschnittstelle `globalThis.__nleCommands` laufen alle über `commands.run/exec`.
  * Kürzel: Standardbelegung von Adobe Premiere Pro (Windows). Abweichungen gibt es nur, wo der Browser eine Kombination
- * nicht hergibt (Strg+N/T/W, Strg+Umschalt+T/N), die Funktion hier nicht existiert, und bei der Richtung von ↑ und ↓ (`AHEAD`, `BACK`).
+ * nicht hergibt (Strg+N/T/W, Strg+Umschalt+T/N), die Funktion hier nicht existiert, bei der Richtung von ↑ und ↓ (`AHEAD`, `BACK`)
+ * und bei Strg+← / Strg+→, die auch gewählte Clips schieben (in Premiere nur Schnittpunkte).
  */
 import { engine } from '../engine/playback';
 import { sourcePlayer } from '../engine/sourcePlayer';
@@ -126,9 +127,9 @@ reg({ id: 'caption.exportVtt', label: 'Untertitel als WebVTT exportieren', group
 reg({ id: 'trim.cycle', label: 'Nächsten Schnittpunkt wählen / Trimmart wechseln', group: 'Trimmen', key: 'Umschalt+t', run: () => E.cycleTrim() });
 reg({ id: 'trim.extend', label: 'Gewählten Schnitt bis Playhead verlängern', group: 'Trimmen', key: 'e', run: () => E.extendSelected() });
 for (const [id, key, d, label] of [
-  ['back', 'Strg+ArrowLeft', -1, 'Trimmen −1 Frame'], ['fwd', 'Strg+ArrowRight', 1, 'Trimmen +1 Frame'],
-  ['backMany', 'Strg+Umschalt+ArrowLeft', -5, 'Trimmen −5 Frames'], ['fwdMany', 'Strg+Umschalt+ArrowRight', 5, 'Trimmen +5 Frames'],
-] as const) reg({ id: `trim.${id}`, label, group: 'Trimmen', key, run: () => void E.trimSelected(d) });
+  ['back', 'Strg+ArrowLeft', -1, 'Clip oder Schnittpunkt 1 Frame nach links'], ['fwd', 'Strg+ArrowRight', 1, 'Clip oder Schnittpunkt 1 Frame nach rechts'],
+  ['backMany', 'Strg+Umschalt+ArrowLeft', -5, 'Clip oder Schnittpunkt 5 Frames nach links'], ['fwdMany', 'Strg+Umschalt+ArrowRight', 5, 'Clip oder Schnittpunkt 5 Frames nach rechts'],
+] as const) reg({ id: `trim.${id}`, label, group: 'Trimmen', key, run: () => E.shiftSelected(d) });
 for (const [id, key, d, label] of [
   ['left', 'Alt+ArrowLeft', -1, 'Auswahl 1 Frame nach links'], ['right', 'Alt+ArrowRight', 1, 'Auswahl 1 Frame nach rechts'],
   ['leftMany', 'Alt+Umschalt+ArrowLeft', -5, 'Auswahl 5 Frames nach links'], ['rightMany', 'Alt+Umschalt+ArrowRight', 5, 'Auswahl 5 Frames nach rechts'],

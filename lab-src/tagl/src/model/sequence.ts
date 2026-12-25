@@ -864,7 +864,7 @@ export function dedupeEdges(edges: readonly EdgeRef[]): EdgeRef[] {
 /* ---------------------------------------------------------- Verschieben per Taste */
 
 /**
- * Auswahl um Frames bzw. Spuren verschieben (Alt+Pfeile), überschreibend. Senkrecht bewegen sich nur Clips einer Gattung:
+ * Auswahl um Frames bzw. Spuren verschieben (Alt+Pfeile, waagrecht auch Strg+Pfeile), überschreibend. Senkrecht bewegen sich nur Clips einer Gattung:
  * liegt ein Bildclip in der Auswahl, die Bildclips, sonst Ton bzw. Untertitel.
  */
 export function nudgeClips(p: Project, ids: readonly string[], frames: number, tracks = 0): boolean {
