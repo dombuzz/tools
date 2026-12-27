@@ -706,7 +706,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <h3>Wellenform und Spektrogramm</h3>
   <p class="hint" style="margin-top:0">Die Wellenform zeigt, wie laut es ist. Das Spektrogramm zeigt, welche Tonhöhen klingen: tief unten, hoch oben, je heller desto lauter. Darin fallen Dinge auf, die in der Wellenform untergehen, zum Beispiel ein Brummen (heller Strich ganz unten), ein Pfeifen (Strich weiter oben), Zischlaute oder ein Knacken (senkrechter Strich). «Beides» zeigt sie untereinander. Die Knöpfe ↕ − und ↕ + machen das Spektrogramm dunkler und heller, leise Geräusche werden so sichtbar. Unter der Maus steht die Tonhöhe.</p>
   <h3>Ton trennen</h3>
-  <p class="hint" style="margin-top:0">Ein Zusatz, den du unter «Optionen» einschaltest. Danach steht im Reiter «Clip» der Knopf «Ton trennen»: Die Stimme bleibt auf ihrer Spur, alles andere (Musik, Wind, Verkehr) kommt darunter auf die Spur «Rest». Zusammen klingt es wie vorher. Mach den Rest leiser oder lösche ihn, dann steht die Stimme frei. Schneidest, kürzt oder schiebst du die Stimme, macht der Rest mit, umgekehrt nicht. «Wieder zusammenfügen» holt den ganzen Ton zurück. Gerechnet wird nur, was im Clip liegt, mit 2 Sekunden Rand: Schneide zuerst grob zu, dann geht es schneller. Weiter als diesen Rand lässt sich der Clip danach nicht verlängern. Ganz sauber wird es selten: Je lauter die Umgebung, desto eher bleibt etwas davon in der Stimme, oder sie klingt dumpf. Senk den Rest darum lieber ab, statt ihn zu löschen. Das Modell heisst MRX und stammt von den Mitsubishi Electric Research Laboratories (MIT-Lizenz).</p>
+  <p class="hint" style="margin-top:0">Ein Zusatz, den du unter «Optionen» einschaltest. Danach steht im Reiter «Clip» der Knopf «Ton trennen»: Die Stimme bleibt auf ihrer Spur, alles andere (Musik, Wind, Verkehr) kommt darunter auf die Spur «Rest». Zusammen klingt es wie vorher. Mach den Rest leiser oder lösche ihn, dann steht die Stimme frei. Schneidest, kürzt oder schiebst du die Stimme, macht der Rest mit, umgekehrt nicht. «Wieder zusammenfügen» holt das Original zurück. Gerechnet wird nur, was im Clip liegt, mit 2 Sekunden Rand: Schneide zuerst grob zu, dann geht es schneller. Weiter als diesen Rand lässt sich der Clip danach nicht verlängern, ausser du fügst ihn zuerst wieder zusammen. Ganz sauber wird es selten: Je lauter die Umgebung, desto eher bleibt etwas davon in der Stimme, oder sie klingt dumpf. Senk den Rest darum lieber ab, statt ihn zu löschen. Das Modell heisst MRX und stammt von den Mitsubishi Electric Research Laboratories (MIT-Lizenz).</p>
   <h3>Mehrere Clips wählen</h3>
   <p class="hint" style="margin-top:0">Zieh mit gedrückter Maustaste einen Rahmen: Gewählt sind alle Clips, die er berührt, auch auf mehreren Spuren. Beginne an einer leeren Stelle. Mit <kbd>Umschalt</kbd> geht es auch auf einem Clip. <kbd>Umschalt</kbd> + Klick wählt alles vom zuletzt gewählten Clip bis zum angeklickten, <kbd>Umschalt</kbd> + <kbd>↑</kbd> oder <kbd>↓</kbd> nimmt den nächsten oder vorigen dazu, <kbd>Ctrl</kbd> + Klick nimmt einen dazu oder weg (Mac: <kbd>Cmd</kbd>). Ziehen verschiebt danach alle zusammen. Löschen, Kopieren, die Tasten oben und der Reiter «Clip» gelten für alle gewählten. Ein Klick auf einen Clip oder daneben hebt die Auswahl auf. Am Handy: in der Leiste «Mehrere» antippen, dann die Clips antippen oder mit dem Finger einen Rahmen ziehen.</p>
   <h3>Mit der Maus</h3>
@@ -3084,13 +3084,13 @@ function edit(k, label, c, move, done) {
   const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); if (xLost) crossGone(); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; sel = b.sel; xsel = b.xsel; team = new Set(b.team); selTrack = b.selTrack; headSel(); panelClip(); buttons(); draw(); } };
 }
 function trimDrag(c, side) {
-  const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c), tie = tieOf(P, c);
+  const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c), tie = tieOf(P, c), left = side === 'trimL'; let over = 0;      // so weit über den Ton hinaus gezogen
   return edit(side, 'Clip kürzen', c, (x, y) => {
-    const s = snapT(edgeT(x), c.id); snapX = s.hit ? s.t : null;
-    if (side === 'trimL') { const t = clamp(s.t, Math.max(0, o.start - o.in), e0 - 0.02), i = clamp(zc(as, o.in + t - o.start), 0, o.in + o.dur - 0.01); c.start = q(o.start + i - o.in); c.in = q(i); c.dur = q(e0 - c.start); }
+    const s = snapT(edgeT(x), c.id); snapX = s.hit ? s.t : null; over = left ? o.start - o.in - s.t : s.t - (o.start + as.dur - o.in);
+    if (left) { const t = clamp(s.t, Math.max(0, o.start - o.in), e0 - 0.02), i = clamp(zc(as, o.in + t - o.start), 0, o.in + o.dur - 0.01); c.start = q(o.start + i - o.in); c.in = q(i); c.dur = q(e0 - c.start); }
     else { const i = clamp(zc(as, o.in + clamp(s.t, o.start + 0.02, o.start + as.dur - o.in) - o.start), o.in + 0.01, as.dur); c.dur = q(i - o.in); }
-    c.fadeIn = Math.min(o.fadeIn, c.dur); c.fadeOut = Math.min(o.fadeOut, c.dur - c.fadeIn); tip = { x, y, s: `${clock(side === 'trimL' ? c.start : endOf(c), 2)} · Länge ${num(c.dur, 2)} s` }; restFollows(tie);
-  }, () => { P.clips = P.clips.filter(c => c.dur >= MINLEN); });
+    c.fadeIn = Math.min(o.fadeIn, c.dur); c.fadeOut = Math.min(o.fadeOut, c.dur - c.fadeIn); tip = { x, y, s: `${clock(left ? c.start : endOf(c), 2)} · Länge ${num(c.dur, 2)} s` }; restFollows(tie);
+  }, () => { P.clips = P.clips.filter(c => c.dur >= MINLEN); if (c.part && over * pps > 8) partEnd(c, left); });
 }
 function fadeDrag(c, k) {
   return edit(k, k === 'fadeIn' ? 'Einblenden' : 'Ausblenden', c, (x, y) => {
@@ -3583,7 +3583,8 @@ function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); pan
    Fehlt ein Ton, bleibt der Clip stehen (a.off) und lässt sich später wieder verknüpfen. */
 const SET = ['fmt', 'bits', 'kbps', 'lufs', 'nch'], pkey = id => 'p:' + id, tkey = (a, p = PR.id) => p + ' ' + a, newPR = () => ({ id: uid(), name: '', made: Date.now(), given: [] });
 let PR = newPR(), LOCK = null, showTok = 0, loadingN = 0;
-const soundsIn = p => [...new Set(p.clips.map(c => c.asset))], myAssets = () => soundsIn(P).map(id => assets.get(id)).filter(Boolean), lost = () => myAssets().filter(a => a.off);
+/* ownsIn: dazu die Originale getrennter Clips. Sie bleiben samt Text im Browser liegen, damit «Wieder zusammenfügen» die ganze Aufnahme zurückholt */
+const soundsIn = p => [...new Set(p.clips.map(c => c.asset))], ownsIn = p => [...new Set(p.clips.flatMap(c => c.part ? [c.asset, c.part.of] : [c.asset]))], myAssets = () => soundsIn(P).map(id => assets.get(id)).filter(Boolean), lost = () => myAssets().filter(a => a.off);
 const metaOf = a => ({ id: a.id, name: a.name, file: a.file || '', type: a.blob ? a.blob.type : a.type || '', size: a.size || 0, fp: a.fp || '', dur: a.dur, nch: a.peaks.nch > 1 && !a.peaks.twin ? 2 : 1, own: !!a.own, bytes: a.blob ? a.blob.size : a.bytes || 0 });
 const recNow = () => ({ v: 1, id: PR.id, name: PR.name, made: PR.made, at: PR.at || PR.made, P, out: outName, io: range, given: PR.given, set: Object.fromEntries(SET.map(k => [k, S[k]])), src: myAssets().map(metaOf), to: PR.to, last: PR.last, dirty: !!PR.dirty });
 /* Ohne eigenen Namen heisst ein Projekt wie sein erster O-Ton */
@@ -3646,7 +3647,7 @@ function clearDesk() { showTok++; stop(); clipHush(); if (drag && drag.cancel) d
 /* rec: Projekt wie gesichert. o.A und o.T: Töne und Texte, die schon im Arbeitsspeicher sind */
 async function showProject(rec, o = {}) {
   const p = migrate(rec.P), src = new Map((rec.src || []).map(s => [s.id, s])), A = new Map(), T = new Map(o.T || []);
-  for (const id of soundsIn(p)) { A.set(id, (o.A && o.A.get(id)) || await soundFrom(id, src.get(id), p)); if (!o.T) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, rec.id))).catch(() => null); if (t) T.set(id, t); } }
+  for (const id of soundsIn(p)) A.set(id, (o.A && o.A.get(id)) || await soundFrom(id, src.get(id), p)); if (!o.T) for (const id of ownsIn(p)) { const t = await tx('texts', 'readonly', s => s.get(tkey(id, rec.id))).catch(() => null); if (t) T.set(id, t); }
   clearDesk(); const me = showTok; PR = { id: rec.id, name: rec.name || '', made: rec.made, at: rec.at, to: rec.to, last: rec.last, dirty: rec.dirty, given: rec.given || [] }; P = p; texts = T; assets.clear(); for (const [id, a] of A) assets.set(id, a);
   for (const k of SET) if (rec.set && rec.set[k] !== undefined) S[k] = rec.set[k]; saveS(); outName = rec.out || ''; selTrack = P.tracks[0].id; rev++; fit(); range = Array.isArray(rec.io) && rec.io[0] < rec.io[1] && rec.io[1] <= total() + 0.01 ? rec.io : null; away = isAway(pos);
   lastSet(); refresh(); projShow(); queueMeasure(); say('');
@@ -3687,7 +3688,7 @@ async function adopt() {
 }
 /* Wegräumen, was zu keinem Projekt mehr gehört, ausser ganz Neues */
 async function tidy() {
-  const keys = s => tx(s, 'readonly', o => o.getAllKeys()), [A, K, T] = [await keys('assets'), await keys('peaks'), await keys('texts')], recs = await records(), old = await tx('state', 'readonly', s => s.get('project')), used = new Set(recs.concat(old || []).flatMap(r => soundsIn(r.P))), mine = new Set(recs.flatMap(r => soundsIn(r.P).map(a => tkey(a, r.id))));
+  const keys = s => tx(s, 'readonly', o => o.getAllKeys()), [A, K, T] = [await keys('assets'), await keys('peaks'), await keys('texts')], recs = await records(), old = await tx('state', 'readonly', s => s.get('project')), used = new Set(recs.concat(old || []).flatMap(r => ownsIn(r.P))), mine = new Set(recs.flatMap(r => ownsIn(r.P).map(a => tkey(a, r.id))));
   const young = id => Date.now() - parseInt(String(id).slice(0, 8), 36) < 6e5, kill = (s, l) => l.length && tx(s, 'readwrite', o => { for (const k of l) o.delete(k); }); await kill('assets', A.filter(k => !used.has(k) && !young(k))); await kill('peaks', K.filter(k => !used.has(k) && !young(k))); await kill('texts', T.filter(k => !mine.has(k) && !(old && used.has(k))));
 }
 /* Aufräumen und nach einer abgebrochenen Aufnahme schauen: nur, wenn kein anderer Tab offen ist. Dort könnte ein gelöschter Clip noch zurückkommen oder gerade eine Aufnahme laufen */
@@ -3828,7 +3829,7 @@ async function dropProject(r, el) {
   el.lastChild.onclick = async () => { clearTimeout(t); await put('state', r, pkey(r.id)); openList(); }; recent();
 }
 async function sweep(r) {
-  const used = new Set((await records()).flatMap(x => soundsIn(x.P))), kill = soundsIn(r.P).filter(id => !used.has(id) && !assets.has(id)); await tx('texts', 'readwrite', s => s.delete(IDBKeyRange.bound(r.id + ' ', r.id + ' \uffff'))); for (const s of ['assets', 'peaks']) await tx(s, 'readwrite', o => { for (const id of kill) o.delete(id); });
+  const used = new Set((await records()).flatMap(x => ownsIn(x.P))), kill = ownsIn(r.P).filter(id => !used.has(id) && !assets.has(id)); await tx('texts', 'readwrite', s => s.delete(IDBKeyRange.bound(r.id + ' ', r.id + ' \uffff'))); for (const s of ['assets', 'peaks']) await tx(s, 'readwrite', o => { for (const id of kill) o.delete(id); });
 }
 
 /* Dateien, die jemand wählt oder hineinzieht, in einheitlicher Form: {name, size, get() → File} */
@@ -4297,18 +4298,22 @@ async function soundBack(id) {
   let a = assets.get(id); if (!a) { a = await soundFrom(id, null, P); if (!a.off && a.done) { try { const b = await decode(a.blob); attach(a, a.peaks.twin ? toBuffer([b.getChannelData(0)]) : b); a.done(); a.done = null; } catch (e) { a.off = true; } } }
   if (!a.off) await a.ready; return a.off ? null : a;
 }
+/* Rand eines getrennten Clips über seinen Ton hinaus gezogen: Geht es im Original dort weiter, sagen, wie man dazu kommt */
+async function partEnd(c, left) {
+  const p = c.part, o = assets.get(p.of) || await tx('peaks', 'readonly', s => s.get(p.of)).catch(() => null); if (o && !o.off && (left ? p.at > 0.01 : o.dur > p.at + srcLen(c.asset) + 0.01)) say('Hier endet der getrennte Ton. Im Original geht es weiter: Füge den Clip zusammen, dann lässt er sich verlängern.', { act: [['Zusammenfügen', rejoin]] });
+}
 /* … und wieder zusammen: zurück zum Original. Ist es nicht mehr da, ergeben Stimme und Rest zusammen denselben Ton */
 async function rejoin() {
   const l = picked().filter(c => c.part); if (!l.length || !loaded()) return; const ids = new Set(l.map(c => c.id)), to = new Map(), here = PR.id; loadingN++;
   try {
     for (const { part: p } of l) {
-      if (to.has(p.v)) continue; const a = await soundBack(p.of); if (a) { assets.set(p.of, a); to.set(p.v, { id: p.of, at: p.at, ch: p.ch === 'st' ? '' : p.ch }); continue; }
+      if (to.has(p.v)) continue; if (!assets.has(p.of)) say('Der Ton wird geladen …', { stay: true }); const a = await soundBack(p.of); if (a) { assets.set(p.of, a); to.set(p.v, { id: p.of, at: p.at, ch: p.ch === 'st' ? '' : p.ch }); continue; }
       const v = await soundBack(p.v), r = await soundBack(p.r); if (!v || !r) { say(`Das Original ist nicht mehr da und ${v ? 'der Rest' : 'die Stimme'} auch nicht. Lade die Aufnahme neu.`, { err: true }); return; }
       const sum = v.data.map((d, k) => { const e = r.data[k] || r.data[0], y = new Float32Array(d.length); for (let i = 0; i < y.length; i++) y[i] = d[i] + (e[i] || 0); return y; }), top = sum.reduce((m, d) => { for (const x of d) if (x > m || -x > m) m = Math.abs(x); return m; }, 0);
       to.set(p.v, { id: (await makeAsset(new Blob(await wavOf(sum, top > 1 ? 32 : 24), { type: 'audio/wav' }), plainName(v.name))).id, at: 0, ch: '' });
     }
   } finally { loadingN--; }
-  if (PR.id !== here) return; let n = 0;
+  if (PR.id !== here) return; let n = 0; say('');
   commit('Zusammenfügen', () => {
     const now = P.clips.filter(c => ids.has(c.id)), parts = new Map(now.filter(c => c.part).map(c => [c.part.v, c.part])); n = joinStems(P, now, p => to.get(p.v)); if (!n) return false;
     for (const [v, p] of parts) { const w = to.get(v), T = texts.get(v), O = texts.get(w.id); if (T) setText(w.id, { ...(O || T), words: wordsBack(O ? O.words : [], T.words, w.at, srcLen(v)) }); }
