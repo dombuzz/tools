@@ -232,7 +232,8 @@ h3{font-size:.76rem;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.0
 .gone:hover{opacity:1}
 #txt ::selection{background:color-mix(in srgb,var(--accent) 55%,transparent);color:#fff}
 #selBar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:var(--r-m,12px);background:var(--card);border:1px solid var(--accent);font-size:.86rem;z-index:2}
-#asr{border:1px solid var(--line);border-radius:var(--r-m,12px);padding:10px 12px;margin:8px 0 0}
+#asr,.work{border:1px solid var(--line);border-radius:var(--r-m,12px);padding:10px 12px;margin:8px 0 0}
+.work{margin:0 0 14px}
 .barw{height:8px;border-radius:4px;background:var(--field);overflow:hidden;margin:8px 0 4px}
 .barw i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 /* Aufklappfelder, Dialoge, Meldungen */
@@ -453,6 +454,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <button role="tab" data-p="text" class="on-n">Text</button><button role="tab" data-p="clip">Clip</button><button role="tab" data-p="duck">Ducking</button><button role="tab" data-p="level">Pegel</button><button role="tab" data-p="mark">Marker</button><button role="tab" data-p="keep">Ablage<span id="kpN"></span></button>
       </div>
       <div class="pane" id="pane-clip">
+        <div id="stBox" class="work hidden"></div>
         <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern. Stossen zwei Clips aneinander, setzt «+ Crossfade» auf dem Schnitt einen Übergang.<br><br><span class="mouse">Mehrere Clips: Zieh mit gedrückter Maustaste einen Rahmen über sie. Beginne an einer leeren Stelle, oder halte Umschalt gedrückt, dann geht es auch auf einem Clip.</span><span class="touch">Mehrere Clips: Tippe in der Leiste auf «Mehrere», dann auf die Clips.</span></p>
         <div id="teamBox" class="hidden">
           <div class="hd" style="margin-bottom:10px"><b id="tmN"></b><span class="hint" id="tmLen" style="margin:0"></span></div>
@@ -462,6 +464,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
             <button class="sm" id="tmLoud" title="Durchschnittliche Lautheit jedes Clips auf −23 LUFS. So klingen alle gleich laut.">Lautheit −23 LUFS</button>
             <button class="sm" id="tmIO" title="In an den Anfang des ersten, Out ans Ende des letzten Clips setzen (X)">In/Out</button>
             <button class="sm" id="tmKeep" title="Jeden dieser Clips einzeln in der Ablage speichern (C)">Als Clips speichern</button>
+            <button class="sm hidden" id="tmStem" title="Stimme und Rest auf zwei Spuren legen">Ton trennen</button>
+            <button class="sm hidden" id="tmJoin" title="Stimme und Rest wieder zu einem Clip machen">Wieder zusammenfügen</button>
           </div>
           <div class="fields" style="margin-top:10px">
             <label class="f">Einblenden (s)<input type="number" id="tmIn" step="0.1" min="0" placeholder="–"></label>
@@ -480,6 +484,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
             <button class="sm" id="cLoud" title="Durchschnittliche Lautheit des Clips auf −23 LUFS. So klingen O-Ton und Sprecher gleich laut.">Lautheit −23 LUFS</button>
             <button class="sm" id="cIO" title="In und Out auf Anfang und Ende dieses Clips setzen (X)">In/Out</button>
             <button class="sm" id="cKeep" title="Diesen Clip in der Ablage speichern, auch für andere Beiträge (C)">Als Clip speichern</button>
+            <button class="sm hidden" id="cStem" title="Stimme und Rest auf zwei Spuren legen">Ton trennen</button>
+            <button class="sm hidden" id="cJoin" title="Stimme und Rest wieder zu einem Clip machen">Wieder zusammenfügen</button>
           </div>
           <div class="kfs"><span class="seg"><button class="sm" id="kfPrev" title="Zum vorigen Keyframe" aria-label="Voriger Keyframe">‹</button><button class="sm" id="cPoint" title="Keyframe auf der Lautstärkelinie setzen, dort wo der Abspielkopf steht (P). Mit der Maus: auf die Linie klicken"><i class="kd"></i>Keyframe</button><button class="sm" id="kfNext" title="Zum nächsten Keyframe (Umschalt+P)" aria-label="Nächster Keyframe">›</button></span><span class="hint" id="kfInfo"></span>
             <span id="kfBox" class="bar hidden"><label class="f">Zeit<input type="text" id="kfT" autocomplete="off" spellcheck="false"></label><label class="f">Lautstärke (dB)<input type="number" id="kfV" step="0.5" min="-60" max="24"></label><button class="sm" id="kfDel" title="Diesen Keyframe löschen (Entf)">Löschen</button></span><button class="sm" id="kfAll" title="Alle Keyframes dieses Clips löschen">Alle löschen</button></div>
@@ -543,6 +549,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <label class="ck"><input type="radio" name="oLap" value="fade">immer überblenden</label>
   <p class="hint">Überschreiben kürzt den Nachbarn. Mit Ctrl beim Ziehen gilt das andere, der Knopf am Übergang schaltet nachher um.</p>
   <p class="hint">Jeder Schnitt bekommt von selbst eine Blende von 8 Millisekunden, damit nichts knackt.</p>
+  <h3>Zusatz</h3>
+  <label class="ck"><input type="checkbox" class="sw" id="oStem">Ton trennen</label>
+  <p class="hint">Legt Stimme und Rest eines Clips auf zwei Spuren. Der Knopf dafür steht dann im Reiter «Clip». Gerechnet wird in deinem Browser. Beim ersten Mal lädt Tun dafür 31 MB, Ausschalten löscht sie wieder.</p>
 </div>
 <div id="colPop" popover>
   <h3 id="colT">Farbe der Spur</h3>
@@ -696,6 +705,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt. Auf ein anderes Gerät nimmst du sie mit «Exportieren» mit, ganz oder einzelne Clips: Das gibt eine ZIP-Datei, die dort «Importieren» wieder einliest. Tun prüft dabei jeden Ton und fragt, wenn es einen Clip oder einen Namen schon gibt.</p>
   <h3>Wellenform und Spektrogramm</h3>
   <p class="hint" style="margin-top:0">Die Wellenform zeigt, wie laut es ist. Das Spektrogramm zeigt, welche Tonhöhen klingen: tief unten, hoch oben, je heller desto lauter. Darin fallen Dinge auf, die in der Wellenform untergehen, zum Beispiel ein Brummen (heller Strich ganz unten), ein Pfeifen (Strich weiter oben), Zischlaute oder ein Knacken (senkrechter Strich). «Beides» zeigt sie untereinander. Die Knöpfe ↕ − und ↕ + machen das Spektrogramm dunkler und heller, leise Geräusche werden so sichtbar. Unter der Maus steht die Tonhöhe.</p>
+  <h3>Ton trennen</h3>
+  <p class="hint" style="margin-top:0">Ein Zusatz, den du unter «Optionen» einschaltest. Danach steht im Reiter «Clip» der Knopf «Ton trennen»: Die Stimme bleibt auf ihrer Spur, alles andere (Musik, Wind, Verkehr) kommt darunter auf die Spur «Rest». Zusammen klingt es wie vorher. Mach den Rest leiser oder lösche ihn, dann steht die Stimme frei. Schneidest, kürzt oder schiebst du die Stimme, macht der Rest mit, umgekehrt nicht. «Wieder zusammenfügen» holt den ganzen Ton zurück. Gerechnet wird nur, was im Clip liegt, mit 2 Sekunden Rand: Schneide zuerst grob zu, dann geht es schneller. Weiter als diesen Rand lässt sich der Clip danach nicht verlängern. Ganz sauber wird es selten: Je lauter die Umgebung, desto eher bleibt etwas davon in der Stimme, oder sie klingt dumpf. Senk den Rest darum lieber ab, statt ihn zu löschen. Das Modell heisst MRX und stammt von den Mitsubishi Electric Research Laboratories (MIT-Lizenz).</p>
   <h3>Mehrere Clips wählen</h3>
   <p class="hint" style="margin-top:0">Zieh mit gedrückter Maustaste einen Rahmen: Gewählt sind alle Clips, die er berührt, auch auf mehreren Spuren. Beginne an einer leeren Stelle. Mit <kbd>Umschalt</kbd> geht es auch auf einem Clip. <kbd>Umschalt</kbd> + Klick wählt alles vom zuletzt gewählten Clip bis zum angeklickten, <kbd>Umschalt</kbd> + <kbd>↑</kbd> oder <kbd>↓</kbd> nimmt den nächsten oder vorigen dazu, <kbd>Ctrl</kbd> + Klick nimmt einen dazu oder weg (Mac: <kbd>Cmd</kbd>). Ziehen verschiebt danach alle zusammen. Löschen, Kopieren, die Tasten oben und der Reiter «Clip» gelten für alle gewählten. Ein Klick auf einen Clip oder daneben hebt die Auswahl auf. Am Handy: in der Leiste «Mehrere» antippen, dann die Clips antippen oder mit dem Finger einen Rahmen ziehen.</p>
   <h3>Mit der Maus</h3>
@@ -889,7 +900,9 @@ class Limiter {
 }
 
 /* ---------- Dateien schreiben ---------- */
+/* bits: 16, 24 oder 32. 32 heisst Fliesskomma, darin haben auch Spitzen über 0 dBFS Platz */
 function pcm(ch, bits) {
+  if (bits === 32) { const n = ch[0].length, c = ch.length, f = new Float32Array(n * c); ch.forEach((d, k) => { for (let i = 0, o = k; i < n; i++, o += c) f[o] = d[i]; }); return new Uint8Array(f.buffer); }
   const n = ch[0].length, c = ch.length, by = bits / 8, u = new Uint8Array(n * c * by), max = 2 ** (bits - 1) - 1;
   let o = 0;
   for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) {
@@ -915,7 +928,7 @@ function wavFile(parts, size, nch, bits, marks = []) {
     tail = bytesOf(sub('cue ', cue), sub('LIST', adtl));
   }
   const h = new DataView(new ArrayBuffer(44)), s = (o, t) => [...t].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
-  s(0, 'RIFF'); h.setUint32(4, 36 + size + pad.length + tail.length, true); s(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, nch, true);
+  s(0, 'RIFF'); h.setUint32(4, 36 + size + pad.length + tail.length, true); s(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, bits === 32 ? 3 : 1, true); h.setUint16(22, nch, true);
   h.setUint32(24, SR, true); h.setUint32(28, SR * by, true); h.setUint16(32, by, true); h.setUint16(34, bits, true); s(36, 'data'); h.setUint32(40, size, true);
   return [h.buffer, ...parts, ...pad, tail];
 }
@@ -968,6 +981,8 @@ function lineAt(p, x, none = 1) {
 const levelAt = (c, x) => c.gain + lineAt(c.env, x, 0);
 const seam = (p, c) => p.asset === c.asset && p.ch === c.ch && Math.abs(endOf(p) - c.start) < EPS && Math.abs(p.in + p.dur - c.in) < EPS;   // Fortsetzung derselben Quelle
 const inOrder = (a, b) => a.start - b.start || a.in - b.in;
+/* Der Clip, wie er war, bevor sein Ton getrennt wurde (part: siehe «Getrennte Töne»). kin: Fortsetzung derselben Aufnahme, auch wenn nur einer der beiden getrennt ist */
+const unsplit = c => c.part ? { ...c, asset: c.part.of, in: q(c.in + c.part.at), ch: c.part.ch === 'st' ? c.ch : c.part.ch } : c, kin = (p, c) => seam(p, c) || (!!(p.part || c.part) && seam(unsplit(p), unsplit(c)));
 /* geteilt, aber nicht verändert: Hier läuft derselbe Ton einfach weiter */
 const flows = (p, n) => seam(p, n) && !p.fadeOut && !n.fadeIn && p.gain === n.gain && JSON.stringify(p.env || []) === JSON.stringify(n.env || []);
 /* Crossfade auf der Schnittstelle: Beide Clips bleiben liegen, nichts überlappt sich. Er steht beim rechten Clip als xf = {a: Nummer des linken Clips, d: gewünschte Dauer}.
@@ -1006,14 +1021,15 @@ function tidyCross(P) {
    - Clips, die aneinanderstossen: 8 ms Crossfade (beide Seiten laufen kurz weiter), damit kein Schnitt knackt
    - Clips, die sich überlappen: Crossfade über die ganze Überlappung
    - Crossfade auf der Schnittstelle: beide laufen so weit über den Schnitt hinaus, wie er dauert
-   - geteilt, aber nicht verändert: läuft als ein Stück durch */
-function planTrack(clips, srcDur) {
+   - geteilt, aber nicht verändert: läuft als ein Stück durch
+   lead: Übergänge, denen ein Rest folgt (siehe leadRests) */
+function planTrack(clips, srcDur, lead) {
   const cs = clips.filter(c => c.dur >= 2 / SR).sort(inOrder), X = crossings(cs, srcDur), runs = [];
   for (const c of cs) {
     const p = runs[runs.length - 1];
     if (p && flows(p, c)) {
-      p.dur = q(p.dur + c.dur); p.fadeOut = c.fadeOut; p.curveOut = c.curveOut;
-    } else runs.push({ ...c });
+      p.dur = q(p.dur + c.dur); p.fadeOut = c.fadeOut; p.curveOut = c.curveOut; p.last = c.id;
+    } else runs.push({ ...c, last: c.id });
   }
   const segs = runs.map(r => ({ r, s: r.start, e: endOf(r),
     in: r.fadeIn > 0 ? [r.start, q(r.start + Math.min(r.fadeIn, r.dur)), r.curveIn || 'lin'] : null,
@@ -1021,7 +1037,7 @@ function planTrack(clips, srcDur) {
   for (let i = 1; i < segs.length; i++) {
     const p = segs[i - 1], n = segs[i], t = n.r.start, pe = endOf(p.r), lap = pe - t;
     if (lap > EPS) { if (endOf(n.r) > pe + EPS) { p.out = [t, pe, 'eq']; n.in = [t, pe, 'eq']; } continue; }
-    const x = X.get(n.r.id), k = seam(p.r, n.r) ? 'lin' : 'eq';             // gleiche Quelle: linear, sonst würde es in der Mitte lauter
+    const x = X.get(n.r.id), k = kin(p.r, n.r) ? 'lin' : 'eq';             // gleiche Quelle: linear, sonst würde es in der Mitte lauter
     if (x) { if (x.how === 'v') { p.out = [x.from, t, k]; n.in = [t, x.to, k]; } else { p.e = x.to; n.s = x.from; p.out = n.in = [x.from, x.to, k]; } continue; }
     if (lap < -EPS || p.out || n.in) continue;
     const after = Math.max(0, Math.min(XF / 2, srcDur(p.r.asset) - p.r.in - p.r.dur, n.r.dur / 2)), before = Math.max(0, Math.min(XF / 2, n.r.in, p.r.dur / 2));
@@ -1029,6 +1045,7 @@ function planTrack(clips, srcDur) {
     p.e = q(t + after); n.s = q(t - before);
     p.out = [n.s, p.e, k]; n.in = [n.s, p.e, k];
   }
+  if (lead && lead.size) segs.forEach((g, i) => { const a = lead.get(g.r.id), b = lead.get(g.r.last), n = segs[i + 1]; if (a && a.fi && !g.r.xf) { g.s = a.s; g.in = a.fi; } if (b && b.fo && !(n && n.r.xf && n.r.xf.a === g.r.last)) { g.e = b.e; g.out = b.fo; } });
   return segs.map(g => {
     const d = Math.min(EDGE, (g.e - g.s) / 4), r = g.r;
     const fi = g.in || [g.s, g.s + d, 'eq'], fo = g.out || [g.e - d, g.e, 'eq'];
@@ -1125,6 +1142,7 @@ function cutOut(P, take, a, b, shift = [], still) {
     }
     for (const c of P.clips) if (c.track === id && c.start > a + EPS) c.start = q(Math.max(a, c.start - d));
   }
+  const tied = P.clips.filter(o => isRest(o) && !take.includes(o.track)).flatMap(o => { const c = voicesOf(P, o).find(c => shift.includes(c.track)); return c ? [[o, c, o.start - c.start]] : []; });      // ein Rest bleibt bei seiner Stimme
   for (const id of shift) {
     let po = -1, pn = -1;
     for (const c of P.clips.filter(c => c.track === id).sort((x, y) => x.start - y.start)) {
@@ -1133,6 +1151,7 @@ function cutOut(P, take, a, b, shift = [], still) {
       c.start = q(Math.min(os, ns)); po = oe; pn = endOf(c);
     }
   }
+  for (const [o, c, dt] of tied) o.start = q(Math.max(0, c.start + dt));
   const mv = t => q(t >= b ? t - d : t > a ? a : t);
   if (!still) for (const m of P.markers) { m.t = mv(m.t); if (m.end) { m.end = mv(m.end); if (m.end - m.t < 0.01) delete m.end; } }
   return d;
@@ -1180,22 +1199,24 @@ const spanCut = (r, a, d) => { if (!r || r[1] <= a) return r; const n = r.map(t 
 const spanGap = (r, t, d) => r && r[1] > t + EPS ? r.map(x => x > t + EPS ? q(x + d) : x) : r;
 /* Welche Spuren sind betroffen, wenn auf «id» eine Lücke geschlossen wird? mode: voice (Atmo bleibt liegen) | all | track */
 function rippleScope(P, id, mode) {
-  const me = P.tracks.find(t => t.id === id), others = P.tracks.filter(t => t.id !== id);
-  if (mode === 'track' || (mode === 'voice' && me.role === 'bed')) return { take: [id], shift: [] };
+  const me = P.tracks.find(t => t.id === id), take = tiedTracks(P, id);
+  if (mode === 'track' || (mode === 'voice' && me.role === 'bed')) return { take, shift: [] };
   if (mode === 'all') return { take: P.tracks.map(t => t.id), shift: [] };
-  return { take: [id], shift: others.filter(t => t.role !== 'bed').map(t => t.id) };
+  return { take, shift: P.tracks.filter(t => t.role !== 'bed' && !take.includes(t.id)).map(t => t.id) };
 }
 /* Mehrere Clips (ids) auf einmal entfernen und ihre Lücken schliessen, von hinten nach vorn. Liegen zwei davon auf verschiedenen Spuren gleichzeitig, fällt ihre gemeinsame Zeit nur einmal weg.
    Liegt in dieser Zeit auf einer dieser Spuren auch ein Clip, der bleiben soll, fällt nur weg, was dort überall frei ist. So bleibt dahinter alles beisammen, und nichts geht verloren.
    Atmo zählt für sich, ausser sie wird mitgeschnitten. Gibt an, was wegfiel: [[ab, Sekunden], …], von hinten nach vorn. Danach richten sich Marken, Abspielkopf und Bereich, und zwar nach den Stimmen, wenn welche dabei sind */
 function pullOut(P, ids, mode) {
-  const bed = new Set(P.tracks.filter(t => t.role === 'bed').map(t => t.id)), sets = new Map(), out = [];
-  for (const c of P.clips.filter(c => ids.has(c.id)).sort(inOrder)) { const k = mode === 'all' ? '' : mode === 'track' || bed.has(c.track) ? c.track : 'voice'; sets.set(k, [...(sets.get(k) || []), c]); }
-  const lead = sets.has('voice') ? 'voice' : [...sets.keys()][0]; P.clips = P.clips.filter(c => !ids.has(c.id));
+  const lone = new Set(P.clips.filter(c => ids.has(c.id) && voicesOf(P, c).some(v => !ids.has(v.id))));      // ein Rest, dessen Stimme bleibt: Er fällt weg, zu schliessen gibt es dort nichts
+  if (lone.size) { P.clips = P.clips.filter(c => !lone.has(c)); ids = new Set(P.clips.filter(c => ids.has(c.id)).map(c => c.id)); if (!ids.size) return []; }
+  const bed = new Set(P.tracks.filter(t => t.role === 'bed').map(t => t.id)), sets = new Map(), out = [], scope = new Map(), group = new Map();      // group: Spuren, auf denen Stimme und Rest zusammengehören, zählen als eine
+  for (const c of P.clips.filter(c => ids.has(c.id)).sort(inOrder)) { const t = c.track; if (!scope.has(t)) { scope.set(t, rippleScope(P, t, mode)); if (!group.has(t)) for (const x of tiedTracks(P, t)) if (!group.has(x)) group.set(x, t); } const k = mode === 'all' ? '' : mode === 'track' || bed.has(t) ? group.get(t) : 'voice'; sets.set(k, [...(sets.get(k) || []), c]); }
+  const lead = sets.has('voice') ? 'voice' : [...sets.keys()][0], rests = new Set(P.clips.filter(c => ids.has(c.id)).flatMap(c => restsFor(P, c))); P.clips = P.clips.filter(c => !ids.has(c.id) && !rests.has(c));
   for (const [k, cs] of sets) {
     const spans = []; for (const c of cs) { const l = spans[spans.length - 1]; if (l && c.start < l.b - EPS) { l.b = Math.max(l.b, endOf(c)); l.on.add(c.track); } else spans.push({ a: c.start, b: endOf(c), on: new Set([c.track]) }); }
     for (const { a, b, on } of spans.reverse()) {
-      const z = [...on].map(id => rippleScope(P, id, mode)), take = [...new Set(z.flatMap(x => x.take))], shift = [...new Set(z.flatMap(x => x.shift))].filter(id => !take.includes(id)), free = []; let t = a;
+      const z = [...on].map(id => scope.get(id)), take = [...new Set(z.flatMap(x => x.take))], shift = [...new Set(z.flatMap(x => x.shift))].filter(id => !take.includes(id)), free = []; let t = a;
       if (mode !== 'all') for (const c of P.clips.filter(c => on.has(c.track) && c.start < b - EPS && endOf(c) > a + EPS).sort(inOrder)) { if (c.start > t + EPS) free.push([t, c.start]); t = Math.max(t, endOf(c)); }
       if (t < b - EPS) free.push([t, b]); for (const [u, v] of free.reverse()) { const d = cutOut(P, take, u, v, shift, k !== lead); if (d && k === lead) out.push([u, d]); }
     }
@@ -1210,6 +1231,89 @@ function freeStart(P, track, t, dur, skip) {
 /* … und für mehrere Clips, die ihre Abstände behalten. list: [{track, off: Abstand zum Anfang des ersten, dur}] */
 function freeBlock(P, list, t) {
   for (;;) { let s = t; for (const x of list) { const f = freeStart(P, x.track, q(t + x.off), x.dur); if (f > t + x.off + EPS) s = Math.max(s, q(f - x.off)); } if (s <= t + EPS) return q(t); t = s; }
+}
+
+/* ---------- Getrennte Töne: Stimme und Rest auf zwei Spuren ----------
+   Beide Clips tragen dieselbe Angabe part: {v: Ton mit der Stimme, r: Ton mit dem Rest, of: Original, at: Stelle im Original, an der beide beginnen, ch: Kanalwahl, mit der sie entstanden, k: Nummer des Paars}.
+   Sie gehören zusammen, solange sie gleich liegen, also dieselbe Stelle der Aufnahme zur selben Zeit bringen. Dann geht der Rest mit, wenn die Stimme geschnitten, gekürzt oder geschoben wird. Umgekehrt nicht */
+const isVoice = c => !!c.part && c.asset === c.part.v, isRest = c => !!c.part && c.asset === c.part.r, plainName = n => String(n || '').replace(/ \((Stimme|Rest)\)$/, '');
+const paired = (v, r) => v.part.k === r.part.k && Math.abs(v.start - v.in - r.start + r.in) < 2e-3 && r.start < endOf(v) - EPS && endOf(r) > v.start + EPS;
+const restsOf = (P, c) => isVoice(c) ? P.clips.filter(o => isRest(o) && paired(c, o)) : [], voicesOf = (P, c) => isRest(c) ? P.clips.filter(o => isVoice(o) && paired(o, c)) : [];
+/* Der Teil des Restes, der zur Stimme c gehört. Reicht er über sie hinaus, wird er an ihren Rändern geteilt */
+const restsFor = (P, c) => restsOf(P, c).map(o => { let x = o; if (c.start - x.start >= MINLEN) x = splitClip(P, x, c.start) || x; if (endOf(x) - endOf(c) >= MINLEN) splitClip(P, x, endOf(c)); return x; });
+/* tieOf merkt sich Stimme und Rest, bevor sich etwas ändert, restFollows gleicht danach den Rest an: ebenso geschoben, und wo er gleich aufhörte wie sie, ebenso gekürzt oder verlängert.
+   Bleibt nichts von ihm übrig, hat er die Dauer 0 */
+const tieOf = (P, c) => ({ c, was: { ...c }, rests: restsOf(P, c).map(z => [z, { ...z }]) });
+function restFollows({ c, was, rests }) {
+  const by = c.start - c.in - was.start + was.in, eq = (a, b) => Math.abs(a - b) < 2e-3;
+  for (const [z, w] of rests) {
+    const L = eq(w.start, was.start), R = eq(endOf(w), endOf(was)), a = L ? c.start : Math.max(w.start + by, c.start), b = R ? endOf(c) : Math.min(endOf(w) + by, endOf(c)), d = Math.max(0, b - a); z.start = q(a); z.in = q(Math.max(0, w.in + a - by - w.start)); z.dur = q(d);
+    z.fadeIn = Math.min(L && eq(w.fadeIn, was.fadeIn) ? c.fadeIn : w.fadeIn, d); z.fadeOut = Math.min(R && eq(w.fadeOut, was.fadeOut) ? c.fadeOut : w.fadeOut, d - z.fadeIn);
+  }
+}
+/* Eine weggeschnittene Stelle zwischen A und B wieder füllen, d Sekunden. Platz dafür ist schon da (openGap). Sind beide gleich eingestellt, geht B in A auf: Dann gibt es true zurück */
+function refill(P, A, B, d) {
+  if (!B || A.gain !== B.gain || A.ch !== B.ch || JSON.stringify(A.env) !== JSON.stringify(B.env)) { A.dur = q(A.dur + d); return false; }
+  A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; handOn(P, B.id, A.id); P.clips.splice(P.clips.indexOf(B), 1); return true;
+}
+/* Spuren, die mitgeschnitten werden, wenn auf der Spur id geschnitten wird: zur Stimme die mit dem Rest, zum Rest die mit der Stimme */
+const tiedTracks = (P, id) => [...new Set([id, ...P.clips.filter(c => c.track === id && c.part).flatMap(c => [...restsOf(P, c), ...voicesOf(P, c)]).map(o => o.track)])];
+/* Keyframes für ein Stück der Quelle ab a, d Sekunden lang. Was davor und danach liegt, wird zu je einem Punkt am Rand */
+const envCut = (env, a, d) => { if (!env || !env.length) return []; const l = env.filter(p => p[0] > a && p[0] < a + d).map(p => [q(p[0] - a), p[1]]); if (env[0][0] <= a) l.unshift([0, lineAt(env, a)]); if (env[env.length - 1][0] >= a + d) l.push([q(d), lineAt(env, a + d)]); return l; };
+/* Wörter für ein Stück der Quelle ab a, d Sekunden lang, und wieder zurück: Was zwischen a und a + d steht, kommt aus ws */
+const wordsCut = (ws, a, d) => ws.filter(w => { const m = (w.a + w.b) / 2; return m >= a && m < a + d; }).map(w => ({ ...w, a: +clamp(w.a - a, 0, d).toFixed(3), b: +clamp(w.b - a, 0, d).toFixed(3) }));
+const wordsBack = (all, ws, a, d) => [...all.filter(w => { const m = (w.a + w.b) / 2; return m < a || m >= a + d; }), ...ws.map(w => ({ ...w, a: +(w.a + a).toFixed(3), b: +(w.b + a).toFixed(3) }))].sort((x, y) => x.a - y.a);
+/* Wie weit jeder Clip einer Spur zu hören ist, samt Crossfades, und mit welchen Blenden: Nummer → {s, e, fi, fo}. fi oder fo fehlt, wo derselbe Ton im Nachbarn einfach weiterläuft */
+function hearRange(clips, srcDur) {
+  const cs = clips.filter(c => c.dur >= 2 / SR).sort(inOrder), segs = new Map(planTrack(cs, srcDur).map(g => [g.id, g])), out = new Map(); let g = null;
+  cs.forEach((c, i) => { const p = cs[i - 1], n = cs[i + 1], first = !(p && flows(p, c)), last = !(n && flows(c, n)); if (first) g = segs.get(c.id); if (g) out.set(c.id, { s: first ? g.s : c.start, e: last ? g.e : endOf(c), fi: first ? g.fi : null, fo: last ? g.fo : null }); }); return out;
+}
+/* Der Rest überblendet, wo seine Stimme überblendet: Nummer des Restes → {s, e, fi, fo} für planTrack. Auf seiner Spur liegt dort oft nichts, weil der Nachbar gar nicht getrennt ist. Hat er inzwischen eine andere Blende als sie, gilt seine */
+function leadRests(P, srcDur) {
+  const out = new Map(), eq = (a, b) => Math.abs(a - b) < 2e-3; if (!P.clips.some(isRest)) return out;
+  for (const id of new Set(P.clips.filter(isVoice).map(c => c.track))) {
+    const R = hearRange(P.clips.filter(c => c.track === id), srcDur);
+    for (const c of P.clips) { const g = c.track === id && isVoice(c) && R.get(c.id); if (g) for (const z of restsOf(P, c)) {
+      const o = out.get(z.id) || {}; if (g.fi && eq(z.start, c.start) && eq(z.fadeIn, c.fadeIn) && (!c.fadeIn || z.curveIn === c.curveIn)) { o.s = g.s; o.fi = g.fi; } if (g.fo && eq(endOf(z), endOf(c)) && eq(z.fadeOut, c.fadeOut) && (!c.fadeOut || z.curveOut === c.curveOut)) { o.e = g.e; o.fo = g.fo; } out.set(z.id, o);
+    } }
+  }
+  return out;
+}
+/* Welche Stellen der Aufnahmen braucht es für diese Clips? Mit 2 Sekunden Rand: Das Modell hört so den Zusammenhang, und der Clip lässt sich danach noch etwas verlängern.
+   Was nahe beieinander liegt, wird ein Stück. Gibt [{asset, ch, a, b}] */
+function stemRanges(P, list, srcDur, pad = 2) {
+  const out = [], R = new Map([...new Set(list.map(c => c.track))].flatMap(t => [...hearRange(P.clips.filter(c => c.track === t), srcDur)]));
+  for (const c of [...list].sort((x, y) => x.in - y.in)) {
+    const g = R.get(c.id); if (!g) continue; const a = q(Math.max(0, c.in - (c.start - g.s) - pad)), b = q(Math.min(srcDur(c.asset), c.in + c.dur + g.e - endOf(c) + pad)), l = out.findLast(x => x.asset === c.asset && x.ch === c.ch);
+    if (l && a <= l.b + pad) l.b = Math.max(l.b, b); else out.push({ asset: c.asset, ch: c.ch, a, b });
+  }
+  return out;
+}
+/* Clips aufteilen. jobs: [{asset, ch, a, b, v, r, mono}], v und r sind die neuen Töne für die Stelle a bis b der Aufnahme. on(c): Gehört dieser Clip dazu?
+   Aus dem Clip wird an Ort und Stelle die Stimme. Sein Rest kommt zur selben Zeit auf eine zweite Spur, mit demselben Pegel, denselben Keyframes und Blenden: Zu hören ist danach dasselbe wie davor.
+   add(t): neue Spur für den Rest unter der Spur t. Ist dort schon eine mit Rest und noch Platz, kommt er darauf. Gibt [{from, to, n}]: von welcher Spur auf welche, wie viele Clips */
+function layStems(P, jobs, on, add) {
+  const out = [];
+  for (const t of [...P.tracks]) {
+    const cs = P.clips.filter(c => c.track === t.id).sort(inOrder), zs = [];
+    for (const c of cs) {
+      const j = !c.part && on(c) && jobs.find(j => j.asset === c.asset && j.ch === c.ch && c.in > j.a - EPS && c.in + c.dur < j.b + EPS); if (!j) continue;
+      Object.assign(c, { part: { v: j.v, r: j.r, of: j.asset, at: j.a, ch: j.ch, k: uid() }, asset: j.v, in: q(c.in - j.a), env: envCut(c.env, j.a, j.b - j.a) }, j.mono ? { ch: 'st' } : {}); const z = { ...c, id: uid(), asset: j.r, env: c.env.map(p => [...p]) }; delete z.xf; zs.push(z);
+    }
+    if (!zs.length) continue; const ours = o => isRest(o) && cs.some(c => isVoice(c) && paired(c, o)), free = x => !P.clips.some(o => o.track === x.id && !ours(o) && zs.some(z => o.start < endOf(z) - EPS && endOf(o) > z.start + EPS));
+    const to = P.tracks.find((x, i) => x !== t && x.role !== 'voice' && (x.role === 'bed') === (t.role === 'bed') && (P.clips.some(o => o.track === x.id && ours(o)) || (P.tracks[i - 1] === t && /^Rest\b/.test(x.name))) && free(x)) || add(t); for (const z of zs) { z.track = to.id; P.clips.push(z); } out.push({ from: t, to, n: zs.length });
+  }
+  return out;
+}
+/* … und wieder zusammenfügen. whole(part): der Ton, der die beiden ersetzt, {id, at (so weit nach hinten rücken die Stellen darin), ch (nur, wenn sie sich ändert)}. Der Clip mit der Stimme bleibt stehen und klingt
+   wieder ganz, vom Rest fällt weg, was zur selben Zeit liegt. Gibt es die Stimme nicht mehr, wird der Rest wieder zum Original. Gibt an, wie viele Clips es sind */
+function joinStems(P, list, whole) {
+  const todo = new Set(list.filter(c => c.part).flatMap(c => { const v = voicesOf(P, c); return v.length ? v : [c]; })), left = new Set();
+  for (const c of todo) {
+    const w = whole(c.part); for (const x of restsFor(P, c)) { P.clips.splice(P.clips.indexOf(x), 1); left.add(x.track); }
+    c.asset = w.id; c.in = q(c.in + w.at); c.env = (c.env || []).map(p => [q(p[0] + w.at), p[1]]); if (w.ch) c.ch = w.ch; delete c.part;
+  }
+  P.tracks = P.tracks.filter(t => !(left.has(t.id) && /^Rest\b/.test(t.name) && !P.clips.some(c => c.track === t.id))); return todo.size;
 }
 
 /* ---------- Ausschnitte: Bereich, Region, gespeicherter Clip ---------- */
@@ -1709,7 +1813,7 @@ function readProject(j) {
   const { num, str, arr, one, ok, DAY } = SANE, p = j.P, ids = new Set(), fresh = v => { let x = ok(v) && !ids.has(v) ? v : uid(); ids.add(x); return x; };
   const tracks = arr(p.tracks).slice(0, 64).filter(t => t && ok(t.id)).map(t => ({ id: fresh(t.id), name: str(t.name, 80), role: one(t.role, ['none', 'voice', 'bed']), vol: num(t.vol, -60, 24, 0), pan: num(t.pan, -1, 1, 0), mute: t.mute === true, solo: t.solo === true, color: /^#[0-9a-f]{6}$/i.test(t.color) ? onDark(t.color.toLowerCase()) : '' })); tracks.forEach((t, i) => { t.color = t.color || COLORS[i % COLORS.length]; }); if (!tracks.length) throw new Error('Die Projektdatei ist beschädigt: Es fehlen die Spuren.');
   const on = new Set(tracks.map(t => t.id)), src = new Map(arr(j.files).filter(f => f && ok(f.id)).map(f => [f.id, { id: f.id, name: str(f.name) || 'Ton', file: str(f.file, 260), type: str(f.type, 80), size: num(f.size, 0, 1e13, 0), fp: /^[0-9a-f]{8,64}$/.test(f.fp) ? f.fp : '', dur: num(f.dur, 0, DAY, 0), nch: f.nch > 1 ? 2 : 1, own: f.own === true, ...(typeof f.as === 'string' && f.as ? { as: str(f.as, 260), asSize: num(f.asSize, 0, 1e13, 0), asFp: /^[0-9a-f]{8,64}$/.test(f.asFp) ? f.asFp : '' } : {}) }]));
-  const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -84, 84)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}) }));
+  const now = new Map(), clips = arr(p.clips).slice(0, 20000).filter(c => c && ok(c.asset) && on.has(c.track) && num(c.dur, 0, DAY, 0) > 0).map(c => ({ id: (i => { if (!now.has(c.id)) now.set(c.id, i); return i; })(fresh(c.id)), asset: c.asset, track: c.track, start: q(num(c.start, 0, DAY, 0)), in: q(num(c.in, 0, DAY, 0)), dur: q(num(c.dur, 0, DAY, 0)), gain: num(c.gain, -48, 24, 0), fadeIn: num(c.fadeIn, 0, DAY, 0), fadeOut: num(c.fadeOut, 0, DAY, 0), curveIn: one(c.curveIn, ['lin', 'log', 'exp']), curveOut: one(c.curveOut, ['lin', 'log', 'exp']), ch: one(c.ch, ['st', 'm', 'l', 'r']), env: arr(c.env).slice(0, 5000).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).map(e => [e[0], clamp(e[1], -84, 84)]), ...(c.xf && ok(c.xf.a) && c.xf.d > 0 ? { xf: { a: c.xf.a, d: num(c.xf.d, XMIN, 600, 0.5) } } : {}), ...(c.part && ok(c.part.v) && ok(c.part.r) && ok(c.part.of) && (c.asset === c.part.v || c.asset === c.part.r) ? { part: { v: c.part.v, r: c.part.r, of: c.part.of, at: q(num(c.part.at, 0, DAY, 0)), ch: one(c.part.ch, ['st', 'm', 'l', 'r']), k: str(c.part.k, 60) } } : {}) }));
   for (const c of clips) if (c.xf) c.xf.a = now.get(c.xf.a) || c.xf.a; tidyCross({ tracks, clips });
   for (const c of clips) if (!src.has(c.asset)) src.set(c.asset, { id: c.asset, name: 'Ton', file: '', type: '', size: 0, fp: '', dur: 0, nch: 1, own: false });
   for (const c of clips) { const s = src.get(c.asset); s.dur = Math.max(s.dur, q(c.in + c.dur)); }
@@ -1829,6 +1933,60 @@ async function storeClips(plan, write, { tell = () => {}, off = () => false } = 
 }
 /* Wellenform für einen Ton, der fehlt: überall still */
 function noPeaks(dur, nch) { const levels = []; for (let size = PK, n = Math.ceil(dur * SR / PK) || 1; ; size *= 4, n = Math.ceil(n / 4)) { levels.push({ size, ch: Array.from({ length: nch > 1 ? 3 : 1 }, () => ({ mn: new Int16Array(n), mx: new Int16Array(n), rms: new Uint16Array(n) })), hue: new Uint8Array(n) }); if (n <= 256) break; } return { len: Math.round(dur * SR), nch, twin: false, levels, peak: 0, clips: [], nclip: 0, gate: -30, mono: 0, corr: 1 }; }
+/* ---------- Ton trennen: Stimme und Rest ----------
+   Ein Zusatz, den man einschalten muss. Das Modell MRX (Mitsubishi Electric Research Laboratories, «Cocktail Fork», MIT-Lizenz) sieht für jeden Augenblick, wie laut jede Tonhöhe ist, und das in drei
+   verschieden feinen Auflösungen (sizes). Für jede Stelle sagt es, wie viel davon Stimme ist. So gewichtet werden die Spektren wieder zu Ton, alle drei zusammen sind die Stimme.
+   Der Rest ist das Original minus die Stimme: Zusammen ergeben beide wieder genau das Original. Für den Browser umgewandelt hat das Modell audiojs (@audio/neural-separate, MIT), es liegt auf Hugging Face */
+const MRX = { url: 'https://huggingface.co/audiojs/mrx/resolve/dedc823a0bea2ed085d19e8b7f32589d35169ee8/mrx.int8.onnx', sum: 'd876c92d224f5d8cd2207d528b23369da895a6de71fb24132416fcb16f9f8424', bytes: 31300000, rate: 44100, hop: 256, sizes: [1024, 2048, 8192], lufs: -27 };
+/* Abtastrate ändern (48 ↔ 44,1 kHz) ohne Verzögerung: Sinc mit Kaiser-Fenster, 32 Samples nach beiden Seiten, für jede Zwischenstelle einmal gerechnet. n: gewünschte Länge */
+const SINC = new Map();
+function resample(x, from, to, n = Math.round(x.length * to / from)) {
+  const W = 32, gcd = (a, b) => b ? gcd(b, a % b) : a, g = gcd(from, to), L = to / g, M = from / g, key = L + '/' + M;
+  if (!SINC.has(key)) {
+    const cut = 0.94 * Math.min(1, to / from), bes = v => { let s = 1, t = 1; for (let i = 1; i < 30; i++) { t *= (v / 2 / i) ** 2; s += t; } return s; }, tab = new Float32Array(L * 2 * W);
+    for (let p = 0, o = 0; p < L; p++, o += 2 * W) { let s = 0; for (let k = 0; k < 2 * W; k++) { const u = k - W + 1 - p / L, v = Math.PI * cut * u; s += tab[o + k] = (Math.abs(u) < 1e-9 ? 1 : Math.sin(v) / v) * bes(9 * Math.sqrt(Math.max(0, 1 - (u / W) ** 2))); } for (let k = 0; k < 2 * W; k++) tab[o + k] /= s; }
+    SINC.set(key, tab);
+  }
+  const tab = SINC.get(key), y = new Float32Array(n), z = new Float32Array(x.length + 2 * W + 1); z.set(x, W);
+  for (let i = 0; i < n; i++) { const at = i * M, p = at % L, c = Math.min((at - p) / L, x.length) + 1, o = p * 2 * W; let s = 0; for (let k = 0; k < 2 * W; k++) s += z[c + k] * tab[o + k]; y[i] = s; }
+  return y;
+}
+const MRXT = new Map(), mrxTools = n => { if (!MRXT.has(n)) MRXT.set(n, { w: Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)), run: fft(n), a: new Float64Array(n), b: new Float64Array(n), y: null, e: null }); return MRXT.get(n); };
+let mrxRe = new Float32Array(0), mrxIm = mrxRe;      // Ein Spektrum braucht viel Speicher, darum gibt es nur diesen einen Platz: Es gilt immer das zuletzt gerechnete
+/* Ton → Spektrum in der Auflösung n. re und im: je Zeitpunkt alle Tonhöhen. mag: je Tonhöhe alle Zeitpunkte, so will es das Modell. gain: um so viel lauter bekommt es das Modell zu sehen, 0: ohne mag */
+function mrxIn(x, n, gain = 1, mag = null) {
+  const { w, run, a, b } = mrxTools(n), N = x.length, { hop } = MRX, T = 1 + Math.floor(N / hop), F = n / 2 + 1, g = gain / Math.sqrt(n), P = Math.max(1, 2 * (N - 1)); if (mrxRe.length < T * F) { mrxRe = new Float32Array(T * F); mrxIm = new Float32Array(T * F); } const re = mrxRe, im = mrxIm; if (gain && !mag) mag = new Float32Array(F * T);
+  const put = (t, d) => { const o = t * hop - n / 2; if (o >= 0 && o + n <= N) for (let i = 0; i < n; i++) d[i] = x[o + i] * w[i]; else for (let i = 0; i < n; i++) { let k = Math.abs(o + i) % P; if (k >= N) k = P - k; d[i] = x[k] * w[i]; } };      // über den Rand hinaus gespiegelt
+  for (let t = 0; t < T; t += 2) {              // zwei Zeitpunkte in einem Durchgang: Real- und Imaginärteil
+    const two = t + 1 < T; put(t, a); if (two) put(t + 1, b); else b.fill(0); run(a, b);
+    for (let j = 0, p = t * F, v = F + p; j < F; j++, p++, v++) {
+      const c = (n - j) & (n - 1), r1 = (a[j] + a[c]) / 2, i1 = (b[j] - b[c]) / 2, r2 = (b[j] + b[c]) / 2, i2 = (a[c] - a[j]) / 2, m = j * T + t;
+      re[p] = r1; im[p] = i1; if (mag) mag[m] = Math.sqrt(r1 * r1 + i1 * i1) * g; if (two) { re[v] = r2; im[v] = i2; if (mag) mag[m + 1] = Math.sqrt(r2 * r2 + i2 * i2) * g; }
+    }
+  }
+  return { n, T, F, re, im, mag };
+}
+/* Spektrum mal Maske → Ton, zu out dazugezählt. mask: je Tonhöhe alle Zeitpunkte, ab der Stelle at */
+function mrxOut({ n, T, F, re, im }, mask, at, out) {
+  const tool = mrxTools(n), { w, run, a, b } = tool, { hop } = MRX, len = (T - 1) * hop + n;
+  if (!tool.y || tool.y.length !== len) { const e = tool.e = new Float64Array(len); tool.y = new Float64Array(len); for (let t = 0; t < T; t++) for (let i = 0, o = t * hop; i < n; i++, o++) e[o] += w[i] * w[i]; } else tool.y.fill(0); const { y, e } = tool;
+  for (let t = 0; t < T; t += 2) {
+    const two = t + 1 < T;
+    for (let j = 0, p = t * F, v = F + p; j < F; j++, p++, v++) {
+      const m = at + j * T + t, k = mask[m], h = two ? mask[m + 1] : 0, r1 = re[p] * k, i1 = im[p] * k, r2 = two ? re[v] * h : 0, i2 = two ? im[v] * h : 0;
+      a[j] = r1 - i2; b[j] = -i1 - r2; if (j && j < F - 1) { a[n - j] = r1 + i2; b[n - j] = i1 - r2; }
+    }
+    run(a, b); for (let i = 0, o = t * hop; i < n; i++, o++) { y[o] += a[i] * w[i]; if (two) y[o + hop] -= b[i] * w[i]; }
+  }
+  for (let i = 0, o = n / 2; i < out.length; i++, o++) if (e[o] > 1e-8) out[i] += y[o] / e[o] / n; return out;
+}
+/* n Samples in Stücke für das Modell teilen: alle gleich lang (höchstens max, ein Vielfaches von 160, so geht die Umrechnung auf), jedes überlappt das nächste um mindestens lap */
+function stemCuts(n, max, lap) { const k = Math.max(1, Math.ceil((n - lap) / (max - lap))), len = Math.ceil(((n - lap) / k + lap) / 160) * 160; return { len, at: Array.from({ length: k }, (_, i) => k > 1 ? Math.round(i * (n - len) / (k - 1)) : 0) }; }
+/* Stück i an seinen Platz. In der Überlappung blendet eines ins andere: Am Rand eines Stücks weiss das Modell noch nicht, was davor war oder danach kommt */
+function stemLay(out, part, { len, at }, i) {
+  const o = at[i], l = i ? at[i - 1] + len - o : 0, r = i + 1 < at.length ? o + len - at[i + 1] : 0, n = Math.min(len, out.length - o);
+  for (let j = 0; j < n; j++) out[o + j] += part[j] * (j < l ? (j + 0.5) / l : 1) * (j >= len - r ? (len - j - 0.5) / r : 1);
+}
 /* ---------- Schneller ohne andere Tonhöhe (Abhören mit L und J) ----------
    Dasselbe Verfahren wie «Tonhöhe halten» in Tagl (lab-src/tagl/src/engine/timeStretch.ts). Das Ergebnis ist aus Stücken der Quelle zusammengesetzt, je 40 ms, die selbst unverändert bleiben; dazwischen fällt etwas weg.
    Wo ein Stück genau beginnt, ist in einem kleinen Bereich frei. Gewählt wird der Weg durch die Quelle, dessen Nahtstellen am besten zusammenpassen und der keinen Schlag oder Konsonanten verliert.
@@ -1939,12 +2097,13 @@ onmessage = async ({ data: { k, op, id, arg } }) => {
 </script>
 <script id="asrjob" type="text/plain">
 /* ============================================================================
-   SPRACHERKENNUNG in einem eigenen Worker. Der Ton verlässt den Computer nicht: geladen werden nur
-   die Programme (jsdelivr) und die Sprachmodelle (Hugging Face), beim ersten Mal; danach liegen sie im Browser.
+   SPRACHERKENNUNG und TON TRENNEN in einem eigenen Worker. Der Ton verlässt den Computer nicht: geladen werden nur
+   die Programme (jsdelivr) und die Modelle (Hugging Face), beim ersten Mal; danach liegen sie im Browser.
    - Rumantsch: Omnilingual ASR 300M von Meta (Apache 2.0), auf Sursilvan trainiert, ohne Satzzeichen;
      das Wortwissen aus lab/tun-rm macht aus der lautnahen Ausgabe echte Wörter
    - Deutsch, Französisch, Italienisch, Englisch: Whisper (MIT) mit Zeiten je Wort
-   Ablauf: start → ready, dann je Tonstück part → words, zum Schluss end → done
+   - Ton trennen: MRX (siehe «Ton trennen: Stimme und Rest» im Kern)
+   Ablauf: start → ready, dann je Tonstück part → words, zum Schluss end → done. Beim Trennen je Stück split → voice
    ============================================================================ */
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
@@ -2035,9 +2194,30 @@ async function whisper(o) {
   } };
 }
 
+/* Ton trennen. x: ein oder zwei Kanäle mit 48 kHz, zurück kommt die Stimme darin, gleich lang. Zwei Kanäle hört das Modell als einen (mittlere Leistung), beide bekommen dieselbe Maske:
+   So bleibt die Stimme im Stereobild, wo sie war, und es dauert nicht doppelt so lang. level: um so viel lauter bekommt das Modell den Ton */
+async function stem() {
+  const ort = await import(ORT + 'ort.wasm.min.mjs').catch(() => { throw new Error('MODEL'); }); ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = threads;
+  const model = await big(MRX.url, MRX.bytes), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', model))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (sum !== MRX.sum) { await caches.open('tun-modelle').then(c => c.delete(MRX.url)).catch(() => {}); throw new Error('MODEL'); }      // unvollständig oder etwas anderes: nicht verwenden, beim nächsten Mal neu laden
+  say('init', { threads }); const s = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] }); try { model.buffer.transfer(0); } catch (e) {}
+  const mags = new Map(), room = (k, n) => { if (!mags.has(k) || mags.get(k).length !== n) mags.set(k, new Float32Array(n)); return mags.get(k); };      // dieselben Felder für jedes Stück, sonst sammelt sich am Handy zu viel an
+  return { async split(x, level) {
+    const y = x.map(c => resample(c, SR, MRX.rate)), out = y.map(c => new Float64Array(c.length)), feed = {};
+    for (const n of MRX.sizes) {
+      const F = n / 2 + 1, T = 1 + Math.floor(y[0].length / MRX.hop), { mag } = mrxIn(y[0], n, level, room(n, F * T)); if (y[1]) { const b = mrxIn(y[1], n, level, room('b' + n, F * T)).mag; for (let i = 0; i < mag.length; i++) mag[i] = Math.sqrt((mag[i] * mag[i] + b[i] * b[i]) / 2); }
+      feed['mag_' + n] = new ort.Tensor('float32', mag, [1, F, T]);
+    }
+    const r = await s.run(feed);      // Reihenfolge in der Maske: Musik, Stimme, Geräusche. Die Spektren werden dafür nochmals gerechnet statt aufgehoben, das geht schnell und spart viel Speicher
+    for (const n of MRX.sizes) { const m = r['mask_' + n], d = m.data; y.forEach((c, k) => { const z = mrxIn(c, n, 0); mrxOut(z, d, z.F * z.T, out[k]); }); m.dispose(); }
+    return out.map((c, i) => resample(Float32Array.from(c), MRX.rate, SR, x[i].length));
+  } };
+}
+
 onmessage = async ({ data: m }) => {
   try {
-    if (m.op === 'start') { run = await (m.engine === 'omni' ? omni(m) : whisper(m)); say('ready', { threads }); }
+    if (m.op === 'start') { run = await (m.engine === 'omni' ? omni(m) : m.engine === 'stem' ? stem() : whisper(m)); say('ready', { threads }); }
+    else if (m.op === 'split') { const voice = await run.split(m.audio, m.level); postMessage({ type: 'voice', voice }, voice.map(c => c.buffer)); }
     else if (m.op === 'part') { const t = performance.now(), words = await run.part(m.audio, m.t0); say('words', { i: m.i, words, ms: performance.now() - t }); }
     else if (m.op === 'end') say('done', { at: run.finish ? run.finish() : null });
   } catch (e) { say('error', { msg: String(e && e.message || e) }); }
@@ -2062,7 +2242,7 @@ const signed = (v, d = 1) => (v > 0 ? '+' : '') + num(v, d);
 const coarse = matchMedia('(pointer:coarse)'), narrow = matchMedia('(max-width:820px)'), apple = /^Apple/.test(navigator.vendor || ''), asApp = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
 /* ---------- Zustand ---------- */
-const S = { tab: 'clip', view: 'lr', style: 'flow', wave: 'flow', vol: false, amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false, xf: 0.5, lap: 'role' };      // xf: zuletzt eingestellte Dauer eines Crossfades. lap: was beim Schieben über einen anderen Clip geschieht: role (je nach Spur) | over | fade
+const S = { tab: 'clip', view: 'lr', style: 'flow', wave: 'flow', vol: false, amp: 1, th: 1, tc: 'ms', snap: true, grid: false, zero: true, ripple: 'voice', gone: false, names: '', lang: 'rm', size: 'small', fmt: 'wav', bits: 24, kbps: 192, lufs: -23, nch: 2, ear: false, loop: false, xf: 0.5, lap: 'role', stem: false };      // xf: zuletzt eingestellte Dauer eines Crossfades. lap: was beim Schieben über einen anderen Clip geschieht: role (je nach Spur) | over | fade. stem: Zusatz «Ton trennen» eingeschaltet
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbz-tun') || '{}')); } catch (e) {} if (/^(flow|bars|spec)$/.test(S.style)) S.wave = S.style;
 const saveS = () => { try { localStorage.setItem('dbz-tun', JSON.stringify(S)); } catch (e) {} };
 const newTrack = (name, role, color = freeColor(P.tracks.map(t => t.color))) => ({ id: uid(), name, role, vol: 0, pan: 0, mute: false, solo: false, color });
@@ -2099,17 +2279,17 @@ function derive() {
   D.rev = rev; D.len = P.clips.reduce((m, c) => Math.max(m, endOf(c)), 0);
   const solo = P.tracks.some(t => t.solo);
   D.on = new Map(P.tracks.map(t => [t.id, !t.mute && (!solo || t.solo)]));
-  D.segs = new Map(); D.fades = new Map(); D.cross = new Map(); D.near = new Map();
+  const lead = leadRests(P, srcLen); D.segs = new Map(); D.fades = new Map(); D.cross = new Map(); D.near = new Map();
   for (const t of P.tracks) {
     const cs = P.clips.filter(c => c.track === t.id).sort(inOrder), X = crossings(cs, srcLen), touch = (p, n) => p && n && Math.abs(endOf(p) - n.start) < TOUCH && p.dur > 2 * TOUCH && n.dur > 2 * TOUCH;
-    D.segs.set(t.id, planTrack(cs, srcLen));
+    D.segs.set(t.id, planTrack(cs, srcLen, lead));
     cs.forEach((c, i) => {              // Blenden zum Zeichnen: eigene, bei Überlappung oder auf der Schnittstelle der Crossfade
       const f = { i: c.fadeIn > 0 ? [c.start, c.start + c.fadeIn, c.curveIn] : null, o: c.fadeOut > 0 ? [endOf(c) - c.fadeOut, endOf(c), c.curveOut] : null }, p = cs[i - 1];
       if (p && endOf(p) - c.start > EPS && endOf(c) > endOf(p) + EPS) { f.i = [c.start, endOf(p), 'eq']; f.lapI = true; const g = D.fades.get(p.id); g.o = f.i; g.lapO = true; }
       D.fades.set(c.id, f); D.near.set(c.id, [touch(p, c) ? p : null, touch(c, cs[i + 1]) ? cs[i + 1] : null]);      // Clips, die links und rechts anstossen
     });
     for (const x of X.values()) {       // Crossfade auf der Schnittstelle. Reicht er über eine nur geteilte Stelle hinweg, gilt er auch für das Stück dahinter
-      const i = cs.indexOf(x.n), F = c => D.fades.get(c.id), k = seam(x.p, x.n) ? 'lin' : 'eq', o = [x.from, x.how === 'v' ? x.t : x.to, k], u = [x.how === 'v' ? x.t : x.from, x.to, k]; D.cross.set(x.n.id, x);
+      const i = cs.indexOf(x.n), F = c => D.fades.get(c.id), k = kin(x.p, x.n) ? 'lin' : 'eq', o = [x.from, x.how === 'v' ? x.t : x.to, k], u = [x.how === 'v' ? x.t : x.from, x.to, k]; D.cross.set(x.n.id, x);
       Object.assign(F(x.p), { o, xo: true, lapO: true, xO: x }); Object.assign(F(x.n), { i: u, xi: true, lapI: true, xI: x });      // xo, xi: Diese Kurve zeichnet drawCross
       for (let j = i - 1; j > 0 && flows(cs[j - 1], cs[j]) && cs[j].start > x.from; j--) Object.assign(F(cs[j - 1]), { o, xo: true }); for (let j = i; cs[j + 1] && flows(cs[j], cs[j + 1]) && endOf(cs[j]) < x.to; j++) Object.assign(F(cs[j + 1]), { i: u, xi: true });
     }
@@ -2238,9 +2418,11 @@ async function readSound(blob, name, id = uid()) {
   return a;
 }
 /* Von einem Video nur den Ton behalten (WAV, 24 Bit): Sonst füllt das Bild den Speicher und jedes gespeicherte Projekt */
-async function soundOnly(a) {
-  const parts = [], step = SR * 10; let size = 0; for (let o = 0; o < a.data[0].length; o += step) { const u = pcm(a.data.map(d => d.subarray(o, o + step)), 24); size += u.length; parts.push(new Blob([u])); if (parts.length % 6 === 0) await new Promise(r => setTimeout(r)); }
-  return new File(wavFile(parts, size, a.data.length, 24), a.file.replace(/\.\w+$/, '') + '.wav', { type: 'audio/wav' });
+const soundOnly = async a => new File(await wavOf(a.data), a.file.replace(/\.\w+$/, '') + '.wav', { type: 'audio/wav' });
+/* Ton (Kanäle mit 48 kHz) als WAV in Stücken, dazwischen darf die Seite weiterarbeiten */
+async function wavOf(data, bits = 24) {
+  const parts = [], step = SR * 10; let size = 0; for (let o = 0; o < data[0].length; o += step) { const u = pcm(data.map(d => d.subarray(o, o + step)), bits); size += u.length; parts.push(new Blob([u])); if (parts.length % 6 === 0) await new Promise(r => setTimeout(r)); }
+  return wavFile(parts, size, data.length, bits);
 }
 async function makeAsset(blob, name) { const a = await readSound(blob, name); assets.set(a.id, a); persistOnce(); keepSound(a); return a; }
 /* Eine Seite stumm (ein Mikrofon auf zwei Kanälen, Safari nimmt so auf): gleich nur die andere verwenden */
@@ -2902,13 +3084,13 @@ function edit(k, label, c, move, done) {
   const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); if (xLost) crossGone(); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; sel = b.sel; xsel = b.xsel; team = new Set(b.team); selTrack = b.selTrack; headSel(); panelClip(); buttons(); draw(); } };
 }
 function trimDrag(c, side) {
-  const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c);
+  const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c), tie = tieOf(P, c);
   return edit(side, 'Clip kürzen', c, (x, y) => {
     const s = snapT(edgeT(x), c.id); snapX = s.hit ? s.t : null;
     if (side === 'trimL') { const t = clamp(s.t, Math.max(0, o.start - o.in), e0 - 0.02), i = clamp(zc(as, o.in + t - o.start), 0, o.in + o.dur - 0.01); c.start = q(o.start + i - o.in); c.in = q(i); c.dur = q(e0 - c.start); }
     else { const i = clamp(zc(as, o.in + clamp(s.t, o.start + 0.02, o.start + as.dur - o.in) - o.start), o.in + 0.01, as.dur); c.dur = q(i - o.in); }
-    c.fadeIn = Math.min(o.fadeIn, c.dur); c.fadeOut = Math.min(o.fadeOut, c.dur - c.fadeIn); tip = { x, y, s: `${clock(side === 'trimL' ? c.start : endOf(c), 2)} · Länge ${num(c.dur, 2)} s` };
-  });
+    c.fadeIn = Math.min(o.fadeIn, c.dur); c.fadeOut = Math.min(o.fadeOut, c.dur - c.fadeIn); tip = { x, y, s: `${clock(side === 'trimL' ? c.start : endOf(c), 2)} · Länge ${num(c.dur, 2)} s` }; restFollows(tie);
+  }, () => { P.clips = P.clips.filter(c => c.dur >= MINLEN); });
 }
 function fadeDrag(c, k) {
   return edit(k, k === 'fadeIn' ? 'Einblenden' : 'Ausblenden', c, (x, y) => {
@@ -2945,23 +3127,26 @@ function crossDrag(n, k, x0) {
 }
 /* Nur antippen. Wischt der Finger, wandert die Zeitleiste wie überall */
 const tapOnly = (x, touch, f) => ({ k: 'tap', claim: false, move(X1, Y1) { if (Math.abs(X1 - x) < 8) return; if (!touch) { this.off = true; return; } drag = panDrag(x, true); drag.x0 = x; drag.y0 = Y1; drag.move(X1, Y1); }, up() { if (!this.off) f(); }, cancel() {} });
+/* Wer die Stimme schiebt, nimmt ihren Rest mit. Er ist danach auch gewählt, bleibt aber auf seiner Spur */
+const restsWith = l => [...new Set(l.flatMap(c => restsFor(P, c)))].filter(c => !l.includes(c));
+function bring(u) { const r = restsWith(u); if (!r.length) return u; team = new Set([...u, ...r].map(c => c.id)); return picked(); }
 /* Clip verschieben, bei mehreren gewählten alle zusammen: Abstände und Spuren zueinander bleiben. Überlappt einer davon beim Ziehen einen anderen Clip, gilt die Voreinstellung (lapOver),
    mit Ctrl das andere. Der Nachbar wird sofort so gezeichnet, wie er danach ist */
 function moveDrag(c, x, y, copy) {
-  let unit = many() && team.has(c.id) ? picked() : [c], me = c, first = true, flip = false, list = copy ? [] : lapOf(unit); const n = unit.length, row = c => P.tracks.findIndex(t => t.id === c.track), off = timeAt(x) - c.start, s0 = c.start, r0 = row(c), ids = {}, kept = copy ? new Map() : lapKept(unit);
-  const home = unit.map(c => [c.start, row(c)]), rows = home.map(h => h[1]), lo = Math.min(...rows), hi = Math.max(...rows), t0 = firstAt(unit), edges = n > 1 ? [0, c.dur, t0 - s0, lastAt(unit) - s0] : [0, c.dur];      // rastet mit dem angefassten Clip ein und mit dem Anfang und Ende von allen
+  let unit = many() && team.has(c.id) ? picked() : [c], me = c, first = true, flip = false, list = copy ? [] : lapOf(unit); const own = unit.length, row = c => P.tracks.findIndex(t => t.id === c.track), off = timeAt(x) - c.start, s0 = c.start, r0 = row(c), ids = {}, kept = copy ? new Map() : lapKept(unit);
+  const home = unit.map(c => [c.start, row(c)]), rows = home.map(h => h[1]), lo = Math.min(...rows), hi = Math.max(...rows), t0 = firstAt(unit), edges = own > 1 ? [0, c.dur, t0 - s0, lastAt(unit) - s0] : [0, c.dur];      // rastet mit dem angefassten Clip ein und mit dem Anfang und Ende von allen
   const m = (x, y, e) => {
-    if (first) { first = false; if (copy) { const i = unit.indexOf(c); unit = twins(unit); me = unit[i]; P.clips.push(...unit); } sel = me.id; if (n > 1) team = new Set(unit.map(c => c.id)); m.now = true; }
+    if (first) { first = false; for (const z of restsWith(unit)) { unit = [...unit, z]; home.push([z.start]); } if (copy) { const i = unit.indexOf(c); unit = twins(unit); me = unit[i]; P.clips.push(...unit); } sel = me.id; if (unit.length > 1) team = new Set(unit.map(c => c.id)); m.now = true; }
     if (e && 'ctrlKey' in e) flip = !!(e.ctrlKey || e.metaKey); uncover(P, list);      // zuerst liegen die Nachbarn wieder ganz da, sonst rastete er am gekürzten Rand ein
     const mates = new Set(unit.map(c => c.id)); let s = edgeT(x) - off, best = null; snapX = null; for (const p of edges) { const a = snapT(s + p, mates), d = a.t - s - p; if (a.hit && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, t: a.t }; } if (best) { s += best.d; snapX = best.t; }
-    const dt = q(Math.max(-t0, s - s0)), dr = clamp(clamp(Math.floor((y - RUL) / TH()), 0, P.tracks.length - 1) - r0, -lo, P.tracks.length - 1 - hi); unit.forEach((c, i) => { c.start = q(home[i][0] + dt); c.track = P.tracks[home[i][1] + dr].id; }); selTrack = me.track;
-    const way = c => lapOver(c, dr || copy ? null : kept.get(c.id)) !== flip, over = [], fade = []; for (const c of unit) (way(c) ? over : fade).push(...laps(P, c, mates)); list = []; for (const c of unit) if (way(c)) list.push(...cover(P, c, null, ids, mates));
-    tip = { x, y, s: [n > 1 ? `${n} Clips` : '', clock(me.start, 2), over.length ? 'überschreibt ' + lapLen(over) : '', fade.length ? `${fade.every(o => o.inner) ? 'mischt' : 'überblendet'} ${lapLen(fade)}` : ''].filter(Boolean).join(' · ') };
+    const dt = q(Math.max(-t0, s - s0)), dr = clamp(clamp(Math.floor((y - RUL) / TH()), 0, P.tracks.length - 1) - r0, -lo, P.tracks.length - 1 - hi); unit.forEach((c, i) => { c.start = q(home[i][0] + dt); if (i < own) c.track = P.tracks[home[i][1] + dr].id; }); selTrack = me.track;
+    const way = c => { const v = leadOf(c, unit); return lapOver(v, dr || copy ? null : kept.get(v.id)) !== flip; }, over = [], fade = []; for (const c of unit) if (leadOf(c, unit) === c) (way(c) ? over : fade).push(...laps(P, c, mates)); list = []; for (const c of unit) if (way(c)) list.push(...cover(P, c, null, ids, mates));
+    tip = { x, y, s: [own > 1 ? `${own} Clips` : unit.length > 1 ? 'mit Rest' : '', clock(me.start, 2), over.length ? 'überschreibt ' + lapLen(over) : '', fade.length ? `${fade.every(o => o.inner) ? 'mischt' : 'überblendet'} ${lapLen(fade)}` : ''].filter(Boolean).join(' · ') };
   };
-  const d = edit('move', (n > 1 ? 'Clips ' : 'Clip ') + (copy ? 'kopieren' : 'verschieben'), c, m), up = d.up; d.scrolls = true; d.up = () => { const r = up.call(d); if (r) { lapSet(unit, list); if (!xLost) lapSay(unit, list); } return r; }; return d;
+  const d = edit('move', (own > 1 ? 'Clips ' : 'Clip ') + (copy ? 'kopieren' : 'verschieben'), c, m), up = d.up; d.scrolls = true; d.up = () => { const r = up.call(d); if (r) { lapSet(unit, list); if (!xLost) lapSay(unit, list); } return r; }; return d;
 }
-/* Kopien mit neuen Nummern. Crossfades zwischen ihnen kommen mit */
-function twins(l) { const id = new Map(l.map(c => [c.id, uid()])); return l.map(c => { const n = { ...c, id: id.get(c.id) }; if (c.xf && id.has(c.xf.a)) n.xf = { ...c.xf, a: id.get(c.xf.a) }; else delete n.xf; return n; }); }
+/* Kopien mit neuen Nummern. Crossfades zwischen ihnen kommen mit, Stimme und Rest bleiben ein Paar, aber ein eigenes */
+function twins(l) { const id = new Map(l.map(c => [c.id, uid()])), pair = new Map(); return l.map(c => { const n = { ...c, id: id.get(c.id) }; if (c.part) { if (!pair.has(c.part.k)) pair.set(c.part.k, uid()); n.part = { ...c.part, k: pair.get(c.part.k) }; } if (c.xf && id.has(c.xf.a)) n.xf = { ...c.xf, a: id.get(c.xf.a) }; else delete n.xf; return n; }); }
 
 /* ---------- Mehrere Clips wählen ---------- */
 /* Einen einzelnen wählen, eine Gruppe löst sich auf */
@@ -3119,7 +3304,7 @@ function doCrop() {
 function doSplit() {
   const at = x => pos > x.start + MINLEN && pos < endOf(x) - MINLEN, mine = picked().filter(at), list = mine.length ? mine : P.clips.filter(x => at(x) && x.track === selTrack); if (!list.length) list.push(...P.clips.filter(at));
   if (!list.length) return say('Zum Teilen den Abspielkopf in einen Clip setzen.');
-  commit('Clip teilen', () => { for (const x of list) { const r = splitClip(P, x, cutAt(pos, x.track)); if (!r) continue; if (team.delete(x.id)) team.add(r.id); if (x.id === sel) sel = r.id; } });
+  commit('Clip teilen', () => { for (const x of list) { const t = cutAt(pos, x.track), z = restsOf(P, x).filter(o => !list.includes(o)), r = splitClip(P, x, t); if (!r) continue; for (const o of z) splitClip(P, o, t); if (team.delete(x.id)) team.add(r.id); if (x.id === sel) sel = r.id; } });
 }
 /* Nach einem Schnitt wandern Abspielkopf und Bereich mit dem Ton */
 const moveHead = (a, d) => { range = spanCut(range, a, d); if (live) { if (nowPos() > a + d) live.jump = (live.jump || 0) - d; } else if (pos > a) pos = Math.max(a, pos - d); };
@@ -3127,7 +3312,7 @@ const moveHead = (a, d) => { range = spanCut(range, a, d); if (live) { if (nowPo
 function addCross(n) {
   const [p] = derive().near.get(n.id) || []; if (!p || MIC.on) return; commit('Crossfade setzen', () => layCross(p, n)); pickCross(n); if (X(n.start) < 10 || X(n.start) > tl.clientWidth - 10) reveal(n.start);
 }
-function layCross(p, n) { meet(p, n, srcLen(p.asset)); p.fadeOut = n.fadeIn = 0; n.xf = { a: p.id, d: clamp(+S.xf || 0.5, XMIN, 30) }; }
+function layCross(p, n) { const ties = [p, n].map(c => tieOf(P, c)); meet(p, n, srcLen(p.asset)); p.fadeOut = n.fadeIn = 0; n.xf = { a: p.id, d: clamp(+S.xf || 0.5, XMIN, 30) }; ties.forEach(restFollows); }
 /* Schnitte zwischen den gewählten Clips, auf denen noch kein Crossfade liegt: [[linker, rechter Clip], …] */
 const innerCuts = () => { const d = derive(); return many() ? picked().map(n => [(d.near.get(n.id) || [])[0], n]).filter(([p, n]) => p && team.has(p.id) && !d.cross.has(n.id)) : []; };
 function crossAll() {
@@ -3153,13 +3338,13 @@ function doRipple() {
   if (onCross()) return dropCross();
   if (useRange()) {
     const t = trackOf(selTrack) || P.tracks[0], [a, b] = [cutAt(range[0], t.id), cutAt(range[1], t.id)];
-    commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? x.id === t.id : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; });
+    commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? tiedTracks(P, t.id).includes(x.id) : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; });
     refreshRange(); if (!live) seek(a, { still: true }); cutSay(`${num(b - a, 2)} s entfernt`, a); return;
   }
   if (many()) {
     const ids = teamIds(), n = ids.size, a = firstAt(picked()); let gone = 0; commit(`${n} Clips entfernen`, () => { for (const [t, d] of pullOut(P, ids, S.ripple)) { moveHead(t, d); gone += d; } sel = null; }); return cutSay(`${n} Clips entfernt, ${num(gone, 2)} s`, a);
   }
-  const c = clip(); if (!c) return; const a = c.start, b = endOf(c), next = P.clips.filter(x => x.track === c.track && x !== c && x.start >= b - EPS).sort((x, y) => x.start - y.start)[0], z = rippleScope(P, c.track, S.ripple);
+  const c = clip(); if (!c) return; if (voicesOf(P, c).length) return doDelete(); const a = c.start, b = endOf(c), next = P.clips.filter(x => x.track === c.track && x !== c && x.start >= b - EPS).sort((x, y) => x.start - y.start)[0], z = rippleScope(P, c.track, S.ripple);
   commit('Clip entfernen', () => { P.clips.splice(P.clips.indexOf(c), 1); cutOut(P, z.take, a, b, z.shift); moveHead(a, b - a); sel = next ? next.id : null; });
 }
 function cutSay(s, t) { say(s, { act: [['Rückgängig', undo], ['Anhören', () => around(t)]] }); }
@@ -3186,6 +3371,8 @@ const jump = d => {
 /* ---------- Über einen anderen Clip schieben ---------- */
 /* Überblenden oder überschreiben? Ohne Zutun entscheidet die Rolle der Spur: Zwei Stimmen gleichzeitig will man fast nie, bei Atmo und Musik passt eine Blende. In den Optionen lässt
    sich eines von beiden fest einstellen (S.lap). Wer einen Clip weiterschiebt, der schon über einem anderen liegt, behält dessen Art (kept), so geht eine bewusste Wahl nicht verloren */
+/* Ein Rest, der mit seiner Stimme geschoben wird, macht es wie sie: überschreiben oder überblenden */
+const leadOf = (c, l) => (isRest(c) && l.find(v => isVoice(v) && paired(v, c))) || c;
 const lapOver = (c, kept) => kept === null ? S.lap === 'over' || (S.lap !== 'fade' && (trackOf(c.track) || {}).role === 'voice') : kept, lapWord = (over, inner) => over ? 'überschreiben' : inner ? 'mischen' : 'überblenden';
 /* Was ein Clip überschrieben hat, bleibt hier gemerkt (Angaben von cover). Solange er und seine Nachbarn noch so liegen, lässt es sich am Übergang umschalten, und beim
    Weiterschieben kommt der Nachbar wieder ganz hervor: Fünf Frames nach links und zwei zurück lassen so keine Lücke. Je Clip die letzten 40, damit es auch nach Rückgängig und Wiederholen stimmt. Gilt bis zum Neuladen der Seite, im Projekt steht davon nichts */
@@ -3219,13 +3406,13 @@ const lapAgain = (ids, over) => { const l = P.clips.filter(c => ids.has(c.id)); 
 function lapKey() { const u = picked(), l = lapAll(u); if (!u.length) return say('Zuerst einen Clip wählen.'); if (!l.length) return say(many() ? 'Die gewählten Clips überlappen keinen anderen.' : 'Der gewählte Clip überlappt keinen anderen.'); lapTo(!l.some(o => o.over)); }
 /* Meldung danach: was mit dem Nachbarn geschah, und der Knopf für das andere */
 function lapSay(u, list) {
-  const l = list.map(z => ({ ...z, ...lapSpan(unitOf(u).find(c => c.id === z.by), z.was) })).filter(o => o.b - o.a > 0.004), gone = l.filter(o => !P.clips.some(x => x.id === o.id)).length; if (!l.length) return;
+  const l = list.filter(z => leadOf(z.was, list.map(y => y.was)) === z.was).map(z => ({ ...z, ...lapSpan(unitOf(u).find(c => c.id === z.by), z.was) })).filter(o => o.b - o.a > 0.004), gone = l.filter(o => !P.clips.some(x => x.id === o.id)).length; if (!l.length) return;
   say(gone ? gone > 1 ? `${gone} Clips sind ganz überschrieben` : 'Ein Clip ist ganz überschrieben' : l.some(o => o.add) ? `${lapLen(l)} vom Clip darunter überschrieben` : `${l.length > 1 ? 'Nachbarn zusammen' : 'Nachbar'} um ${lapLen(l)} gekürzt`, { act: [l.every(o => o.inner) ? ['Rückgängig', undo] : ['Stattdessen überblenden', () => lapAgain(matesOf(u), false)]] });
 }
 /* Clip oder mehrere mit den Pfeiltasten um dt Sekunden rücken. Gibt an, was sie dort überschreiben */
 function slide(u, dt) {
   const cs = unitOf(u), now = lapOf(u), kept = lapKept(u), mates = matesOf(u), l = [];
-  commit(cs.length > 1 ? 'Clips schieben' : 'Clip schieben', () => { uncover(P, now); for (const c of cs) c.start = q(c.start + dt); for (const c of cs) if (lapOver(c, kept.get(c.id))) l.push(...cover(P, c, null, {}, mates)); }, 'nudge' + lapId(u)); lapSet(u, l); return l;
+  commit(cs.length > 1 ? 'Clips schieben' : 'Clip schieben', () => { uncover(P, now); for (const c of cs) c.start = q(c.start + dt); for (const c of cs) if (lapOver(leadOf(c, cs), kept.get(leadOf(c, cs).id))) l.push(...cover(P, c, null, {}, mates)); }, 'nudge' + lapId(u)); lapSet(u, l); return l;
 }
 /* Ctrl beim Ziehen gedrückt oder losgelassen: sofort umschalten, auch wenn die Maus gerade stillsteht */
 for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (drag && drag.k === 'move' && !e.repeat && /^(Control|Meta)$/.test(e.key)) drag.move(drag.lx, drag.ly, { ctrlKey: n === 'keydown' }); });
@@ -3233,22 +3420,22 @@ const FRAME = 1 / 25;                         // 1 Frame, wie in der Anzeige «F
 /* Gewählten Clip um ganze Frames schieben (Strg+← und Strg+→, mit Umschalt 5). 1/25 Sekunde sieht man oft nicht, darum zählt die Meldung mit.
    Rückt er in den Nachbarn hinein, gilt dasselbe wie beim Ziehen (slide). Geht dabei ein Crossfade auf dem Schnitt verloren, bleibt dieser Hinweis stehen */
 function shiftClip(n) {
-  const u = picked(), k0 = lapId(u); if (!u.length) return say('Zuerst einen Clip wählen.'); const a = firstAt(u), dt = q(Math.max(-a, n * FRAME)), to = q(a + dt), some = u.length > 1 ? u.length + ' Clips' : 'Clip'; if (!dt) return say(u.length > 1 ? 'Die Clips liegen schon ganz am Anfang.' : 'Der Clip liegt schon ganz am Anfang.');
+  const u = bring(picked()), k0 = lapId(u); if (!u.length) return say('Zuerst einen Clip wählen.'); const a = firstAt(u), dt = q(Math.max(-a, n * FRAME)), to = q(a + dt), some = u.length > 1 ? u.length + ' Clips' : 'Clip'; if (!dt) return say(u.length > 1 ? 'Die Clips liegen schon ganz am Anfang.' : 'Der Clip liegt schon ganz am Anfang.');
   const s = shiftClip, now = performance.now(); if (s.id !== k0 || s.to !== a || now - s.at > 1500) { s.from = a; s.gone = 0; }
   const l = slide(u, dt), cut = l.length ? l.some(z => !P.clips.some(x => x.id === z.id)) ? ', ein Clip überschrieben' : `, Nachbar${l.length > 1 ? 'n' : ''} gekürzt` : ''; s.id = k0; s.to = to; s.at = now; if (xLost) { s.gone = 1; crossGone(); } if (s.gone) return;
   const k = Math.round((to - s.from) / FRAME); say((!to ? `${some} ganz an den Anfang geschoben` : !k ? `${some} wieder an der alten Stelle` : `${some}${u.length > 1 ? ' um' : ''} ${Math.abs(k)} Frame${Math.abs(k) > 1 ? 's' : ''} nach ${k < 0 ? 'links' : 'rechts'}`) + cut);
 }
-/* Kopieren, ausschneiden, einfügen, verdoppeln. board: {clips: Kopien, row: Spur jedes Clips (von oben gezählt), at: Spur des zuletzt angeklickten} */
+/* Kopieren, ausschneiden, einfügen, verdoppeln. board: {clips: Kopien, row: Spur jedes Clips (von oben gezählt), at: Spur des zuletzt angeklickten, own: so viele waren gewählt, danach folgt, was als Rest mitkommt} */
 let board = null;
-const pack = l => { const row = c => P.tracks.findIndex(t => t.id === c.track), m = l.find(c => c.id === sel) || l[0]; return { clips: l.map(c => ({ ...c })), row: l.map(row), at: row(m), lead: l.indexOf(m) }; };
+const pack = l0 => { const l = [...l0, ...l0.flatMap(c => restsOf(P, c).filter(z => !l0.includes(z)).map(z => { const a = Math.max(z.start, c.start), b = Math.min(endOf(z), endOf(c)); return { ...z, start: a, in: q(z.in + a - z.start), dur: q(b - a) }; }))], row = c => P.tracks.findIndex(t => t.id === c.track), m = l.find(c => c.id === sel) || l[0]; return { clips: l.map(c => ({ ...c })), row: l.map(row), at: row(m), lead: l.indexOf(m), own: l0.length }; };
 function copyClip(cut) {
-  const l = picked(), n = l.length; if (!n) return; board = pack(l); say((n > 1 ? n + ' Clips ' : 'Clip ') + (cut ? 'ausgeschnitten' : 'kopiert')); if (cut) commit(n > 1 ? 'Clips ausschneiden' : 'Clip ausschneiden', () => { P.clips = P.clips.filter(c => !l.includes(c)); sel = null; });
+  const u = picked(); if (!u.length) return; board = pack(u); const n = board.clips.length; say((n > 1 ? n + ' Clips ' : 'Clip ') + (cut ? 'ausgeschnitten' : 'kopiert')); if (cut) commit(n > 1 ? 'Clips ausschneiden' : 'Clip ausschneiden', () => { const l = [...u, ...restsWith(u)]; P.clips = P.clips.filter(c => !l.includes(c)); sel = null; });
 }
 /* Mehrere behalten ihre Abstände und ihre Spuren zueinander. Sie kommen auf die gewählte Spur, bei mehreren Spuren zählt dafür der zuletzt angeklickte. Ist die Stelle besetzt, kommt alles zusammen dahinter */
 function pasteClip(at = pos, src = board) {
   if (!src || src.clips.some(c => !assets.has(c.asset))) return; const l = twins(src.clips), last = P.tracks.length - 1, to = Math.max(0, P.tracks.findIndex(t => t.id === selTrack)), d = clamp(to - src.at, -Math.min(...src.row), Math.max(-Math.min(...src.row), last - Math.max(...src.row))), t0 = firstAt(l);
   commit(l.length > 1 ? 'Clips einfügen' : 'Clip einfügen', () => {
-    l.forEach((c, i) => { c.track = P.tracks[clamp(src.row[i] + d, 0, last)].id; }); const t = freeBlock(P, l.map(c => ({ track: c.track, off: q(c.start - t0), dur: c.dur })), q(at)); for (const c of l) c.start = q(t + c.start - t0);
+    l.forEach((c, i) => { if (i < src.own || !trackOf(c.track)) c.track = P.tracks[clamp(src.row[i] + d, 0, last)].id; }); const t = freeBlock(P, l.map(c => ({ track: c.track, off: q(c.start - t0), dur: c.dur })), q(at)); for (const c of l) c.start = q(t + c.start - t0);
     P.clips.push(...l); sel = l[src.lead].id; selTrack = l[src.lead].track; team = new Set(l.length > 1 ? l.map(c => c.id) : []);
   });
 }
@@ -3302,12 +3489,12 @@ function panelTeam() {
   const l = picked(), t = new Set(l.map(c => c.track)).size, same = f => l.every(c => f(c) === f(l[0])) ? f(l[0]) : '', x = innerCuts().length, wide = l.some(c => { const as = assets.get(c.asset); return as && as.peaks.nch > 1 && !as.peaks.twin; });
   $('tmN').textContent = `${l.length} Clips gewählt`; $('tmLen').textContent = `zusammen ${num(l.reduce((s, c) => s + c.dur, 0), 2)} s${t > 1 ? ` auf ${t} Spuren` : ''}, von ${clock(firstAt(l), 1)} bis ${clock(lastAt(l), 1)}`;
   setVal($('tmIn'), same(c => +c.fadeIn.toFixed(2))); setVal($('tmOut'), same(c => +c.fadeOut.toFixed(2))); $('tmCh').value = same(c => c.ch); $('tmCh').disabled = !wide;
-  $('tmXf').classList.toggle('hidden', !x); $('tmXf').lastElementChild.textContent = x > 1 ? `Crossfade auf ${x} Schnitte` : 'Crossfade auf den Schnitt'; lapRow(l, 'tmLap');
+  $('tmXf').classList.toggle('hidden', !x); $('tmXf').lastElementChild.textContent = x > 1 ? `Crossfade auf ${x} Schnitte` : 'Crossfade auf den Schnitt'; lapRow(l, 'tmLap'); stemRow('tm', l);
 }
 function panelClip() {
   const c = clip(), v = cross(), n = many(); $('clipBox').classList.toggle('hidden', !c); $('teamBox').classList.toggle('hidden', !n); $('xfBox').classList.toggle('hidden', !v); $('noClip').classList.toggle('hidden', !!(c || v || n)); if (v) panelCross(v); if (n) panelTeam(); if (!c) return; const as = assets.get(c.asset);
   const [l, r] = derive().near.get(c.id) || []; $('cXs').classList.toggle('hidden', !l && !r); for (const [id, on, n, t] of [['cXL', l, c, 'davor'], ['cXR', r, r, 'danach']]) { const x = on && D.cross.get(n.id); $(id).classList.toggle('hidden', !on); $(id).setAttribute('aria-pressed', !!x); $(id).lastElementChild.textContent = `Crossfade ${t}${x ? `: ${num(x.to - x.from, 2)} s` : ''}`; }
-  lapRow(c, 'cLap');
+  lapRow(c, 'cLap'); stemRow('c', [c]);
   $('cName').textContent = as.name; $('cLen').textContent = `${num(c.dur, 2)} s · in der Quelle ${clock(c.in, 1)} bis ${clock(c.in + c.dur, 1)}`; setVal($('cGain'), +c.gain.toFixed(1)); setVal($('cIn'), +c.fadeIn.toFixed(2)); setVal($('cOut'), +c.fadeOut.toFixed(2)); $('cInK').value = c.curveIn; $('cOutK').value = c.curveOut; $('cCh').value = c.ch; $('cCh').disabled = as.peaks.nch < 2 || as.peaks.twin;
   const k = keyOf(), ks = keysIn(c), m = k && k.c === c ? ks.indexOf(k.p) : -1; $('kfBox').classList.toggle('hidden', m < 0); $('kfAll').classList.toggle('hidden', !ks.length); $('kfPrev').disabled = $('kfNext').disabled = !ks.length; $('kfInfo').textContent = m >= 0 ? `${m + 1} von ${ks.length}` : ks.length ? `${ks.length} im Clip` : 'Lautstärke im Verlauf ändern'; if (m >= 0) { setVal($('kfT'), clock(c.start + k.p[0] - c.in, 2)); setVal($('kfV'), +(c.gain + k.p[1]).toFixed(1)); }
   const w = []; if (as.peaks.nclip > 2) w.push(`Die Aufnahme ist an ${as.peaks.nclip} Stellen übersteuert (rote Striche oben am Clip).`); if (as.peaks.nch > 1 && !as.peaks.twin && as.peaks.mono < -4.5) w.push(`In Mono verliert dieser Ton ${num(-as.peaks.mono, 0)} dB, weil sich links und rechts teilweise auslöschen. Wähle «nur links» oder «nur rechts».`); $('cWarn').textContent = w.join(' '); $('cWarn').classList.toggle('hidden', !w.length);
@@ -3400,7 +3587,7 @@ const soundsIn = p => [...new Set(p.clips.map(c => c.asset))], myAssets = () => 
 const metaOf = a => ({ id: a.id, name: a.name, file: a.file || '', type: a.blob ? a.blob.type : a.type || '', size: a.size || 0, fp: a.fp || '', dur: a.dur, nch: a.peaks.nch > 1 && !a.peaks.twin ? 2 : 1, own: !!a.own, bytes: a.blob ? a.blob.size : a.bytes || 0 });
 const recNow = () => ({ v: 1, id: PR.id, name: PR.name, made: PR.made, at: PR.at || PR.made, P, out: outName, io: range, given: PR.given, set: Object.fromEntries(SET.map(k => [k, S[k]])), src: myAssets().map(metaOf), to: PR.to, last: PR.last, dirty: !!PR.dirty });
 /* Ohne eigenen Namen heisst ein Projekt wie sein erster O-Ton */
-const leadName = (p, nameOf) => { const cs = [...p.clips].sort((a, b) => a.start - b.start), role = new Map(p.tracks.map(t => [t.id, t.role])), c = cs.find(c => role.get(c.track) === 'voice') || cs[0]; return (c && nameOf(c.asset)) || ''; };
+const leadName = (p, nameOf) => { const cs = [...p.clips].sort((a, b) => a.start - b.start), role = new Map(p.tracks.map(t => [t.id, t.role])), c = cs.find(c => role.get(c.track) === 'voice') || cs[0]; return plainName(c && nameOf(c.asset)); };
 const myTitle = () => PR.name || leadName(P, id => (assets.get(id) || {}).name), titleOf = r => r.name || leadName(r.P, id => ((r.src || []).find(s => s.id === id) || {}).name) || 'Ohne Namen';
 const records = async () => (await tx('state', 'readonly', s => s.getAll(IDBKeyRange.bound('p:', 'p:\uffff')))).filter(r => r && r.P);
 
@@ -3439,12 +3626,12 @@ function claim(id, how) {
   });
 }
 const openElsewhere = async () => { try { const q = await navigator.locks.query(); return new Set(q.held.map(l => l.name.replace('dbz-tun ', '')).filter(id => !LOCK || id !== LOCK.id)); } catch (e) { return new Set(); } };
-function taken() { clearTimeout(saveT); saveT = 0; PR.off = true; if (live) stop(); const b = ASR && $('asr').querySelector('button'); if (b) b.click(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('gText').textContent = `«${myTitle() || 'Dieses Projekt'}» ist jetzt in einem anderen Tab offen. Damit sich die beiden nicht überschreiben, geht es hier nicht weiter.`; $('gDlg').showModal(); }
+function taken() { clearTimeout(saveT); saveT = 0; PR.off = true; if (live) stop(); const b = ASR && $('asr').querySelector('button'); if (b) b.click(); if (STEM) STEM.stop(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('gText').textContent = `«${myTitle() || 'Dieses Projekt'}» ist jetzt in einem anderen Tab offen. Damit sich die beiden nicht überschreiben, geht es hier nicht weiter.`; $('gDlg').showModal(); }
 /* Den anderen Tab bitten, seine letzten Änderungen zu sichern. Schläft er, geht es nach kurzer Zeit ohne Antwort weiter */
 const beg = id => new Promise(ok => { if (!bus) return ok(); const t = setTimeout(end, 700), on = e => { if (e.data && e.data.t === 'left' && e.data.id === id) end(); }; function end() { clearTimeout(t); bus.removeEventListener('message', on); ok(); } bus.addEventListener('message', on); bus.postMessage({ t: 'leave', id }); });
 
 /* ---------- Zeigen, wechseln, neu ---------- */
-const stopper = () => MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird noch erkannt. Warte, bis er fertig ist, oder brich die Erkennung ab.' : exporting || SV || ARC ? 'Einen Moment, es wird noch gerechnet.' : loadingN || keepPut.on ? 'Der Ton wird noch geladen. Gleich nochmals versuchen.' : '';
+const stopper = () => MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird noch erkannt. Warte, bis er fertig ist, oder brich die Erkennung ab.' : STEM ? 'Der Ton wird noch getrennt. Warte, bis er fertig ist, oder brich ab.' : exporting || SV || ARC ? 'Einen Moment, es wird noch gerechnet.' : loadingN || keepPut.on ? 'Der Ton wird noch geladen. Gleich nochmals versuchen.' : '';
 const mute1 = () => new AudioBuffer({ length: 1, numberOfChannels: 1, sampleRate: SR });
 /* Platzhalter für einen Ton, der fehlt. m: was das Projekt über ihn weiss */
 function gone(id, m, p) { const dur = Math.max(m ? m.dur : 0, ...p.clips.filter(c => c.asset === id).map(c => q(c.in + c.dur))); return { name: 'Unbekannter Ton', nch: 1, ...m, id, off: true, dur, blob: null, buf: mute1(), data: null, peaks: noPeaks(dur, m ? m.nch : 1), ready: Promise.resolve() }; }
@@ -3699,7 +3886,7 @@ async function openFiles(files, to) {
     }
     if (!await leaveOk()) { oView('list'); return; } halt();
     /* Einordnen und sichern */
-    oWork('Projekt wird gesichert …', 0.97); for (const s of need) if (hereIds.has(s.id)) map.set(s.id, uid()); const to1 = id => map.get(id) || id, P1 = R.P; for (const c of P1.clips) c.asset = to1(c.asset); for (const g of R.given) for (const x of g.parts) x[0] = to1(x[0]); const T = new Map([...R.texts].map(([id, t]) => [to1(id), t])), src = R.src.map(s => { const a = gotA.get(to1(s.id)), { as, asSize, asFp, ...m } = s; return a ? metaOf(a) : { ...m, id: to1(s.id) }; });
+    oWork('Projekt wird gesichert …', 0.97); for (const s of need) if (hereIds.has(s.id)) map.set(s.id, uid()); const to1 = id => map.get(id) || id, P1 = R.P; for (const c of P1.clips) { c.asset = to1(c.asset); if (c.part) c.part = { ...c.part, v: to1(c.part.v), r: to1(c.part.r), of: to1(c.part.of) }; } for (const g of R.given) for (const x of g.parts) x[0] = to1(x[0]); const T = new Map([...R.texts].map(([id, t]) => [to1(id), t])), src = R.src.map(s => { const a = gotA.get(to1(s.id)), { as, asSize, asFp, ...m } = s; return a ? metaOf(a) : { ...m, id: to1(s.id) }; });
     for (const a of gotA.values()) { await keepSound(a); halt(); } me.last = true; const all = await records(), id = !R.id || have ? uid() : R.id; let title = name || leadName(P1, id => (src.find(s => s.id === id) || {}).name) || 'Ohne Namen'; const base = title; for (let i = 2; all.some(r => titleOf(r) === title); i++) title = `${base} (${i})`;
     const rec = { v: 1, id, name: title, made: R.made || Date.now(), at: Date.now(), P: P1, out: R.out, io: R.io, set: R.set, given: R.given, src, ...(to && title === base ? { to, last: { name: to.h.name, at: R.saved || Date.now() } } : {}) };
     await tx(['state', 'texts'], 'readwrite', (s, t) => { for (const [a, x] of T) t.put(x, tkey(a, id)); return s.put(rec, pkey(id)); }).catch(warnSave); await claim(id); await showProject(rec, { A: gotA, T }); $('oDlg').close(); persistOnce();
@@ -3853,8 +4040,9 @@ $('tTight').onclick = () => { if (!loaded()) return; const l = TK.filter(t => t.
 function bringBack(t) {
   const A = P.clips.find(c => c.id === t.A), B = P.clips.find(c => c.id === t.B); if (!A || !B) return; const d = q(B.in - A.in - A.dur);
   commit('Stelle zurückholen', () => {
+    const near = (x, y) => Math.abs(x - y) < 2e-3, rests = restsOf(P, A).filter(o => near(endOf(o), endOf(A))).map(o => [o, restsOf(P, B).find(n => n.track === o.track && near(n.start, B.start))]);      // im Rest ist dieselbe Stelle weg
     const z = rippleScope(P, A.track, S.ripple === 'track' ? 'track' : 'voice'); range = spanGap(range, B.start, d); openGap(P, [...z.take, ...z.shift], B.start, d); if (pos > endOf(A)) pos = q(pos + d);
-    if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; handOn(P, B.id, A.id); P.clips.splice(P.clips.indexOf(B), 1); if (team.delete(B.id)) team.add(A.id); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
+    if (refill(P, A, B, d)) { if (team.delete(B.id)) team.add(A.id); if (sel === B.id) sel = A.id; } for (const [o, n] of rests) refill(P, o, n, d);
   }); say(`${num(d, 2)} s zurückgeholt`);
 }
 /* Auswahl im Text (Maus, Tastatur oder Griffe am Handy) in Teile übersetzen */
@@ -4023,35 +4211,116 @@ async function importText(raw, id, name) {
 const LANG = { rm: ['Rumantsch', 'omni'], de: ['Deutsch', 'whisper'], fr: ['Französisch', 'whisper'], it: ['Italienisch', 'whisper'], en: ['Englisch', 'whisper'] };
 const SIZES = { base: ['schnell (77 MB)', 77e6], small: ['genauer (249 MB)', 249e6] };
 let ASR = null;
+/* Kasten mit Fortschritt und «Abbrechen», für alles, was ein Modell rechnet */
+function workBox(id, stop) {
+  const box = $(id); box.innerHTML = '<div class="hd"><b></b><span class="grow"></span><button class="sm">Abbrechen</button></div><div class="barw"><i></i></div><span class="hint" style="margin:0"></span>'; box.classList.remove('hidden'); const [ti, bar, sub] = [box.querySelector('b'), box.querySelector('i'), box.querySelector('.hint')]; box.querySelector('button').onclick = stop;
+  return { box, show(t, f, s) { ti.textContent = t; bar.style.width = (f * 100).toFixed(1) + '%'; sub.textContent = s; }, end() { box.classList.add('hidden'); box.textContent = ''; } };
+}
+/* Worker mit einem Modell. ask schickt einen Auftrag und wartet auf die Antwort. word: wie das Modell heisst. Solange es lädt, zeigt der Kasten, wie weit es ist */
+function modelJob(wb, word) {
+  const w = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('asrjob').textContent], { type: 'text/javascript' }))), mb = v => Math.round(v / 1e6), halt = () => { if (off) throw new Error('STOP'); }; let wait = null, off = false;
+  w.onmessage = ({ data: m }) => { if (m.type === 'load') wb.show(word + ' wird geladen', m.n / m.total, `${mb(m.n)} von ${mb(m.total)} MB, nur beim ersten Mal. Dein Ton verlässt den Computer nicht.`); else if (m.type === 'init') wb.show(word + ' startet …', 1, 'Das dauert einige Sekunden.'); else if (m.type === 'error') { if (wait) wait[1](new Error(m.msg)); } else if (wait) wait[0](m); };
+  w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); };
+  return { halt, ask: (m, tr) => new Promise((ok, no) => { halt(); wait = [ok, no]; w.postMessage(m, tr || []); }), stop() { off = true; if (wait) wait[1](new Error('STOP')); }, end: () => w.terminate() };
+}
+const timeLeft = z => z < 60 ? Math.ceil(z / 5) * 5 + ' Sekunden' : Math.ceil(z / 60) + (z <= 60 ? ' Minute' : ' Minuten'), oneCore = 'Dieser Browser rechnet nur mit einem Kern, das dauert länger.', noModel = word => `${word} liess sich nicht laden. Ist das Internet erreichbar, und lässt das Netzwerk huggingface.co und cdn.jsdelivr.net zu?`, outOfMemory = m => /memory|alloc|Speicher|out of|bad_alloc/i.test(m);
 const LP = (() => { const n = 63, h = new Float32Array(n); let s = 0; for (let i = 0; i < n; i++) { const x = i - 31, w = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (n - 1)); h[i] = (x ? Math.sin(2 * Math.PI * 0.153 * x) / (Math.PI * x) : 0.306) * w; s += h[i]; } return h.map(v => v / s); })();
 function to16k(as, ch, a, b) {               // 48 → 16 kHz mono, mit Tiefpass
   const o = Math.round(a * SR), n = Math.floor((b - a) * 16000), y = new Float32Array(n), L = as.data[ch === 'r' && as.data[1] ? 1 : 0], R = ch === 'l' || ch === 'r' ? L : as.data[1] || L;
   for (let i = 0; i < n; i++) { let s = 0; const c = o + i * 3 - 31; for (let j = 0; j < 63; j++) { const k = c + j; if (k >= 0 && k < L.length) s += LP[j] * (L[k] + R[k]); } y[i] = s / 2; } return y;
 }
 async function recognise(id, exact) {
-  if (ASR) return say('Es läuft bereits eine Erkennung.'); if (assets.get(id).off) return say(offMsg(assets.get(id)), { err: true }); const as = assets.get(id), T0 = texts.get(id), lang = exact ? 'rm' : S.lang, engine = LANG[lang][1], cs = P.clips.filter(c => c.asset === id).sort((a, b) => a.in - b.in);
+  if (ASR) return say('Es läuft bereits eine Erkennung.'); if (STEM) return say('Der Ton wird gerade getrennt. Danach geht es.'); if (assets.get(id).off) return say(offMsg(assets.get(id)), { err: true }); const as = assets.get(id), T0 = texts.get(id), lang = exact ? 'rm' : S.lang, engine = LANG[lang][1], cs = P.clips.filter(c => c.asset === id).sort((a, b) => a.in - b.in);
   await as.ready; const rs = []; for (const c of cs) { const l = rs[rs.length - 1]; if (l && c.in <= l[1] + 0.05) l[1] = Math.max(l[1], c.in + c.dur); else rs.push([c.in, c.in + c.dur]); }
   if (exact && T0) { rs.length = 0; rs.push([Math.max(0, T0.words[0].a - 1), Math.min(as.dur, T0.words[T0.words.length - 1].b + 1)]); }
   const k = as.peaks, lv = k.levels[0].ch, ch = cs.length ? cs[0].ch : 'st', parts = rs.flatMap(([a, b]) => speechParts(lv[ch === 'l' ? 0 : ch === 'r' ? Math.min(1, lv.length - 1) : lv.length - 1].rms, k.gate, a, b, engine === 'omni' ? 18 : 26)); if (!parts.length) return say('In diesem Clip ist keine Sprache zu finden.', { err: true });
-  const b4 = snap(), secs = parts.reduce((s, p) => s + p[1] - p[0], 0), w = new Worker(URL.createObjectURL(new Blob([$('core').textContent, '\n', $('asrjob').textContent], { type: 'text/javascript' }))), me = ASR = { asset: id, w, off: false }; let words = exact ? [] : (T0 ? T0.words : []).filter(x => !rs.some(([a, b]) => x.b > a && x.a < b)), wait = null, done = 0;
-  const box = $('asr'); box.classList.remove('hidden'); box.innerHTML = '<div class="hd"><b></b><span class="grow"></span><button class="sm">Abbrechen</button></div><div class="barw"><i></i></div><span class="hint" style="margin:0"></span>'; const [ti, bar, sub] = [box.querySelector('b'), box.querySelector('i'), box.querySelector('.hint')], show = (t, f, s) => { ti.textContent = t; bar.style.width = (f * 100).toFixed(1) + '%'; sub.textContent = s; };
-  const mb = v => Math.round(v / 1e6); show('Sprachmodell wird vorbereitet …', 0.01, 'Beim ersten Mal wird es geladen und bleibt danach im Browser. Dein Ton verlässt den Computer nicht.');
-  w.onmessage = ({ data: m }) => { if (m.type === 'load') show('Sprachmodell wird geladen', m.n / m.total, `${mb(m.n)} von ${mb(m.total)} MB, nur beim ersten Mal. Dein Ton verlässt den Computer nicht.`); else if (m.type === 'init') show('Sprachmodell startet …', 1, 'Das dauert einige Sekunden.'); else if (m.type === 'error') { if (wait) wait[1](new Error(m.msg)); } else if (wait) wait[0](m); };
-  w.onerror = e => { e.preventDefault(); if (wait) wait[1](new Error(e.message || 'Speicher')); }; const ask = (m, tr) => new Promise((ok, no) => { wait = [ok, no]; w.postMessage(m, tr || []); }); box.querySelector('button').onclick = () => { me.off = true; if (wait) wait[1](new Error('STOP')); }; layoutText(true); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const b4 = snap(), secs = parts.reduce((s, p) => s + p[1] - p[0], 0), wb = workBox('asr', () => job.stop()), job = modelJob(wb, 'Sprachmodell'), { show } = wb, { ask } = job; ASR = { asset: id }; let words = exact ? [] : (T0 ? T0.words : []).filter(x => !rs.some(([a, b]) => x.b > a && x.a < b)), done = 0;
+  show('Sprachmodell wird vorbereitet …', 0.01, 'Beim ersten Mal wird es geladen und bleibt danach im Browser. Dein Ton verlässt den Computer nicht.'); layoutText(true); wb.box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   let fail = ''; awake(1);
   try {
     const r = await ask({ op: 'start', engine, lang, base: location.origin, size: S.size, bytes: (SIZES[S.size] || SIZES.small)[1], words: exact ? T0.words.map(x => x.t) : null, est: exact ? T0.words.map(x => [x.a, x.b]) : null, ...(engine === 'omni' && !exact ? { names: nameList(), maybe: fileNames(as.name) } : {}) }); const t0 = performance.now(); let heard = 0;
     for (const [i, [a, b]] of parts.entries()) {
-      const x = to16k(as, ch, a, b), z = heard && (performance.now() - t0) / 1000 / heard * (secs - heard); show(exact ? 'Wortzeiten werden bestimmt' : 'Text wird erkannt', heard / secs, `${clock(heard, 0)} von ${clock(secs, 0)}${z ? ', noch etwa ' + (z < 60 ? Math.ceil(z / 5) * 5 + ' Sekunden' : Math.ceil(z / 60) + (z <= 60 ? ' Minute' : ' Minuten')) : ''}${r.threads === 1 && !z ? ' · Dieser Browser rechnet nur mit einem Kern, das dauert länger.' : ''}`);
+      const x = to16k(as, ch, a, b), z = heard && (performance.now() - t0) / 1000 / heard * (secs - heard); show(exact ? 'Wortzeiten werden bestimmt' : 'Text wird erkannt', heard / secs, `${clock(heard, 0)} von ${clock(secs, 0)}${z ? ', noch etwa ' + timeLeft(z) : ''}${r.threads === 1 && !z ? ' · ' + oneCore : ''}`);
       const m = await ask({ op: 'part', i, t0: a, audio: x }, [x.buffer]); heard += b - a; done++;
       if (!exact) { words = [...words, ...m.words.map(y => ({ a: +(a + y.a).toFixed(3), b: +Math.min(b, a + y.b).toFixed(3), t: y.text, ...(y.p !== undefined ? { p: +y.p.toFixed(2) } : {}) }))].sort((u, v) => u.a - v.a); if (words.length) { texts = new Map(texts); texts.set(id, { words, est: false, lang }); layoutText(); draw(1); } }
     }
     if (exact) { show('Wortzeiten werden bestimmt', 1, 'Text und Ton werden ausgerichtet …'); const m = await ask({ op: 'end' }); if (!m.at) throw new Error('ALIGN'); let p = 0; words = T0.words.map((x, i) => { const y = m.at[i]; const a = y ? Math.max(p, y[0]) : p, o = { ...x, a, b: y ? Math.max(a + 0.02, y[1]) : a + 0.02 }; p = o.b - 0.02; return o; }); }
-  } catch (e) { const m = e.message; if (m !== 'STOP') { fail = m === 'MODEL' ? 'Das Sprachmodell liess sich nicht laden. Ist das Internet erreichbar, und lässt das Netzwerk huggingface.co und cdn.jsdelivr.net zu?' : m === 'ALIGN' ? 'Der Text passt nicht gut genug zum Ton. Die geschätzten Zeiten bleiben.' : /memory|alloc|Speicher|out of|bad_alloc/i.test(m) ? 'Der Arbeitsspeicher reicht für das Sprachmodell nicht. Versuch es am Computer oder mit dem kleineren Modell.' : 'Die Erkennung ist fehlgeschlagen: ' + m; if (m === 'ALIGN' || exact) words = []; } else if (exact) words = []; }
-  w.terminate(); awake(-1); ASR = null; box.classList.add('hidden'); box.textContent = ''; texts = b4.texts;
+  } catch (e) { const m = e.message; if (m !== 'STOP') { fail = m === 'MODEL' ? noModel('Das Sprachmodell') : m === 'ALIGN' ? 'Der Text passt nicht gut genug zum Ton. Die geschätzten Zeiten bleiben.' : outOfMemory(m) ? 'Der Arbeitsspeicher reicht für das Sprachmodell nicht. Versuch es am Computer oder mit dem kleineren Modell.' : 'Die Erkennung ist fehlgeschlagen: ' + m; if (m === 'ALIGN' || exact) words = []; } else if (exact) words = []; }
+  job.end(); awake(-1); ASR = null; wb.end(); texts = b4.texts;
   if (words.length && (exact || done)) { commit(exact ? 'Wortzeiten bestimmen' : 'Text erkennen', () => setText(id, { words, est: false, lang: exact ? T0.lang : lang })); if (!fail) say(done < parts.length ? 'Abgebrochen. Der Text bis hierhin bleibt.' : exact ? 'Wortzeiten bestimmt' : lang === 'rm' ? 'Text erkannt. Rumantsch kommt ohne Satzzeichen, unsichere Wörter sind gepunktet.' : 'Text erkannt', { act: [['Rückgängig', undo]] }); } else layoutText(true);
   if (fail) say(fail, { err: true });
 }
+
+/* ---------- Ton trennen ----------
+   Zusatz, der ausgeschaltet ist, bis man ihn in den Optionen einschaltet (S.stem). Geladen wird erst, wenn man den Knopf drückt. Während gerechnet wird, lässt sich weiterarbeiten:
+   Geteilt werden am Schluss die Clips, die dann noch da sind, auch wenn sie inzwischen verschoben, gekürzt oder geschnitten wurden */
+let STEM = null;
+/* Ton eines Clips von a bis b (Samples), mit seiner Kanalwahl. Kopie */
+function tonesOf(as, ch, a, b) {
+  const [l, r] = as.data, one = d => d.slice(a, b); if (!r || ch === 'l') return [one(l)]; if (ch === 'r') return [one(r)]; const x = one(l), y = one(r); if (ch !== 'm') return [x, y]; for (let i = 0; i < x.length; i++) x[i] = (x[i] + y[i]) / 2; return [x];
+}
+const greyer = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.45 + 148 * 0.55).toString(16).padStart(2, '0')).join('');
+/* Neue Spur für den Rest, gleich eingestellt wie die der Stimme und direkt darunter */
+function restTrack(p, t) { const n = { ...t, id: uid(), name: p.tracks.some(x => x.name === 'Rest') ? 'Rest ' + t.name : 'Rest', role: t.role === 'bed' ? 'bed' : 'none', color: greyer(hue(t)) }; p.tracks.splice(p.tracks.indexOf(t) + 1, 0, n); return n; }
+async function separate() {
+  if (STEM) return; const l = picked().filter(c => !c.part), off = l.map(c => assets.get(c.asset)).find(a => a.off), no = MIC.on ? 'Beende zuerst die Aufnahme.' : ASR ? 'Der Text wird gerade erkannt. Danach geht es.' : exporting || SV || ARC ? 'Einen Moment, es wird noch gerechnet.' : ''; if (no) return say(no); if (off) return say(offMsg(off), { err: true }); if (!l.length || !loaded()) return;
+  const ids = new Set(l.map(c => c.id)), before = new Set(P.clips.map(c => c.id)), jobs = stemRanges(P, l, srcLen), all = jobs.reduce((s, j) => s + j.b - j.a, 0), phone = coarse.matches, gb = jobs.reduce((s, j) => s + (j.b - j.a) * SR * 8 * (j.ch === 'st' ? assets.get(j.asset).data.length : 1) / 1e9, 0);
+  { const T = JSON.parse(JSON.stringify(P)); layStems(T, jobs.map((j, i) => ({ ...j, v: 'v' + i, r: 'r' + i })), c => ids.has(c.id), t => restTrack(T, t)); if (T.tracks.length > 8 && T.tracks.length > P.tracks.length) return say('Für den Rest braucht es eine weitere Spur, mehr als acht sieht Tun nicht vor. Entferne zuerst eine.', { err: true }); }
+  if (gb > (phone ? 0.25 : 1.5) && !confirm(`Das sind ${clock(all, 0)} Ton. Stimme und Rest brauchen dafür rund ${gb.toFixed(1)} GB Arbeitsspeicher, ${phone ? 'am Handy kann der Browser dabei abstürzen' : 'und es dauert lange'}. Trotzdem trennen?`)) return;
+  const wb = workBox('stBox', () => job.stop()), job = modelJob(wb, 'Modell'), { show } = wb, { ask } = job, small = phone || navigator.deviceMemory <= 4, max = SR * (small ? 8 : 16), lap = SR * (small ? 1 : 2), title = 'Ton wird getrennt'; let fail = '', done = false, beat = 0; STEM = job; awake(1); panelClip();
+  show('Modell wird vorbereitet …', 0.01, 'Beim ersten Mal wird es geladen (31 MB) und bleibt danach im Browser. Dein Ton verlässt den Computer nicht.'); wb.box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  try {
+    for (const j of jobs) { j.from = Math.round(j.a * SR); j.n = Math.round(j.b * SR) - j.from; j.cuts = stemCuts(j.n, max, lap); } const work = jobs.reduce((s, j) => s + j.cuts.at.length * j.cuts.len, 0), r = await ask({ op: 'start', engine: 'stem' }), t0 = performance.now(); let ready = 0;
+    for (const j of jobs) {
+      const as = assets.get(j.asset), x = tonesOf(as, j.ch, j.from, j.from + j.n), v = x.map(c => new Float32Array(c.length)), m = await W({ kind: 'mix', nch: x.length }), { len, at } = j.cuts; for (let o = 0; o < j.n; o += SR * 10) await m.push(x.map(c => c.slice(o, o + SR * 10)));
+      const lu = (await m.end()).I - (x.length > 1 ? 3.01 : 0), level = lu > -80 ? db2a(clamp(MRX.lufs - lu, -40, 50)) : 1;      // das Modell ist auf eine bestimmte Lautheit eingestellt
+      for (const [i, o] of at.entries()) {
+        /* Ein Stück dauert mehrere Sekunden: Dazwischen läuft der Balken nach der bisherigen Geschwindigkeit weiter */
+        const s0 = performance.now(), pace = ready ? (s0 - t0) / ready : 1000 / SR, tick = () => { const p = Math.min(0.95, (performance.now() - s0) / (pace * len)), f = (ready + p * len) / work; show(title, f, `${clock(all * f, 0)} von ${clock(all, 0)}${ready ? ', noch etwa ' + timeLeft(Math.max(1, pace * (work - ready - p * len) / 1000)) : ''}${r.threads === 1 && !ready ? ' · ' + oneCore : ''}`); }; tick(); beat = setInterval(tick, 500);
+        const part = x.map(c => { const y = new Float32Array(len); y.set(c.subarray(o, o + len)); return y; }), a = await ask({ op: 'split', audio: part, level }, part.map(c => c.buffer)); clearInterval(beat); a.voice.forEach((c, k) => stemLay(v[k], c, j.cuts, i)); ready += len;
+      }
+      let ev = 0, ex = 0, top = 0; x.forEach((c, k) => { const w = v[k]; for (let i = 0; i < c.length; i++) { ex += c[i] * c[i]; ev += w[i] * w[i]; c[i] -= w[i]; top = Math.max(top, Math.abs(w[i]), Math.abs(c[i])); } }); j.none = ev < ex * 1e-4;       // Stimme mehr als 40 dB unter dem Ganzen: keine da
+      if (!j.none) { const name = plainName(as.name), bits = top > 1 ? 32 : 24, file = async d => new Blob(await wavOf(d, bits), { type: 'audio/wav' }); show(title, ready / work, 'Stimme und Rest werden gespeichert …'); j.V = await makeAsset(await file(v), name + ' (Stimme)'); j.R = await makeAsset(await file(x), name + ' (Rest)'); j.v = j.V.id; j.r = j.R.id; j.mono = j.ch !== 'st'; }
+    }
+    job.halt(); done = true;
+  } catch (e) { const m = e.message; if (m !== 'STOP') fail = m === 'MODEL' ? noModel('Das Modell zum Trennen') : outOfMemory(m) ? `Der Arbeitsspeicher reicht zum Trennen nicht.${phone ? ' Versuch es am Computer oder mit einem kürzeren Clip.' : ' Schliess andere Tabs und Programme, oder nimm einen kürzeren Clip.'}` : 'Das Trennen ist fehlgeschlagen: ' + m; }
+  clearInterval(beat); job.end(); awake(-1); STEM = null; wb.end(); if (!done) { panelClip(); return fail ? say(fail, { err: true }) : say('Abgebrochen. Der Clip ist unverändert.'); }
+  const good = jobs.filter(j => !j.none); if (!good.length) { panelClip(); return say(`In ${l.length > 1 ? 'diesen Clips' : 'diesem Clip'} ist keine Stimme zu finden. Es bleibt alles, wie es war.`, { err: true }); } let out = [];
+  if (commit(l.length > 1 ? 'Clips trennen' : 'Ton trennen', () => {
+    out = layStems(P, good, c => ids.has(c.id) || !before.has(c.id), t => restTrack(P, t)); if (!out.length) return false;
+    for (const j of good) { const T = texts.get(j.asset), w = T ? wordsCut(T.words, j.a, j.b - j.a) : []; if (w.length) setText(j.v, { ...T, words: w }); }
+  }) === false) { panelClip(); return say('Die Clips gibt es so nicht mehr, sie wurden inzwischen gelöscht oder verlängert.', { err: true }); }
+  const n = out.reduce((s, o) => s + o.n, 0); say(`${l.length > 1 ? `${n} Clips getrennt` : 'Getrennt'}. Die Stimme bleibt auf «${out[0].from.name}», alles andere liegt auf «${out[0].to.name}».${jobs.length > good.length ? ' Wo keine Stimme zu finden war, bleibt der Clip ganz.' : ''}`, { act: [['Rückgängig', undo]] });
+}
+/* Ton aus dem Speicher dieses Browsers holen, auch wenn ihn das offene Projekt nicht mehr braucht. null, wenn er weg ist */
+async function soundBack(id) {
+  let a = assets.get(id); if (!a) { a = await soundFrom(id, null, P); if (!a.off && a.done) { try { const b = await decode(a.blob); attach(a, a.peaks.twin ? toBuffer([b.getChannelData(0)]) : b); a.done(); a.done = null; } catch (e) { a.off = true; } } }
+  if (!a.off) await a.ready; return a.off ? null : a;
+}
+/* … und wieder zusammen: zurück zum Original. Ist es nicht mehr da, ergeben Stimme und Rest zusammen denselben Ton */
+async function rejoin() {
+  const l = picked().filter(c => c.part); if (!l.length || !loaded()) return; const ids = new Set(l.map(c => c.id)), to = new Map(), here = PR.id; loadingN++;
+  try {
+    for (const { part: p } of l) {
+      if (to.has(p.v)) continue; const a = await soundBack(p.of); if (a) { assets.set(p.of, a); to.set(p.v, { id: p.of, at: p.at, ch: p.ch === 'st' ? '' : p.ch }); continue; }
+      const v = await soundBack(p.v), r = await soundBack(p.r); if (!v || !r) { say(`Das Original ist nicht mehr da und ${v ? 'der Rest' : 'die Stimme'} auch nicht. Lade die Aufnahme neu.`, { err: true }); return; }
+      const sum = v.data.map((d, k) => { const e = r.data[k] || r.data[0], y = new Float32Array(d.length); for (let i = 0; i < y.length; i++) y[i] = d[i] + (e[i] || 0); return y; }), top = sum.reduce((m, d) => { for (const x of d) if (x > m || -x > m) m = Math.abs(x); return m; }, 0);
+      to.set(p.v, { id: (await makeAsset(new Blob(await wavOf(sum, top > 1 ? 32 : 24), { type: 'audio/wav' }), plainName(v.name))).id, at: 0, ch: '' });
+    }
+  } finally { loadingN--; }
+  if (PR.id !== here) return; let n = 0;
+  commit('Zusammenfügen', () => {
+    const now = P.clips.filter(c => ids.has(c.id)), parts = new Map(now.filter(c => c.part).map(c => [c.part.v, c.part])); n = joinStems(P, now, p => to.get(p.v)); if (!n) return false;
+    for (const [v, p] of parts) { const w = to.get(v), T = texts.get(v), O = texts.get(w.id); if (T) setText(w.id, { ...(O || T), words: wordsBack(O ? O.words : [], T.words, w.at, srcLen(v)) }); }
+  }); if (n) say(n > 1 ? `${n} Clips sind wieder ganz` : 'Der Clip ist wieder ganz', { act: [['Rückgängig', undo]] });
+}
+/* Knöpfe im Reiter «Clip»: trennen, solange der Zusatz eingeschaltet ist, zusammenfügen immer. k: c (ein Clip) oder tm (mehrere) */
+function stemRow(k, l) { $(k + 'Stem').classList.toggle('hidden', !S.stem || l.every(c => c.part)); $(k + 'Stem').disabled = !!STEM; $(k + 'Join').classList.toggle('hidden', !l.some(c => c.part)); }
+$('cStem').onclick = $('tmStem').onclick = () => separate(); $('cJoin').onclick = $('tmJoin').onclick = () => rejoin();
+$('oStem').onchange = async () => {
+  S.stem = $('oStem').checked; saveS(); if (!S.stem && STEM) STEM.stop(); panelClip(); if (S.stem) return say(`«Ton trennen» ist eingeschaltet. ${picked().length ? 'Der Knopf steht im Reiter «Clip».' : 'Wähle einen Clip, dann steht der Knopf im Reiter «Clip».'}`);
+  const gone = await caches.open('tun-modelle').then(c => c.delete(MRX.url)).catch(() => false); if (!S.stem) say(gone ? '«Ton trennen» ist ausgeschaltet, das geladene Modell ist gelöscht.' : '«Ton trennen» ist ausgeschaltet.');
+};
 
 /* ---------- Mikrofon ---------- */
 const MIC = { on: false, stream: null, peak: -90, hot: 0 };
@@ -4215,7 +4484,7 @@ const refOf = r => { const m = regionAt(r); return m ? 'r:' + m.id : ''; };
 /* jobs: [[von, bis, Name, Bezug (siehe «given»)], …] aus dem Projekt */
 async function toTagl(jobs, tell) {
   const used = new Set(), clips = [], refs = []; for (const [i, [a, b, name, ref = '']] of jobs.entries()) {
-    const parts = piecesOf(leadClips(a, b), a, b), old = sameHand(PR.given, ref, parts, used), id = old ? old.id : uid(), T = spokenWords(a, b), marks = marksIn(a, b); used.add(id); refs.push(ref);
+    const lead = leadClips(a, b), own = lead.filter(c => !isRest(c)), parts = piecesOf((own.length ? own : lead).map(unsplit), a, b), old = sameHand(PR.given, ref, parts, used), id = old ? old.id : uid(), T = spokenWords(a, b), marks = marksIn(a, b); used.add(id); refs.push(ref);
     clips.push({ ...handClip(id, name, b - a, await render(a, b, name, f => tell((i + f) / jobs.length), TAGL), T, marks), parts });
   }
   return giveTagl(clips, refs);
@@ -4493,7 +4762,7 @@ addEventListener('keydown', e => {
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
   if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'a' && getSelection().isCollapsed && P.clips.length) go(() => choose(new Set(P.clips.map(c => c.id)), sel)); else if (k === 'c' && getSelection().isCollapsed && picked().length) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && picked().length) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); else if (side && !e.altKey && !grow) shiftClip(side * (e.shiftKey ? 5 : 1)); return; }
-  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const u = picked(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && u.length) return go(() => keyOf() ? setKey(up, true) : louder(up)); if (side && !grow) { if (!u.length) say('Zuerst einen Clip wählen.'); else { slide(u, q(Math.max(-firstAt(u), side * (e.shiftKey ? 0.1 : 0.01)))); if (xLost) crossGone(); } } return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); let u = picked(); const up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && u.length) return go(() => keyOf() ? setKey(up, true) : louder(up)); if (side && !grow) { u = bring(u); if (!u.length) say('Zuerst einen Clip wählen.'); else { slide(u, q(Math.max(-firstAt(u), side * (e.shiftKey ? 0.1 : 0.01)))); if (xLost) crossGone(); } } return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l' || k === 'j') go(() => gear(k === 'l' ? 1 : -1));
@@ -4508,8 +4777,8 @@ const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = n
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
 const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
 addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
-addEventListener('beforeunload', e => { if (MIC.on || ASR || SV || ARC) { e.preventDefault(); e.returnValue = ''; } });
-$('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true; (document.querySelector(`[name=oLap][value=${S.lap}]`) || {}).checked = true;
+addEventListener('beforeunload', e => { if (MIC.on || ASR || STEM || SV || ARC) { e.preventDefault(); e.returnValue = ''; } });
+$('bSnap').setAttribute('aria-pressed', S.snap); $('bLoop').setAttribute('aria-pressed', S.loop); $('oGrid').checked = S.grid; $('oZero').checked = S.zero; $('oStem').checked = S.stem; $('tGone').checked = S.gone; $('ear').checked = S.ear; (document.querySelector(`[name=oRip][value=${S.ripple}]`) || {}).checked = true; (document.querySelector(`[name=oLap][value=${S.lap}]`) || {}).checked = true;
 relayout(); playIcon(); fit(); refresh(); meters(); keepLoad(true);
 /* Mehrere Rechenkerne (schnellere Texterkennung) gibt es nur mit Kopfzeilen, die sw.js setzt. Beim allerersten Besuch ist der
    Service Worker noch nicht da: sobald er übernimmt, einmal neu laden, aber nur, wenn noch niemand etwas berührt hat. */
