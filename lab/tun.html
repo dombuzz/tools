@@ -314,7 +314,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .tabs button{padding:8px 14px}
   .sl{grid-template-columns:96px 1fr 64px}
   .sl input,.th input[type=range]{height:26px}
-  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,.kfs button.sm,#xfBox button.sm,#cXs button.sm,#cLap button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
+  .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,.kfs button.sm,#xfBox button.sm,#cXs button.sm,:is(#cLap,#tmLap) button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
   #kpList{max-height:none;overflow:visible}
   .ck{padding:11px 9px}.hit{padding:10px 9px}.hit select{padding-block:8px}.kph .seg{flex:1}.kph .seg button{flex:1}.kph #kpAdd{flex:1 0 auto}.kph .grow{display:none}
   #editor #rBar button{padding:9px 11px}#editor #rBar #rKeep{padding:9px 12px}#rBar button>span{display:none}
@@ -332,6 +332,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 }
 @media(min-width:821px){.on-n{display:none!important}}
 @media(max-width:1590px){.wide{display:none}}
+/* Hinweise und Knöpfe nur für die Maus oder nur für den Finger */
+@media (pointer:coarse){.mouse{display:none!important}}
+@media not all and (pointer:coarse){.touch{display:none!important}}
 </style>
 </head>
 <body data-shader-set="soA,soT,soK,soS">
@@ -359,6 +362,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
 <symbol id="i-xf" viewBox="0 0 24 24"><path d="M2 6h3.500c6 0 6.500 12 13 12M22 6h-3.500c-6 0-6.500 12-13 12"/></symbol>
 <symbol id="i-vol" viewBox="0 0 24 24"><path d="M2.500 17.500L7 10.500M9.600 9.500l4.800 4M16.600 13l5-8"/><path d="M8 6.500L10.500 9 8 11.500 5.500 9zM15.500 11.500L18 14l-2.500 2.500L13 14z"/></symbol>
+<symbol id="i-many" viewBox="0 0 24 24"><path d="M3.500 7V4.500a1 1 0 0 1 1-1H7M10.800 3.500h2.400M17 3.500h2.500a1 1 0 0 1 1 1V7M20.500 10.800v2.400M20.500 17v2.500a1 1 0 0 1-1 1H17M13.200 20.500h-2.400M7 20.500H4.500a1 1 0 0 1-1-1V17M3.500 13.200v-2.400M8 9.500h8M8 14.500h4.500"/></symbol>
 <symbol id="i-keep" viewBox="0 0 24 24"><path d="M3 4.500h18V9H3zM4.500 9v10.500h15V9M9.500 13h5"/></symbol>
 </defs></svg>
 
@@ -403,6 +407,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   </section>
 
   <div class="bar tools" id="tools">
+    <button id="bMany" class="touch" aria-pressed="false" title="Mehrere Clips wählen: antippen oder mit dem Finger einen Rahmen ziehen"><svg class="i l"><use href="#i-many"/></svg>Mehrere</button>
     <button id="bSplit" title="Am Abspielkopf teilen (S)"><svg class="i l"><use href="#i-split"/></svg>Teilen</button>
     <button id="bDel" aria-label="Löschen" title="Löschen, Lücke bleibt (Entf)"><svg class="i l"><use href="#i-del"/></svg><span class="lb">Löschen</span></button>
     <button id="bRipple" aria-label="Lücke schliessen" title="Entfernen und Lücke schliessen (Umschalt+Entf)"><svg class="i l"><use href="#i-close"/></svg><span>Lücke<span class="lb"> schliessen</span></span></button>
@@ -448,7 +453,25 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <button role="tab" data-p="text" class="on-n">Text</button><button role="tab" data-p="clip">Clip</button><button role="tab" data-p="duck">Ducking</button><button role="tab" data-p="level">Pegel</button><button role="tab" data-p="mark">Marker</button><button role="tab" data-p="keep">Ablage<span id="kpN"></span></button>
       </div>
       <div class="pane" id="pane-clip">
-        <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern. Stossen zwei Clips aneinander, setzt «+ Crossfade» auf dem Schnitt einen Übergang.</p>
+        <p class="hint" id="noClip" style="margin:0">Clip antippen. Dann lassen sich hier und direkt an der Wellenform Pegel, Blenden und Kanäle ändern. Stossen zwei Clips aneinander, setzt «+ Crossfade» auf dem Schnitt einen Übergang.<br><br><span class="mouse">Mehrere Clips: Zieh mit gedrückter Maustaste einen Rahmen über sie. Beginne an einer leeren Stelle, oder halte Umschalt gedrückt, dann geht es auch auf einem Clip.</span><span class="touch">Mehrere Clips: Tippe in der Leiste auf «Mehrere», dann auf die Clips.</span></p>
+        <div id="teamBox" class="hidden">
+          <div class="hd" style="margin-bottom:10px"><b id="tmN"></b><span class="hint" id="tmLen" style="margin:0"></span></div>
+          <div class="fields">
+            <span class="f">Pegel<span class="seg" role="group" aria-label="Pegel aller gewählten Clips"><button class="sm" id="tmDn" title="Alle 1 dB leiser. Feiner: Alt+↓">−1 dB</button><button class="sm" id="tmUp" title="Alle 1 dB lauter. Feiner: Alt+↑">+1 dB</button></span></span>
+            <button class="sm" id="tmPeak" title="Lauteste Stelle jedes Clips auf −3 dBFS">Spitze −3 dB</button>
+            <button class="sm" id="tmLoud" title="Durchschnittliche Lautheit jedes Clips auf −23 LUFS. So klingen alle gleich laut.">Lautheit −23 LUFS</button>
+            <button class="sm" id="tmIO" title="In an den Anfang des ersten, Out ans Ende des letzten Clips setzen (X)">In/Out</button>
+            <button class="sm" id="tmKeep" title="Jeden dieser Clips einzeln in der Ablage speichern (C)">Als Clips speichern</button>
+          </div>
+          <div class="fields" style="margin-top:10px">
+            <label class="f">Einblenden (s)<input type="number" id="tmIn" step="0.1" min="0" placeholder="–"></label>
+            <label class="f">Ausblenden (s)<input type="number" id="tmOut" step="0.1" min="0" placeholder="–"></label>
+            <label class="f">Kanäle<select id="tmCh"><option value="" hidden>verschieden</option><option value="st">Original</option><option value="m">Mono (L + R)</option><option value="l">nur links</option><option value="r">nur rechts</option></select></label>
+            <button class="sm hidden" id="tmXf" title="Crossfade auf jeden Schnitt zwischen den gewählten Clips (F)"><svg class="i l"><use href="#i-xf"/></svg><span></span></button>
+          </div>
+          <div class="bar hidden" id="tmLap" style="margin-top:12px"><span class="hint" id="tmLapT" style="margin:0"></span><span class="seg" role="group" aria-labelledby="tmLapT"><button class="sm" id="tmLapF"></button><button class="sm" id="tmLapO" title="Die gewählten Clips bleiben ganz, die anderen werden gekürzt (U)">Überschreiben</button></span></div>
+          <p class="hint">Ziehen verschiebt alle zusammen. <span class="mouse">Ctrl+Klick nimmt einen Clip dazu oder weg, Esc hebt die Auswahl auf.</span><span class="touch">Dafür einen der Clips gedrückt halten. Antippen neben den Clips hebt die Auswahl auf.</span></p>
+        </div>
         <div id="clipBox" class="hidden">
           <div class="hd" style="margin-bottom:10px"><b id="cName"></b><span class="hint" id="cLen" style="margin:0"></span></div>
           <div class="fields">
@@ -645,24 +668,25 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
     <dt><kbd>S</kbd></dt><dd>Teilen am Abspielkopf</dd>
     <dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Anfang oder Ende des Clips bis zum Abspielkopf wegschneiden, Lücke schliesst sich</dd>
     <dt><kbd>Entf</kbd></dt><dd>Löschen. Mit <kbd>Umschalt</kbd> oder markiertem Bereich schliesst sich die Lücke</dd>
-    <dt><kbd>F</kbd></dt><dd>Crossfade auf den Schnitt legen: am gewählten Clip, sonst beim Abspielkopf</dd>
+    <dt><kbd>F</kbd></dt><dd>Crossfade auf den Schnitt legen: am gewählten Clip, bei mehreren auf alle Schnitte zwischen ihnen, sonst beim Abspielkopf</dd>
     <dt><kbd>V</kbd> <kbd>P</kbd></dt><dd>Lautstärkelinie zeigen oder ausblenden, Keyframe am Abspielkopf setzen. Mit <kbd>Umschalt</kbd> <kbd>P</kbd>: zum nächsten Keyframe</dd>
-    <dt><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Gewählten Keyframe oder Clip 0,5 dB lauter oder leiser</dd>
+    <dt><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Gewählten Keyframe oder gewählte Clips 0,5 dB lauter oder leiser</dd>
     <dt><kbd>G</kbd></dt><dd>Zwischen Wellenform und Spektrogramm wechseln</dd>
     <dt><kbd>M</kbd></dt><dd>Marker setzen. Ist ein Bereich markiert und steht die Wiedergabe: eine Region daraus. Mit <kbd>Umschalt</kbd>: zum nächsten Marker</dd>
     <dt><kbd>I</kbd> <kbd>O</kbd></dt><dd>In und Out am Abspielkopf setzen, bei markierten Wörtern an deren Rand. Mit <kbd>Umschalt</kbd>: dorthin springen</dd>
-    <dt><kbd>X</kbd></dt><dd>In und Out auf Anfang und Ende des gewählten Clips setzen. Mit <kbd>Alt</kbd>: aufheben</dd>
-    <dt><kbd>C</kbd></dt><dd>Als Clip speichern: markierte Wörter, sonst der Bereich, sonst der gewählte Clip</dd>
+    <dt><kbd>X</kbd></dt><dd>In und Out auf Anfang und Ende der gewählten Clips setzen. Mit <kbd>Alt</kbd>: aufheben</dd>
+    <dt><kbd>C</kbd></dt><dd>Als Clip speichern: markierte Wörter, sonst der Bereich, sonst die gewählten Clips, jeder für sich</dd>
     <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Rückgängig. Mit <kbd>Umschalt</kbd> oder <kbd>Ctrl</kbd> <kbd>Y</kbd>: wiederholen (Mac: <kbd>Cmd</kbd>)</dd>
     <dt><kbd>Ctrl</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>E</kbd></dt><dd>Projekt speichern (mit <kbd>Umschalt</kbd>: unter …), Projekt öffnen, Exportieren</dd>
     <dt><kbd>Z</kbd></dt><dd>Auf Clip oder Bereich zoomen, nochmals: zurück</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom, alles zeigen</dd>
-    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum nächsten, zum vorigen Schnitt: Anfang oder Ende eines Clips, auf allen Spuren</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zum nächsten, zum vorigen Schnitt: Anfang oder Ende eines Clips, auf allen Spuren. Mit <kbd>Umschalt</kbd>: den nächsten oder vorigen Clip mit auswählen</dd>
     <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>0,1 Sekunden, mit <kbd>Umschalt</kbd> 1 Sekunde</dd>
-    <dt><kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Gewählten Clip um 1 Frame verschieben (1/25 Sekunde), mit <kbd>Umschalt</kbd> um 5. Mit <kbd>Alt</kbd> statt <kbd>Ctrl</kbd>: um 10 ms</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Gewählte Clips um 1 Frame verschieben (1/25 Sekunde), mit <kbd>Umschalt</kbd> um 5. Mit <kbd>Alt</kbd> statt <kbd>Ctrl</kbd>: um 10 ms</dd>
     <dt><kbd>U</kbd></dt><dd>Überlappt der gewählte Clip einen anderen: zwischen Überblenden und Überschreiben wechseln</dd>
     <dt><kbd>N</kbd></dt><dd>Einrasten ein, aus</dd>
-    <dt><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>Clip kopieren, ausschneiden, einfügen, verdoppeln</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> <kbd>D</kbd></dt><dd>Gewählte Clips kopieren, ausschneiden, einfügen, verdoppeln</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>A</kbd></dt><dd>Alle Clips wählen</dd>
     <dt><kbd>1</kbd> bis <kbd>6</kbd></dt><dd>Mit «Personen»: Absatz oder markierte Wörter zuordnen. Nach dem Klick auf ein Wort gilt es ab dort</dd>
     <dt><kbd>Esc</kbd></dt><dd>Auswahl aufheben</dd>
   </dl>
@@ -672,8 +696,10 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <p class="hint" style="margin-top:0">Gute Stellen sammeln und später wieder brauchen: Wörter, Bereich, Region oder Marker als Clip speichern. Im Reiter «Ablage» lassen sie sich anhören, am Abspielkopf einfügen, als WAV oder MP3 laden und an Tagl geben. Text, Personen und Marker kommen mit. Die Ablage gehört zu diesem Browser, nicht zu einem Projekt. Auf ein anderes Gerät nimmst du sie mit «Exportieren» mit, ganz oder einzelne Clips: Das gibt eine ZIP-Datei, die dort «Importieren» wieder einliest. Tun prüft dabei jeden Ton und fragt, wenn es einen Clip oder einen Namen schon gibt.</p>
   <h3>Wellenform und Spektrogramm</h3>
   <p class="hint" style="margin-top:0">Die Wellenform zeigt, wie laut es ist. Das Spektrogramm zeigt, welche Tonhöhen klingen: tief unten, hoch oben, je heller desto lauter. Darin fallen Dinge auf, die in der Wellenform untergehen, zum Beispiel ein Brummen (heller Strich ganz unten), ein Pfeifen (Strich weiter oben), Zischlaute oder ein Knacken (senkrechter Strich). «Beides» zeigt sie untereinander. Die Knöpfe ↕ − und ↕ + machen das Spektrogramm dunkler und heller, leise Geräusche werden so sichtbar. Unter der Maus steht die Tonhöhe.</p>
+  <h3>Mehrere Clips wählen</h3>
+  <p class="hint" style="margin-top:0">Zieh mit gedrückter Maustaste einen Rahmen: Gewählt sind alle Clips, die er berührt, auch auf mehreren Spuren. Beginne an einer leeren Stelle. Mit <kbd>Umschalt</kbd> geht es auch auf einem Clip. <kbd>Umschalt</kbd> + Klick wählt alles vom zuletzt gewählten Clip bis zum angeklickten, <kbd>Umschalt</kbd> + <kbd>↑</kbd> oder <kbd>↓</kbd> nimmt den nächsten oder vorigen dazu, <kbd>Ctrl</kbd> + Klick nimmt einen dazu oder weg (Mac: <kbd>Cmd</kbd>). Ziehen verschiebt danach alle zusammen. Löschen, Kopieren, die Tasten oben und der Reiter «Clip» gelten für alle gewählten. Ein Klick auf einen Clip oder daneben hebt die Auswahl auf. Am Handy: in der Leiste «Mehrere» antippen, dann die Clips antippen oder mit dem Finger einen Rahmen ziehen.</p>
   <h3>Mit der Maus</h3>
-  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Lautstärke: der Knopf «Lautstärke» zeigt in allen Clips die Linie. Ein Klick darauf setzt einen Keyframe, ziehen verschiebt ihn, Entf oder Doppelklick löscht ihn. Ziehst du die Linie selbst, bewegt sich das Stück zwischen zwei Keyframes. Umschalt macht das Ziehen feiner. Keyframes gehören zum Clip und wandern mit ihm mit. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Schiebst du einen Clip über einen anderen, überschreibt er ihn auf einer Spur mit Stimme: Er bleibt ganz, der Nachbar wird gekürzt. Auf den übrigen Spuren blendet Tun über die ganze Überlappung. Mit Ctrl beim Ziehen gilt das andere, und der Knopf am Übergang schaltet nachher um. Was immer gelten soll, stellst du in den Optionen ein. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad.</p>
+  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Lautstärke: der Knopf «Lautstärke» zeigt in allen Clips die Linie. Ein Klick darauf setzt einen Keyframe, ziehen verschiebt ihn, Entf oder Doppelklick löscht ihn. Ziehst du die Linie selbst, bewegt sich das Stück zwischen zwei Keyframes. Umschalt macht das Ziehen feiner. Keyframes gehören zum Clip und wandern mit ihm mit. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Schiebst du einen Clip über einen anderen, überschreibt er ihn auf einer Spur mit Stimme: Er bleibt ganz, der Nachbar wird gekürzt. Auf den übrigen Spuren blendet Tun über die ganze Überlappung. Mit Ctrl beim Ziehen gilt das andere, und der Knopf am Übergang schaltet nachher um. Was immer gelten soll, stellst du in den Optionen ein. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad. Ausschnitt verschieben: in der Übersicht ziehen, <kbd>Umschalt</kbd> + Mausrad oder mit gedrückter mittlerer Maustaste.</p>
   <h3>Am Handy</h3>
   <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Schiebst du ihn über einen anderen, wechselt der Knopf am Übergang zwischen Überschreiben und Überblenden. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Lautstärke: in der Leiste «Lautstärke» antippen, dann auf die Linie tippen. Den Keyframe ziehst du mit dem Finger, die kleine Leiste dazu ändert ihn in Schritten von 1 dB oder löscht ihn. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
   <p class="hint" id="hTech"></p>
@@ -1086,8 +1112,8 @@ function splitClip(P, c, t) {
   P.clips.push(r); return r;
 }
 /* Nimmt [a, b] aus den Spuren «take» und schliesst die Lücke. Spuren in «shift» verlieren nichts, rücken aber nach
-   (nie in den vorherigen Clip hinein). Marken wandern mit. */
-function cutOut(P, take, a, b, shift = []) {
+   (nie in den vorherigen Clip hinein). Marken wandern mit, ausser mit still. */
+function cutOut(P, take, a, b, shift = [], still) {
   const stick = t => { for (const c of P.clips) if (take.includes(c.track)) for (const e of [c.start, endOf(c)]) if (Math.abs(e - t) < MINLEN) return e; return q(t); };   // keine Splitter unter 1 ms
   a = stick(a); b = stick(b); const d = q(b - a); if (d < MINLEN) return 0;
   for (const id of take) {
@@ -1108,7 +1134,7 @@ function cutOut(P, take, a, b, shift = []) {
     }
   }
   const mv = t => q(t >= b ? t - d : t > a ? a : t);
-  for (const m of P.markers) { m.t = mv(m.t); if (m.end) { m.end = mv(m.end); if (m.end - m.t < 0.01) delete m.end; } }
+  if (!still) for (const m of P.markers) { m.t = mv(m.t); if (m.end) { m.end = mv(m.end); if (m.end - m.t < 0.01) delete m.end; } }
   return d;
 }
 /* ---------- Überlappungen ---------- */
@@ -1117,11 +1143,12 @@ function cutOut(P, take, a, b, shift = []) {
    Ein Crossfade auf dem Schnitt zwischen c und dem Nachbarn bleibt, er wandert mit dem Schnitt.
    cover gibt je Nachbar an, was geschah: {id, by: Nummer von c, was: sein Stand davor, at: sein Platz in der Liste, add: Nummer des Teils hinter c, links: Crossfades, die an ihm hingen}.
    uncover macht das rückgängig, auch für einzelne Nachbarn: Lage und Blenden sind wieder wie davor, Pegel und Keyframes bleiben, wie sie inzwischen sind.
-   only: nur diesen überschreiben. ids: Nummern der neuen Teile, damit sie beim Ziehen gleich bleiben */
+   only: nur diesen überschreiben. ids: Nummern der neuen Teile, damit sie beim Ziehen gleich bleiben. mates: Nummern der Clips, die mit c zusammen geschoben werden, sie bleiben unberührt.
+   Überschreiben mehrere nacheinander, gehören ihre Angaben in dieser Reihenfolge in eine Liste, uncover geht sie von hinten durch */
 const SLIVER = 0.01;                          // kürzere Reste fallen weg, zu hören wäre davon nur ein Knacks
-function cover(P, c, only, ids = {}) {
+function cover(P, c, only, ids = {}, mates) {
   const a = c.start, b = endOf(c), out = [];
-  for (const x of P.clips.filter(x => x !== c && x.track === c.track && (!only || x.id === only) && x.start < b - EPS && endOf(x) > a + EPS)) {
+  for (const x of P.clips.filter(x => x !== c && x.track === c.track && (!only || x.id === only) && !(mates && mates.has(x.id)) && x.start < b - EPS && endOf(x) > a + EPS)) {
     const l = a - x.start >= SLIVER, r = endOf(x) - b >= SLIVER, z = { id: x.id, by: c.id, was: { ...x }, at: P.clips.indexOf(x), links: P.clips.filter(y => y !== c && y.xf && y.xf.a === x.id).map(y => [y.id, y.xf]) }, tie = x.xf && x.xf.a === c.id;
     if (l && r) { const n = splitClip(P, x, b), id = z.add = ids[x.id] || (ids[x.id] = n.id); handOn(P, n.id, id); n.id = id; }
     if (l) { x.dur = q(a - x.start); x.fadeOut = 0; x.fadeIn = Math.min(x.fadeIn, x.dur); }
@@ -1132,7 +1159,7 @@ function cover(P, c, only, ids = {}) {
   return out;
 }
 function uncover(P, list) {
-  for (const z of list) {
+  for (const z of [...list].reverse()) {
     const at = i => P.clips.findIndex(y => y.id === i); if (z.add && at(z.add) >= 0) P.clips.splice(at(z.add), 1);
     const x = P.clips[at(z.id)], w = z.was; if (!x) P.clips.splice(Math.min(z.at, P.clips.length), 0, { ...w }); else { Object.assign(x, { start: w.start, in: w.in, dur: w.dur, fadeIn: w.fadeIn, fadeOut: w.fadeOut }); if (!x.xf || x.xf.a !== z.by) { if (w.xf) x.xf = w.xf; else delete x.xf; } }
     for (const [id, xf] of z.links) { const y = P.clips[at(id)]; if (y) y.xf = xf; }
@@ -1140,8 +1167,8 @@ function uncover(P, list) {
 }
 /* Gemeinsames Stück von c und x: von a bis b. inner: Einer liegt ganz im andern, dort gibt es kein Überblenden, beide klingen gleichzeitig */
 const lapSpan = (c, x) => { const a = Math.max(c.start, x.start), b = Math.min(endOf(c), endOf(x)), whole = y => a - y.start < EPS && endOf(y) - b < EPS; return { x, a, b, inner: whole(c) || whole(x) }; };
-/* Clips, die sich auf derselben Spur mit c überlappen */
-const laps = (P, c) => P.clips.filter(x => x !== c && x.track === c.track).map(x => lapSpan(c, x)).filter(o => o.b - o.a > SLIVER);
+/* Clips, die sich auf derselben Spur mit c überlappen, ohne die, die mit ihm zusammen gewählt sind (mates) */
+const laps = (P, c, mates) => P.clips.filter(x => x !== c && x.track === c.track && !(mates && mates.has(x.id))).map(x => lapSpan(c, x)).filter(o => o.b - o.a > SLIVER);
 /* Platz schaffen: alles ab t rückt um d nach hinten */
 function openGap(P, ids, t, d) {
   for (const c of P.clips) if (ids.includes(c.track) && c.start >= t - EPS) c.start = q(c.start + d);
@@ -1158,10 +1185,31 @@ function rippleScope(P, id, mode) {
   if (mode === 'all') return { take: P.tracks.map(t => t.id), shift: [] };
   return { take: [id], shift: others.filter(t => t.role !== 'bed').map(t => t.id) };
 }
+/* Mehrere Clips (ids) auf einmal entfernen und ihre Lücken schliessen, von hinten nach vorn. Liegen zwei davon auf verschiedenen Spuren gleichzeitig, fällt ihre gemeinsame Zeit nur einmal weg.
+   Liegt in dieser Zeit auf einer dieser Spuren auch ein Clip, der bleiben soll, fällt nur weg, was dort überall frei ist. So bleibt dahinter alles beisammen, und nichts geht verloren.
+   Atmo zählt für sich, ausser sie wird mitgeschnitten. Gibt an, was wegfiel: [[ab, Sekunden], …], von hinten nach vorn. Danach richten sich Marken, Abspielkopf und Bereich, und zwar nach den Stimmen, wenn welche dabei sind */
+function pullOut(P, ids, mode) {
+  const bed = new Set(P.tracks.filter(t => t.role === 'bed').map(t => t.id)), sets = new Map(), out = [];
+  for (const c of P.clips.filter(c => ids.has(c.id)).sort(inOrder)) { const k = mode === 'all' ? '' : mode === 'track' || bed.has(c.track) ? c.track : 'voice'; sets.set(k, [...(sets.get(k) || []), c]); }
+  const lead = sets.has('voice') ? 'voice' : [...sets.keys()][0]; P.clips = P.clips.filter(c => !ids.has(c.id));
+  for (const [k, cs] of sets) {
+    const spans = []; for (const c of cs) { const l = spans[spans.length - 1]; if (l && c.start < l.b - EPS) { l.b = Math.max(l.b, endOf(c)); l.on.add(c.track); } else spans.push({ a: c.start, b: endOf(c), on: new Set([c.track]) }); }
+    for (const { a, b, on } of spans.reverse()) {
+      const z = [...on].map(id => rippleScope(P, id, mode)), take = [...new Set(z.flatMap(x => x.take))], shift = [...new Set(z.flatMap(x => x.shift))].filter(id => !take.includes(id)), free = []; let t = a;
+      if (mode !== 'all') for (const c of P.clips.filter(c => on.has(c.track) && c.start < b - EPS && endOf(c) > a + EPS).sort(inOrder)) { if (c.start > t + EPS) free.push([t, c.start]); t = Math.max(t, endOf(c)); }
+      if (t < b - EPS) free.push([t, b]); for (const [u, v] of free.reverse()) { const d = cutOut(P, take, u, v, shift, k !== lead); if (d && k === lead) out.push([u, d]); }
+    }
+  }
+  return out;
+}
 /* Nächste freie Stelle auf der Spur ab t */
 function freeStart(P, track, t, dur, skip) {
   for (const c of P.clips.filter(c => c.track === track && c.id !== skip).sort((a, b) => a.start - b.start)) if (t < endOf(c) - EPS && t + dur > c.start + EPS) t = endOf(c);
   return q(t);
+}
+/* … und für mehrere Clips, die ihre Abstände behalten. list: [{track, off: Abstand zum Anfang des ersten, dur}] */
+function freeBlock(P, list, t) {
+  for (;;) { let s = t; for (const x of list) { const f = freeStart(P, x.track, q(t + x.off), x.dur); if (f > t + x.off + EPS) s = Math.max(s, q(f - x.off)); } if (s <= t + EPS) return q(t); t = s; }
 }
 
 /* ---------- Ausschnitte: Bereich, Region, gespeicherter Clip ---------- */
@@ -2034,7 +2082,12 @@ let sel = null, xsel = null, selTrack = P.tracks[0].id, range = null, pos = 0, r
    range: Bereich zwischen In und Out. away: Der Abspielkopf wurde danach bewusst ausserhalb gesetzt, dann läuft es von dort und nicht im Bereich.
    newest: was zuletzt gewählt wurde ('io', 'clip' oder 'pick' für Wörter), entscheidet, worauf Löschen und «Als Clip speichern» wirken */
 let away = false, newest = '';
-const trackOf = id => P.tracks.find(t => t.id === id), clip = () => P.clips.find(c => c.id === sel) || null, cross = () => (!sel && xsel && derive().cross.get(xsel)) || null;
+/* Mehrere Clips gewählt: team enthält ihre Nummern, auch die von sel, das ist dann der zuletzt angeklickte. clip() ist in dem Fall null: Griffe, Blenden, Keyframes und
+   Übergänge gibt es nur bei einem einzelnen. Alles, was für mehrere gilt, fragt picked(). Wird sel ein Clip ausserhalb, löst sich die Gruppe von selbst auf */
+let team = new Set();
+const many = () => { if (team.size && !team.has(sel)) team = new Set(); return team.size > 1; }, isOn = c => c.id === sel || (many() && team.has(c.id));
+const picked = () => many() ? P.clips.filter(c => team.has(c.id)).sort(inOrder) : clip() ? [clip()] : [], firstAt = l => Math.min(...l.map(c => c.start)), lastAt = l => Math.max(...l.map(endOf));
+const trackOf = id => P.tracks.find(t => t.id === id), clip = () => many() ? null : P.clips.find(c => c.id === sel) || null, cross = () => (!sel && xsel && derive().cross.get(xsel)) || null;
 const total = () => derive().len;
 const hue = t => t.color || COLORS[0];
 
@@ -2217,7 +2270,7 @@ async function loadFiles(files, at, track) {
 }
 /* ---------- Rückgängig ---------- */
 let undoS = [], redoS = [];
-const snap = () => ({ p: JSON.stringify(P), texts, sel, xsel, selTrack });
+const snap = () => ({ p: JSON.stringify(P), texts, sel, xsel, team: [...team], selTrack });
 /* b: Stand vor der Änderung. Gleicher key kurz nacheinander (Regler) gibt nur einen Schritt. */
 function record(label, b, key, soft) {
   const l = undoS[undoS.length - 1], now = performance.now();
@@ -2229,13 +2282,15 @@ function travel(from, to, word) {
   if (drag && drag.cancel) { drag.cancel(); drag = null; }
   const e = from.pop(); if (!e) return;
   to.push({ ...snap(), label: e.label, t: 0, ...('io' in e ? { io: range } : {}), ...(e.view ? { view: [pps, scroll] } : {}) }); if ('io' in e) range = e.io; if (e.view) [pps, scroll] = e.view; const who = P.who; P = JSON.parse(e.p); if (who) P.who = { names: who.names, ...P.who, on: who.on }; const T = texts; texts = e.texts; if (T !== texts) saveTexts(T);
-  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; xsel = e.xsel; if (!clip()) sel = null; changed(); if ('io' in e) { refreshRange(); newest = ''; } say(word + ': ' + e.label);
+  selTrack = trackOf(e.selTrack) ? e.selTrack : P.tracks[0].id; sel = e.sel; xsel = e.xsel; team = new Set(e.team); changed(); if ('io' in e) { refreshRange(); newest = ''; } say(word + ': ' + e.label);
 }
 const undo = () => travel(undoS, redoS, 'Rückgängig'), redo = () => travel(redoS, undoS, 'Wiederholt');
 function setText(id, t) { const old = texts; texts = new Map(texts); t ? texts.set(id, t) : texts.delete(id); saveTexts(old); }
 function saveTexts(old) { if (PR.off) return; for (const id of new Set([...old.keys(), ...texts.keys()])) if (old.get(id) !== texts.get(id)) { const k = tkey(id), t = texts.get(id); tx('texts', 'readwrite', s => t ? s.put(t, k) : s.delete(k)).catch(warnSave); } }
 let xLost = 0;                                // Crossfades, die bei der letzten Änderung weggefallen sind
-function changed() { xLost = tidyCross(P); rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
+/* Was es nicht mehr gibt, ist auch nicht mehr gewählt */
+function prune() { const on = new Set(P.clips.map(c => c.id)); if (many()) { team = new Set([...team].filter(id => on.has(id))); if (!on.has(sel)) sel = [...team].pop() || null; if (team.size < 2) team = new Set(); } if (!on.has(sel)) sel = null; }
+function changed() { xLost = tidyCross(P); prune(); rev++; if (range && range[1] > total() + EPS) { range = range[0] > total() - 0.02 ? null : [range[0], total()]; away = away && !!range; } refresh(); save(); relaunch(); queueMeasure(); }
 
 /* ---------- Tonausgabe ---------- */
 const E = { ac: null };
@@ -2597,7 +2652,7 @@ function drawBase() {
   if (GRAM.want.length || GRAM.soon.length) gramPump();
 }
 function drawClip(g, c, col, w, C) {
-  const b = box(c), as = assets.get(c.asset); if (b.x1 < 0 || b.x0 > w || !as) return; const F = D.fades.get(c.id) || {}, x0 = Math.max(0, b.x0), x1 = Math.min(w, b.x1), cw = Math.max(2, b.x1 - b.x0), act = c.id === sel;
+  const b = box(c), as = assets.get(c.asset); if (b.x1 < 0 || b.x0 > w || !as) return; const F = D.fades.get(c.id) || {}, x0 = Math.max(0, b.x0), x1 = Math.min(w, b.x1), cw = Math.max(2, b.x1 - b.x0), act = isOn(c), one = act && !many();
   g.save(); g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.clip();
   const bg = g.createLinearGradient(0, b.y, 0, b.y + b.h); bg.addColorStop(0, col + (act ? '3a' : '28')); bg.addColorStop(1, col + '10'); g.fillStyle = bg; g.fillRect(b.x0, b.y, cw, b.h);
   const two = as.peaks.nch > 1 && !as.peaks.twin, { T, words, talk, top, ih } = clipIn(c), lanes = strips(c, as, top, ih);
@@ -2627,8 +2682,8 @@ function drawClip(g, c, col, w, C) {
     for (; i < ws.length; i++) { const u = ws[i], x = X(c.start + u.a - c.in); if (x > x1) break; if (u.a < c.in - 0.02 || u.a > c.in + c.dur || x < last + 5) continue; const tw = g.measureText(u.t).width; g.fillText(u.t, x, b.y + b.h - 9); last = x + tw; }
   }
   const tag = as.off ? 'TON FEHLT' : !two ? 'MONO' : { st: S.view === 'mono' ? 'MONO-SUMME' : 'STEREO', m: 'MONO (L+R)', l: 'NUR L', r: 'NUR R' }[c.ch], bad = as.peaks.nclip > 2 || (two && as.peaks.mono < -4.5 && (S.view === 'mono' || c.ch === 'm'));
-  g.font = '600 11px system-ui'; g.fillStyle = '#ffffff'; const label = `${bad ? '⚠ ' : ''}${tag} · ${as.name}${c.gain ? ' · ' + signed(c.gain) + ' dB' : ''}`; if (cw > 30) g.fillText(label, x0 + 7 + (act && x0 === b.x0 ? coarse.matches ? 24 : 16 : 0), b.y + 9);
-  if (c.gain || c.env.length || act || S.vol) gainLine(g, c, b, x0, x1, S.vol ? act ? '#ffffff' : '#ffffffd0' : act ? '#ffffffb0' : '#ffffff60');
+  g.font = '600 11px system-ui'; g.fillStyle = '#ffffff'; const label = `${bad ? '⚠ ' : ''}${tag} · ${as.name}${c.gain ? ' · ' + signed(c.gain) + ' dB' : ''}`; if (cw > 30) g.fillText(label, x0 + 7 + (one && x0 === b.x0 ? coarse.matches ? 24 : 16 : 0), b.y + 9);
+  if (c.gain || c.env.length || one || S.vol) gainLine(g, c, b, x0, x1, S.vol ? act ? '#ffffff' : '#ffffffd0' : act ? '#ffffffb0' : '#ffffff60');
   g.restore();
   g.strokeStyle = act ? '#ffffff' : col + '99'; g.lineWidth = act ? 2 : 1; g.beginPath(); g.roundRect(b.x0, b.y, cw, b.h, 9); g.stroke();
   for (const t of as.peaks.clips) if (t > c.in && t < c.in + c.dur) { const x = X(c.start + t - c.in); if (x > x0 && x < x1) { g.fillStyle = '#ff2d48'; g.fillRect(x - 1, b.y + 1, 2, 5); } }    // Quelle übersteuert
@@ -2661,7 +2716,7 @@ function crossEnds(x, touch) { const b = box(x.n), m = X(x.t), o = touch ? 9 : 0
    Er bleibt beim Umschalten am selben Ort, so lässt sich vergleichen. Je nach Platz mit ganzem Text, nur mit dem Wort oder nur mit dem Zeichen */
 const wide = new Map(), textW = (s, px) => { const k = px + s; if (!wide.has(k)) { const g = textW.g = textW.g || document.createElement('canvas').getContext('2d'); g.font = `600 ${px}px system-ui`; wide.set(k, Math.ceil(g.measureText(s).width)); } return wide.get(k); };
 function lapSpots(touch) {
-  const c = clip(); if (!c || MIC.on || (drag && drag.claim)) return []; const w = tl.clientWidth, b = box(c), h = touch ? 26 : 18, px = touch ? 13 : 11, more = h * 0.7 + (touch ? 26 : 20);
+  const c = clip(); if (!c || multi || MIC.on || (drag && drag.claim)) return []; const w = tl.clientWidth, b = box(c), h = touch ? 26 : 18, px = touch ? 13 : 11, more = h * 0.7 + (touch ? 26 : 20);
   const l = lapAll(c).filter(o => X(o.b) > 0 && X(o.a) < w).map(o => ({ ...o, m: clamp((X(o.a) + X(o.b)) / 2, Math.max(0, X(o.a)), Math.min(w, X(o.b))) })).sort((a, b) => a.m - b.m);
   return l.map((o, i) => {
     const lo = Math.max(4, Math.min(b.x0, X(o.x.start)), i ? (l[i - 1].m + o.m) / 2 + 2 : 0), hi = Math.min(w - 4, Math.max(b.x1, X(endOf(o.x))), l[i + 1] ? (l[i + 1].m + o.m) / 2 - 2 : w), word = lapWord(!o.over, o.inner);
@@ -2678,7 +2733,7 @@ function drawLap(g, o, hot) {
 /* Schnitte, an denen gerade der Knopf für einen Crossfade steht: links und rechts am gewählten Clip, mit der Maus auch an dem darunter. [linker, rechter Clip] */
 function openCuts(touch) {
   const out = new Map(); if (MIC.on || (drag && drag.claim)) return []; const mine = clip(), own = new Set(lapOf(mine).flatMap(z => [z.id, z.add]));      // wo der gewählte Clip eben überschrieben hat, steht der Knopf dafür
-  for (const id of touch ? [sel] : [sel, hover]) { const c = P.clips.find(c => c.id === id), [p, n] = (c && derive().near.get(id)) || []; if (p && !D.cross.has(id)) out.set(id, [p, c]); if (n && !D.cross.has(n.id)) out.set(n.id, [c, n]); } return [...out.values()].filter(([p, n]) => !(p === mine && own.has(n.id)) && !(n === mine && own.has(p.id)));
+  for (const id of multi ? [] : many() ? touch || team.has(hover) ? [] : [hover] : touch ? [sel] : [sel, hover]) { const c = P.clips.find(c => c.id === id), [p, n] = (c && derive().near.get(id)) || []; if (p && !D.cross.has(id)) out.set(id, [p, c]); if (n && !D.cross.has(n.id)) out.set(n.id, [c, n]); } return [...out.values()].filter(([p, n]) => !(p === mine && own.has(n.id)) && !(n === mine && own.has(p.id)));
 }
 /* Dunkler Saum darunter, damit die Linie auch auf einem hellen Spektrogramm zu sehen ist */
 function gainLine(g, c, b, x0, x1, col) {
@@ -2690,7 +2745,7 @@ function gainLine(g, c, b, x0, x1, col) {
 /* Sie stehen beim Clip in env. kf: der gewählte {id: Clip, t: Stelle in der Quelle}. Mit S.vol (Knopf «Lautstärke», Taste V) zeigen alle Clips ihre Linie, und ein Klick darauf setzt einen Keyframe */
 let kf = null, ghost = null, keyNew = 0;       // ghost: [x, y], dort entstünde einer. keyNew: wann der letzte gesetzt wurde
 const keyOf = () => { const c = kf && P.clips.find(c => c.id === kf.id), i = c && kf.t > c.in - EPS && kf.t < c.in + c.dur + EPS ? c.env.findIndex(p => Math.abs(p[0] - kf.t) < 1e-4) : -1; return i < 0 ? null : { c, i, p: c.env[i] }; }, keysIn = c => c.env.filter(p => p[0] > c.in - EPS && p[0] < c.in + c.dur + EPS), dB = v => signed(v) + ' dB';
-function pickKey(c, t) { kf = c ? { id: c.id, t } : null; if (c && sel !== c.id) { sel = c.id; selTrack = c.track; headSel(); draw(1); } if (c) newest = 'clip'; panelClip(); buttons(); draw(2); }
+function pickKey(c, t) { kf = c ? { id: c.id, t } : null; if (c && (sel !== c.id || many())) { solo(c); headSel(); draw(1); } if (c) newest = 'clip'; panelClip(); buttons(); draw(2); }
 /* Keyframe an der Stelle x der Quelle. Ohne v in der Höhe, die die Linie dort schon hat: Zu hören ist das noch nicht */
 function addKey(c, x, v) {
   if (!c || MIC.on) return; const n = q(clamp(x, c.in, c.in + c.dur)), near = c.env.find(p => Math.abs(p[0] - n) < 0.004); if (near && v === undefined) return pickKey(c, near[0]); const l = v === undefined ? levelAt(c, n) : v;
@@ -2739,7 +2794,7 @@ function drawOver() {
   if (range) drawRange(g, w, h, touch);
   for (const m of marked) { const n = P.tracks.findIndex(t => t.id === m.track); if (n < 0) continue; const y = rowY(n); g.fillStyle = '#ffffff'; g.globalAlpha = 0.17; g.fillRect(X(m.a), y + 3, X(m.b) - X(m.a), TH() - 7); g.globalAlpha = 0.9; g.fillRect(X(m.a) - 0.5, y + 3, 1, TH() - 7); g.fillRect(X(m.b) - 0.5, y + 3, 1, TH() - 7); g.globalAlpha = 1; }
   if (MIC.on) drawRec(g, w); if (probe && gramOn() && !drag) drawProbe(g, w);
-  const show = [clip(), touch ? null : P.clips.find(c => c.id === hover)].filter((c, i, a) => c && a.indexOf(c) === i);
+  const show = [multi ? null : clip(), touch || (many() && team.has(hover)) ? null : P.clips.find(c => c.id === hover)].filter((c, i, a) => c && a.indexOf(c) === i);
   keyBar(w); if (ghost && !drag) diamond(g, ghost[0], ghost[1], 5, '#ffffff90', '#17171d'); for (const c of S.vol ? P.clips : show) if (c.env.length && !show.includes(c)) drawKeys(g, c, touch, w);
   for (const c of show) {
     const col = hue(trackOf(c.track)), act = c.id === sel;
@@ -2753,6 +2808,7 @@ function drawOver() {
   for (const x of new Set([cross(), touch || drag ? null : D.cross.get(hoverX)])) if (x) { const e = crossEnds(x, touch); for (const i of [0, 1]) { const hx = e.xs[i], on = drag && drag.k === (i ? 'crossR' : 'crossL'), ww = touch ? 15 : 4; g.fillStyle = on || cross() === x ? '#ffffff' : '#ffffffa0'; g.beginPath(); g.roundRect(hx - ww / 2, e.y - e.h / 2, ww, e.h, ww / 2); g.fill(); if (touch) { g.fillStyle = '#17171d'; for (const dx of [-2.5, 1]) g.fillRect(hx + dx, e.y - 8, 1.6, 16); } } }
   for (const [p, n] of openCuts(touch)) { const z = pill(p, n, null, touch); if (z) { g.globalAlpha = touch || hoverX === '+' + n.id ? 1 : 0.8; drawPill(g, z, hoverX === '+' + n.id ? '#ff4d64' : '#17171d', '#ffffff'); g.globalAlpha = 1; } }
   for (const o of lapSpots(touch)) drawLap(g, o, hoverX === '~' + o.id && !touch);
+  if (drag && drag.r) { const [a, b, u, v] = drag.r, x0 = Math.max(-4, X(a)), x1 = Math.min(w + 4, X(b)), y0 = Math.max(RUL, u), y1 = Math.min(h - 1, v); g.fillStyle = '#ffffff1f'; g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.beginPath(); g.rect(x0 + 0.5, y0 + 0.5, x1 - x0, Math.max(0, y1 - y0)); g.fill(); g.stroke(); }      // Rahmen
   if (snapX !== null) { g.strokeStyle = '#ffd166'; g.setLineDash([4, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(snapX), RUL); g.lineTo(X(snapX), h); g.stroke(); g.setLineDash([]); }
   const px = X(pos); if (px > -20 && px < w + 20) { g.fillStyle = MIC.on ? '#ff2d48' : '#ff4d64'; g.shadowColor = '#ff4d64'; g.shadowBlur = 6; g.fillRect(px - 0.75, 12, 1.5, h); g.shadowBlur = 0; const r = touch ? 11 : 7; g.beginPath(); g.roundRect(px - r, RUL - 12 - r, r * 2, r * 1.5, 4); g.moveTo(px - r, RUL - 12 + r * 0.3); g.lineTo(px + r, RUL - 12 + r * 0.3); g.lineTo(px, RUL - 12 + r * 1.35); g.fill(); }
   if (tip) { g.font = '600 12px system-ui'; const tw = g.measureText(tip.s).width + 16, x = clamp(tip.x - tw / 2, 4, w - tw - 4), y = clamp(tip.y - (touch ? 58 : 34), 2, h - 26); g.fillStyle = '#000000d8'; g.beginPath(); g.roundRect(x, y, tw, 24, 7); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(tip.s, x + 8, y + 12.5); }
@@ -2795,12 +2851,13 @@ let drag = null, hover = null, hoverX = '', tip = null,      // hoverX: Crossfad
   snapX = null, glide = 0; const fingers = new Map();
 const xy = e => { const r = tl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const zc = (as, x) => S.zero && as.data ? zeroCross(as.data, x * SR) / SR : x;              // Quellzeit auf den nächsten Nulldurchgang
+/* skip: Nummer eines Clips oder Menge von Nummern, an denen es nicht einrastet */
 function snapT(t, skip, noRange) {
   if (!S.snap) return { t, hit: false }; let best = null, d = (coarse.matches ? 14 : 9) / pps; const a = p => { const e = Math.abs(p - t); if (e < d) { d = e; best = p; } };
-  a(0); a(pos); for (const c of P.clips) if (c.id !== skip) { a(c.start); a(endOf(c)); } for (const m of P.markers) { a(m.t); if (m.end) a(m.end); } if (range && !noRange) range.forEach(a); if (S.grid) { const s = gridStep() / 2; a(Math.round(t / s) * s); }
+  a(0); a(pos); const own = id => skip instanceof Set ? skip.has(id) : skip === id; for (const c of P.clips) if (!own(c.id)) { a(c.start); a(endOf(c)); } for (const m of P.markers) { a(m.t); if (m.end) a(m.end); } if (range && !noRange) range.forEach(a); if (S.grid) { const s = gridStep() / 2; a(Math.round(t / s) * s); }
   return best === null ? { t, hit: false } : { t: best, hit: true };
 }
-const clipAt = (x, y) => { const n = Math.floor((y - RUL) / TH()), t = P.tracks[n]; if (!t) return null; const T = scroll + x / pps; return P.clips.filter(c => c.track === t.id && T >= c.start && T <= endOf(c)).sort((a, b) => (b.id === sel) - (a.id === sel) || b.start - a.start)[0] || null; };
+const clipAt = (x, y) => { const n = Math.floor((y - RUL) / TH()), t = P.tracks[n]; if (!t) return null; const T = scroll + x / pps; return P.clips.filter(c => c.track === t.id && T >= c.start && T <= endOf(c)).sort((a, b) => isOn(b) - isOn(a) || b.start - a.start)[0] || null; };
 /* Ist (x, y) auf der Lautstärkelinie dieses Clips? */
 const onLine = (c, x, y, touch) => { const b = box(c); return x > b.x0 && x < b.x1 && y > b.y + 16 && Math.abs(y - gainY(b, levelAt(c, c.in + timeAt(x) - c.start))) < (touch ? 15 : S.vol ? 7 : 5); };
 function hitGrip(c, x, y, touch) {
@@ -2816,7 +2873,7 @@ function hitGrip(c, x, y, touch) {
 function hitCross(x, y, touch, body) {
   const t = P.tracks[Math.floor((y - RUL) / TH())]; if (!t) return null; derive(); const m = touch ? 9 : 2, inside = z => z && x > z.x - m && x < z.x + z.w + m && y > z.y - m && y < z.y + z.h + m;
   for (const v of D.cross.values()) {
-    if (v.n.track !== t.id) continue; const b = box(v.n), a = X(v.from), e = X(v.to); if (body) { if (x > a && x < e && y > b.y + 17) return { k: 'cross', v, u: clipAt(x, y) }; continue; }
+    if (v.n.track !== t.id || (many() && team.has(v.n.id) && team.has(v.p.id))) continue; const b = box(v.n), a = X(v.from), e = X(v.to); if (body) { if (x > a && x < e && y > b.y + 17) return { k: 'cross', v, u: clipAt(x, y) }; continue; }
     const z = pill(v.p, v.n, v, touch), on = cross() === v; if (inside(z)) return { k: 'cross', v }; if ((touch ? !on : !on && e - a < 16) || y < b.y + (touch ? 9 : 17) || (z && y > z.y)) continue;
     const d = crossEnds(v, touch).xs.map(h => Math.abs(x - h)), i = d[1] < d[0] ? 1 : 0; if (d[i] < (touch ? 20 : 6)) return { k: i ? 'crossR' : 'crossL', v };
   }
@@ -2833,15 +2890,16 @@ function hit(x, y, touch) {
     for (const m of P.markers) if (y < (touch ? 22 : 16) && x > X(m.t) - 6 && x < X(m.t) + (touch ? 46 : 40)) return { k: 'mark', m };
     return { k: 'ruler' };
   }
+  if (multi && touch) { const c = clipAt(x, y); return c ? { k: 'clip', c } : { k: 'empty', track: P.tracks[Math.floor((y - RUL) / TH())] }; }
   const o = hitCross(x, y, touch); if (o) return o; const c = clip(), s = c && hitGrip(c, x, y, touch); if (s) return s;
   if (range && !touch) for (const i of [0, 1]) if (Math.abs(x - X(range[i])) < 4) return { k: 'edge', i };
-  const v = hitCross(x, y, touch, true); if (v) return v; const u = clipAt(x, y); if (u) { const k = u !== c && (S.vol || !touch) && hitGrip(u, x, y, touch); return k && (!touch || k.k === 'env' || k.k === 'line') ? k : { k: 'clip', c: u }; }
+  const v = hitCross(x, y, touch, true); if (v) return v; const u = clipAt(x, y); if (u) { if (many() && team.has(u.id)) return { k: 'clip', c: u }; const k = u !== c && (S.vol || !touch) && hitGrip(u, x, y, touch); return k && (!touch || k.k === 'env' || k.k === 'line') ? k : { k: 'clip', c: u }; }
   return { k: 'empty', track: P.tracks[Math.floor((y - RUL) / TH())] };
 }
 const live2 = () => { rev++; draw(); panelClip(); };                                            // während des Ziehens: neu rechnen und zeichnen, noch nicht speichern
 /* Rahmen für Züge, die das Projekt ändern: Abbrechen stellt den Stand davor her */
 function edit(k, label, c, move, done) {
-  const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); if (xLost) crossGone(); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; draw(); } };
+  const b = snap(), r = range; let moved = false; return { k, c, claim: true, move(x, y, e) { if (!moved && !move.now && Math.hypot(x - this.x0, y - this.y0) < 3) return; moved = true; move(x, y, e); live2(); }, up() { tip = snapX = null; if (moved) { if (done) done(); if (range !== r) b.io = r; record(label, b); if (xLost) crossGone(); } else draw(2); return moved; }, cancel() { tip = snapX = null; P = JSON.parse(b.p); range = r; rev++; sel = b.sel; xsel = b.xsel; team = new Set(b.team); selTrack = b.selTrack; headSel(); panelClip(); buttons(); draw(); } };
 }
 function trimDrag(c, side) {
   const as = assets.get(c.asset), o = { ...c }, e0 = endOf(c);
@@ -2887,20 +2945,60 @@ function crossDrag(n, k, x0) {
 }
 /* Nur antippen. Wischt der Finger, wandert die Zeitleiste wie überall */
 const tapOnly = (x, touch, f) => ({ k: 'tap', claim: false, move(X1, Y1) { if (Math.abs(X1 - x) < 8) return; if (!touch) { this.off = true; return; } drag = panDrag(x, true); drag.x0 = x; drag.y0 = Y1; drag.move(X1, Y1); }, up() { if (!this.off) f(); }, cancel() {} });
-/* Überlappt der Clip beim Ziehen einen anderen, gilt die Voreinstellung (lapOver), mit Ctrl das andere. Der Nachbar wird sofort so gezeichnet, wie er danach ist */
+/* Clip verschieben, bei mehreren gewählten alle zusammen: Abstände und Spuren zueinander bleiben. Überlappt einer davon beim Ziehen einen anderen Clip, gilt die Voreinstellung (lapOver),
+   mit Ctrl das andere. Der Nachbar wird sofort so gezeichnet, wie er danach ist */
 function moveDrag(c, x, y, copy) {
-  const off = timeAt(x) - c.start, t0 = c.track, kept = copy ? null : lapKept(c), ids = {}; let me = c, first = true, list = copy ? [] : lapOf(c), flip = false;
+  let unit = many() && team.has(c.id) ? picked() : [c], me = c, first = true, flip = false, list = copy ? [] : lapOf(unit); const n = unit.length, row = c => P.tracks.findIndex(t => t.id === c.track), off = timeAt(x) - c.start, s0 = c.start, r0 = row(c), ids = {}, kept = copy ? new Map() : lapKept(unit);
+  const home = unit.map(c => [c.start, row(c)]), rows = home.map(h => h[1]), lo = Math.min(...rows), hi = Math.max(...rows), t0 = firstAt(unit), edges = n > 1 ? [0, c.dur, t0 - s0, lastAt(unit) - s0] : [0, c.dur];      // rastet mit dem angefassten Clip ein und mit dem Anfang und Ende von allen
   const m = (x, y, e) => {
-    if (first) { first = false; if (copy) { me = { ...c, id: uid() }; P.clips.push(me); } sel = me.id; m.now = true; }
+    if (first) { first = false; if (copy) { const i = unit.indexOf(c); unit = twins(unit); me = unit[i]; P.clips.push(...unit); } sel = me.id; if (n > 1) team = new Set(unit.map(c => c.id)); m.now = true; }
     if (e && 'ctrlKey' in e) flip = !!(e.ctrlKey || e.metaKey); uncover(P, list);      // zuerst liegen die Nachbarn wieder ganz da, sonst rastete er am gekürzten Rand ein
-    let s = edgeT(x) - off; const a = snapT(s, me.id), b = snapT(s + me.dur, me.id); snapX = null;
-    if (a.hit && (!b.hit || Math.abs(a.t - s) <= Math.abs(b.t - s - me.dur))) { s = a.t; snapX = a.t; } else if (b.hit) { s = b.t - me.dur; snapX = b.t; }
-    me.start = q(Math.max(0, s)); me.track = selTrack = P.tracks[clamp(Math.floor((y - RUL) / TH()), 0, P.tracks.length - 1)].id;
-    const l = laps(P, me), over = lapOver(me, me.track === t0 ? kept : null) !== flip; list = over ? cover(P, me, null, ids) : [];
-    tip = { x, y, s: clock(me.start, 2) + (l.length ? ` · ${over ? 'überschreibt' : l.every(o => o.inner) ? 'mischt' : 'überblendet'} ${lapLen(l)}` : '') };
+    const mates = new Set(unit.map(c => c.id)); let s = edgeT(x) - off, best = null; snapX = null; for (const p of edges) { const a = snapT(s + p, mates), d = a.t - s - p; if (a.hit && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, t: a.t }; } if (best) { s += best.d; snapX = best.t; }
+    const dt = q(Math.max(-t0, s - s0)), dr = clamp(clamp(Math.floor((y - RUL) / TH()), 0, P.tracks.length - 1) - r0, -lo, P.tracks.length - 1 - hi); unit.forEach((c, i) => { c.start = q(home[i][0] + dt); c.track = P.tracks[home[i][1] + dr].id; }); selTrack = me.track;
+    const way = c => lapOver(c, dr || copy ? null : kept.get(c.id)) !== flip, over = [], fade = []; for (const c of unit) (way(c) ? over : fade).push(...laps(P, c, mates)); list = []; for (const c of unit) if (way(c)) list.push(...cover(P, c, null, ids, mates));
+    tip = { x, y, s: [n > 1 ? `${n} Clips` : '', clock(me.start, 2), over.length ? 'überschreibt ' + lapLen(over) : '', fade.length ? `${fade.every(o => o.inner) ? 'mischt' : 'überblendet'} ${lapLen(fade)}` : ''].filter(Boolean).join(' · ') };
   };
-  const d = edit('move', copy ? 'Clip kopieren' : 'Clip verschieben', c, m), up = d.up; d.scrolls = true; d.up = () => { const r = up.call(d); if (r) { lapSet(me, list); if (!xLost) lapSay(me, list); } return r; }; return d;
+  const d = edit('move', (n > 1 ? 'Clips ' : 'Clip ') + (copy ? 'kopieren' : 'verschieben'), c, m), up = d.up; d.scrolls = true; d.up = () => { const r = up.call(d); if (r) { lapSet(unit, list); if (!xLost) lapSay(unit, list); } return r; }; return d;
 }
+/* Kopien mit neuen Nummern. Crossfades zwischen ihnen kommen mit */
+function twins(l) { const id = new Map(l.map(c => [c.id, uid()])); return l.map(c => { const n = { ...c, id: id.get(c.id) }; if (c.xf && id.has(c.xf.a)) n.xf = { ...c.xf, a: id.get(c.xf.a) }; else delete n.xf; return n; }); }
+
+/* ---------- Mehrere Clips wählen ---------- */
+/* Einen einzelnen wählen, eine Gruppe löst sich auf */
+function solo(c) { team = new Set(); sel = c.id; selTrack = c.track; }
+/* Diese Clips wählen (Menge von Nummern). lead: welcher als zuletzt angeklickt gilt, sonst der früheste */
+function choose(ids, lead) {
+  far = null; const l = P.clips.filter(c => ids.has(c.id)).sort(inOrder), m = l.find(c => c.id === lead) || l[0]; team = new Set(l.length > 1 ? l.map(c => c.id) : []); sel = m ? m.id : null; xsel = kf = null;
+  if (m) { selTrack = m.track; newest = 'clip'; } headSel(); panelClip(); buttons(); draw();
+}
+const teamIds = () => new Set(picked().map(c => c.id));
+/* Ctrl+Klick (am Handy mit «Mehrere» antippen): dazunehmen oder weglassen */
+function toggleClip(c) { const ids = teamIds(), was = ids.delete(c.id); if (!was) ids.add(c.id); choose(ids, was ? sel : c.id); }
+/* Mit Umschalt: alles vom zuletzt gewählten Clip (sel, er bleibt der Ausgangspunkt) bis zu einem anderen, samt den Spuren dazwischen. far ist dieses bewegliche Ende, so lässt sich die Auswahl auch wieder verkleinern */
+let far = null; const rowOf = c => P.tracks.findIndex(t => t.id === c.track), rowsOf = (s, c) => [rowOf(s), rowOf(c)].sort((a, b) => a - b);
+function between(s, c) { const [u, v] = rowsOf(s, c), a = firstAt([s, c]), b = lastAt([s, c]); return P.clips.filter(x => { const n = rowOf(x); return n >= u && n <= v && x.start < b - EPS && endOf(x) > a + EPS && ((n > u && n < v) || x.start > a - EPS); }).map(c => c.id); }
+/* Umschalt+Klick. add: zur bisherigen Auswahl dazu */
+function reach(c, add) { const s = P.clips.find(x => x.id === sel); if (!s) return choose(new Set([c.id])); choose(new Set([...(add ? teamIds() : []), ...between(s, c)]), s.id); far = c.id; }
+/* Umschalt+↑ oder ↓: am beweglichen Ende einen Clip weiter oder zurück. Was auf den übrigen Spuren gewählt ist, bleibt gewählt */
+function stretch(d) {
+  const l = picked(), s = l.find(c => c.id === sel); if (!s) return jump(d); const mine = l.filter(c => c.track === s.track), end = l.find(c => c.id === far) || (mine[0] === s ? mine[mine.length - 1] : mine[0]);
+  const on = P.clips.filter(c => c.track === end.track).sort(inOrder), to = on[on.indexOf(end) + d]; if (!to) return; const [u, v] = rowsOf(s, to), rest = l.filter(c => rowOf(c) < u || rowOf(c) > v).map(c => c.id);
+  choose(new Set([...between(s, to), ...rest]), s.id); far = to.id; if (X(endOf(to)) < 20 || X(to.start) > tl.clientWidth - 20) reveal(to.start);
+}
+/* Rahmen aufziehen: Gewählt ist sofort, was er berührt. Am Rand läuft die Zeitleiste weiter. add: kommt zur bisherigen Auswahl dazu */
+function frameDrag(x, y, add) {
+  const t0 = timeAt(x), had = add ? teamIds() : new Set(), was = [sel, xsel, [...team], selTrack, newest]; let sig = null;
+  return { k: 'frame', claim: true, move(X1, Y1) {
+    const t1 = edgeT(X1), [a, b] = t0 < t1 ? [t0, t1] : [t1, t0], [u, v] = y < Y1 ? [y, Y1] : [Y1, y]; this.r = [a, b, u, v];
+    const ids = new Set([...had, ...P.clips.filter(c => { const z = box(c); return c.start < b && endOf(c) > a && z.y < v && z.y + z.h > u; }).map(c => c.id)]), k = [...ids].sort().join(); if (k !== sig) { sig = k; choose(ids, had.has(was[0]) ? was[0] : null); }
+    tip = ids.size ? { x: X1, y: Y1, s: some(ids.size, 'Clip', 'Clips') } : null; draw(2);
+  }, up() { tip = this.r = null; draw(2); return true; }, cancel() { tip = this.r = null; [sel, xsel, , selTrack, newest] = was; team = new Set(was[2]); headSel(); panelClip(); buttons(); draw(); } };
+}
+/* Erst beim Loslassen oder Ziehen steht fest, was gemeint ist: run beginnt den Zug, click gilt fürs blosse Klicken */
+const clickOr = (x, y, run, click, far = 4) => ({ k: 'late', claim: false, move(X1, Y1, e) { if (Math.hypot(X1 - x, Y1 - y) < far) return; const d = drag = run(); Object.assign(d, { x0: x, y0: y, lx: X1, ly: Y1 }); d.move(X1, Y1, e); }, up() { click(); }, cancel() {} });
+/* Am Handy: Mit dem Knopf «Mehrere» wählt Antippen Clips dazu oder ab, und der Finger zieht einen Rahmen, statt die Zeitleiste zu verschieben */
+let multi = false;
+function setMulti(on) { multi = on; $('bMany').setAttribute('aria-pressed', on); tl.style.touchAction = on ? 'none' : ''; if (on) kf = null; panelClip(); buttons(); draw(); }
 /* Am Rand weiterlaufen, solange gezogen wird */
 let edgeV = 0, edgeX = 0; const edgeT = x => { const w = tl.clientWidth; edgeX = x; const v = x < 24 ? -(24 - x) : x > w - 24 ? x - w + 24 : 0; if (v && !edgeV) requestAnimationFrame(edgeRun); edgeV = v; return Math.max(0, scroll + x / pps); };
 function edgeRun() { if (!drag || !drag.claim || !edgeV || !drag.move) { edgeV = 0; return; } scroll = Math.max(0, scroll + clamp(edgeV, -40, 40) * 0.35 / pps * 2); drag.move(edgeX, drag.ly || 0, {}); draw(); requestAnimationFrame(edgeRun); }
@@ -2923,21 +3021,31 @@ function begin(x, y, touch, e) {
   if (h.k === 'crossL' || h.k === 'crossR') { if (cross() !== h.v) pickCross(h.v.n, true); return crossDrag(h.v.n, h.k, x); }
   if (h.k === 'cross' && !h.u) return tapOnly(x, touch, () => pickCross(h.v.n));
   if (kf && h.k !== 'env') { kf = null; panelClip(); buttons(); draw(2); }
-  if (h.c) { newest = 'clip'; if (sel !== h.c.id) { sel = h.c.id; panelClip(); } selTrack = h.c.track; headSel(); buttons(); draw(); }
+  /* Umschalt oder Ctrl gedrückt: klicken ändert die Auswahl. Ziehen: mit Umschalt ein Rahmen, der auch auf einem Clip beginnen darf, mit Ctrl wandert der Clip wie sonst */
+  const u = h.c || h.u, plus = !touch && (e.ctrlKey || e.metaKey), wide = !touch && e.shiftKey, take = c => { newest = 'clip'; if (many() && team.has(c.id)) sel = c.id; else solo(c); selTrack = c.track; headSel(); panelClip(); buttons(); draw(); };
+  if (u && wide && (h.k === 'clip' || h.k === 'cross' || (h.k === 'gain' && h.x === undefined))) return clickOr(x, y, () => frameDrag(x, y, plus || many()), () => reach(u, plus));
+  if (u && plus && h.k !== 'env' && h.k !== 'line') return clickOr(x, y, () => { take(u); return moveDrag(u, x, y, e.altKey); }, () => toggleClip(u));
+  if (multi && touch) {
+    const t = u && setTimeout(() => { if (drag !== me) return; take(u); drag = holdDrag(u, x, y); }, 330), me = clickOr(x, y, () => { clearTimeout(t); return frameDrag(x, y, true); }, () => { clearTimeout(t); if (u) toggleClip(u); else { choose(new Set()); seek(timeAt(x)); } }, 8); me.claim = true; me.cancel = () => clearTimeout(t); return me;
+  }
+  if (h.c) take(h.c);
   if (h.k === 'trimL' || h.k === 'trimR') return orKey(trimDrag(h.c, h.k), h.c, x, y, touch);
   if (h.k === 'fadeIn' || h.k === 'fadeOut') return fadeDrag(h.c, h.k);
   if (h.k === 'gain') return orKey(gainDrag(h.c, x, y), h.c, x, y, touch);
   if (h.k === 'env') return keyDrag(h.c, h.i, x, y);
   if (h.k === 'line') return touch ? tapOnly(x, true, () => addKey(h.c, h.c.in + timeAt(x) - h.c.start)) : lineDrag(h.c, x, y);
   if (h.k === 'clip' || h.k === 'cross') {             // im Kasten eines Crossfades: antippen wählt ihn, ziehen verschiebt den Clip darunter
-    const c = h.c || h.u, tap = () => { if (h.v) pickCross(h.v.n); seek(timeAt(x)); return true; };
+    const c = u, tap = () => { if (h.v) pickCross(h.v.n); else if (many()) { solo(c); take(c); } seek(timeAt(x)); return true; };
     if (!touch) { const d = moveDrag(c, x, y, e.altKey), up = d.up; d.up = () => up.call(d) || tap(); return d; }
-    const t = setTimeout(() => { if (drag !== me) return; const d = moveDrag(c, x, y); d.x0 = x; d.y0 = y; drag = d; if (navigator.vibrate) navigator.vibrate(12); tip = { x, y, s: 'Ziehen verschiebt den Clip' }; draw(2); }, 330);
+    const t = setTimeout(() => { if (drag === me) drag = holdDrag(c, x, y); }, 330);
     const me = { k: 'press', claim: false, move(X1, Y1) { if (Math.abs(X1 - x) > 7 && Math.abs(X1 - x) > Math.abs(Y1 - y)) { clearTimeout(t); drag = panDrag(x, true); drag.x0 = x; drag.y0 = y; drag.move(X1, Y1); } else if (Math.abs(Y1 - y) > 9) clearTimeout(t); }, up() { clearTimeout(t); tap(); }, cancel() { clearTimeout(t); } }; return me;
   }
-  if (h.track) { selTrack = h.track.id; headSel(); } if (sel || xsel) { sel = xsel = null; panelClip(); buttons(); draw(); }
-  const p = panDrag(x, false); let mv = false; return { k: 'empty', claim: false, move(X1, Y1) { if (!mv && Math.abs(X1 - x) < 6) return; mv = this.claim = true; p.move(X1, Y1); }, up() { if (mv) p.up(); else seek(timeAt(x)); }, cancel() { p.cancel(); } };
+  const none = () => { if (sel || xsel) { sel = xsel = null; panelClip(); buttons(); draw(); } }; if (h.track) { selTrack = h.track.id; headSel(); }
+  if (!touch && !plus && !wide) none(); if (!touch) return clickOr(x, y, () => frameDrag(x, y, plus || wide), () => { if (!plus && !wide) seek(timeAt(x)); });
+  const p = panDrag(x, false); let mv = false; return { k: 'empty', claim: false, move(X1, Y1) { if (!mv && Math.abs(X1 - x) < 6) return; mv = this.claim = true; p.move(X1, Y1); }, up() { if (mv) return p.up(); none(); seek(timeAt(x)); }, cancel() { p.cancel(); } };      // Wischen lässt die Auswahl stehen, Antippen hebt sie auf
 }
+/* Mit dem Finger gedrückt gehalten: Ab jetzt wandert der Clip mit, bei mehreren gewählten alle */
+function holdDrag(c, x, y) { const d = moveDrag(c, x, y); d.x0 = x; d.y0 = y; if (navigator.vibrate) navigator.vibrate(12); tip = { x, y, s: many() && team.has(c.id) ? `Ziehen verschiebt ${picked().length} Clips` : 'Ziehen verschiebt den Clip' }; draw(2); return d; }
 tl.addEventListener('pointerdown', e => {
   if (e.button > 1) return; const [x, y] = xy(e); fingers.set(e.pointerId, [x, y]); cancelAnimationFrame(glide); fast = false; try { tl.setPointerCapture(e.pointerId); } catch (x) {}
   if (fingers.size > 1) { if (drag && drag.cancel) drag.cancel(); drag = fingers.size === 2 ? pinch() : null; return; }
@@ -2947,7 +3055,7 @@ tl.addEventListener('pointermove', e => {
   const [x, y] = xy(e); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
   if (drag) { drag.lx = x; drag.ly = y; drag.move(x, y, e); return; }
   if (e.pointerType !== 'mouse') return; if (gramOn()) { probe = [x, y]; draw(2); } const h = hit(x, y, false), u = h.c || h.u || (h.v || h.k === 'add' || h.k === 'lap' ? clipAt(x, y) : null), c = u ? u.id : null, v = h.v ? h.v.n.id : h.k === 'add' ? '+' + h.n.id : h.k === 'lap' ? '~' + h.o.id : ''; const gh = h.k === 'line' ? [x, gainY(box(h.c), levelAt(h.c, h.c.in + timeAt(x) - h.c.start))] : null; if (gh || ghost) { ghost = gh; draw(2); } if (c !== hover || v !== hoverX || tl.tk !== h.k) { tl.tk = h.k; hover = c; hoverX = v; tl.title = h.k === 'add' ? 'Crossfade auf diesen Schnitt legen (F)' : h.k === 'lap' ? lapTitle(h.o) + ' (U)' : h.k === 'cross' ? 'Crossfade: anklicken und die Dauer einstellen, Entf entfernt ihn' : h.k === 'line' ? 'Klick setzt einen Keyframe, ziehen ändert die Lautstärke' : h.k === 'env' ? 'Keyframe: ziehen, Entf oder Doppelklick löscht ihn' : ''; draw(2); }
-  tl.style.cursor = { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', line: 'copy', env: 'move', clip: 'grab', add: 'pointer', lap: 'pointer', cross: 'pointer', crossL: 'ew-resize', crossR: 'ew-resize' }[h.k] || 'default';
+  tl.style.cursor = e.shiftKey && (h.k === 'clip' || h.k === 'cross') ? 'crosshair' : { head: 'grab', edge: 'ew-resize', ruler: 'col-resize', mark: 'pointer', trimL: 'ew-resize', trimR: 'ew-resize', fadeIn: 'ew-resize', fadeOut: 'ew-resize', gain: 'ns-resize', line: 'copy', env: 'move', clip: 'grab', add: 'pointer', lap: 'pointer', cross: 'pointer', crossL: 'ew-resize', crossR: 'ew-resize' }[h.k] || 'default';
 });
 const lift = (e, cancel) => { fingers.delete(e.pointerId); const d = drag; if (!d) return; if (d.k === 'pinch' && fingers.size) { d.up(); drag = { k: 'rest', move() {}, up() {}, cancel() {} }; return; } drag = null; edgeV = 0; if (cancel) d.cancel && d.cancel(); else d.up(); };
 tl.addEventListener('pointerup', e => lift(e, false)); tl.addEventListener('pointercancel', e => lift(e, true));
@@ -2973,7 +3081,7 @@ tl.addEventListener('wheel', e => {
 const zMin = () => Math.min(0.4, (tl.clientWidth || 800) / (total() * 1.06 + 1));      // auch sehr lange Dateien passen ganz ins Bild
 function zoom(f, x = clamp(X(pos), 0, tl.clientWidth)) { const t = scroll + x / pps; pps = clamp(pps * f, zMin(), 24000); scroll = Math.max(0, t - x / pps); draw(); }
 function fit(a = 0, b = total()) { const w = tl.clientWidth || 800; pps = clamp(w / Math.max(0.05, (b - a) * (a ? 1.12 : 1.06), a ? 0 : 4), zMin(), 24000); scroll = Math.max(0, a - (a ? (b - a) * 0.06 : 0)); draw(); }
-let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const c = clip(), v = cross(), r = useRange() && !(v && newest === 'clip') ? range : c ? [c.start, endOf(c)] : v && [v.from - (v.to - v.from), v.to + (v.to - v.from)]; if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
+let zBack = null; function zoomSel() { if (zBack) { [pps, scroll] = zBack; zBack = null; return draw(); } const l = picked(), v = cross(), r = useRange() && !(v && newest === 'clip') ? range : l.length ? [firstAt(l), lastAt(l)] : v && [v.from - (v.to - v.from), v.to + (v.to - v.from)]; if (!r) return fit(); zBack = [pps, scroll]; fit(r[0] || 1e-9, r[1]); }
 const setAmp = v => { S.amp = clamp(v, 0.5, 24); if (Math.abs(S.amp - 1) < 0.06) S.amp = 1; saveS(); draw(); };
 { const m = $('mini'); let g = 0; const go = e => { const r = m.getBoundingClientRect(); scroll = Math.max(0, (e.clientX - r.left) / r.width * miniLen() - g); draw(); }; m.onpointerdown = e => { m.setPointerCapture(e.pointerId); const r = m.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * miniLen(), v = tl.clientWidth / pps; g = t > scroll && t < scroll + v ? t - scroll : v / 2; go(e); }; m.onpointermove = e => { if (e.buttons) go(e); }; }
 
@@ -2992,41 +3100,47 @@ function setIO(i) {
   if (b - a < 0.02) return say(i ? 'Out braucht eine Stelle nach dem Anfang. Setz den Abspielkopf weiter nach rechts.' : 'In braucht eine Stelle vor dem Ende. Setz den Abspielkopf weiter nach links.');
   range = [a, b]; refreshRange(i); rangeLive();
 }
-/* In und Out auf Anfang und Ende des gewählten Clips. Ist keiner gewählt: der unter dem Abspielkopf, zuerst auf der gewählten Spur */
+/* In und Out auf Anfang und Ende des gewählten Clips, bei mehreren vom ersten bis zum letzten. Ist keiner gewählt: der unter dem Abspielkopf, zuerst auf der gewählten Spur */
 function clipIO() {
-  if (MIC.on) return; const t = live ? nowPos() : pos, under = P.clips.filter(c => c.start <= t + EPS && endOf(c) > t), c = clip() || under.find(c => c.track === selTrack) || under[0]; if (!c) return say('Tippe zuerst einen Clip an.');
-  range = [q(c.start), q(endOf(c))]; refreshRange(); rangeLive(); if (X(range[1]) < 20 || X(range[0]) > tl.clientWidth - 20) reveal(range[0]);
+  if (MIC.on) return; const t = live ? nowPos() : pos, under = P.clips.filter(c => c.start <= t + EPS && endOf(c) > t), one = under.find(c => c.track === selTrack) || under[0], l = picked(); if (!l.length && one) l.push(one); if (!l.length) return say('Tippe zuerst einen Clip an.');
+  range = [q(firstAt(l)), q(lastAt(l))]; refreshRange(); rangeLive(); if (X(range[1]) < 20 || X(range[0]) > tl.clientWidth - 20) reveal(range[0]);
 }
 function clearIO() { if (range) { range = null; refreshRange(); rangeLive(); } }
-/* Bereich und Clip gewählt: Der Bereich gilt, ausser der Clip wurde danach gewählt und liegt ganz ausserhalb */
-function useRange() { const c = clip(); return !!range && !(c && newest === 'clip' && (endOf(c) <= range[0] + EPS || c.start >= range[1] - EPS)); }
+/* Bereich und Clip gewählt: Der Bereich gilt, ausser der Clip wurde danach gewählt und liegt ganz ausserhalb. Wer danach mehrere wählt, meint sie */
+function useRange() { const c = clip(); if (range && newest === 'clip' && many()) return false; return !!range && !(c && newest === 'clip' && (endOf(c) <= range[0] + EPS || c.start >= range[1] - EPS)); }
 /* Zuschneiden: Was ausserhalb von In und Out liegt, kommt auf allen Spuren weg. Der Bereich beginnt danach bei null */
 function doCrop() {
   if (!range || MIC.on) return; const all = P.tracks.map(t => t.id), end = total(), a = zeroAt(range[0]), b = Math.min(zeroAt(range[1]), end);
   if (!P.clips.some(c => c.start < b - EPS && endOf(c) > a + EPS)) return say('In diesem Bereich ist kein Ton.'); if (a < EPS && b > end - EPS) return say('Der Bereich umfasst schon alles.');
   if (live && (nowPos() < a || nowPos() > b - 0.05)) stop(); pos = clamp(pos - a, 0, b - a); if (live) live.jump = (live.jump || 0) - a;
-  commit('Zuschneiden', () => { P.markers = P.markers.filter(m => (m.end || m.t) > a - EPS && m.t < b + EPS); if (end > b) cutOut(P, all, b, end); cutOut(P, all, 0, a); range = null; if (!clip()) sel = null; });
+  commit('Zuschneiden', () => { P.markers = P.markers.filter(m => (m.end || m.t) > a - EPS && m.t < b + EPS); if (end > b) cutOut(P, all, b, end); cutOut(P, all, 0, a); range = null; });
   undoS[undoS.length - 1].view = [pps, scroll]; refreshRange(); fit(); say(`Auf ${num(b - a, 2)} s zugeschnitten`, { act: [['Rückgängig', undo]] });
 }
 function doSplit() {
-  const c = clip(), at = x => pos > x.start + MINLEN && pos < endOf(x) - MINLEN, list = c && at(c) ? [c] : P.clips.filter(x => at(x) && x.track === selTrack); if (!list.length) list.push(...P.clips.filter(at));
+  const at = x => pos > x.start + MINLEN && pos < endOf(x) - MINLEN, mine = picked().filter(at), list = mine.length ? mine : P.clips.filter(x => at(x) && x.track === selTrack); if (!list.length) list.push(...P.clips.filter(at));
   if (!list.length) return say('Zum Teilen den Abspielkopf in einen Clip setzen.');
-  commit('Clip teilen', () => { for (const x of list) { const r = splitClip(P, x, cutAt(pos, x.track)); if (r && x.id === sel) sel = r.id; } });
+  commit('Clip teilen', () => { for (const x of list) { const r = splitClip(P, x, cutAt(pos, x.track)); if (!r) continue; if (team.delete(x.id)) team.add(r.id); if (x.id === sel) sel = r.id; } });
 }
 /* Nach einem Schnitt wandern Abspielkopf und Bereich mit dem Ton */
 const moveHead = (a, d) => { range = spanCut(range, a, d); if (live) { if (nowPos() > a + d) live.jump = (live.jump || 0) - d; } else if (pos > a) pos = Math.max(a, pos - d); };
 /* Crossfade auf den Schnitt vor Clip n legen. Blenden, die dort schon sind, löst er ab */
 function addCross(n) {
-  const [p] = derive().near.get(n.id) || []; if (!p || MIC.on) return; const as = assets.get(p.asset);
-  commit('Crossfade setzen', () => { meet(p, n, as ? as.dur : 0); p.fadeOut = n.fadeIn = 0; n.xf = { a: p.id, d: clamp(+S.xf || 0.5, XMIN, 30) }; }); pickCross(n); if (X(n.start) < 10 || X(n.start) > tl.clientWidth - 10) reveal(n.start);
+  const [p] = derive().near.get(n.id) || []; if (!p || MIC.on) return; commit('Crossfade setzen', () => layCross(p, n)); pickCross(n); if (X(n.start) < 10 || X(n.start) > tl.clientWidth - 10) reveal(n.start);
+}
+function layCross(p, n) { meet(p, n, srcLen(p.asset)); p.fadeOut = n.fadeIn = 0; n.xf = { a: p.id, d: clamp(+S.xf || 0.5, XMIN, 30) }; }
+/* Schnitte zwischen den gewählten Clips, auf denen noch kein Crossfade liegt: [[linker, rechter Clip], …] */
+const innerCuts = () => { const d = derive(); return many() ? picked().map(n => [(d.near.get(n.id) || [])[0], n]).filter(([p, n]) => p && team.has(p.id) && !d.cross.has(n.id)) : []; };
+function crossAll() {
+  const l = innerCuts(); if (MIC.on) return; if (!l.length) return say(picked().some(n => derive().cross.has(n.id)) ? 'Zwischen den gewählten Clips liegen schon Crossfades.' : 'Die gewählten Clips stossen nirgends aneinander. Ein Crossfade braucht zwei Clips, die sich auf derselben Spur berühren.');
+  commit(l.length > 1 ? 'Crossfades setzen' : 'Crossfade setzen', () => { for (const [p, n] of l) layCross(p, n); }); say(l.length > 1 ? `${l.length} Crossfades gesetzt` : 'Crossfade gesetzt', { act: [['Rückgängig', undo]] });
 }
 /* quiet: Reiter nicht wechseln */
 function pickCross(n, quiet) { sel = null; xsel = n.id; selTrack = n.track; newest = 'clip'; headSel(); if (!quiet) tab('clip'); panelClip(); buttons(); draw(); }
 function dropCross(v = cross()) { if (v) commit('Crossfade entfernen', () => { delete v.n.xf; if (xsel === v.n.id) xsel = null; }); }
 const crossGone = () => say(xLost > 1 ? 'Die Crossfades dort sind weg: Die Clips berühren sich nicht mehr.' : 'Der Crossfade ist weg: Die Clips berühren sich nicht mehr.', { act: [['Rückgängig', undo]] });
-/* Taste F und Knopf: am gewählten Clip der Schnitt, der dem Abspielkopf näher ist, sonst der nächste im sichtbaren Ausschnitt. Ist dort schon einer, wird er gewählt */
+/* Taste F und Knopf: bei mehreren gewählten Clips jeder Schnitt zwischen ihnen. Sonst am gewählten Clip der Schnitt, der dem Abspielkopf näher ist, sonst der nächste im sichtbaren Ausschnitt. Ist dort schon einer, wird er gewählt */
 function crossNow() {
-  if (MIC.on) return; const c = clip(), t = live ? nowPos() : pos, d = derive(), out = scroll + tl.clientWidth / pps, cuts = c => d.near.get(c.id) || [], l = c ? [cuts(c)[0] && c, cuts(c)[1]].filter(Boolean) : P.clips.filter(n => cuts(n)[0] && n.start > scroll && n.start < out);
+  if (MIC.on) return; if (many()) return crossAll(); const c = clip(), t = live ? nowPos() : pos, d = derive(), out = scroll + tl.clientWidth / pps, cuts = c => d.near.get(c.id) || [], l = c ? [cuts(c)[0] && c, cuts(c)[1]].filter(Boolean) : P.clips.filter(n => cuts(n)[0] && n.start > scroll && n.start < out);
   const n = l.sort((a, b) => Math.abs(a.start - t) - Math.abs(b.start - t) || (b.track === selTrack) - (a.track === selTrack))[0];
   if (n) return d.cross.has(n.id) ? pickCross(n) : addCross(n);
   if (c && P.clips.some(x => x !== c && x.track === c.track && x.start < endOf(c) - TOUCH && endOf(x) > c.start + TOUCH)) return say('Hier überlappen sich die Clips, dort blendet Tun schon von selbst über. Für einen Crossfade auf dem Schnitt schalte zuerst auf Überschreiben um (U).');
@@ -3034,13 +3148,16 @@ function crossNow() {
 }
 /* Entf und «Entfernen» gelten dem Crossfade, wenn er zuletzt gewählt wurde */
 const onCross = () => !!cross() && newest === 'clip';
-function doDelete() { if (keyOf()) return dropKey(); if (onCross()) return dropCross(); if (useRange()) return doRipple(); const c = clip(); if (c) commit('Clip löschen', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
+function doDelete() { if (keyOf()) return dropKey(); if (onCross()) return dropCross(); if (useRange()) return doRipple(); const l = picked(), n = l.length; if (!n) return; commit(n > 1 ? `${n} Clips löschen` : 'Clip löschen', () => { P.clips = P.clips.filter(c => !l.includes(c)); sel = null; }); if (n > 1) say(`${n} Clips gelöscht`, { act: [['Rückgängig', undo]] }); }
 function doRipple() {
   if (onCross()) return dropCross();
   if (useRange()) {
     const t = trackOf(selTrack) || P.tracks[0], [a, b] = [cutAt(range[0], t.id), cutAt(range[1], t.id)];
-    commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? x.id === t.id : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; if (!clip()) sel = null; });
+    commit('Bereich entfernen', () => { const take = P.tracks.filter(x => S.ripple === 'all' || (S.ripple === 'track' ? x.id === t.id : x.role !== 'bed')).map(x => x.id); cutOut(P, take, a, b); moveHead(a, b - a); range = null; });
     refreshRange(); if (!live) seek(a, { still: true }); cutSay(`${num(b - a, 2)} s entfernt`, a); return;
+  }
+  if (many()) {
+    const ids = teamIds(), n = ids.size, a = firstAt(picked()); let gone = 0; commit(`${n} Clips entfernen`, () => { for (const [t, d] of pullOut(P, ids, S.ripple)) { moveHead(t, d); gone += d; } sel = null; }); return cutSay(`${n} Clips entfernt, ${num(gone, 2)} s`, a);
   }
   const c = clip(); if (!c) return; const a = c.start, b = endOf(c), next = P.clips.filter(x => x.track === c.track && x !== c && x.start >= b - EPS).sort((x, y) => x.start - y.start)[0], z = rippleScope(P, c.track, S.ripple);
   commit('Clip entfernen', () => { P.clips.splice(P.clips.indexOf(c), 1); cutOut(P, z.take, a, b, z.shift); moveHead(a, b - a); sel = next ? next.id : null; });
@@ -3048,9 +3165,9 @@ function doRipple() {
 function cutSay(s, t) { say(s, { act: [['Rückgängig', undo], ['Anhören', () => around(t)]] }); }
 /* Q und W: Anfang oder Ende bis zum Abspielkopf wegschneiden */
 function trimTo(side) {
-  const c = clip() && pos > clip().start && pos < endOf(clip()) ? clip() : P.clips.find(x => x.track === selTrack && x.start < pos && endOf(x) > pos); if (!c) return say('Den Abspielkopf in den Clip setzen.');
+  const at = x => x.start < pos && endOf(x) > pos, c = picked().find(at) || P.clips.find(x => x.track === selTrack && at(x)); if (!c) return say('Den Abspielkopf in den Clip setzen.');
   const t = cutAt(pos, c.track), a = side === 'q' ? c.start : t, b = side === 'q' ? t : endOf(c), z = rippleScope(P, c.track, S.ripple);
-  commit(side === 'q' ? 'Anfang wegschneiden' : 'Ende wegschneiden', () => { const n = cutOut(P, z.take, a, b, z.shift); if (!n) return false; range = spanCut(range, a, b - a); if (side === 'q') pos = a; if (!clip()) { const x = P.clips.find(x => x.track === c.track && Math.abs(x.start - a) < 0.003); sel = x ? x.id : null; } }); cutSay(`${num(b - a, 2)} s entfernt`, a);
+  commit(side === 'q' ? 'Anfang wegschneiden' : 'Ende wegschneiden', () => { const n = cutOut(P, z.take, a, b, z.shift); if (!n) return false; range = spanCut(range, a, b - a); if (side === 'q') pos = a; if (!many() && !clip()) { const x = P.clips.find(x => x.track === c.track && Math.abs(x.start - a) < 0.003); sel = x ? x.id : null; } }); cutSay(`${num(b - a, 2)} s entfernt`, a);
 }
 const sameRegion = () => range && P.markers.find(m => m.end && Math.abs(m.t - range[0]) < 0.002 && Math.abs(m.end - range[1]) < 0.002);
 /* Taste M: im Stillstand macht sie aus dem Bereich eine Region, sonst und während der Wiedergabe setzt sie einen Marker */
@@ -3072,50 +3189,73 @@ const jump = d => {
 const lapOver = (c, kept) => kept === null ? S.lap === 'over' || (S.lap !== 'fade' && (trackOf(c.track) || {}).role === 'voice') : kept, lapWord = (over, inner) => over ? 'überschreiben' : inner ? 'mischen' : 'überblenden';
 /* Was ein Clip überschrieben hat, bleibt hier gemerkt (Angaben von cover). Solange er und seine Nachbarn noch so liegen, lässt es sich am Übergang umschalten, und beim
    Weiterschieben kommt der Nachbar wieder ganz hervor: Fünf Frames nach links und zwei zurück lassen so keine Lücke. Je Clip die letzten 40, damit es auch nach Rückgängig und Wiederholen stimmt. Gilt bis zum Neuladen der Seite, im Projekt steht davon nichts */
-const LAPS = new Map(), lie = c => c ? [c.track, c.start, c.in, c.dur] : 0, lapSig = (c, l) => JSON.stringify([lie(c), ...l.flatMap(z => [z.id, z.add]).map(id => id ? lie(P.clips.find(x => x.id === id)) : 0)]);
-const lapOf = c => { const l = c && LAPS.get(c.id); if (!l) return []; if (l.rev !== rev) { l.rev = rev; l.hit = l.find(x => lapSig(c, x.list) === x.sig); } return l.hit ? l.hit.list : []; };
-const lapSet = (c, list) => { if (list.length) LAPS.set(c.id, [{ list, sig: lapSig(c, list) }, ...(LAPS.get(c.id) || []).slice(0, 39)]); panelClip(); draw(2); };
-const lapKept = c => lapOf(c).length ? true : laps(P, c).length ? false : null, lapLen = l => num(l.reduce((n, o) => n + o.b - o.a, 0), 2) + ' s';
+/* u ist im Folgenden ein Clip oder eine Liste von Clips, die zusammen geschoben wurden. Eine Gruppe hat ihre eigenen Einträge: Ihre Angaben hängen voneinander ab und gelten darum nur für alle zusammen */
+const unitOf = u => Array.isArray(u) ? u : u ? [u] : [], lapId = u => unitOf(u).map(c => c.id).sort().join(' '), matesOf = u => new Set(unitOf(u).map(c => c.id));
+const LAPS = new Map(), lie = c => c ? [c.track, c.start, c.in, c.dur] : 0, lapSig = (u, l) => JSON.stringify([...unitOf(u).map(c => [c.id, c]).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => lie(x[1])), ...l.flatMap(z => [z.id, z.add]).map(id => id ? lie(P.clips.find(x => x.id === id)) : 0)]);
+const lapOf = u => { const l = LAPS.get(lapId(u)); if (!l) return []; if (l.rev !== rev) { l.rev = rev; l.hit = l.find(x => lapSig(u, x.list) === x.sig); } return l.hit ? l.hit.list : []; };
+const lapSet = (u, list) => { const k = lapId(u); if (list.length) LAPS.set(k, [{ list, sig: lapSig(u, list) }, ...(LAPS.get(k) || []).slice(0, 39)]); panelClip(); draw(2); };
+/* Je Clip: überschreibt er schon einen Nachbarn (true), überblendet er (false), oder liegt er frei (null)? */
+const lapKept = u => { const now = lapOf(u), mates = matesOf(u); return new Map(unitOf(u).map(c => [c.id, now.some(z => z.by === c.id) ? true : laps(P, c, mates).length ? false : null])); }, lapLen = l => num(l.reduce((n, o) => n + o.b - o.a, 0), 2) + ' s';
 /* Alle Überlappungen eines Clips, überschriebene (over) und überblendete. Liegt auf dem Schnitt inzwischen ein Crossfade, gilt der */
 const tied = (c, x) => !!x && ((c.xf && c.xf.a === x.id) || (x.xf && x.xf.a === c.id));
-const lapAll = c => [...lapOf(c).filter(z => !P.clips.some(x => (x.id === z.id || x.id === z.add) && tied(c, x))).map(z => ({ ...lapSpan(c, z.was), id: z.id, over: true })).filter(o => o.b - o.a > SLIVER), ...laps(P, c).map(o => ({ ...o, id: o.x.id, over: false }))];
+const onCut = (u, z) => { const c = unitOf(u).find(c => c.id === z.by); return P.clips.some(x => (x.id === z.id || x.id === z.add) && tied(c, x)); };
+const lapAll = u => {
+  const l = unitOf(u), by = id => l.find(c => c.id === id), mates = matesOf(u);
+  return [...lapOf(u).filter(z => !onCut(u, z)).map(z => ({ ...lapSpan(by(z.by), z.was), id: z.id, over: true })).filter(o => o.b - o.a > SLIVER), ...l.flatMap(c => laps(P, c, mates)).map(o => ({ ...o, id: o.x.id, over: false }))];
+};
 const lapTitle = o => o.over ? o.inner ? 'Stattdessen mischen: Beide klingen gleichzeitig' : 'Stattdessen überblenden: Der Nachbar ist wieder ganz da' : 'Stattdessen überschreiben: Der gewählte Clip bleibt ganz, der andere wird gekürzt';
+/* Was von list zurückgehen kann: alles ohne Crossfade auf dem Schnitt. Haben mehrere Clips denselben Nachbarn überschrieben, geht er als Ganzes zurück oder gar nicht */
+const lapBack = (u, list) => { const root = new Map(), kin = z => { const r = root.get(z.id) || z.id; if (z.add) root.set(z.add, r); return r; }, of = list.map(kin), free = new Set(of.filter((r, i) => !onCut(u, list[i]))); return list.filter((z, i) => free.has(of[i])); };
 /* Umschalten. over: überschreiben, sonst überblenden. id: nur diesen Nachbarn */
-function lapTo(over, id, c = clip()) {
-  if (!c || MIC.on) return; const now = lapOf(c), mine = x => !id || x === id; let l = now;
-  if (over) { if (!laps(P, c).some(o => mine(o.x.id))) return; commit('Überschreiben', () => { l = [...now, ...cover(P, c, id)]; }, 'lap' + c.id); }
-  else { const back = now.filter(z => mine(z.id)); if (!back.length) return; l = now.filter(z => !back.includes(z)); commit('Überblenden', () => uncover(P, back), 'lap' + c.id); }
-  if (sel !== c.id) { sel = c.id; xsel = null; selTrack = c.track; headSel(); buttons(); draw(); } newest = 'clip'; lapSet(c, l); if (over) return lapSay(c, l);
-  const o = laps(P, c).filter(o => mine(o.x.id)); if (o.length) say(o.every(o => o.inner) ? `${lapLen(o)} lang klingen beide gleichzeitig` : `${lapLen(o)} überblendet`, { act: [['Stattdessen überschreiben', () => lapAgain(c.id, true)]] });
+function lapTo(over, id, u = picked()) {
+  if (!u.length || MIC.on) return; const now = lapOf(u), mates = matesOf(u), mine = x => !id || x === id, key = 'lap' + lapId(u), here = () => u.flatMap(c => laps(P, c, mates)).filter(o => mine(o.x.id)); let l = now;
+  if (over) { if (!here().length) return; commit('Überschreiben', () => { l = [...now, ...u.flatMap(c => cover(P, c, id, {}, mates))]; }, key); }
+  else { const back = lapBack(u, now).filter(z => mine(z.id)); if (!back.length) return; l = now.filter(z => !back.includes(z)); commit('Überblenden', () => uncover(P, back), key); }
+  if (lapId(picked()) !== lapId(u)) choose(mates, sel); newest = 'clip'; lapSet(u, l); if (xLost) return crossGone(); if (over) return lapSay(u, l);
+  const o = here(); if (o.length) say(o.every(o => o.inner) ? `${lapLen(o)} lang klingen beide gleichzeitig` : `${lapLen(o)} überblendet`, { act: [['Stattdessen überschreiben', () => lapAgain(mates, true)]] });
 }
-const lapAgain = (id, over) => { const c = P.clips.find(x => x.id === id); if (c) lapTo(over, null, c); };
-/* Taste U: alles am gewählten Clip umschalten */
-function lapKey() { const c = clip(), l = c ? lapAll(c) : []; if (!c) return say('Zuerst einen Clip wählen.'); if (!l.length) return say('Der gewählte Clip überlappt keinen anderen.'); lapTo(!l.some(o => o.over)); }
+const lapAgain = (ids, over) => { const l = P.clips.filter(c => ids.has(c.id)); if (l.length === ids.size) lapTo(over, null, l); };
+/* Taste U: alles am gewählten Clip umschalten, oder an allen gewählten */
+function lapKey() { const u = picked(), l = lapAll(u); if (!u.length) return say('Zuerst einen Clip wählen.'); if (!l.length) return say(many() ? 'Die gewählten Clips überlappen keinen anderen.' : 'Der gewählte Clip überlappt keinen anderen.'); lapTo(!l.some(o => o.over)); }
 /* Meldung danach: was mit dem Nachbarn geschah, und der Knopf für das andere */
-function lapSay(c, list) {
-  const l = list.map(z => ({ ...z, ...lapSpan(c, z.was) })).filter(o => o.b - o.a > 0.004), gone = l.filter(o => !P.clips.some(x => x.id === o.id)).length; if (!l.length) return;
-  say(gone ? gone > 1 ? `${gone} Clips sind ganz überschrieben` : 'Ein Clip ist ganz überschrieben' : l.some(o => o.add) ? `${lapLen(l)} vom Clip darunter überschrieben` : `${l.length > 1 ? 'Nachbarn zusammen' : 'Nachbar'} um ${lapLen(l)} gekürzt`, { act: [l.every(o => o.inner) ? ['Rückgängig', undo] : ['Stattdessen überblenden', () => lapAgain(c.id, false)]] });
+function lapSay(u, list) {
+  const l = list.map(z => ({ ...z, ...lapSpan(unitOf(u).find(c => c.id === z.by), z.was) })).filter(o => o.b - o.a > 0.004), gone = l.filter(o => !P.clips.some(x => x.id === o.id)).length; if (!l.length) return;
+  say(gone ? gone > 1 ? `${gone} Clips sind ganz überschrieben` : 'Ein Clip ist ganz überschrieben' : l.some(o => o.add) ? `${lapLen(l)} vom Clip darunter überschrieben` : `${l.length > 1 ? 'Nachbarn zusammen' : 'Nachbar'} um ${lapLen(l)} gekürzt`, { act: [l.every(o => o.inner) ? ['Rückgängig', undo] : ['Stattdessen überblenden', () => lapAgain(matesOf(u), false)]] });
 }
-/* Clip mit den Pfeiltasten an die Stelle «to» rücken. Gibt an, was er dort überschreibt */
-function slide(c, to) { const now = lapOf(c), over = lapOver(c, lapKept(c)); let l = []; commit('Clip schieben', () => { uncover(P, now); c.start = to; if (over) l = cover(P, c); }, 'nudge' + c.id); lapSet(c, l); return l; }
+/* Clip oder mehrere mit den Pfeiltasten um dt Sekunden rücken. Gibt an, was sie dort überschreiben */
+function slide(u, dt) {
+  const cs = unitOf(u), now = lapOf(u), kept = lapKept(u), mates = matesOf(u), l = [];
+  commit(cs.length > 1 ? 'Clips schieben' : 'Clip schieben', () => { uncover(P, now); for (const c of cs) c.start = q(c.start + dt); for (const c of cs) if (lapOver(c, kept.get(c.id))) l.push(...cover(P, c, null, {}, mates)); }, 'nudge' + lapId(u)); lapSet(u, l); return l;
+}
 /* Ctrl beim Ziehen gedrückt oder losgelassen: sofort umschalten, auch wenn die Maus gerade stillsteht */
 for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (drag && drag.k === 'move' && !e.repeat && /^(Control|Meta)$/.test(e.key)) drag.move(drag.lx, drag.ly, { ctrlKey: n === 'keydown' }); });
 const FRAME = 1 / 25;                         // 1 Frame, wie in der Anzeige «Frames» und in Tagl
 /* Gewählten Clip um ganze Frames schieben (Strg+← und Strg+→, mit Umschalt 5). 1/25 Sekunde sieht man oft nicht, darum zählt die Meldung mit.
    Rückt er in den Nachbarn hinein, gilt dasselbe wie beim Ziehen (slide). Geht dabei ein Crossfade auf dem Schnitt verloren, bleibt dieser Hinweis stehen */
 function shiftClip(n) {
-  const c = clip(); if (!c) return say('Zuerst einen Clip wählen.'); const to = q(Math.max(0, c.start + n * FRAME)); if (to === c.start) return say('Der Clip liegt schon ganz am Anfang.');
-  const s = shiftClip, now = performance.now(); if (s.id !== c.id || s.to !== c.start || now - s.at > 1500) { s.from = c.start; s.gone = 0; }
-  const l = slide(c, to), cut = l.length ? l.some(z => !P.clips.some(x => x.id === z.id)) ? ', ein Clip überschrieben' : ', Nachbar gekürzt' : ''; s.id = c.id; s.to = to; s.at = now; if (xLost) { s.gone = 1; crossGone(); } if (s.gone) return;
-  const k = Math.round((to - s.from) / FRAME); say((!to ? 'Clip ganz an den Anfang geschoben' : !k ? 'Clip wieder an der alten Stelle' : `Clip ${Math.abs(k)} Frame${Math.abs(k) > 1 ? 's' : ''} nach ${k < 0 ? 'links' : 'rechts'}`) + cut);
+  const u = picked(), k0 = lapId(u); if (!u.length) return say('Zuerst einen Clip wählen.'); const a = firstAt(u), dt = q(Math.max(-a, n * FRAME)), to = q(a + dt), some = u.length > 1 ? u.length + ' Clips' : 'Clip'; if (!dt) return say(u.length > 1 ? 'Die Clips liegen schon ganz am Anfang.' : 'Der Clip liegt schon ganz am Anfang.');
+  const s = shiftClip, now = performance.now(); if (s.id !== k0 || s.to !== a || now - s.at > 1500) { s.from = a; s.gone = 0; }
+  const l = slide(u, dt), cut = l.length ? l.some(z => !P.clips.some(x => x.id === z.id)) ? ', ein Clip überschrieben' : `, Nachbar${l.length > 1 ? 'n' : ''} gekürzt` : ''; s.id = k0; s.to = to; s.at = now; if (xLost) { s.gone = 1; crossGone(); } if (s.gone) return;
+  const k = Math.round((to - s.from) / FRAME); say((!to ? `${some} ganz an den Anfang geschoben` : !k ? `${some} wieder an der alten Stelle` : `${some}${u.length > 1 ? ' um' : ''} ${Math.abs(k)} Frame${Math.abs(k) > 1 ? 's' : ''} nach ${k < 0 ? 'links' : 'rechts'}`) + cut);
 }
+/* Kopieren, ausschneiden, einfügen, verdoppeln. board: {clips: Kopien, row: Spur jedes Clips (von oben gezählt), at: Spur des zuletzt angeklickten} */
 let board = null;
-function copyClip(cut) { const c = clip(); if (!c) return; board = { ...c }; say(cut ? 'Clip ausgeschnitten' : 'Clip kopiert'); if (cut) commit('Clip ausschneiden', () => { P.clips.splice(P.clips.indexOf(c), 1); sel = null; }); }
-function pasteClip(at = pos, src = board) { if (!src || !assets.has(src.asset)) return; commit('Clip einfügen', () => { const t = trackOf(selTrack) ? selTrack : P.tracks[0].id, c = { ...src, id: uid(), track: t }; c.start = freeStart(P, t, at, c.dur); P.clips.push(c); sel = c.id; }); }
-function duplicate() { const c = clip(); if (c) { selTrack = c.track; pasteClip(endOf(c), c); } }
+const pack = l => { const row = c => P.tracks.findIndex(t => t.id === c.track), m = l.find(c => c.id === sel) || l[0]; return { clips: l.map(c => ({ ...c })), row: l.map(row), at: row(m), lead: l.indexOf(m) }; };
+function copyClip(cut) {
+  const l = picked(), n = l.length; if (!n) return; board = pack(l); say((n > 1 ? n + ' Clips ' : 'Clip ') + (cut ? 'ausgeschnitten' : 'kopiert')); if (cut) commit(n > 1 ? 'Clips ausschneiden' : 'Clip ausschneiden', () => { P.clips = P.clips.filter(c => !l.includes(c)); sel = null; });
+}
+/* Mehrere behalten ihre Abstände und ihre Spuren zueinander. Sie kommen auf die gewählte Spur, bei mehreren Spuren zählt dafür der zuletzt angeklickte. Ist die Stelle besetzt, kommt alles zusammen dahinter */
+function pasteClip(at = pos, src = board) {
+  if (!src || src.clips.some(c => !assets.has(c.asset))) return; const l = twins(src.clips), last = P.tracks.length - 1, to = Math.max(0, P.tracks.findIndex(t => t.id === selTrack)), d = clamp(to - src.at, -Math.min(...src.row), Math.max(-Math.min(...src.row), last - Math.max(...src.row))), t0 = firstAt(l);
+  commit(l.length > 1 ? 'Clips einfügen' : 'Clip einfügen', () => {
+    l.forEach((c, i) => { c.track = P.tracks[clamp(src.row[i] + d, 0, last)].id; }); const t = freeBlock(P, l.map(c => ({ track: c.track, off: q(c.start - t0), dur: c.dur })), q(at)); for (const c of l) c.start = q(t + c.start - t0);
+    P.clips.push(...l); sel = l[src.lead].id; selTrack = l[src.lead].track; team = new Set(l.length > 1 ? l.map(c => c.id) : []);
+  });
+}
+function duplicate() { const l = picked(); if (l.length) { selTrack = (l.find(c => c.id === sel) || l[0]).track; pasteClip(lastAt(l), pack(l)); } }
 
 /* ---------- Spurköpfe ---------- */
-function dropTrack(id) { if (P.tracks.length < 2) return say('Eine Spur braucht es mindestens.'); commit('Spur entfernen', () => { P.clips = P.clips.filter(c => c.track !== id); P.tracks = P.tracks.filter(x => x.id !== id); selTrack = P.tracks[0].id; if (!clip()) sel = null; }); }
+function dropTrack(id) { if (P.tracks.length < 2) return say('Eine Spur braucht es mindestens.'); commit('Spur entfernen', () => { P.clips = P.clips.filter(c => c.track !== id); P.tracks = P.tracks.filter(x => x.id !== id); selTrack = P.tracks[0].id; }); }
 /* Farbe der Spur: zwölf zur Auswahl oder eine eigene. colorOf: für welche Spur das Feld gerade offen ist */
 const HUES = ['Rot', 'Blau', 'Grün', 'Orange', 'Violett', 'Pink', 'Gelb', 'Hellgrün', 'Türkis', 'Koralle', 'Sand', 'Grau']; let colorOf = '';
 $('colSw').innerHTML = COLORS.map((c, i) => `<button type="button" role="radio" data-c="${c}" style="--s:${c}" title="${HUES[i]}" aria-label="${HUES[i]}"></button>`).join('');
@@ -3152,10 +3292,22 @@ function headSel() { for (const [id, el] of headEls) el.classList.toggle('sel', 
 function tab(k) { S.tab = k; saveS(); if (!narrow.matches && k === 'text') k = S.tab = 'clip'; document.body.dataset.tab = k; $('tabs').querySelectorAll('button').forEach(b => { b.setAttribute('aria-selected', b.dataset.p === k); if (b.dataset.p === k && narrow.matches) $('tabs').scrollLeft = b.offsetLeft - $('tabs').offsetLeft - ($('tabs').clientWidth - b.offsetWidth) / 2; }); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + k)); if (k === 'level') { levelText(); meters(); } if (k === 'keep') for (const r of KEEP) keepWave(r); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab(b.dataset.p); if (S.tab === 'keep' && !$('toast').classList.contains('err')) say(''); } };
 const setVal = (el, v) => { if (document.activeElement !== el) el.value = v; };
+/* Zeile «Überlappung»: wechselt zwischen Überblenden und Überschreiben */
+function lapRow(u, id) {
+  const o = lapAll(u), all = o.every(o => o.inner), over = o.filter(o => o.over).length, [f, w] = [$(id + 'F'), $(id + 'O')]; $(id).classList.toggle('hidden', !o.length); if (!o.length) return;
+  $(id + 'T').textContent = `Überlappung ${lapLen(o)}`; f.textContent = all ? 'Mischen' : 'Überblenden'; f.title = all ? 'Beide klingen gleichzeitig (U)' : 'Beide Clips bleiben, wie sie sind, der eine geht in den anderen über (U)'; f.setAttribute('aria-pressed', !over); w.setAttribute('aria-pressed', over === o.length);
+}
+/* Mehrere gewählt: Was hier steht, gilt für alle. Haben sie verschiedene Werte, bleibt das Feld leer */
+function panelTeam() {
+  const l = picked(), t = new Set(l.map(c => c.track)).size, same = f => l.every(c => f(c) === f(l[0])) ? f(l[0]) : '', x = innerCuts().length, wide = l.some(c => { const as = assets.get(c.asset); return as && as.peaks.nch > 1 && !as.peaks.twin; });
+  $('tmN').textContent = `${l.length} Clips gewählt`; $('tmLen').textContent = `zusammen ${num(l.reduce((s, c) => s + c.dur, 0), 2)} s${t > 1 ? ` auf ${t} Spuren` : ''}, von ${clock(firstAt(l), 1)} bis ${clock(lastAt(l), 1)}`;
+  setVal($('tmIn'), same(c => +c.fadeIn.toFixed(2))); setVal($('tmOut'), same(c => +c.fadeOut.toFixed(2))); $('tmCh').value = same(c => c.ch); $('tmCh').disabled = !wide;
+  $('tmXf').classList.toggle('hidden', !x); $('tmXf').lastElementChild.textContent = x > 1 ? `Crossfade auf ${x} Schnitte` : 'Crossfade auf den Schnitt'; lapRow(l, 'tmLap');
+}
 function panelClip() {
-  const c = clip(), v = cross(); $('clipBox').classList.toggle('hidden', !c); $('xfBox').classList.toggle('hidden', !v); $('noClip').classList.toggle('hidden', !!(c || v)); if (v) panelCross(v); if (!c) return; const as = assets.get(c.asset);
+  const c = clip(), v = cross(), n = many(); $('clipBox').classList.toggle('hidden', !c); $('teamBox').classList.toggle('hidden', !n); $('xfBox').classList.toggle('hidden', !v); $('noClip').classList.toggle('hidden', !!(c || v || n)); if (v) panelCross(v); if (n) panelTeam(); if (!c) return; const as = assets.get(c.asset);
   const [l, r] = derive().near.get(c.id) || []; $('cXs').classList.toggle('hidden', !l && !r); for (const [id, on, n, t] of [['cXL', l, c, 'davor'], ['cXR', r, r, 'danach']]) { const x = on && D.cross.get(n.id); $(id).classList.toggle('hidden', !on); $(id).setAttribute('aria-pressed', !!x); $(id).lastElementChild.textContent = `Crossfade ${t}${x ? `: ${num(x.to - x.from, 2)} s` : ''}`; }
-  const o = lapAll(c), all = o.every(o => o.inner), over = o.filter(o => o.over).length; $('cLap').classList.toggle('hidden', !o.length); if (o.length) { $('cLapT').textContent = `Überlappung ${lapLen(o)}`; $('cLapF').textContent = all ? 'Mischen' : 'Überblenden'; $('cLapF').title = all ? 'Beide klingen gleichzeitig (U)' : 'Beide Clips bleiben, wie sie sind, der eine geht in den anderen über (U)'; $('cLapF').setAttribute('aria-pressed', !over); $('cLapO').setAttribute('aria-pressed', over === o.length); }
+  lapRow(c, 'cLap');
   $('cName').textContent = as.name; $('cLen').textContent = `${num(c.dur, 2)} s · in der Quelle ${clock(c.in, 1)} bis ${clock(c.in + c.dur, 1)}`; setVal($('cGain'), +c.gain.toFixed(1)); setVal($('cIn'), +c.fadeIn.toFixed(2)); setVal($('cOut'), +c.fadeOut.toFixed(2)); $('cInK').value = c.curveIn; $('cOutK').value = c.curveOut; $('cCh').value = c.ch; $('cCh').disabled = as.peaks.nch < 2 || as.peaks.twin;
   const k = keyOf(), ks = keysIn(c), m = k && k.c === c ? ks.indexOf(k.p) : -1; $('kfBox').classList.toggle('hidden', m < 0); $('kfAll').classList.toggle('hidden', !ks.length); $('kfPrev').disabled = $('kfNext').disabled = !ks.length; $('kfInfo').textContent = m >= 0 ? `${m + 1} von ${ks.length}` : ks.length ? `${ks.length} im Clip` : 'Lautstärke im Verlauf ändern'; if (m >= 0) { setVal($('kfT'), clock(c.start + k.p[0] - c.in, 2)); setVal($('kfV'), +(c.gain + k.p[1]).toFixed(1)); }
   const w = []; if (as.peaks.nclip > 2) w.push(`Die Aufnahme ist an ${as.peaks.nclip} Stellen übersteuert (rote Striche oben am Clip).`); if (as.peaks.nch > 1 && !as.peaks.twin && as.peaks.mono < -4.5) w.push(`In Mono verliert dieser Ton ${num(-as.peaks.mono, 0)} dB, weil sich links und rechts teilweise auslöschen. Wähle «nur links» oder «nur rechts».`); $('cWarn').textContent = w.join(' '); $('cWarn').classList.toggle('hidden', !w.length);
@@ -3179,24 +3331,34 @@ function panelCross(v) {
 function crossDur(d) { const v = cross(); if (!v || !(d >= XMIN)) return; d = Math.min(d, v.max); commit('Crossfade-Dauer', () => { v.n.xf = { ...v.n.xf, d }; }, 'xf' + v.n.id); S.xf = d; saveS(); }
 $('xfD').oninput = () => { const v = cross(); if (!v) return; const top = xTop(v), d = XMIN * (top / XMIN) ** ($('xfD').value / 1000), st = d < 1 ? 0.01 : d < 5 ? 0.05 : 0.1; crossDur(+$('xfD').value >= 1000 ? top : Math.max(XMIN, +(Math.round(d / st) * st).toFixed(2))); };
 $('xfN').oninput = () => crossDur(+$('xfN').value); $('xfN').onblur = () => panelClip(); $('xfN').onkeydown = e => { if (e.key === 'Enter') $('xfN').blur(); }; $('xfDel').onclick = () => dropCross(); $('xfHear').onclick = () => { const v = cross(); if (v) play(Math.max(0, v.from - 1.5), { to: Math.min(total(), v.to + 1.5), back: pos }); };
-$('cLapF').onclick = () => lapTo(false); $('cLapO').onclick = () => lapTo(true);
+$('cLapF').onclick = $('tmLapF').onclick = () => lapTo(false); $('cLapO').onclick = $('tmLapO').onclick = () => lapTo(true);
 $('cXL').onclick = () => { const c = clip(); if (c) D.cross.has(c.id) ? pickCross(c) : addCross(c); }; $('cXR').onclick = () => { const c = clip(), n = c && derive().near.get(c.id)[1]; if (n) D.cross.has(n.id) ? pickCross(n) : addCross(n); };
 for (const id of ['cInK', 'cOutK']) $(id).innerHTML = Object.entries(CNAME).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
-const onClip = (label, fn, key) => () => { const c = clip(); if (c) commit(label, () => fn(c), key && key + c.id); };
-$('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').value || 0, -48, 24); }, 'gain'); $('cIn').oninput = onClip('Einblenden', c => { c.fadeIn = clamp(+$('cIn').value || 0, 0, c.dur - c.fadeOut); if (c.fadeIn) delete c.xf; }, 'in');      // eine eigene Blende löst den Crossfade dort ab
- $('cOut').oninput = onClip('Ausblenden', c => { c.fadeOut = clamp(+$('cOut').value || 0, 0, c.dur - c.fadeIn); if (c.fadeOut) for (const n of P.clips) if (n.xf && n.xf.a === c.id) delete n.xf; }, 'out');
+/* Für den gewählten Clip oder alle gewählten. Gibt fn überall false zurück, hat sich nichts geändert */
+const onClip = (label, fn, key) => () => { const l = picked(); if (l.length) commit(label, () => l.map(fn).some(x => x !== false), key && key + lapId(l)); };
+const fadeInTo = (c, v) => { c.fadeIn = clamp(+v || 0, 0, c.dur - c.fadeOut); if (c.fadeIn) delete c.xf; }, fadeOutTo = (c, v) => { c.fadeOut = clamp(+v || 0, 0, c.dur - c.fadeIn); if (c.fadeOut) for (const n of P.clips) if (n.xf && n.xf.a === c.id) delete n.xf; };      // eine eigene Blende löst den Crossfade dort ab
+const louder = d => onClip('Clip-Pegel', c => { c.gain = clamp(+(c.gain + d).toFixed(1), -48, 24); }, 'gain')();
+$('cGain').oninput = onClip('Clip-Pegel', c => { c.gain = clamp(+$('cGain').value || 0, -48, 24); }, 'gain'); $('cIn').oninput = onClip('Einblenden', c => fadeInTo(c, $('cIn').value), 'in'); $('cOut').oninput = onClip('Ausblenden', c => fadeOutTo(c, $('cOut').value), 'out');
+$('tmIn').oninput = onClip('Einblenden', c => fadeInTo(c, $('tmIn').value), 'in'); $('tmOut').oninput = onClip('Ausblenden', c => fadeOutTo(c, $('tmOut').value), 'out'); for (const id of ['tmIn', 'tmOut']) { $(id).onblur = () => { if (many()) panelTeam(); }; $(id).onkeydown = e => { if (e.key === 'Enter') e.target.blur(); }; }
+$('tmDn').onclick = () => louder(-1); $('tmUp').onclick = () => louder(1); $('tmCh').onchange = onClip('Kanäle', c => { const as = assets.get(c.asset); if (!as || as.peaks.nch < 2 || as.peaks.twin) return false; c.ch = $('tmCh').value; }); $('tmXf').onclick = crossAll;
 $('cInK').onchange = onClip('Blendenkurve', c => { c.curveIn = $('cInK').value; }); $('cOutK').onchange = onClip('Blendenkurve', c => { c.curveOut = $('cOutK').value; }); $('cCh').onchange = onClip('Kanäle', c => { c.ch = $('cCh').value; }); 
 /* Keyframes im Reiter «Clip»: Zeit auf der Zeitleiste und Lautstärke des gewählten */
 $('cPoint').onclick = keyHere; $('kfPrev').onclick = () => nextKey(-1); $('kfNext').onclick = () => nextKey(1); $('kfDel').onclick = dropKey; $('kfAll').onclick = () => { const c = clip(); if (c) { kf = null; commit('Alle Keyframes löschen', () => { c.env = []; }); } };
 $('kfV').oninput = () => { if ($('kfV').value !== '' && Number.isFinite(+$('kfV').value)) setKey(+$('kfV').value); }; $('kfV').onblur = () => panelClip(); $('kfV').onkeydown = $('kfT').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('kfT').onchange = () => { const k = keyOf(), t = SUBS.time($('kfT').value); if (!k || !isFinite(t)) return panelClip(); const l = k.c.env, lo = Math.max(k.c.in, k.i ? l[k.i - 1][0] + 0.005 : 0), hi = Math.min(k.c.in + k.c.dur, l[k.i + 1] ? l[k.i + 1][0] - 0.005 : 1e9), n = q(clamp(t - k.c.start + k.c.in, lo, Math.max(lo, hi))); commit('Keyframe verschieben', () => { k.c.env = l.map((p, i) => i === k.i ? [n, p[1]] : p); }); pickKey(k.c, n); };
 $('kBar').onclick = e => { const b = e.target.closest('button'), a = b && b.dataset.a; if (a === 'up' || a === 'down') setKey(a === 'up' ? 1 : -1, true); else if (a === 'del') dropKey(); }; $('kBar').addEventListener('pointerdown', e => e.preventDefault());
-$('cPeak').onclick = onClip('Spitze auf −3 dB', c => { const as = assets.get(c.asset); let p = 0; for (const k of c.ch === 'st' ? [0, 1] : [{ l: 0, r: 1, m: 2 }[c.ch]]) { readPk(as, k, c.in * SR, (c.in + c.dur) * SR); p = Math.max(p, -rMn, rMx); } if (!p) return false; c.gain = clamp(+(-3 - a2db(p)).toFixed(1), -48, 24); });
-$('cLoud').onclick = async () => {
-  const c = clip(), as = c && assets.get(c.asset); if (c && as.off) return say(offMsg(as)); if (!c || !as.data) return; const job = await W({ kind: 'mix', nch: as.data.length }), a = Math.round(c.in * SR), n = Math.round(c.dur * SR);
+$('cPeak').onclick = $('tmPeak').onclick = onClip('Spitze auf −3 dB', c => { const as = assets.get(c.asset); let p = 0; for (const k of c.ch === 'st' ? [0, 1] : [{ l: 0, r: 1, m: 2 }[c.ch]]) { readPk(as, k, c.in * SR, (c.in + c.dur) * SR); p = Math.max(p, -rMn, rMx); } if (!p) return false; c.gain = clamp(+(-3 - a2db(p)).toFixed(1), -48, 24); });
+/* Lautheit eines Clips ohne seinen Pegel, in LUFS */
+async function loudOf(c) {
+  const as = assets.get(c.asset), job = await W({ kind: 'mix', nch: as.data.length }), a = Math.round(c.in * SR), n = Math.round(c.dur * SR);
   for (let o = 0; o < n; o += 960000) { let ch = as.data.map(d => d.slice(a + o, Math.min(a + n, a + o + 960000))); if (ch.length > 1 && c.ch !== 'st') { const [l, r] = ch; ch = [c.ch === 'l' ? l : c.ch === 'r' ? r : l.map((v, i) => (v + r[i]) / 2)]; ch.push(ch[0].slice()); } await job.push(ch); }
-  const r = await job.end(); if (!isFinite(r.I)) return say('Der Clip ist zu kurz oder zu leise zum Messen.'); const one = as.data.length < 2 ? 3 : 0;      // Mono kommt auf beiden Lautsprechern: +3 LU
-  if (P.clips.includes(c)) commit('Lautheit −23 LUFS', () => { c.gain = clamp(+(-23 - r.I - one).toFixed(1), -48, 24); }); say(`Clip war ${num(r.I + one)} LUFS, jetzt −23 LUFS.`);
+  return (await job.end()).I + (as.data.length < 2 ? 3 : 0);      // Mono kommt auf beiden Lautsprechern: +3 LU
+}
+$('cLoud').onclick = $('tmLoud').onclick = async () => {
+  const l = picked(), n = l.length, off = l.map(c => assets.get(c.asset)).find(a => a.off); if (off) return say(offMsg(off)); if (!n || l.some(c => !assets.get(c.asset).data)) return; if (n > 3) say(`${n} Clips werden gemessen …`, { stay: true });
+  const I = new Map(); for (const c of l) I.set(c.id, await loudOf(c)); const good = l.filter(c => isFinite(I.get(c.id)) && P.clips.includes(c)); if (!good.length) return say(n > 1 ? 'Die Clips sind zu kurz oder zu leise zum Messen.' : 'Der Clip ist zu kurz oder zu leise zum Messen.');
+  commit('Lautheit −23 LUFS', () => { for (const c of good) c.gain = clamp(+(-23 - I.get(c.id)).toFixed(1), -48, 24); }); const v = good.map(c => I.get(c.id));
+  say(n === 1 ? `Clip war ${num(v[0])} LUFS, jetzt −23 LUFS.` : `${good.length} Clips jetzt auf −23 LUFS, vorher ${num(Math.min(...v))} bis ${num(Math.max(...v))}.${good.length < n ? ` ${n - good.length} ${n - good.length > 1 ? 'waren' : 'war'} zu kurz oder zu leise zum Messen.` : ''}`);
 };
 /* Ducking */
 const tim = (v, lo, hi) => lo * (hi / lo) ** (v / 100), inv = (t, lo, hi) => Math.round(100 * Math.log(t / lo) / Math.log(hi / lo)), sec = t => t < 1 ? Math.round(t * 1000) + ' ms' : num(t, 1) + ' s';
@@ -3221,7 +3383,7 @@ $('kAdd').onclick = setMark; $('kReg').onclick = addRegion; $('kKeep').onclick =
 /* side: welcher Rand sich geändert hat (0 In, 1 Out), dorthin scrollt der Text */
 function refreshRange(side = 0) { away = false; if (range) newest = 'io'; $('kReg').disabled = !range; buttons(); textRange(side); draw(6); save(true); }
 function buttons() {
-  document.body.classList.toggle('rec', MIC.on); const c = clip(), any = !!c || !!range || !!cross(); if (kf && !keyOf()) kf = null; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
+  document.body.classList.toggle('rec', MIC.on); const c = picked().length > 0, any = c || !!range || !!cross(); if (kf && !keyOf()) kf = null; for (const id of ['bUndo', 'kUndo']) $(id).disabled = !undoS.length; $('bRedo').disabled = !redoS.length; const u = undoS[undoS.length - 1], r = redoS[redoS.length - 1]; $('bUndo').title = 'Rückgängig' + (u ? ': ' + u.label : '') + ' (Ctrl+Z)'; $('bRedo').title = 'Wiederholen' + (r ? ': ' + r.label : '') + ' (Ctrl+Umschalt+Z)';
   $('bDel').disabled = $('bRipple').disabled = $('kRip').disabled = !any; $('bExport').disabled = !P.clips.length; $('empty').classList.toggle('hidden', P.clips.length > 0 || MIC.on); $('kpAdd').disabled = !c && !range && !pick; $('bXf').disabled = P.clips.length < 2 || MIC.on; $('ioX').disabled = !range; $('ioIn').disabled = $('ioOut').disabled = $('ioClip').disabled = !P.clips.length || MIC.on;
 }
 function refresh() { derive(); heads(); buttons(); panelClip(); panelDuck(); panelMarks(); warnMix(); layoutText(); showPos(); draw(); }
@@ -3678,7 +3840,7 @@ function wordCuts(a, b, keep) {
 }
 function cutPieces(label, list, head) {
   if (!list.length) return; const sum = list.reduce((s, x) => s + x.b - x.a, 0);
-  commit(label, () => { for (const x of [...list].sort((u, v) => v.a - u.a)) { const z = rippleScope(P, x.track, S.ripple); cutOut(P, z.take, x.a, x.b, z.shift); moveHead(x.a, x.b - x.a); } if (!clip()) sel = null; if (!live && head !== undefined) pos = head; });
+  commit(label, () => { for (const x of [...list].sort((u, v) => v.a - u.a)) { const z = rippleScope(P, x.track, S.ripple); cutOut(P, z.take, x.a, x.b, z.shift); moveHead(x.a, x.b - x.a); } if (!live && head !== undefined) pos = head; });
   getSelection().removeAllRanges(); cutSay(`${num(sum, sum < 10 ? 2 : 1)} s entfernt`, list[0].a);
 }
 const loaded = () => { if (waiting().length) { say('Der Ton wird noch geladen. Gleich nochmals versuchen.'); return false; } return true; };
@@ -3692,7 +3854,7 @@ function bringBack(t) {
   const A = P.clips.find(c => c.id === t.A), B = P.clips.find(c => c.id === t.B); if (!A || !B) return; const d = q(B.in - A.in - A.dur);
   commit('Stelle zurückholen', () => {
     const z = rippleScope(P, A.track, S.ripple === 'track' ? 'track' : 'voice'); range = spanGap(range, B.start, d); openGap(P, [...z.take, ...z.shift], B.start, d); if (pos > endOf(A)) pos = q(pos + d);
-    if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; handOn(P, B.id, A.id); P.clips.splice(P.clips.indexOf(B), 1); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
+    if (A.gain === B.gain && A.ch === B.ch && JSON.stringify(A.env) === JSON.stringify(B.env)) { A.dur = q(B.in + B.dur - A.in); A.fadeOut = B.fadeOut; A.curveOut = B.curveOut; handOn(P, B.id, A.id); P.clips.splice(P.clips.indexOf(B), 1); if (team.delete(B.id)) team.add(A.id); if (sel === B.id) sel = A.id; } else A.dur = q(A.dur + d);
   }); say(`${num(d, 2)} s zurückgeholt`);
 }
 /* Auswahl im Text (Maus, Tastatur oder Griffe am Handy) in Teile übersetzen */
@@ -3739,7 +3901,7 @@ $('txt').onclick = e => {
   const b = e.target.closest('[data-a]'), r = e.target.closest('.run'), c = e.target.closest('.who'); if (c) return whoMenu(c, PA[+c.dataset.p]);
   if (b && b.tagName === 'BUTTON') { runNow = RN[+r.dataset.r]; const a = b.dataset.a; if (a === 'asr') recognise(runNow.asset); else if (a === 'exact') recognise(runNow.asset, true); else if (a === 'file') $('tfile').click(); else if (a === 'paste') pasteBox(); else if (a === 'more') runMenu(b); return; }
   const k = e.target.closest('[data-k]'); if (!k || !getSelection().isCollapsed) return; const t = TK[+k.dataset.k];
-  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); hitWord = +k.dataset.k; newest = 'clip'; sel = t.c.id; selTrack = t.c.track; headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
+  if (t.k === 'w') { showPick(null); seek(t.t0, { show: true }); hitWord = +k.dataset.k; newest = 'clip'; solo(t.c); headSel(); panelClip(); buttons(); draw(); } else if (t.k === 'p') showPick(pick && pick.a === +k.dataset.k ? null : { a: +k.dataset.k, b: +k.dataset.k, pause: true }); else bringBack(t);
 };
 $('txt').onchange = e => { const a = e.target.dataset.a; if (a === 'names') { S.names = e.target.value.trim(); saveS(); } if (a === 'lang' || a === 'size') { S[a] = e.target.value; saveS(); layoutText(); } };
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.a === 'names') { e.preventDefault(); e.target.blur(); recognise(RN[+e.target.closest('.run').dataset.r].asset); } });
@@ -4115,7 +4277,7 @@ const clipsIn = (j, id) => P.clips.filter(c => c.track === id && c.start < j.b -
 /* Clip, von dem am meisten drin ist: Er gibt den Namen und die Herkunft. Atmo zählt kaum */
 const mainClip = j => P.tracks.filter(t => j.only ? t.id === j.only : derive().on.get(t.id)).flatMap(t => clipsIn(j, t.id).map(c => [overlap(j, c) * (t.role === 'bed' ? 0.01 : 1), c])).sort((x, y) => y[0] - x[0]).map(x => x[1])[0];
 function keepNow() {
-  if (!loaded()) return; if (pick && !pick.pause && (newest === 'pick' || !range)) return keepAsk([pickJob()]); if (useRange()) return keepAsk([rangeJob()]); if (clip()) return keepAsk([clipJob(clip())]);
+  if (!loaded()) return; if (pick && !pick.pause && (newest === 'pick' || !range)) return keepAsk([pickJob()]); if (useRange()) return keepAsk([rangeJob()]); if (picked().length) return keepAsk(picked().map(clipJob));
   say('Markiere zuerst Wörter im Text oder mit I und O einen Bereich, oder tippe einen Clip an.');
 }
 function keepAsk(jobs) {
@@ -4124,12 +4286,12 @@ function keepAsk(jobs) {
   if (!jobs.length) return say('In diesem Abschnitt ist kein Ton.'); const none = lost().find(a => jobs.some(j => j.tracks.some(t => clipsIn(j, t.id).some(c => c.asset === a.id)))); if (none) return say(offMsg(none), { err: true });
   for (const j of jobs) { const n = j.name || clipName(assets.get(mainClip(j).asset).name, j.label, spokenWords(j.a, j.b, j.only).words.map(w => w.t)); j.name = n; for (let i = 2; names.has(j.name); i++) j.name = `${n} (${i})`; names.add(j.name); }
   stop(); ask = jobs; const one = jobs.length === 1, tr = P.tracks.filter(t => jobs.some(j => j.tracks.includes(t)));
-  $('kpTitle').textContent = one ? 'Als Clip speichern' : `${jobs.length} Regionen als Clips speichern`; $('kpNameR').classList.toggle('hidden', !one); $('kpMany').classList.toggle('hidden', one); $('kpHear').classList.toggle('hidden', !one); $('kpName').value = jobs[0].name; $('kpMany').innerHTML = one ? '' : jobs.map(j => `<li>${esc(j.name)} <span class="hint">${num(j.b - j.a, 1)} s</span></li>`).join('');
-  $('kpTr').innerHTML = (tr.length > 1 ? '<option value="">Alle Spuren zusammen</option>' : '') + tr.map(t => `<option value="${t.id}">Nur «${esc(t.name)}»</option>`).join(''); $('kpTr').value = tr.length > 1 ? (one && jobs[0].only) || '' : tr[0].id; $('kpTrR').classList.toggle('hidden', tr.length < 2);
+  const mine = !one && jobs.every(j => j.only); $('kpTitle').textContent = one ? 'Als Clip speichern' : mine ? `${jobs.length} Clips einzeln speichern` : `${jobs.length} Regionen als Clips speichern`; $('kpNameR').classList.toggle('hidden', !one); $('kpMany').classList.toggle('hidden', one); $('kpHear').classList.toggle('hidden', !one); $('kpName').value = jobs[0].name; $('kpMany').innerHTML = one ? '' : jobs.map(j => `<li>${esc(j.name)} <span class="hint">${num(j.b - j.a, 1)} s</span></li>`).join('');
+  $('kpTr').innerHTML = (mine ? '<option value="own">Nur die gewählten Clips</option>' : '') + (tr.length > 1 ? '<option value="">Alle Spuren zusammen</option>' : '') + (mine ? '' : tr.map(t => `<option value="${t.id}">Nur «${esc(t.name)}»</option>`).join('')); $('kpTr').value = mine ? 'own' : tr.length > 1 ? (one && jobs[0].only) || '' : tr[0].id; $('kpTrR').classList.toggle('hidden', tr.length < 2);
   $('kpErr').classList.add('hidden'); $('kpProg').classList.add('hidden'); $('kpGo').disabled = false; keepInfo(); $('kpDlg').showModal(); if (one && !coarse.matches) { $('kpName').focus(); $('kpName').select(); } else $('kpGo').focus();
 }
 /* Auftrag mit der gewählten Spur. Liegt auf ihr nichts (bei mehreren Regionen möglich), bleibt es beim ganzen Ton */
-const chosen = j => { const id = $('kpTr').value, many = j.tracks.length > 1, only = many && j.tracks.some(t => t.id === id) ? id : undefined; return { ...j, only, bare: many && only !== j.only ? undefined : j.bare }; }, some = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const chosen = j => { const id = $('kpTr').value; if (id === 'own') return j; const many = j.tracks.length > 1, only = many && j.tracks.some(t => t.id === id) ? id : undefined; return { ...j, only, bare: many && only !== j.only ? undefined : j.bare }; }, some = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function keepInfo() {
   let d = 0, w = 0, m = 0; const who = new Set(); for (const j of ask.map(chosen)) { const T = spokenWords(j.a, j.b, j.only); d += j.b - j.a; w += T.words.length; m += marksOf(j).length; (T.who || []).forEach(n => who.add(n)); }
   $('kpInfo').innerHTML = [`<b>${d < 60 ? num(d, 1) + ' s' : clock(d, 0)}</b>`, w ? some(w, 'Wort', 'Wörter') : 'ohne Text', ...[...who].map(esc), ...(m ? [some(m, 'Marker', 'Marker')] : [])].join(' · ');
@@ -4301,14 +4463,14 @@ $('kpIn').onclick = () => { const no = stopper(); if (no) return say(no); pickFi
 /* Schliessen heisst abbrechen. Was beim Ablegen schon fertig ist, bleibt */
 const iShut = () => { if (ARC) ARC.off = true; IMP = null; $('iDlg').close(); }; $('iClose').onclick = $('iNo').onclick = iShut; $('iDlg').addEventListener('cancel', e => { e.preventDefault(); iShut(); }); $('iDlg').onclick = e => { if (e.target === $('iDlg') && !ARC) iShut(); };
 
-for (const id of ['rBar', 'kpAdd', 'segIO']) $(id).addEventListener('pointerdown', e => { barAt = performance.now(); e.preventDefault(); }); $('kpAdd').onclick = keepNow; $('rKeep').onclick = () => { if (range && loaded()) keepAsk([rangeJob()]); }; $('rCrop').onclick = doCrop; $('rReg').onclick = addRegion; $('ioIn').onclick = () => setIO(0); $('ioOut').onclick = () => setIO(1); $('ioX').onclick = clearIO; $('ioClip').onclick = $('cIO').onclick = clipIO; $('cKeep').onclick = () => { if (clip() && loaded()) keepAsk([clipJob(clip())]); };
+for (const id of ['rBar', 'kpAdd', 'segIO']) $(id).addEventListener('pointerdown', e => { barAt = performance.now(); e.preventDefault(); }); $('kpAdd').onclick = keepNow; $('rKeep').onclick = () => { if (range && loaded()) keepAsk([rangeJob()]); }; $('rCrop').onclick = doCrop; $('rReg').onclick = addRegion; $('ioIn').onclick = () => setIO(0); $('ioOut').onclick = () => setIO(1); $('ioX').onclick = clearIO; $('ioClip').onclick = $('cIO').onclick = $('tmIO').onclick = clipIO; $('cKeep').onclick = $('tmKeep').onclick = () => { if (picked().length && loaded()) keepAsk(picked().map(clipJob)); };
 
 /* ---------- Bedienung ---------- */
 $('bImport').onclick = () => $('file').click(); $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
 addEventListener('dragover', e => { e.preventDefault(); if (/Files|x-tun-clip/.test([...e.dataTransfer.types].join())) document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('dragend', () => document.body.classList.remove('drop'));
 addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('drop'); const f = [...e.dataTransfer.files], dirs = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (missOk) return missOk(dirs.some(d => d.isDirectory) ? await filesIn(dirs) : f); if (dirs.some(d => d.isDirectory)) { const all = await filesIn(dirs); if (!lost().length || all.some(isTun)) return openFiles(all); if ((await relink(all.map(candidate), true)).length === all.length) say('In diesem Ordner liegt keiner der fehlenden Töne.', { err: true }); return; } if (f.length && $('oDlg').open && !OP) return openFiles(f); const k = KEEP.find(r => r.id === e.dataTransfer.getData('application/x-tun-clip')); if (!f.length && !k) return; const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = P.tracks[Math.floor((y - RUL) / TH())]; if (k) { if (t && x > 0 && y > 0) keepPut(k, snapT(timeAt(x)).t, t.id); return; } addFiles(f, x > 0 && y > 0 && t ? timeAt(x) : pos, t && x > 0 ? t.id : selTrack); });
 const toggle = () => MIC.on ? recStop() : live ? stop() : play(), home = () => { scroll = 0; seek(0); draw(); };
-$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bVol').onclick = () => { volume(!S.vol); if (S.vol && P.clips.length && !P.clips.some(c => c.env.length)) say(coarse.matches ? 'Tippe auf die weisse Linie im Clip: Das setzt einen Keyframe, den du nach oben oder unten ziehst.' : 'Klick auf die weisse Linie im Clip setzt einen Keyframe. Zieh ihn nach oben oder unten, Entf löscht ihn.'); }; $('bVol').setAttribute('aria-pressed', S.vol); $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
+$('bPlay').onclick = $('kPlay').onclick = toggle; $('bStart').onclick = $('kStart').onclick = home; $('bSplit').onclick = $('kSplit').onclick = doSplit; $('bDel').onclick = doDelete; $('bRipple').onclick = $('kRip').onclick = doRipple; $('bXf').onclick = crossNow; $('bMany').onclick = () => { setMulti(!multi); if (multi) say('Clips antippen oder mit dem Finger einen Rahmen über sie ziehen. Gedrückt halten und ziehen verschiebt alle zusammen.'); }; $('bVol').onclick = () => { volume(!S.vol); if (S.vol && P.clips.length && !P.clips.some(c => c.env.length)) say(coarse.matches ? 'Tippe auf die weisse Linie im Clip: Das setzt einen Keyframe, den du nach oben oder unten ziehst.' : 'Klick auf die weisse Linie im Clip setzt einen Keyframe. Zieh ihn nach oben oder unten, Entf löscht ihn.'); }; $('bVol').setAttribute('aria-pressed', S.vol); $('bMark').onclick = $('kMark').onclick = addMark; $('bUndo').onclick = $('kUndo').onclick = undo; $('bRedo').onclick = redo; $('bExport').onclick = xOpen;
 $('bIn').onclick = () => zoom(1.7); $('bOut').onclick = () => zoom(1 / 1.7); $('bFit').onclick = () => fit(); $('bAmpU').onclick = () => setAmp(S.amp * 1.5); $('bAmpD').onclick = () => setAmp(S.amp / 1.5); $('bTh').onclick = () => { S.th = (S.th + 1) % 4; saveS(); heads(); draw(); };
 $('bTrack').onclick = () => { if (P.tracks.length >= 8) return say('Mehr als acht Spuren sieht Tun nicht vor.'); commit('Spur hinzufügen', () => { const t = newTrack('Spur ' + (P.tracks.length + 1), 'none'); P.tracks.push(t); selTrack = t.id; }); };
 $('bLoop').onclick = () => { S.loop = !S.loop; saveS(); $('bLoop').setAttribute('aria-pressed', S.loop); if (S.loop && !range) say('Setz In und Out (Tasten I und O) oder zieh im Zeitlineal einen Bereich auf: Er läuft dann in der Schleife.'); if (S.loop) away = false; if (live) play(pos, pace()); };
@@ -4325,13 +4487,13 @@ document.querySelectorAll('[popover]').forEach(p => p.addEventListener('toggle',
 let mouseLast = false; addEventListener('pointerdown', () => { mouseLast = true; }, true); addEventListener('keydown', () => { mouseLast = false; }, true);
 addEventListener('change', e => { if (mouseLast && e.target.matches('select') && !e.target.closest('dialog')) e.target.blur(); });
 addEventListener('keydown', e => {
-  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k), side = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, typing = t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type)), grow = e.shiftKey && !getSelection().isCollapsed && !(clip() && newest === 'clip'); if (cmd) e.preventDefault();
+  const t = e.target, k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, cmd = mod && !e.altKey && /^[soe]$/.test(k), side = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, typing = t.matches('textarea,select') || (t.matches('input') && !/^(range|checkbox|radio)$/.test(t.type)), grow = e.shiftKey && !getSelection().isCollapsed && !(picked().length && newest === 'clip'); if (cmd) e.preventDefault();
   if (side && (mod || e.altKey) && !typing && !grow) e.preventDefault();      // sonst blättert der Browser zurück (Alt+←, am Mac Cmd+←). grow: Mit Umschalt wächst die Markierung im Text, ausser ein Clip wurde danach gewählt
   if (document.querySelector('dialog[open]')) return; const menu = k === 'escape' && document.querySelector('[popover]:popover-open'); if (menu) { e.preventDefault(); return menu.hidePopover(); } if (cmd) t.blur(); else if (typing) { if (k === 'enter' && t.type === 'number') t.blur(); return; } if (t.type === 'range' && !mod && !e.altKey && /^(arrow(left|right)|home|end)$/.test(k)) return;      // ↑ und ↓ springen auch dann, wenn ein Regler den Fokus hat
   if (MIC.on && !/^[ m]$/.test(k)) return;                                // während der Aufnahme nur: beenden und Marker setzen
   const go = f => { e.preventDefault(); f(); }, inText = pick && !mod;
-  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'c' && getSelection().isCollapsed && clip()) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && clip()) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); else if (side && !e.altKey && !grow) shiftClip(side * (e.shiftKey ? 5 : 1)); return; }
-  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const c = clip(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && c) return go(() => keyOf() ? setKey(up, true) : commit('Clip-Pegel', () => { c.gain = clamp(+(c.gain + up).toFixed(1), -48, 24); }, 'gain' + c.id)); if (side && !grow) { if (!c) say('Zuerst einen Clip wählen.'); else { slide(c, q(Math.max(0, c.start + side * (e.shiftKey ? 0.1 : 0.01)))); if (xLost) crossGone(); } } return; }
+  if (mod) { if (k === 'z') go(e.shiftKey ? redo : undo); else if (k === 'y') go(redo); else if (k === 'd') go(duplicate); else if (k === 'a' && getSelection().isCollapsed && P.clips.length) go(() => choose(new Set(P.clips.map(c => c.id)), sel)); else if (k === 'c' && getSelection().isCollapsed && picked().length) go(() => copyClip()); else if (k === 'x' && getSelection().isCollapsed && picked().length) go(() => copyClip(true)); else if (k === 'v' && board) go(() => pasteClip()); else if (k === 's') go(e.shiftKey ? saveAsk : saveNow); else if (k === 'o') go(openAsk); else if (k === 'e') go(xOpen); else if (side && !e.altKey && !grow) shiftClip(side * (e.shiftKey ? 5 : 1)); return; }
+  if (e.altKey) { if (e.code === 'KeyX' || k === 'x') return go(clearIO); const u = picked(), up = k === 'arrowup' ? 0.5 : k === 'arrowdown' ? -0.5 : 0; if (up && u.length) return go(() => keyOf() ? setKey(up, true) : louder(up)); if (side && !grow) { if (!u.length) say('Zuerst einen Clip wählen.'); else { slide(u, q(Math.max(-firstAt(u), side * (e.shiftKey ? 0.1 : 0.01)))); if (xLost) crossGone(); } } return; }
   if (k === ' ') { if (t.tagName === 'BUTTON') t.blur(); go(toggle); }
   else if (/^[1-6]$/.test(k) && whoOn() && TW.length) go(() => whoKey(+k - 1));
   else if (k === 'l' || k === 'j') go(() => gear(k === 'l' ? 1 : -1));
@@ -4339,10 +4501,10 @@ addEventListener('keydown', e => {
   else if (k === 's') go(doSplit); else if (k === 'm') go(() => e.shiftKey ? (m => m && seek(m.t, { show: true }))([...P.markers].sort((a, b) => a.t - b.t).find(m => m.t > pos + 0.002) || [...P.markers].sort((a, b) => a.t - b.t)[0]) : addMark()); else if (k === 'n') go(() => { $('bSnap').click(); say(S.snap ? 'Einrasten ein' : 'Einrasten aus'); }); else if (k === 'q' || k === 'w') go(() => trimTo(k)); else if (k === 'z') go(zoomSel); else if (k === 'c') go(keepNow); else if (k === 'f') go(crossNow); else if (k === 'v') go(() => $('bVol').click()); else if (k === 'p') go(() => e.shiftKey ? nextKey(1) : keyHere()); else if (k === 'g') go(() => $('segStyle').querySelector(`[data-v=${gramOn() ? S.wave : 'gram'}]`).click()); else if (k === 'x') go(clipIO); else if (k === 'u' || k === 'ü') go(lapKey); else if (k === 'i' || k === 'o') go(() => { const i = k === 'o' ? 1 : 0; e.shiftKey ? range && seek(range[i], { show: true }) : setIO(i); });
   else if (k === 'delete' || k === 'backspace') go(() => inText ? cutPick(false) : e.shiftKey ? doRipple() : doDelete());
   else if (k === '+' || k === '=') go(() => zoom(1.5)); else if (k === '-') go(() => zoom(1 / 1.5)); else if (k === '0') go(() => fit()); else if (k === 'home') go(home); else if (k === 'end') go(() => seek(total(), { show: true }));
-  else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { if (!(inText && e.shiftKey)) go(() => jump(k === 'arrowup' ? 1 : -1)); }
-  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = kf = null; refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
+  else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { const wide = e.shiftKey && picked().length > 0 && newest === 'clip'; if (wide || !(inText && e.shiftKey)) go(() => (wide ? stretch : jump)(k === 'arrowup' ? 1 : -1)); }
+  else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = kf = null; if (multi) setMulti(false); refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
-const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
+const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('bMany'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('tools').prepend($('bMany')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
 const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
 addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
