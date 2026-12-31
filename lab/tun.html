@@ -95,8 +95,30 @@ body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
 .th .r{display:flex;gap:4px;align-items:center;min-width:0}
 .th button{padding:2px 8px;font-size:.75rem;min-width:26px}
 .th select{flex:1;min-width:0;padding:2px 3px;font-size:.74rem}
-.th input[type=range]{flex:1;min-width:0;accent-color:var(--c);height:18px;margin:0}
-.th small{color:var(--muted);font-size:.7rem;width:4.6ch;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.th small,#editor .vn{width:3.4em;padding:0;border:0;background:none!important;color:var(--muted)!important;font-size:.7rem;font-weight:500;justify-content:flex-end;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+#editor .vn:hover{color:var(--text)!important;text-decoration:underline;text-underline-offset:2px}#editor .hot~.vn{color:#ffb86b!important;font-weight:700}
+.th.low{padding-block:4px 2px;gap:3px}
+/* Regler für Lautstärke und Panorama: Balken mit einem Strich in der Mitte (100 % und «Mitte»). --x: Stelle von 0 bis 1. Das Eingabefeld darin ist unsichtbar, es dient der Tastatur und Vorlesehilfen */
+.lv{display:block;--pad:4px;--e:calc(var(--pad) + var(--x,.5)*(100% - 2*var(--pad)));position:relative;flex:1;min-width:0;height:14px;border-radius:5px;background:var(--lb,#0b0b0f);box-shadow:inset 0 0 0 1px var(--line);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.lv i{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.lv i::before,.lv i::after{content:"";position:absolute;top:0;bottom:0}
+.lv i::before{left:0;width:min(50%,var(--e));background:color-mix(in srgb,var(--c) 78%,var(--lb,#0b0b0f))}
+.lv i::after{left:50%;width:max(0px,var(--e) - 50%);background:repeating-linear-gradient(-55deg,#f59a23 0 5px,#c9720b 5px 10px)}
+.lv.pan i::before{left:min(50%,var(--e));right:calc(100% - max(50%,var(--e)));width:auto}.lv.pan i::after{display:none}
+.lv::before{content:"";position:absolute;z-index:1;left:calc(50% - 1px);top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ln,#fff)}
+.lv::after{content:"";position:absolute;z-index:2;left:calc(var(--e) - 4px);top:-1px;bottom:-1px;width:8px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.6)}
+.lv input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.lv:has(:focus-visible){outline:2px solid var(--accent);outline-offset:4px}
+/* Alle Spuren gross untereinander */
+#mixPop{width:min(400px,calc(100vw - 24px));max-width:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+#mixPop .hd{position:sticky;top:-12px;z-index:3;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:-12px -14px 2px;padding:12px 14px 4px;background:var(--card)}#mixPop h3{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem;text-transform:none;letter-spacing:0;color:var(--text)}
+#mixRows{position:relative}#mixRows::before{content:"";position:absolute;left:calc(50% - .5px);top:34px;bottom:-2px;border-left:1px dashed var(--muted);opacity:.45}
+.mx{position:relative;padding:5px 8px 12px;margin:0 -8px;border-radius:var(--r-s,8px)}.mx.cur{background:color-mix(in srgb,var(--c) 13%,transparent)}.mx.off .lv,.mx.off b{opacity:.5}
+.mh{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}.mh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem}.mh .dot{align-self:center}
+.mh small{color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}.mh output{min-width:4.6ch;text-align:right;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+#mixPop .lv{--pad:7px;--lb:var(--field);--ln:var(--text);height:26px;border-radius:8px}#mixPop .lv::before{top:-6px;bottom:-6px}#mixPop .lv::after{left:calc(var(--e) - 7px);top:-3px;bottom:-3px;width:14px;border-radius:5px;background:linear-gradient(90deg,transparent 6px,#8a8a93 6px 8px,transparent 8px) center/100% 12px no-repeat,#fff}
+.mxs{position:sticky;bottom:-12px;z-index:3;margin:0 -14px;padding:0 21px 8px;background:var(--card);font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}.mxs div{position:relative;height:16px}.mxs span{position:absolute;transform:translateX(-50%);white-space:nowrap}.mxs .z{color:var(--text);font-weight:700}      /* bleibt bei vielen Spuren unten stehen */
+#mixPop .hint{margin:0}#mixPop .hint.note{color:var(--text)}
 .th .cb{padding:0;align-self:stretch;flex:none}.th .cb i{display:block;width:12px;height:12px;border-radius:50%;background:var(--c)}
 .th .ic{width:22px;color:var(--muted);flex:none;font-size:.7rem;text-align:center}
 #lanes{position:relative;min-width:0}
@@ -294,6 +316,12 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   #editor{grid-template-columns:104px minmax(0,1fr);margin:0 -4px}
   .th{padding:5px 4px;gap:4px;border-left-width:3px}
   .th .ic,.th small{display:none}
+  /* Am Handy steht die Zahl im Balken, Antippen öffnet das grosse Feld */
+  .th{padding-block:3px 2px}.th .r.v{position:relative}.th .lv{--pad:0px;height:21px;border-radius:7px;cursor:pointer}.th .lv::after{inset:-3px 0 -2px;width:auto;background:none;box-shadow:none}.th .lv::before{top:-2px;bottom:-2px}
+  .th .lv i::after{background:repeating-linear-gradient(-55deg,#c4730f 0 5px,#ad620a 5px 10px)}
+  #editor .r.v .vn{position:absolute;inset:0 0 0 calc(50% + 1px);width:auto;justify-content:center;pointer-events:none;color:#fff!important;font-size:.72rem;font-weight:700;letter-spacing:-.01em;text-shadow:0 0 3px #000,0 1px 2px #000}
+  #mixPop{inset:auto 8px calc(78px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-bottom))}      /* über der unteren Leiste: Abspielen und «Zurück» bleiben erreichbar */
+  .mx{padding-bottom:14px}#mixPop .lv{height:32px}#mixPop .hd{gap:6px}#mixPop h3{font-size:.9rem;letter-spacing:-.01em}#mixPop .hd button{min-width:40px;min-height:38px;padding-inline:7px}#bMix{padding:8px 12px}
   .th .r.p{display:none}
   .th [data-a=del]{display:none}      /* der Name braucht die Breite, entfernt wird im Farbfeld */
   .th .cb{flex:1}.th .cb i{width:14px;height:14px}
@@ -314,7 +342,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .tabs button{padding:8px 14px}
   .sl{grid-template-columns:96px 1fr 64px}
-  .sl input,.th input[type=range]{height:26px}
+  .sl input{height:26px}
   .fields button.sm,.hd button.sm,.run button.sm,.kp button.sm,.kfs button.sm,#xfBox button.sm,#cXs button.sm,:is(#cLap,#tmLap) button.sm{padding:8px 12px}.mrow button{padding:8px 10px}.mrow button.t{padding:8px 6px}
   #kpList{max-height:none;overflow:visible}
   .ck{padding:11px 9px}.hit{padding:10px 9px}.hit select{padding-block:8px}.kph .seg{flex:1}.kph .seg button{flex:1}.kph #kpAdd{flex:1 0 auto}.kph .grow{display:none}
@@ -518,6 +546,7 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
         <canvas id="big" title="Antippen setzt die Übersteuerungs-Anzeige zurück"></canvas>
         <div class="lu" id="lu"></div>
         <div id="lWarn"></div>
+        <button type="button" class="sm" id="bMix" style="margin:8px 0 4px">Lautstärke der Spuren</button>
         <label class="ck"><input type="checkbox" id="ear"><svg class="i l"><use href="#i-ear"/></svg>Mono abhören (L + R zusammen)</label>
         <p class="hint"><b>LUFS</b> misst, wie laut etwas im Schnitt klingt. −23 ist die Norm für Radio und TV (EBU R 128), −16 die Empfehlung für Podcasts. True Peak ist die höchste Spitze, auch zwischen den Samples. Sie sollte unter −1 bleiben.</p>
       </div>
@@ -559,6 +588,12 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <label class="ck own"><input type="color" id="colOwn"><span>Eigene Farbe</span></label>
   <p class="hint hidden" id="colDark">Auf der dunklen Zeitleiste wäre diese Farbe kaum zu sehen. Tun hat sie aufgehellt.</p>
   <button type="button" class="on-n" id="colDel" style="margin-top:12px">Spur entfernen</button>
+</div>
+<div id="mixPop" popover="manual" role="group" aria-labelledby="mixT">
+  <div class="hd"><h3 id="mixT">Lautstärke der Spuren</h3><button type="button" class="sm" id="mixAll">Alle auf 100 %</button><button type="button" class="sm" id="mixX" aria-label="Schliessen">✕</button></div>
+  <div id="mixRows"></div>
+  <div class="mxs" aria-hidden="true"><div id="mixScale"></div></div>
+  <p class="hint" id="mixHint"></p>
 </div>
 <div id="runPop" class="menu" popover></div>
 <div id="prPop" class="menu" popover>
@@ -710,9 +745,9 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <h3>Mehrere Clips wählen</h3>
   <p class="hint" style="margin-top:0">Zieh mit gedrückter Maustaste einen Rahmen: Gewählt sind alle Clips, die er berührt, auch auf mehreren Spuren. Beginne an einer leeren Stelle. Mit <kbd>Umschalt</kbd> geht es auch auf einem Clip. <kbd>Umschalt</kbd> + Klick wählt alles vom zuletzt gewählten Clip bis zum angeklickten, <kbd>Umschalt</kbd> + <kbd>↑</kbd> oder <kbd>↓</kbd> nimmt den nächsten oder vorigen dazu, <kbd>Ctrl</kbd> + Klick nimmt einen dazu oder weg (Mac: <kbd>Cmd</kbd>). Ziehen verschiebt danach alle zusammen. Löschen, Kopieren, die Tasten oben und der Reiter «Clip» gelten für alle gewählten. Ein Klick auf einen Clip oder daneben hebt die Auswahl auf. Am Handy: in der Leiste «Mehrere» antippen, dann die Clips antippen oder mit dem Finger einen Rahmen ziehen.</p>
   <h3>Mit der Maus</h3>
-  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Lautstärke: der Knopf «Lautstärke» zeigt in allen Clips die Linie. Ein Klick darauf setzt einen Keyframe, ziehen verschiebt ihn, Entf oder Doppelklick löscht ihn. Ziehst du die Linie selbst, bewegt sich das Stück zwischen zwei Keyframes. Umschalt macht das Ziehen feiner. Keyframes gehören zum Clip und wandern mit ihm mit. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Schiebst du einen Clip über einen anderen, überschreibt er ihn auf einer Spur mit Stimme: Er bleibt ganz, der Nachbar wird gekürzt. Auf den übrigen Spuren blendet Tun über die ganze Überlappung. Mit Ctrl beim Ziehen gilt das andere, und der Knopf am Übergang schaltet nachher um. Was immer gelten soll, stellst du in den Optionen ein. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad. Ausschnitt verschieben: in der Übersicht ziehen, <kbd>Umschalt</kbd> + Mausrad oder mit gedrückter mittlerer Maustaste.</p>
+  <p class="hint" style="margin-top:0">Bereich markieren: im Zeitlineal ziehen, oder In und Out setzen. Die Marken I und O und ihre Linien lassen sich verschieben, sie rasten auf einem Nulldurchgang ein. Abspielen und Schleife gelten für den Bereich, bis du den Abspielkopf ausserhalb setzt. Blenden: an den oberen Ecken eines Clips ziehen, Doppelklick wechselt die Kurve. Lautstärke einer Spur: Der Strich in der Mitte des Reglers ist 100 %, so laut wie aufgenommen. Links davon wird sie leiser, rechts davon (orange) lauter. Umschalt macht das Ziehen feiner, Doppelklick stellt auf 100 % zurück, ein Klick auf die Zahl zeigt alle Spuren gross. Lautstärke eines Clips: der Knopf «Lautstärke» zeigt in allen Clips die Linie. Ein Klick darauf setzt einen Keyframe, ziehen verschiebt ihn, Entf oder Doppelklick löscht ihn. Ziehst du die Linie selbst, bewegt sich das Stück zwischen zwei Keyframes. Umschalt macht das Ziehen feiner. Keyframes gehören zum Clip und wandern mit ihm mit. Crossfade: Stossen zwei Clips aneinander, «+ Crossfade» unten auf dem Schnitt anklicken. Die Clips bleiben liegen, an den Rändern des Kastens ziehst du die Dauer. Schiebst du einen Clip über einen anderen, überschreibt er ihn auf einer Spur mit Stimme: Er bleibt ganz, der Nachbar wird gekürzt. Auf den übrigen Spuren blendet Tun über die ganze Überlappung. Mit Ctrl beim Ziehen gilt das andere, und der Knopf am Übergang schaltet nachher um. Was immer gelten soll, stellst du in den Optionen ein. Spurfarbe: der Punkt links im Spurkopf. Zoom: <kbd>Ctrl</kbd> + Mausrad. Ausschnitt verschieben: in der Übersicht ziehen, <kbd>Umschalt</kbd> + Mausrad oder mit gedrückter mittlerer Maustaste.</p>
   <h3>Am Handy</h3>
-  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Schiebst du ihn über einen anderen, wechselt der Knopf am Übergang zwischen Überschreiben und Überblenden. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Lautstärke: in der Leiste «Lautstärke» antippen, dann auf die Linie tippen. Den Keyframe ziehst du mit dem Finger, die kleine Leiste dazu ändert ihn in Schritten von 1 dB oder löscht ihn. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
+  <p class="hint" style="margin-top:0">Wischen verschiebt den Ausschnitt, zwei Finger zoomen. Clip antippen, dann erscheinen die Griffe. Clip gedrückt halten und ziehen verschiebt ihn. Schiebst du ihn über einen anderen, wechselt der Knopf am Übergang zwischen Überschreiben und Überblenden. Crossfade: Clip antippen, dann «+ Crossfade» unten auf dem Schnitt. Lautstärke der Spuren: den Balken im Spurkopf antippen. Der Strich in der Mitte ist 100 %, so laut wie aufgenommen. Lautstärke eines Clips: in der Leiste «Lautstärke» antippen, dann auf die Linie tippen. Den Keyframe ziehst du mit dem Finger, die kleine Leiste dazu ändert ihn in Schritten von 1 dB oder löscht ihn. Der farbige Punkt im Spurkopf öffnet die Farben, dort lässt sich die Spur auch entfernen. In und Out setzen einen Bereich am Abspielkopf, «Clip» nimmt den ganzen gewählten Clip. Die Marken I und O ziehst du mit dem Finger nach. Im Text ein Wort gedrückt halten und die Auswahl aufziehen.</p>
   <p class="hint" id="hTech"></p>
 </div></dialog>
 
@@ -732,6 +767,14 @@ const db2a = v => 10 ** (v / 20);
 const a2db = v => v > 0 ? 20 * Math.log10(v) : -Infinity;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const q = t => Math.round(t * SR) / SR;
+/* Lautstärke einer Spur in Prozent: 100 % ist so laut wie aufgenommen (0 dB), 200 % sind +6 dB. Gespeichert bleibt dB, −60 heisst stumm.
+   Auf dem Regler (0 bis 1) liegen 100 % in der Mitte. Links quadratisch, damit leise Atmos genug Weg haben, rechts bis 400 %, jedes Viertel verdoppelt */
+const volRound = (p, fine) => { const g = fine || p < 50 ? 1 : p < 200 ? 5 : 10; return Math.round(p / g) * g; };
+const volPct = db => db <= -60 ? 0 : db === 12 ? 400 : Math.round(100 * db2a(db));      // +12 dB, früher das Ende des Reglers, sind genau genommen 398 %
+const volDb = p => p > 0 ? Math.max(-60, Math.round(a2db(p / 100) * 1000) / 1000) : -60;
+const volPos = p => p <= 100 ? Math.sqrt(p / 100) / 2 : Math.min(1, 0.5 + Math.log(p / 100) / Math.log(16));
+const volAt = x => x <= 0.5 ? 400 * Math.max(0, x) ** 2 : Math.min(400, 100 * 16 ** (x - 0.5));
+const volNext = (p, d, fine) => { const g = fine ? 1 : p < 50 || (p === 50 && d < 0) ? 1 : p < 200 || (p === 200 && d < 0) ? 5 : 10; return clamp((d > 0 ? Math.floor(p / g) + 1 : Math.ceil(p / g) - 1) * g, 0, 400); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const endOf = c => q(c.start + c.dur);
 /* Nächste Schnittstelle ab t: Anfang oder Ende eines Clips, auf allen Spuren. d > 0 vorwärts, d < 0 zurück, dort kommt zuletzt noch der Anfang der Zeitleiste */
@@ -2505,7 +2548,7 @@ function mix(a, out, from, to, when, rate = 1, only, bare) {
   const line = (par, pts, x0, x1) => { par.value = lineAt(pts, x0); par.setValueAtTime(par.value, T(x0)); for (const [t, v] of pts) if (t > x0 && t < x1) par.linearRampToValueAtTime(v, T(t)); par.linearRampToValueAtTime(lineAt(pts, x1), T(x1)); };
   for (const t of P.tracks) {
     if (only ? t.id !== only : !d.on.get(t.id)) continue;
-    const bus = new GainNode(a, { gain: db2a(t.vol), channelCount: 2, channelCountMode: 'explicit' }), pan = new StereoPannerNode(a, { pan: t.pan });
+    const bus = new GainNode(a, { gain: t.vol > -60 ? db2a(t.vol) : 0, channelCount: 2, channelCountMode: 'explicit' }), pan = new StereoPannerNode(a, { pan: t.pan });
     if (t.role === 'bed' && P.duck.on && d.duck.length && !only) { const k = new GainNode(a); line(k.gain, d.duck, from, to); bus.connect(k).connect(pan).connect(out); } else bus.connect(pan).connect(out);
     g.buses.set(t.id, { bus, pan });
     for (const s of own && own.track === t.id ? planTrack([{ ...own, xf: undefined }], srcLen) : d.segs.get(t.id)) if (s.e > from + EPS && s.s < to - EPS) g.queue.push([s, bus]);
@@ -2693,10 +2736,10 @@ async function measureMix() {
   const r = await job.end(); if (tok === mTok) { mixInfo = r; levelText(); warnMix(); }
 }
 function warnMix() {
-  const w = []; if (mixInfo && mixInfo.tp > 0) w.push(`Der Mix übersteuert um ${num(mixInfo.tp)} dB. Senke die Spurpegel, oder exportiere mit Lautheit: Dann werden die Spitzen begrenzt.`);
+  const w = []; if (mixInfo && mixInfo.tp > 0) w.push(`Der Mix übersteuert um ${num(mixInfo.tp)} dB. Senke die Lautstärke der Spuren, oder exportiere mit Lautheit: Dann werden die Spitzen begrenzt.`);
   const bad = [...new Set(P.clips.filter(c => c.ch === 'm' || S.nch === 1 || S.ear).map(c => assets.get(c.asset)))].filter(a => a && a.peaks.mono < -4.5);
   if (bad.length) w.push(`Phasenproblem bei «${bad[0].name}»: In Mono verliert der Ton ${num(-bad[0].peaks.mono, 0)} dB. Wähle beim Clip «nur links» oder «nur rechts».`);
-  $('lWarn').innerHTML = w.map(x => `<p class="note">${esc(x)}</p>`).join('');
+  $('lWarn').innerHTML = w.map(x => `<p class="note">${esc(x)}</p>`).join(''); if (mixInfo) mixSay();
 }
 
 /* ---------- Zeichnen ---------- */
@@ -3450,6 +3493,53 @@ function colorShow() { const t = trackOf(colorOf); if (!t) return; $('colT').tex
 function colorAsk(id, b) { colorOf = id; $('colPop').anchor = b; $('colDark').classList.add('hidden'); $('colDel').disabled = P.tracks.length < 2; colorShow(); }
 function setColor(hex, key) { const t = trackOf(colorOf), c = onDark(hex.toLowerCase()); if (!t) return; $('colDark').classList.toggle('hidden', c === hex.toLowerCase()); if (c !== t.color) { commit('Spurfarbe', () => { t.color = c; }, key, true); heads(); panelDuck(); } colorShow(); }
 $('colSw').onclick = e => { const b = e.target.closest('button'); if (b) setColor(b.dataset.c); }; $('colOwn').oninput = () => setColor($('colOwn').value, 'farbe' + colorOf); $('colDel').onclick = () => { $('colPop').hidePopover(); dropTrack(colorOf); };
+/* ---------- Regler einer Spur: Lautstärke (in Prozent) und Panorama ---------- */
+const volSay = t => t.vol > -60 ? signed(t.vol) + ' dB' : 'stumm';
+const KNOB = {
+  vol: { label: 'Lautstärke der Spur', lo: 0, hi: 400, zero: 100, get: t => volPct(t.vol), set: (t, v) => { t.vol = volDb(v); }, pos: volPos, from: (x, fine) => volRound(volAt(x), fine), next: volNext, text: v => v + ' %', say: (v, t) => `${v} Prozent, ${volSay(t)}`, tip: '100 % (der Strich) ist so laut wie aufgenommen. Doppelklick stellt darauf zurück' },
+  pan: { label: 'Panorama', lo: -100, hi: 100, zero: 0, get: t => Math.round(t.pan * 100), set: (t, v) => { t.pan = v / 100; }, pos: v => (v + 100) / 200, from: (x, fine) => Math.round((x * 200 - 100) / (fine ? 1 : 5)) * (fine ? 1 : 5), next: (v, d, fine) => clamp(v + d * (fine ? 1 : 5), -100, 100), text: v => v ? (v < 0 ? 'L' : 'R') + Math.abs(v) : 'Mitte', say: v => v ? Math.abs(v) + ' Prozent nach ' + (v < 0 ? 'links' : 'rechts') : 'Mitte', tip: 'Links oder rechts. Doppelklick stellt auf die Mitte zurück' }
+};
+const knobBox = k => `<span class="lv ${k}" title="${KNOB[k].tip}"><i></i><input type="range" data-a="${k}" min="${KNOB[k].lo}" max="${KNOB[k].hi}" step="${k === 'vol' ? 1 : 5}"></span>`;
+function knobShow(el, k, t, out) { const K = KNOB[k], v = K.get(t), i = el.querySelector('input'); el.style.setProperty('--x', K.pos(v).toFixed(4)); el.classList.toggle('hot', k === 'vol' && v > 100); i.value = v; i.setAttribute('aria-label', K.label + ' ' + t.name); i.setAttribute('aria-valuetext', K.say(v, t)); out.textContent = K.text(v); }
+/* Maus: klicken und ziehen, mit Umschalt feiner. Finger: Ziehen verändert vom jetzigen Wert aus, Antippen springt dorthin, senkrecht wischen scrollt weiter. Mit open (im Spurkopf) verstellt der Finger nichts, er öffnet das grosse Feld: Beim Scrollen kam man sonst zu leicht an den Regler */
+function knob(el, k, id, open) {
+  const K = KNOB[k], inp = el.querySelector('input'), now = () => { const t = trackOf(id); return t ? K.get(t) : K.zero; }; let d = null, finger = false;
+  const put = v => { if (trackOf(id) && v !== now()) commit(K.label, () => K.set(trackOf(id), v), k + id); };
+  const pad = () => parseFloat(getComputedStyle(el).getPropertyValue('--pad')) || 0, wide = () => el.clientWidth - 2 * pad(), at = e => (e.clientX - el.getBoundingClientRect().left - pad()) / wide();
+  const move = (x, fine, near = finger ? 7 : 4) => put(!fine && Math.abs(x - 0.5) * wide() < near ? K.zero : K.from(clamp(x, 0, 1), fine));      // rastet beim Strich ein
+  el.onpointerdown = e => {
+    if (e.button || !e.isPrimary) return; finger = e.pointerType === 'touch'; d = { x: e.clientX, y: e.clientY, p: K.pos(now()), on: !finger }; if (finger) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId); inp.focus({ preventScroll: true }); if (Math.abs(at(e) - d.p) * wide() > 6) move(d.p = at(e), e.shiftKey);
+  };
+  el.onpointermove = e => {
+    if (!d || (finger && open)) return; if (!finger && !(e.buttons & 1)) { d = null; return; } if (!d.on) { if (Math.abs(e.clientX - d.x) > 5) { d.on = true; d.x = e.clientX; } return; }
+    d.p += (e.clientX - d.x) / wide() * (e.shiftKey ? 0.25 : 1); d.x = e.clientX; if (finger) d.p = clamp(d.p, 0, 1); move(d.p, e.shiftKey);
+  };
+  el.onpointerup = e => { const o = d; d = null; if (!o || !finger) return; if (open) { if (Math.abs(e.clientX - o.x) > 18) setTimeout(open); } else if (!o.on && Math.abs(e.clientY - o.y) < 12) move(at(e), false, 16); };
+  el.onpointercancel = () => { d = null; }; el.onclick = () => { if (finger && open) open(); }; el.ondblclick = () => { if (!finger || !open) put(K.zero); };
+  inp.oninput = () => put(+inp.value); inp.onkeydown = e => { const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(K.next(now(), s, e.shiftKey)); } };
+}
+/* Feld mit den Reglern aller Spuren untereinander, die 100-%-Striche auf einer Linie */
+const mixEls = new Map(); let mixCur = '', mixOn = false;
+$('mixScale').innerHTML = [0, 25, 50, 100, 200, 400].map(v => `<span${v === 100 ? ' class="z"' : ''} style="left:${volPos(v) * 100}%">${v === 100 ? '100 %' : v}</span>`).join('');
+function mixShow() {
+  for (const [id, el] of mixEls) if (!trackOf(id)) { el.remove(); mixEls.delete(id); }
+  P.tracks.forEach((t, i) => {
+    let el = mixEls.get(t.id);
+    if (!el) { el = document.createElement('div'); el.className = 'mx'; el.innerHTML = `<div class="mh"><i class="dot"></i><b></b><small></small><output></output></div>${knobBox('vol')}`; knob(el.querySelector('.lv'), 'vol', t.id); mixEls.set(t.id, el); }
+    const row = $('mixRows'); if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null);
+    el.style.setProperty('--c', hue(t)); el.style.setProperty('--s', hue(t)); el.classList.toggle('cur', t.id === mixCur); el.classList.toggle('off', !derive().on.get(t.id)); el.querySelector('b').textContent = t.name || 'Spur'; knobShow(el.querySelector('.lv'), 'vol', t, el.querySelector('output')); el.querySelector('small').textContent = volSay(t);
+  });
+  $('mixAll').disabled = P.tracks.every(t => volPct(t.vol) === 100);
+}
+function mixSay() { const tp = mixInfo ? mixInfo.tp : 0, h = $('mixHint'); h.classList.toggle('note', tp > 0); h.textContent = tp > 0 ? `Der Mix übersteuert um ${num(tp)} dB. Zieh laute Spuren zurück, oder exportiere mit Lautheit.` : '100 % ist so laut wie aufgenommen. Was darüber liegt (orange), kann übersteuern.'; }
+function mixOpen(id, b) { const p = $('mixPop'); mixCur = id; p.anchor = narrow.matches ? null : b; if (narrow.matches) p.style.left = p.style.top = ''; mixShow(); if (!mixOn) { mixSay(); p.showPopover(); mixOn = true; } if (!mouseLast && mixEls.has(id)) mixEls.get(id).querySelector('input').focus(); }
+$('mixPop').addEventListener('beforetoggle', e => { if (e.newState !== 'closed') return; mixOn = false; const el = headEls.get(mixCur); if (el && $('mixPop').contains(document.activeElement)) el.querySelector('.vn').focus({ preventScroll: true }); });
+/* Bleibt offen, solange man abspielt, rückgängig macht oder eine andere Spur anklickt. Sonst schliesst ein Klick daneben, und jeder Dialog */
+const mixHide = () => { if (mixOn) $('mixPop').hidePopover(); };
+addEventListener('pointerdown', e => { if (!e.target.closest('#mixPop,#dock,.th .v,:is(#bPlay,#bStart,#bUndo,#bRedo,#bLoop)')) mixHide(); }, true);
+document.querySelectorAll('dialog').forEach(d => { const show = d.showModal; d.showModal = function () { mixHide(); show.call(d); }; });
+$('mixAll').onclick = () => commit('Alle Spuren auf 100 %', () => { for (const t of P.tracks) t.vol = 0; }); $('mixX').onclick = mixHide; $('bMix').onclick = () => mixOpen('', $('bMix'));
 const headEls = new Map();
 function heads() {
   for (const [id, el] of headEls) if (!trackOf(id)) { el.remove(); headEls.delete(id); }
@@ -3457,21 +3547,21 @@ function heads() {
   for (const t of P.tracks) {
     let el = headEls.get(t.id);
     if (!el) {
-      el = document.createElement('div'); el.className = 'th'; el.innerHTML = `<div class="r"><input type="text" class="nm" aria-label="Spurname"><button data-a="del" title="Spur entfernen" aria-label="Spur entfernen">×</button></div><div class="r m"><button data-a="color" class="cb" popovertarget="colPop" title="Farbe der Spur" aria-label="Farbe der Spur"><i></i></button><button data-a="mute" title="Stumm">M</button><button data-a="solo" title="Solo: nur diese Spur">S</button><select aria-label="Rolle der Spur" title="Stimme löst das Ducking aus, Atmo wird abgesenkt">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select></div><div class="r v"><span class="ic" title="Spurpegel">Vol</span><input type="range" data-a="vol" min="-36" max="12" step="0.5" aria-label="Spurpegel in dB"><small></small></div><div class="r p"><span class="ic" title="Panorama">Pan</span><input type="range" data-a="pan" min="-1" max="1" step="0.05" aria-label="Panorama"><small></small></div>`;
+      el = document.createElement('div'); el.className = 'th'; el.innerHTML = `<div class="r"><input type="text" class="nm" aria-label="Spurname"><button data-a="del" title="Spur entfernen" aria-label="Spur entfernen">×</button></div><div class="r m"><button data-a="color" class="cb" popovertarget="colPop" title="Farbe der Spur" aria-label="Farbe der Spur"><i></i></button><button data-a="mute" title="Stumm">M</button><button data-a="solo" title="Solo: nur diese Spur">S</button><select aria-label="Rolle der Spur" title="Stimme löst das Ducking aus, Atmo wird abgesenkt">${ROLES.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select></div><div class="r v"><span class="ic" title="Lautstärke der Spur">Vol</span>${knobBox('vol')}<button type="button" class="vn" aria-describedby="mixT"></button></div><div class="r p"><span class="ic" title="Panorama">Pan</span>${knobBox('pan')}<small></small></div>`;
       const me = () => trackOf(t.id); el.addEventListener('pointerdown', () => { selTrack = t.id; headSel(); draw(1); });
       const nm = el.querySelector('.nm'); nm.onchange = () => { const v = nm.value.trim(); if (v && v !== me().name) commit('Spur umbenennen', () => { me().name = v; }); else nm.value = me().name; };
       nm.onfocus = () => { if (coarse.matches) setTimeout(() => nm.select()); }; nm.onkeydown = e => { if (e.key === 'Escape') nm.value = me().name; if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); nm.blur(); } };
       el.querySelector('select').onchange = e => commit('Spurrolle', () => { me().role = e.target.value; });
-      el.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => { const k = r.dataset.a, v = Math.abs(+r.value) < (k === 'pan' ? 0.06 : 0.3) ? 0 : +r.value; commit(k === 'vol' ? 'Spurpegel' : 'Panorama', () => { me()[k] = v; }, k + t.id); }; r.ondblclick = () => commit('Regler zurücksetzen', () => { me()[r.dataset.a] = 0; }); });
-      el.querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'color') colorAsk(t.id, b); else if (a === 'del') dropTrack(t.id); else commit(a === 'mute' ? 'Stumm' : 'Solo', () => { me()[a] = !me()[a]; }); });
+      const mixer = () => mixOpen(t.id, el.querySelector('.v')); knob(el.querySelector('.lv.vol'), 'vol', t.id, mixer); knob(el.querySelector('.lv.pan'), 'pan', t.id); el.querySelector('.vn').onclick = mixer;
+      el.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'color') colorAsk(t.id, b); else if (a === 'del') dropTrack(t.id); else commit(a === 'mute' ? 'Stumm' : 'Solo', () => { me()[a] = !me()[a]; }); });
       headEls.set(t.id, el);
     }
-    const [vol, pan] = el.querySelectorAll('input[type=range]'), out = el.querySelectorAll('small'), nm = el.querySelector('.nm'); el.style.setProperty('--c', hue(t)); if (document.activeElement !== nm) nm.value = t.name;
-    el.querySelector('select').value = t.role; vol.value = t.vol; pan.value = t.pan; out[0].textContent = signed(t.vol); out[1].textContent = t.pan ? (t.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(t.pan) * 100) : 'Mitte'; for (const k of ['mute', 'solo']) el.querySelector(`[data-a=${k}]`).setAttribute('aria-pressed', t[k]);
-    el.querySelector('.p').classList.toggle('hidden', TH() < 110); el.querySelector('.v').classList.toggle('hidden', TH() < 82); el.querySelector('select').classList.toggle('hidden', narrow.matches && TH() < 110); el.classList.toggle('off', !derive().on.get(t.id));
+    const nm = el.querySelector('.nm'); el.style.setProperty('--c', hue(t)); if (document.activeElement !== nm) nm.value = t.name;
+    el.querySelector('select').value = t.role; knobShow(el.querySelector('.lv.vol'), 'vol', t, el.querySelector('.vn')); el.querySelector('.vn').title = volSay(t) + '. Klick zeigt alle Spuren gross'; knobShow(el.querySelector('.lv.pan'), 'pan', t, el.querySelector('small')); for (const k of ['mute', 'solo']) el.querySelector(`[data-a=${k}]`).setAttribute('aria-pressed', t[k]);
+    el.querySelector('.p').classList.toggle('hidden', TH() < 110); el.classList.toggle('low', TH() < 82); el.querySelector('select').classList.toggle('hidden', narrow.matches && TH() < 110); el.classList.toggle('off', !derive().on.get(t.id));
     if (last.nextElementSibling !== el) last.after(el); last = el;      // nur umhängen, was am falschen Platz ist: Sonst verliert das Namensfeld den Fokus, wenn am Handy die Tastatur aufgeht
   }
-  headSel();
+  headSel(); if (mixOn) mixShow();
 }
 function headSel() { for (const [id, el] of headEls) el.classList.toggle('sel', id === selTrack); }
 
@@ -4778,7 +4868,7 @@ addEventListener('keydown', e => {
   else if (k === 'arrowleft' || k === 'arrowright') { if (!inText) go(() => seek(pos + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1), { show: true })); } else if (k === 'arrowup' || k === 'arrowdown') { const wide = e.shiftKey && picked().length > 0 && newest === 'clip'; if (wide || !(inText && e.shiftKey)) go(() => (wide ? stretch : jump)(k === 'arrowup' ? 1 : -1)); }
   else if (k === 'escape') go(() => { clipHush(); if (drag && drag.cancel) { drag.cancel(); drag = null; } getSelection().removeAllRanges(); showPick(null); range = null; sel = xsel = kf = null; if (multi) setMulti(false); refreshRange(); rangeLive(); panelClip(); }); else if (k === '?') go(helpOpen);
 });
-const relayout = () => { if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('bMany'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('tools').prepend($('bMany')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
+const relayout = () => { if (relayout.w !== innerWidth) { relayout.w = innerWidth; mixHide(); } if (relayout.was !== narrow.matches) { relayout.was = narrow.matches; if (narrow.matches) { $('tools').append($('segZoom'), $('segAmp'), $('bHelp')); $('tools').prepend($('segIO'), $('bMany'), $('segStyle'), $('bVol')); } else { $('bExport').before($('bHelp')); $('bLoop').after($('segIO')); $('segView').after($('segStyle')); $('bXf').after($('bVol')); $('tools').prepend($('bMany')); $('miniwrap').append($('segZoom'), $('segAmp')); } } theme = new WeakMap(); tab(narrow.matches || S.tab !== 'text' ? S.tab : 'clip'); heads(); draw(); meters(); };
 /* Handy: Ist die Tastatur aufgegangen, das Feld, in das man schreibt, in den sichtbaren Teil holen */
 const showField = () => { const e = document.activeElement, v = window.visualViewport; if (!coarse.matches || !e || !e.matches('input[type=text],input[type=number],textarea') || e.closest('dialog,[popover]')) return; const r = e.getBoundingClientRect(), h = v ? v.height + v.offsetTop : innerHeight; if (r.top < 4 || r.bottom > h - 8) e.scrollIntoView({ block: 'center' }); };
 addEventListener('resize', relayout); (window.visualViewport || window).addEventListener('resize', () => { clearTimeout(showField.t); showField.t = setTimeout(showField, 120); }); new ResizeObserver(() => draw()).observe($('lanes')); addEventListener('dbz-theme', relayout); document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(0); draw(); if (!mixInfo) queueMeasure(); } });
