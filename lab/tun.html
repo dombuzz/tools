@@ -108,7 +108,7 @@ body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
 .lv::before{content:"";position:absolute;z-index:1;left:calc(50% - 1px);top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ln,#fff)}
 .lv::after{content:"";position:absolute;z-index:2;left:calc(var(--e) - 4px);top:-1px;bottom:-1px;width:8px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.6)}
 .lv input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-.lv:has(:focus-visible){outline:2px solid var(--accent);outline-offset:4px}
+.lv:not(.by):has(:focus-visible){outline:2px solid var(--accent);outline-offset:4px}
 /* Alle Spuren gross untereinander */
 #mixPop{width:min(400px,calc(100vw - 24px));max-width:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
 #mixPop .hd{position:sticky;top:-12px;z-index:3;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:-12px -14px 2px;padding:12px 14px 4px;background:var(--card)}#mixPop h3{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem;text-transform:none;letter-spacing:0;color:var(--text)}
@@ -3509,7 +3509,7 @@ function knob(el, k, id, open) {
   const move = (x, fine, near = finger ? 7 : 4) => put(!fine && Math.abs(x - 0.5) * wide() < near ? K.zero : K.from(clamp(x, 0, 1), fine));      // rastet beim Strich ein
   el.onpointerdown = e => {
     if (e.button || !e.isPrimary) return; finger = e.pointerType === 'touch'; d = { x: e.clientX, y: e.clientY, p: K.pos(now()), on: !finger }; if (finger) return;
-    e.preventDefault(); el.setPointerCapture(e.pointerId); inp.focus({ preventScroll: true }); if (Math.abs(at(e) - d.p) * wide() > 6) move(d.p = at(e), e.shiftKey);
+    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('by'); inp.focus({ preventScroll: true }); if (Math.abs(at(e) - d.p) * wide() > 6) move(d.p = at(e), e.shiftKey);      // by: mit der Maus, ohne Rahmen wie bei einem gewöhnlichen Regler
   };
   el.onpointermove = e => {
     if (!d || (finger && open)) return; if (!finger && !(e.buttons & 1)) { d = null; return; } if (!d.on) { if (Math.abs(e.clientX - d.x) > 5) { d.on = true; d.x = e.clientX; } return; }
@@ -3517,7 +3517,7 @@ function knob(el, k, id, open) {
   };
   el.onpointerup = e => { const o = d; d = null; if (!o || !finger) return; if (open) { if (Math.abs(e.clientX - o.x) > 18) setTimeout(open); } else if (!o.on && Math.abs(e.clientY - o.y) < 12) move(at(e), false, 16); };
   el.onpointercancel = () => { d = null; }; el.onclick = () => { if (finger && open) open(); }; el.ondblclick = () => { if (!finger || !open) put(K.zero); };
-  inp.oninput = () => put(+inp.value); inp.onkeydown = e => { const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(K.next(now(), s, e.shiftKey)); } };
+  inp.oninput = () => put(+inp.value); inp.onblur = () => el.classList.remove('by'); inp.onkeydown = e => { el.classList.remove('by'); const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(K.next(now(), s, e.shiftKey)); } };
 }
 /* Feld mit den Reglern aller Spuren untereinander, die 100-%-Striche auf einer Linie */
 const mixEls = new Map(); let mixCur = '', mixOn = false;
@@ -3526,7 +3526,7 @@ function mixShow() {
   for (const [id, el] of mixEls) if (!trackOf(id)) { el.remove(); mixEls.delete(id); }
   P.tracks.forEach((t, i) => {
     let el = mixEls.get(t.id);
-    if (!el) { el = document.createElement('div'); el.className = 'mx'; el.innerHTML = `<div class="mh"><i class="dot"></i><b></b><small></small><output></output></div>${knobBox('vol')}`; knob(el.querySelector('.lv'), 'vol', t.id); mixEls.set(t.id, el); }
+    if (!el) { el = document.createElement('div'); el.className = 'mx'; el.innerHTML = `<div class="mh"><i class="dot"></i><b></b><small></small><output aria-live="off"></output></div>${knobBox('vol')}`; knob(el.querySelector('.lv'), 'vol', t.id); mixEls.set(t.id, el); }
     const row = $('mixRows'); if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null);
     el.style.setProperty('--c', hue(t)); el.style.setProperty('--s', hue(t)); el.classList.toggle('cur', t.id === mixCur); el.classList.toggle('off', !derive().on.get(t.id)); el.querySelector('b').textContent = t.name || 'Spur'; knobShow(el.querySelector('.lv'), 'vol', t, el.querySelector('output')); el.querySelector('small').textContent = volSay(t);
   });
