@@ -118,7 +118,7 @@ body.drop #editor{outline:2px dashed var(--accent);outline-offset:-2px}
 .mh small{color:var(--muted);font-size:.76rem;font-variant-numeric:tabular-nums}.mh output{min-width:4.6ch;text-align:right;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
 #mixPop .lv{--pad:7px;--lb:var(--field);--ln:var(--text);height:26px;border-radius:8px}#mixPop .lv::before{top:-6px;bottom:-6px}#mixPop .lv::after{left:calc(var(--e) - 7px);top:-3px;bottom:-3px;width:14px;border-radius:5px;background:linear-gradient(90deg,transparent 6px,#8a8a93 6px 8px,transparent 8px) center/100% 12px no-repeat,#fff}
 .mxs{position:sticky;bottom:-12px;z-index:3;margin:0 -14px;padding:0 21px 8px;background:var(--card);font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}.mxs div{position:relative;height:16px}.mxs span{position:absolute;transform:translateX(-50%);white-space:nowrap}.mxs .z{color:var(--text);font-weight:700}      /* bleibt bei vielen Spuren unten stehen */
-#mixPop .hint{margin:0}#mixPop .hint.note{color:var(--text)}
+#mixPop .hint{margin:0}#mixOver{min-height:1.45em}#mixOver.hot{color:var(--warn);font-weight:600}
 .th .cb{padding:0;align-self:stretch;flex:none}.th .cb i{display:block;width:12px;height:12px;border-radius:50%;background:var(--c)}
 .th .ic{width:22px;color:var(--muted);flex:none;font-size:.7rem;text-align:center}
 #lanes{position:relative;min-width:0}
@@ -593,7 +593,8 @@ kbd{font:600 .78rem var(--font-code,monospace);border:1px solid var(--line);bord
   <div class="hd"><h3 id="mixT">Lautstärke der Spuren</h3><button type="button" class="sm" id="mixAll">Alle auf 100 %</button><button type="button" class="sm" id="mixX" aria-label="Schliessen">✕</button></div>
   <div id="mixRows"></div>
   <div class="mxs" aria-hidden="true"><div id="mixScale"></div></div>
-  <p class="hint" id="mixHint"></p>
+  <p class="hint">100 % ist so laut wie aufgenommen, orange ist lauter.</p>
+  <p class="hint" id="mixOver"></p>
 </div>
 <div id="runPop" class="menu" popover></div>
 <div id="prPop" class="menu" popover>
@@ -3512,10 +3513,11 @@ function knob(el, k, id, open) {
     e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('by'); inp.focus({ preventScroll: true }); if (Math.abs(at(e) - d.p) * wide() > 6) move(d.p = at(e), e.shiftKey);      // by: mit der Maus, ohne Rahmen wie bei einem gewöhnlichen Regler
   };
   el.onpointermove = e => {
-    if (!d || (finger && open)) return; if (!finger && !(e.buttons & 1)) { d = null; return; } if (!d.on) { if (Math.abs(e.clientX - d.x) > 5) { d.on = true; d.x = e.clientX; } return; }
+    if (!d) return; if (!finger && !(e.buttons & 1)) { d = null; return; } if (!d.on) { const w = Math.abs(e.clientX - d.x); if (w > 5 && w > Math.abs(e.clientY - d.y)) { d.on = true; d.x = e.clientX; } return; } if (finger && open) return;
     d.p += (e.clientX - d.x) / wide() * (e.shiftKey ? 0.25 : 1); d.x = e.clientX; if (finger) d.p = clamp(d.p, 0, 1); move(d.p, e.shiftKey);
   };
-  el.onpointerup = e => { const o = d; d = null; if (!o || !finger) return; if (open) { if (Math.abs(e.clientX - o.x) > 18) setTimeout(open); } else if (!o.on && Math.abs(e.clientY - o.y) < 12) move(at(e), false, 16); };
+  el.addEventListener('touchmove', e => { if (d && d.on && e.cancelable) e.preventDefault(); }, { passive: false });      // wie ein gewöhnlicher Regler. Ohne das verschluckt Chrome danach ab und zu den nächsten Tipp
+  el.onpointerup = e => { const o = d; d = null; if (!o || !finger) return; if (open) { if (o.on) setTimeout(open, 60); } else if (!o.on && Math.abs(e.clientY - o.y) < 12) move(at(e), false, 16); };
   el.onpointercancel = () => { d = null; }; el.onclick = () => { if (finger && open) open(); }; el.ondblclick = () => { if (!finger || !open) put(K.zero); };
   inp.oninput = () => put(+inp.value); inp.onblur = () => el.classList.remove('by'); inp.onkeydown = e => { el.classList.remove('by'); const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); put(K.next(now(), s, e.shiftKey)); } };
 }
@@ -3532,7 +3534,8 @@ function mixShow() {
   });
   $('mixAll').disabled = P.tracks.every(t => volPct(t.vol) === 100);
 }
-function mixSay() { const tp = mixInfo ? mixInfo.tp : 0, h = $('mixHint'); h.classList.toggle('note', tp > 0); h.textContent = tp > 0 ? `Der Mix übersteuert um ${num(tp)} dB. Zieh laute Spuren zurück, oder exportiere mit Lautheit.` : '100 % ist so laut wie aufgenommen. Was darüber liegt (orange), kann übersteuern.'; }
+/* Zeile zum Mix. Sie steht immer da: Käme und ginge sie, rutschten am Handy die Regler unter dem Finger weg */
+function mixSay() { const e = $('mixOver'), tp = mixInfo ? mixInfo.tp : NaN; e.classList.toggle('hot', tp > 0); e.textContent = tp > 0 ? `Der Mix übersteuert um ${num(tp)} dB.` : tp <= 0 ? 'Der Mix übersteuert nicht.' : ''; }
 function mixOpen(id, b) { const p = $('mixPop'); mixCur = id; p.anchor = narrow.matches ? null : b; if (narrow.matches) p.style.left = p.style.top = ''; mixShow(); if (!mixOn) { mixSay(); p.showPopover(); mixOn = true; } if (!mouseLast && mixEls.has(id)) mixEls.get(id).querySelector('input').focus(); }
 $('mixPop').addEventListener('beforetoggle', e => { if (e.newState !== 'closed') return; mixOn = false; const el = headEls.get(mixCur); if (el && $('mixPop').contains(document.activeElement)) el.querySelector('.vn').focus({ preventScroll: true }); });
 /* Bleibt offen, solange man abspielt, rückgängig macht oder eine andere Spur anklickt. Sonst schliesst ein Klick daneben, und jeder Dialog */
